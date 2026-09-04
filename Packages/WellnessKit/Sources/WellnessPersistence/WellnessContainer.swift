@@ -51,16 +51,22 @@ public enum WellnessContainer {
     /// when a link ends — a trainer must not retain a readable cache of someone
     /// who revoked their access (§9.2).
     public static func destroyViewingStore(
+        at base: URL? = nil,
         fileManager: FileManager = .default
     ) throws {
-        let base = viewingStoreURL
+        let base = base ?? viewingStoreURL
         // SwiftData writes -shm and -wal sidecars; leaving them behind would
         // resurrect part of the previous client's data on next open.
         for path in [base,
                      base.appendingPathExtension("shm"),
                      base.appendingPathExtension("wal")] {
-            if fileManager.fileExists(atPath: path.path) {
+            do {
                 try fileManager.removeItem(at: path)
+            } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
+                // Already gone. Checking existence first and removing second is
+                // a race — anything else touching the store between the two
+                // makes the remove throw for a file we wanted deleted anyway.
+                continue
             }
         }
     }

@@ -718,3 +718,106 @@ func filteringRealData() {
     // Dana logs every day, so a week's window must not be empty.
     #expect(!a.filtered(to: .week).completed.isEmpty)
 }
+
+// MARK: - Chart series
+
+@Test("granularity follows the span so a chart never has hundreds of columns")
+func granularityFollowsSpan() {
+    #expect(SeriesGranularity.forSpan(days: 1) == .daily)
+    #expect(SeriesGranularity.forSpan(days: 7) == .daily)
+    #expect(SeriesGranularity.forSpan(days: 30) == .weekly)
+    #expect(SeriesGranularity.forSpan(days: 365) == .monthly)
+}
+
+@Test("a year of data produces a readable number of columns, not 365")
+func yearIsBucketed() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let year = d.series(in: .year)
+    #expect(year.count <= 14, "a year came out as \(year.count) columns")
+    #expect(year.count >= 10)
+}
+
+@Test("a week produces one column per day, including empty ones")
+func weekIsDaily() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let week = d.series(in: .week)
+    // Seven columns, even if a day had nothing — a missing column reads as a
+    // gap the eye skips rather than as a zero.
+    #expect(week.count == 7)
+}
+
+@Test("every bucket in the window exists, so gaps are real zeros")
+func gapsAreZerosNotMissingColumns() {
+    let d = SampleClientData.dataset(for: "sample-1")   // stopped logging 9 days ago
+    let week = d.series(in: .week)
+    #expect(week.count == 7)
+    // Yossi logged nothing this week, so the columns exist but are empty.
+    #expect(week.allSatisfy { $0.completed == 0 })
+    #expect(week.contains { $0.missed > 0 })
+}
+
+@Test("calories are averaged per day, not summed, so the axis keeps its meaning")
+func caloriesAveragePerDay() {
+    // A weekly column summing seven days of eating would dwarf a daily column
+    // and the y-axis would silently change units as the range changed.
+    let d = SampleClientData.dataset(for: "sample-4")
+    let daily = d.series(in: .week).filter { $0.totalKcal > 0 }
+    let weekly = d.series(in: .month).filter { $0.totalKcal > 0 }
+    let dailyAvg = daily.map(\.totalKcal).reduce(0,+) / Double(max(daily.count,1))
+    let weeklyAvg = weekly.map(\.totalKcal).reduce(0,+) / Double(max(weekly.count,1))
+    // Same order of magnitude — a day's eating either way.
+    #expect(weeklyAvg < dailyAvg * 2.5)
+    #expect(weeklyAvg > dailyAvg / 2.5)
+}
+
+@Test("off-plan calories are tracked separately from planned ones")
+func offPlanCaloriesSeparate() {
+    let d = SampleClientData.dataset(for: "sample-2")   // eats off-plan often
+    let month = d.series(in: .month)
+    #expect(month.contains { $0.offPlanKcal > 0 })
+    #expect(month.contains { $0.planKcal > 0 })
+    // And they are not double counted.
+    for p in month {
+        #expect(abs(p.totalKcal - (p.planKcal + p.offPlanKcal)) < 0.01)
+    }
+}
+
+@Test("volume, sleep and weight come through the series")
+func otherMetricsPresent() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let month = d.series(in: .month)
+    #expect(month.contains { $0.volumeKg > 0 })
+    #expect(month.contains { $0.sleepHours != nil })
+    #expect(month.contains { $0.weightKg != nil })
+}
+
+@Test("sleep is averaged per night, not summed across a bucket")
+func sleepAveragesPerNight() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    for p in d.series(in: .month) {
+        if let h = p.sleepHours {
+            #expect(h > 3 && h < 14, "a bucket averaged \(h)h of sleep")
+        }
+    }
+}
+
+@Test("series respects the window and never leaks data from outside it")
+func seriesRespectsWindow() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let interval = ActivityRange.week.interval()
+    for p in d.series(in: .week) {
+        #expect(p.bucketStart >= Calendar.current.startOfDay(for: interval.start))
+        #expect(p.bucketStart < interval.end)
+    }
+}
+
+@Test("an empty window yields empty columns rather than nil")
+func emptyWindowStillHasColumns() {
+    let far = ActivityRange.custom(
+        start: Date(timeIntervalSince1970: 0),
+        end: Date(timeIntervalSince1970: 86_400 * 3)
+    )
+    let points = SampleClientData.dataset(for: "sample-4").series(in: far)
+    #expect(!points.isEmpty)
+    #expect(points.allSatisfy { $0.assigned == 0 && $0.totalKcal == 0 })
+}

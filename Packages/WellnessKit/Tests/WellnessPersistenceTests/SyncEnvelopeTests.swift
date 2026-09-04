@@ -272,15 +272,21 @@ func activeContextIdentifies() {
 func destroyRemovesSidecars() throws {
     // Leaving -shm/-wal behind would resurrect part of the previous client's
     // data on next open — which after an unlink is a data leak, not a glitch.
+    //
+    // Uses its own directory rather than the real store path: tests run in
+    // parallel, and a fixed shared path makes this race with anything else
+    // touching the viewing store.
     let fm = FileManager.default
-    let base = WellnessContainer.viewingStoreURL
-    try? fm.createDirectory(at: base.deletingLastPathComponent(),
-                            withIntermediateDirectories: true)
+    let dir = URL.temporaryDirectory.appending(path: "viewing-\(UUID().uuidString)")
+    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: dir) }
+    let base = dir.appending(path: "Viewing.store")
+
     for p in [base, base.appendingPathExtension("shm"), base.appendingPathExtension("wal")] {
         fm.createFile(atPath: p.path, contents: Data("x".utf8))
     }
 
-    try WellnessContainer.destroyViewingStore()
+    try WellnessContainer.destroyViewingStore(at: base)
 
     for p in [base, base.appendingPathExtension("shm"), base.appendingPathExtension("wal")] {
         #expect(!fm.fileExists(atPath: p.path), "\(p.lastPathComponent) survived")
@@ -289,6 +295,7 @@ func destroyRemovesSidecars() throws {
 
 @Test("destroying an absent viewing store is not an error")
 func destroyIsIdempotent() throws {
-    try WellnessContainer.destroyViewingStore()
-    try WellnessContainer.destroyViewingStore()
+    let base = URL.temporaryDirectory.appending(path: "absent-\(UUID().uuidString).store")
+    try WellnessContainer.destroyViewingStore(at: base)
+    try WellnessContainer.destroyViewingStore(at: base)
 }

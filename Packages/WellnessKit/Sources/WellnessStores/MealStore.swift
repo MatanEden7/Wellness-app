@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import WellnessModels
 import WellnessPersistence
 import WellnessDomain
@@ -63,9 +64,6 @@ public final class MealFeatureStore {
 
     public func addMeal(_ meal: Meal) async throws {
         try await store.insertMeal(meal)
-        for item in meal.items {
-            try await store.insertMealItem(item)
-        }
         await load()
     }
 
@@ -88,8 +86,8 @@ public final class MealFeatureStore {
     }
 
     public func deleteMeal(id: String) async throws {
+        withAnimation { todayMeals.removeAll { $0.id == id } }
         try await store.deleteMeal(id: id)
-        await load()
     }
 
     public func meal(byId id: String) async -> Meal? {
@@ -156,8 +154,8 @@ public final class MealFeatureStore {
     }
 
     public func deleteMealTemplate(id: String) async throws {
+        withAnimation { mealTemplates.removeAll { $0.id == id } }
         try await templateStore.deleteMealTemplate(id: id)
-        await loadTemplates()
     }
 
     public func mealFromTemplate(_ template: MealTemplate) -> Meal {
@@ -178,10 +176,9 @@ public final class MealFeatureStore {
     }
 
     public func toggleFavorite(id: String) async throws {
-        guard var template = mealTemplates.first(where: { $0.id == id }) else { return }
-        template.isFavorite.toggle()
-        try await templateStore.updateMealTemplate(template)
-        await loadTemplates()
+        guard let idx = mealTemplates.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation { mealTemplates[idx].isFavorite.toggle() }
+        try await templateStore.updateMealTemplate(mealTemplates[idx])
     }
 
     public var favoriteMealTemplates: [MealTemplate] {

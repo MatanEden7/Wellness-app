@@ -217,6 +217,17 @@ public struct TrainerClientScreen: View {
                 Text(rangeSummary)
             }
 
+            // More than a day gets the analytics view. One day is a single
+            // column per chart — a table pretending to be a graph — so the day
+            // range keeps the plain list.
+            if rangeKind != .day {
+                Section {
+                    ClientChartsView(dataset: dataset, range: range)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+            }
+
             if !activity.missed.isEmpty {
                 Section {
                     ForEach(activity.missed) { row($0) }

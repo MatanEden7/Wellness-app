@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import WellnessModels
 import WellnessPersistence
+import WellnessServices
 
 @MainActor @Observable
 public final class CalendarFeatureStore {
@@ -9,9 +10,17 @@ public final class CalendarFeatureStore {
     public private(set) var isLoading = false
 
     private let store: any ScheduledEventStore
+    private let scheduler: NotificationScheduler?
+    private let notifPrefsStore: NotificationPreferencesStore
 
-    public init(store: any ScheduledEventStore) {
+    public init(
+        store: any ScheduledEventStore,
+        scheduler: NotificationScheduler? = nil,
+        notifPrefsStore: NotificationPreferencesStore = NotificationPreferencesStore()
+    ) {
         self.store = store
+        self.scheduler = scheduler
+        self.notifPrefsStore = notifPrefsStore
     }
 
     public func load() async {
@@ -53,14 +62,20 @@ public final class CalendarFeatureStore {
     public func addEvent(_ event: ScheduledEvent) async throws {
         try await store.insertScheduledEvent(event)
         await load()
+        await scheduleNotification(for: event)
     }
 
     public func updateEvent(_ event: ScheduledEvent) async throws {
         try await store.updateScheduledEvent(event)
         await load()
+        scheduler?.cancelEvent(event.id)
+        if event.status == .planned {
+            await scheduleNotification(for: event)
+        }
     }
 
     public func deleteEvent(id: String) async throws {
+        scheduler?.cancelEvent(id)
         try await store.deleteScheduledEvent(id: id)
         await load()
     }
@@ -70,6 +85,24 @@ public final class CalendarFeatureStore {
         event.completedAt = .now
         event.status = .completed
         try await store.updateScheduledEvent(event)
+        scheduler?.cancelEvent(id)
         await load()
+    }
+
+    // MARK: - Notification scheduling
+
+    private func scheduleNotification(for event: ScheduledEvent) async {
+        #if canImport(UserNotifications)
+        guard let scheduler else { return }
+        let prefs = notifPrefsStore.load()
+        guard prefs.isEnabled(for: event.type) else { return }
+        guard !prefs.isQuietTime(event.scheduledAt) else { return }
+        let leadTime = prefs.leadTime(for: event.type)
+        try? await scheduler.scheduleEvent(
+            event,
+            leadTimeMinutes: leadTime,
+            soundEnabled: prefs.soundEnabled
+        )
+        #endif
     }
 }

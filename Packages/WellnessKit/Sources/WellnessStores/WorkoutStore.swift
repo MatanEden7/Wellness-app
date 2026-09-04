@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import WellnessModels
 import WellnessPersistence
 import WellnessDomain
@@ -59,9 +60,9 @@ public final class WorkoutFeatureStore {
     }
 
     public func deleteSession(id: String) async throws {
-        try await sessionStore.deleteWorkoutSession(id: id)
+        withAnimation { recentSessions.removeAll { $0.id == id } }
         if activeSession?.id == id { activeSession = nil }
-        await load()
+        try await sessionStore.deleteWorkoutSession(id: id)
     }
 
     public func addSet(_ entry: SetEntry) async throws {
@@ -119,15 +120,14 @@ public final class WorkoutFeatureStore {
     }
 
     public func deleteTemplate(id: String) async throws {
+        withAnimation { templates.removeAll { $0.id == id } }
         try await templateStore.deleteWorkoutTemplate(id: id)
-        await load()
     }
 
     public func toggleFavorite(id: String) async throws {
-        guard var template = templates.first(where: { $0.id == id }) else { return }
-        template.isFavorite.toggle()
-        try await templateStore.updateWorkoutTemplate(template)
-        await load()
+        guard let idx = templates.firstIndex(where: { $0.id == id }) else { return }
+        withAnimation { templates[idx].isFavorite.toggle() }
+        try await templateStore.updateWorkoutTemplate(templates[idx])
     }
 
     public var favoriteTemplates: [WorkoutTemplate] {
