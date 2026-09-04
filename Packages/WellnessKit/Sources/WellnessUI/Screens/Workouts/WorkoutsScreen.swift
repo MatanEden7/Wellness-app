@@ -30,12 +30,16 @@ public struct WorkoutsScreen: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(events) { event in
-                        ScheduledWorkoutRow(
-                            event: event,
-                            template: event.templateId.flatMap { tId in
-                                workoutStore.templates.first { $0.id == tId }
+                        ScheduledWorkoutRow(event: event)
+                            .contextMenu {
+                                if let tId = event.templateId {
+                                    Button {
+                                        Task { _ = try? await workoutStore.startSession(templateId: tId) }
+                                    } label: {
+                                        Label(String(localized: "start", bundle: .module), systemImage: "play.fill")
+                                    }
+                                }
                             }
-                        )
                     }
                 }
             } header: {
@@ -107,6 +111,9 @@ public struct WorkoutsScreen: View {
                 Text("recentSessions", bundle: .module)
             }
         }
+        #if os(iOS)
+        .listRowSpacing(2)
+        #endif
         .navigationTitle(Text("workouts", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
@@ -134,6 +141,10 @@ public struct WorkoutsScreen: View {
                 }
             }
         }
+        .task {
+            await workoutStore.load()
+            await calendarStore.load()
+        }
         .refreshable {
             await workoutStore.load()
             await calendarStore.load()
@@ -143,28 +154,14 @@ public struct WorkoutsScreen: View {
 
 struct ScheduledWorkoutRow: View {
     let event: ScheduledEvent
-    let template: WorkoutTemplate?
-    @Environment(WorkoutFeatureStore.self) private var workoutStore
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(event.title)
-                    .font(.headline)
-                Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let template {
-                Button {
-                    Task { _ = try? await workoutStore.startSession(templateId: template.id) }
-                } label: {
-                    Text("start", bundle: .module)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(event.title)
+                .font(.headline)
+            Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
     }

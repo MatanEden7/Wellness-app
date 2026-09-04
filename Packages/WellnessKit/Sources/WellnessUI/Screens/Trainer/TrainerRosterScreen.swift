@@ -127,13 +127,46 @@ public struct TrainerRosterScreen: View {
 public struct TrainerClientScreen: View {
     let entry: RosterEntry
     private let dataset: ClientDataset
-    private let activity: ClientActivity
+    private let fullActivity: ClientActivity
+
+    @State private var rangeKind: RangeKind = .week
+    @State private var customStart = Calendar.current.date(byAdding: .day, value: -13, to: .now)!
+    @State private var customEnd = Date.now
+
+    enum RangeKind: String, CaseIterable, Identifiable {
+        case day, week, month, year, custom
+        var id: String { rawValue }
+        var titleKey: LocalizedStringKey {
+            switch self {
+            case .day:    "rangeDay"
+            case .week:   "rangeWeek"
+            case .month:  "rangeMonth"
+            case .year:   "rangeYear"
+            case .custom: "rangeCustom"
+            }
+        }
+    }
+
+    private var range: ActivityRange {
+        switch rangeKind {
+        case .day:    .day
+        case .week:   .week
+        case .month:  .month
+        case .year:   .year
+        case .custom: .custom(start: customStart, end: customEnd)
+        }
+    }
+
+    /// Everything on this screen below the verdict is scoped to the window —
+    /// the lists and the numbers together, so they can never disagree.
+    private var activity: ClientActivity { fullActivity.filtered(to: range) }
+    private var adherence: Adherence { fullActivity.adherence(in: range) }
 
     public init(entry: RosterEntry, dataset: ClientDataset? = nil) {
         self.entry = entry
         let ds = dataset ?? SampleRoster.dataset(for: entry.traineeId)
         self.dataset = ds
-        self.activity = ds.activity()
+        self.fullActivity = ds.activity()
     }
 
     public var body: some View {
@@ -156,6 +189,32 @@ public struct TrainerClientScreen: View {
                         Image(systemName: "calendar")
                     }
                 }
+            }
+
+            Section {
+                Picker(selection: $rangeKind) {
+                    ForEach(RangeKind.allCases) { kind in
+                        Text(kind.titleKey, bundle: .module).tag(kind)
+                    }
+                } label: {
+                    Text("rangeLabel", bundle: .module)
+                }
+                .pickerStyle(.segmented)
+
+                if rangeKind == .custom {
+                    DatePicker(
+                        String(localized: "rangeFrom", bundle: .module),
+                        selection: $customStart, displayedComponents: .date
+                    )
+                    DatePicker(
+                        String(localized: "rangeTo", bundle: .module),
+                        selection: $customEnd, displayedComponents: .date
+                    )
+                }
+            } header: {
+                Text("rangeHeader", bundle: .module)
+            } footer: {
+                Text(rangeSummary)
             }
 
             if !activity.missed.isEmpty {
@@ -184,11 +243,11 @@ public struct TrainerClientScreen: View {
             Section {
                 LabeledContent(
                     String(localized: "trainerAdherence", bundle: .module),
-                    value: entry.adherence.percentText
+                    value: adherence.percentText
                 )
                 LabeledContent(
                     String(localized: "trainerSessions", bundle: .module),
-                    value: "\(entry.adherence.completed)/\(entry.adherence.assigned)"
+                    value: "\(adherence.completed)/\(adherence.assigned)"
                 )
                 LabeledContent(
                     String(localized: "trainerGoalTrend", bundle: .module),
@@ -217,8 +276,25 @@ public struct TrainerClientScreen: View {
                     Text("clientUpcoming", bundle: .module)
                 }
             }
+
+            if activity.missed.isEmpty && activity.offPlan.isEmpty
+                && activity.completed.isEmpty {
+                Section {
+                    Text("rangeNothingLogged", bundle: .module)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .navigationTitle(entry.displayName)
+    }
+
+    /// Spells out the actual dates, because "last week" is ambiguous enough
+    /// that a coach comparing two clients needs to know what it covered.
+    private var rangeSummary: String {
+        let interval = range.interval()
+        let end = Calendar.current.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+        let fmt = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        return "\(interval.start.formatted(fmt)) – \(end.formatted(fmt))"
     }
 
     private var missedBreakdown: String {

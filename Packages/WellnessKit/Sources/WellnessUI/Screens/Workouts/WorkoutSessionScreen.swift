@@ -42,8 +42,10 @@ public struct WorkoutSessionScreen: View {
             }
         }
         .navigationTitle(Text(template?.name ?? String(localized: "workout", bundle: .module)))
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(session?.endedAt == nil)
+        #endif
         .toolbar {
             if session?.endedAt == nil {
                 ToolbarItem(placement: .confirmationAction) {

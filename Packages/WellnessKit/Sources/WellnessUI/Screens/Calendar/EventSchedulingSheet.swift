@@ -269,8 +269,10 @@ struct EventSchedulingSheet: View {
                     Text("\(exerciseCount) \(String(localized: "exercises", bundle: .module))")
                         .font(.subheadline)
                     Spacer()
+                    #if os(iOS)
                     EditButton()
                         .font(.caption)
+                    #endif
                 }
             }
         }

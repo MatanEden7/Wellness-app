@@ -61,6 +61,9 @@ public struct WorkoutTemplatesScreen: View {
                 }
             }
         }
+        #if os(iOS)
+        .listRowSpacing(2)
+        #endif
         .navigationTitle(Text("allTemplates", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

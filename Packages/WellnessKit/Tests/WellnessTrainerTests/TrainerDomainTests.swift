@@ -563,3 +563,143 @@ func derivedRowsFollowDatasetLanguage() {
     let en = SampleClientData.dataset(for: "sample-4", language: .english).activity()
     #expect(en.completed.filter { $0.kind == .sleep }.allSatisfy { $0.title == "Sleep" })
 }
+
+// MARK: - Date range filtering
+
+private func dayAligned(_ daysAgo: Int) -> Date {
+    Calendar.current.date(byAdding: .day, value: -daysAgo,
+                          to: Calendar.current.startOfDay(for: Date()))!
+        .addingTimeInterval(10 * 3600)   // mid-morning, so no boundary ambiguity
+}
+
+private func ranged(_ status: ActivityStatus, daysAgo: Int, id: String) -> ClientActivityItem {
+    ClientActivityItem(id: id, date: dayAligned(daysAgo), kind: .workout,
+                       title: id, status: status)
+}
+
+@Test("the default period is the last week")
+func defaultRangeIsWeek() {
+    #expect(ActivityRange.default == .week)
+}
+
+@Test("presets are trailing windows ending today, not calendar periods")
+func presetsAreTrailingWindows() {
+    let now = Date()
+    for (range, days) in [(ActivityRange.day, 1), (.week, 7), (.month, 30), (.year, 365)] {
+        let interval = range.interval(now: now)
+        let span = Calendar.current.dateComponents(
+            [.day], from: interval.start, to: interval.end).day ?? 0
+        #expect(span == days, "\(range) spans \(span) days, expected \(days)")
+        #expect(interval.contains(now), "\(range) does not contain today")
+    }
+}
+
+@Test("a day range covers today only")
+func dayRangeIsToday() {
+    let a = ClientActivity(items: [
+        ranged(.completed, daysAgo: 0, id: "today"),
+        ranged(.completed, daysAgo: 1, id: "yesterday"),
+    ])
+    #expect(a.filtered(to: .day).completed.map(\.id) == ["today"])
+}
+
+@Test("a week range includes six days back and excludes the seventh")
+func weekRangeBoundary() {
+    let a = ClientActivity(items: [
+        ranged(.missed, daysAgo: 6, id: "inside"),
+        ranged(.missed, daysAgo: 7, id: "outside"),
+    ])
+    let missed = a.filtered(to: .week).missed.map(\.id)
+    #expect(missed.contains("inside"))
+    #expect(!missed.contains("outside"))
+}
+
+@Test("month and year widen the window without changing what they contain")
+func widerRangesAreSupersets() {
+    let a = ClientActivity(items: (0..<200).map {
+        ranged(.completed, daysAgo: $0, id: "d\($0)")
+    })
+    let week = Set(a.filtered(to: .week).completed.map(\.id))
+    let month = Set(a.filtered(to: .month).completed.map(\.id))
+    let year = Set(a.filtered(to: .year).completed.map(\.id))
+    #expect(week.isSubset(of: month))
+    #expect(month.isSubset(of: year))
+    #expect(month.count > week.count)
+}
+
+@Test("a custom range covers exactly the days chosen, inclusive of both ends")
+func customRangeIsInclusive() {
+    let start = dayAligned(10)
+    let end = dayAligned(5)
+    let a = ClientActivity(items: [
+        ranged(.completed, daysAgo: 11, id: "before"),
+        ranged(.completed, daysAgo: 10, id: "startDay"),
+        ranged(.completed, daysAgo: 5, id: "endDay"),
+        ranged(.completed, daysAgo: 4, id: "after"),
+    ])
+    let ids = Set(a.filtered(to: .custom(start: start, end: end)).completed.map(\.id))
+    #expect(ids == ["startDay", "endDay"])
+}
+
+@Test("a backwards custom range is tolerated rather than trapping")
+func backwardsCustomRangeWorks() {
+    // A date picker produces one of these the moment a user drags the end date
+    // past the start.
+    let a = ClientActivity(items: [ranged(.completed, daysAgo: 7, id: "x")])
+    let reversed = ActivityRange.custom(start: dayAligned(3), end: dayAligned(10))
+    #expect(a.filtered(to: reversed).completed.map(\.id) == ["x"])
+}
+
+@Test("adherence recomputes for the window, so list and metric agree")
+func adherenceFollowsTheWindow() {
+    // The bug this prevents: filtering the list to one week while the percentage
+    // still reports eight weeks, so the screen contradicts itself.
+    let a = ClientActivity(items: [
+        ranged(.completed, daysAgo: 1, id: "recentDone"),
+        ranged(.missed, daysAgo: 2, id: "recentMissed"),
+        ranged(.completed, daysAgo: 40, id: "oldDone1"),
+        ranged(.completed, daysAgo: 41, id: "oldDone2"),
+        ranged(.completed, daysAgo: 42, id: "oldDone3"),
+    ])
+    #expect(a.adherence.rate == 0.8)                 // everything: 4 of 5
+    #expect(a.adherence(in: .week).rate == 0.5)      // last week: 1 of 2
+    #expect(a.adherence(in: .week).assigned == 2)
+}
+
+@Test("staleness is not scoped to the window")
+func stalenessIgnoresTheWindow() {
+    // A client silent for nine days is still silent when you filter to today;
+    // scoping this would make a disengaged client look fine in a narrow window.
+    let a = ClientActivity(items: [ranged(.completed, daysAgo: 9, id: "last")])
+    #expect(a.adherence(in: .day).daysSinceLastLog == 9)
+}
+
+@Test("upcoming work survives a past-facing window")
+func upcomingSurvivesFiltering() {
+    // Upcoming is the plan ahead, not a metric. Filtering it out would make a
+    // client look as though they had no plan at all.
+    let future = ClientActivityItem(
+        id: "next", date: Date().addingTimeInterval(86_400 * 3),
+        kind: .workout, title: "next", status: .upcoming
+    )
+    let a = ClientActivity(items: [future, ranged(.completed, daysAgo: 40, id: "old")])
+    #expect(a.filtered(to: .day).upcoming.map(\.id) == ["next"])
+}
+
+@Test("an empty window yields empty lists rather than falling back to everything")
+func emptyWindowIsEmpty() {
+    let a = ClientActivity(items: [ranged(.completed, daysAgo: 300, id: "ancient")])
+    let scoped = a.filtered(to: .week)
+    #expect(scoped.completed.isEmpty)
+    #expect(scoped.adherence(in: .week).assigned == 0)
+}
+
+@Test("filtering real generated data narrows it sensibly")
+func filteringRealData() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let a = d.activity()
+    #expect(a.filtered(to: .week).items.count < a.filtered(to: .month).items.count)
+    #expect(a.filtered(to: .month).items.count < a.items.count)
+    // Dana logs every day, so a week's window must not be empty.
+    #expect(!a.filtered(to: .week).completed.isEmpty)
+}

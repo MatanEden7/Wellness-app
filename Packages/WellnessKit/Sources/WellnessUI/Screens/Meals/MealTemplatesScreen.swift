@@ -63,6 +63,9 @@ public struct MealTemplatesScreen: View {
                 }
             }
         }
+        #if os(iOS)
+        .listRowSpacing(2)
+        #endif
         .navigationTitle(Text("mealTemplates", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {

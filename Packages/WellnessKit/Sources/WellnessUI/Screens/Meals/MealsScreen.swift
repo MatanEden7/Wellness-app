@@ -12,18 +12,17 @@ public struct MealsScreen: View {
     public init() {}
 
     private var plannedMealEvents: [ScheduledEvent] {
-        let cal = Calendar.current
-        return calendarStore.events
-            .filter {
-                $0.type == .meal
-                && $0.status == .planned
-                && $0.recurrenceType == .none
-                && cal.isDate($0.scheduledAt, inSameDayAs: selectedDate)
-            }
+        calendarStore.eventsForDate(selectedDate)
+            .filter { $0.type == .meal && $0.status == .planned }
     }
 
     private var completedMeals: [Meal] {
-        mealStore.todayMeals.filter { !$0.items.isEmpty }
+        mealStore.todayMeals
+    }
+
+    private var completedMealEvents: [ScheduledEvent] {
+        calendarStore.eventsForDate(selectedDate)
+            .filter { $0.type == .meal && $0.status == .completed }
     }
 
     public var body: some View {
@@ -109,12 +108,21 @@ public struct MealsScreen: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(events) { event in
-                        PlannedMealRow(
-                            event: event,
-                            template: event.templateId.flatMap { tId in
-                                mealStore.mealTemplates.first { $0.id == tId }
+                        PlannedMealRow(event: event)
+                            .contextMenu {
+                                if let tId = event.templateId,
+                                   let template = mealStore.mealTemplates.first(where: { $0.id == tId }) {
+                                    Button {
+                                        Task {
+                                            await mealStore.loadFoods()
+                                            let meal = mealStore.mealFromTemplate(template)
+                                            try? await mealStore.addMeal(meal)
+                                        }
+                                    } label: {
+                                        Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
+                                    }
+                                }
                             }
-                        )
                     }
                 }
             } header: {
@@ -124,13 +132,17 @@ public struct MealsScreen: View {
             // MARK: - Completed Meals
 
             Section {
-                if completedMeals.isEmpty {
+                let events = completedMealEvents
+                if completedMeals.isEmpty && events.isEmpty {
                     ContentUnavailableView(
                         String(localized: "noMealsLogged", bundle: .module),
                         systemImage: "fork.knife",
                         description: Text("tapToLogMeal", bundle: .module)
                     )
                 } else {
+                    ForEach(events) { event in
+                        CompletedEventRow(event: event)
+                    }
                     ForEach(completedMeals) { meal in
                         NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
                             MealRow(meal: meal)
@@ -142,18 +154,15 @@ public struct MealsScreen: View {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
-                        .swipeActions(edge: .leading) {
-                            NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
-                                Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
-                            }
-                            .tint(.blue)
-                        }
                     }
                 }
             } header: {
                 Text("completedMeals", bundle: .module)
             }
         }
+        #if os(iOS)
+        .listRowSpacing(2)
+        #endif
         .navigationTitle(Text("meals", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
@@ -179,7 +188,11 @@ public struct MealsScreen: View {
                 }
             }
         }
-        .task { await mealStore.loadTemplates() }
+        .task {
+            await mealStore.load()
+            await mealStore.loadTemplates()
+            await calendarStore.load()
+        }
         .refreshable {
             await mealStore.load()
             await mealStore.loadTemplates()
@@ -222,32 +235,35 @@ struct MealFavoriteRow: View {
 
 struct PlannedMealRow: View {
     let event: ScheduledEvent
-    let template: MealTemplate?
-    @Environment(MealFeatureStore.self) private var mealStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(event.title)
+                .font(.headline)
+            Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct CompletedEventRow: View {
+    let event: ScheduledEvent
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(event.title)
                     .font(.headline)
-                Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                Text(event.completedAt?.formatted(date: .omitted, time: .shortened)
+                     ?? event.scheduledAt.formatted(date: .omitted, time: .shortened))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if let template {
-                Button {
-                    Task {
-                        await mealStore.loadFoods()
-                        let meal = mealStore.mealFromTemplate(template)
-                        try? await mealStore.addMeal(meal)
-                    }
-                } label: {
-                    Text("logMeal", bundle: .module)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-            }
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.green)
         }
         .padding(.vertical, 2)
     }

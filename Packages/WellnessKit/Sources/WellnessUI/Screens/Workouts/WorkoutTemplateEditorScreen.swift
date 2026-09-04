@@ -79,11 +79,13 @@ public struct WorkoutTemplateEditorScreen: View {
                 HStack {
                     Text("exercises", bundle: .module)
                     Spacer()
+                    #if os(iOS)
                     if !exercises.isEmpty {
                         EditButton()
                             .font(.caption)
                             .textCase(nil)
                     }
+                    #endif
                 }
             }
         }
