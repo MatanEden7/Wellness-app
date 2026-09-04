@@ -821,3 +821,32 @@ func emptyWindowStillHasColumns() {
     #expect(!points.isEmpty)
     #expect(points.allSatisfy { $0.assigned == 0 && $0.totalKcal == 0 })
 }
+
+// MARK: - Chart selection snapping
+
+@Test("a tap between columns snaps to the nearest one, not the earlier one")
+func selectionSnapsToNearest() {
+    let day = 86_400.0
+    let base = Date(timeIntervalSince1970: 1_760_000_000)
+    let points = (0..<5).map { i in
+        ActivityDailyPoint(
+            bucketStart: base.addingTimeInterval(Double(i) * day),
+            completed: i, missed: 0, planKcal: 0, offPlanKcal: 0,
+            volumeKg: 0, sleepHours: nil, weightKg: nil
+        )
+    }
+
+    // Just past a column start still selects that column.
+    #expect(points.nearest(to: base.addingTimeInterval(day * 2 + 3600))?.completed == 2)
+    // Past the midpoint selects the next one.
+    #expect(points.nearest(to: base.addingTimeInterval(day * 2 + day * 0.7))?.completed == 3)
+    // Outside the range clamps to an end rather than returning nil.
+    #expect(points.nearest(to: base.addingTimeInterval(-day * 10))?.completed == 0)
+    #expect(points.nearest(to: base.addingTimeInterval(day * 99))?.completed == 4)
+}
+
+@Test("snapping an empty series returns nothing rather than trapping")
+func selectionOnEmptySeries() {
+    let empty: [ActivityDailyPoint] = []
+    #expect(empty.nearest(to: Date()) == nil)
+}

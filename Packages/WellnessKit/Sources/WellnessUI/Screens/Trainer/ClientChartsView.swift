@@ -44,7 +44,22 @@ public struct ClientChartsView: View {
         self.range = range
     }
 
+    /// Shared across every chart on the screen: touching a column in one
+    /// highlights the same bucket in the others, so the calories, volume and
+    /// sleep for a single day can be read together.
+    @State private var selected: Date?
+
     private var points: [ActivityDailyPoint] { dataset.series(in: range) }
+
+    private var selectedPoint: ActivityDailyPoint? {
+        guard let selected else { return nil }
+        // chartXSelection reports a position on the axis, not an exact bucket
+        // start, so snap to the nearest column.
+        return points.min {
+            abs($0.bucketStart.timeIntervalSince(selected))
+                < abs($1.bucketStart.timeIntervalSince(selected))
+        }
+    }
     private var granularity: SeriesGranularity { dataset.granularity(for: range) }
 
     /// Bucket width for the x-axis, so bars sit under their label.
@@ -104,6 +119,7 @@ public struct ClientChartsView: View {
             ])
             .chartLegend(position: .bottom, spacing: 8)
             .frame(height: 170)
+            .modifier(ChartSelection(selected: $selected, points: points, granularity: granularity))
             .modifier(DateAxis(granularity: granularity))
         }
     }
@@ -141,6 +157,7 @@ public struct ClientChartsView: View {
             .chartLegend(position: .bottom, spacing: 8)
             .chartYAxisLabel(String(localized: "kcal", bundle: .module))
             .frame(height: 170)
+            .modifier(ChartSelection(selected: $selected, points: points, granularity: granularity))
             .modifier(DateAxis(granularity: granularity))
         }
     }
@@ -159,6 +176,7 @@ public struct ClientChartsView: View {
             }
             .chartYAxisLabel(String(localized: "kg", bundle: .module))
             .frame(height: 150)
+            .modifier(ChartSelection(selected: $selected, points: points, granularity: granularity))
             .modifier(DateAxis(granularity: granularity))
         }
     }
@@ -187,6 +205,7 @@ public struct ClientChartsView: View {
                 }
                 .chartYAxisLabel(String(localized: "hoursUnit", bundle: .module))
                 .frame(height: 150)
+            .modifier(ChartSelection(selected: $selected, points: points, granularity: granularity))
                 .modifier(DateAxis(granularity: granularity))
             }
         }
@@ -219,6 +238,7 @@ public struct ClientChartsView: View {
                 .chartYScale(domain: weightDomain(weightPoints))
                 .chartYAxisLabel(String(localized: "kg", bundle: .module))
                 .frame(height: 150)
+            .modifier(ChartSelection(selected: $selected, points: points, granularity: granularity))
                 .modifier(DateAxis(granularity: granularity))
             }
         }
@@ -291,6 +311,151 @@ extension SeriesGranularity {
         case .daily:   "granularityDaily"
         case .weekly:  "granularityWeekly"
         case .monthly: "granularityMonthly"
+        }
+    }
+}
+
+
+// MARK: - Selection: hover, tap and press
+
+/// Adds a scrubbable detail readout to any of the charts.
+///
+/// `chartXSelection` covers touch — tap, and press-and-drag to scrub. Pointer
+/// hover is handled separately via `onContinuousHover`, because a pointer that
+/// never clicks produces no selection otherwise, and that is exactly the iPad
+/// trackpad and Apple Pencil case.
+private struct ChartSelection: ViewModifier {
+    @Binding var selected: Date?
+    let points: [ActivityDailyPoint]
+    let granularity: SeriesGranularity
+
+    private var selectedPoint: ActivityDailyPoint? {
+        selected.flatMap { points.nearest(to: $0) }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .chartXSelection(value: $selected)
+            .chartOverlay { proxy in
+                GeometryReader { geo in
+                    ZStack(alignment: .topLeading) {
+                        if let point = selectedPoint,
+                           let plot = proxy.plotFrame.map({ geo[$0] }),
+                           let x = proxy.position(forX: point.bucketStart) {
+
+                            let markerX = plot.origin.x + x
+
+                            // The scrub line, drawn in the overlay rather than
+                            // as a RuleMark so one implementation serves every
+                            // chart on the screen.
+                            Rectangle()
+                                .fill(.secondary.opacity(0.45))
+                                .frame(width: 1, height: plot.height)
+                                .position(x: markerX, y: plot.midY)
+
+                            Circle()
+                                .fill(Color.accentColor)
+                                .frame(width: 7, height: 7)
+                                .position(x: markerX, y: plot.minY)
+
+                            SelectionCallout(point: point, granularity: granularity)
+                                .frame(width: 168, alignment: .leading)
+                                // Clamp inside the plot so a column at either
+                                // edge does not push the card off screen.
+                                .position(
+                                    x: min(max(markerX, plot.minX + 84), plot.maxX - 84),
+                                    y: plot.minY + 4
+                                )
+                                .allowsHitTesting(false)
+                                .transition(.opacity)
+                        }
+                    }
+                    .onContinuousHover { phase in
+                        guard let plot = proxy.plotFrame.map({ geo[$0] }) else { return }
+                        switch phase {
+                        case let .active(location):
+                            selected = proxy.value(atX: location.x - plot.origin.x, as: Date.self)
+                        case .ended:
+                            selected = nil
+                        }
+                    }
+                }
+            }
+            .animation(.easeOut(duration: 0.12), value: selected)
+            // A light tap as the selection moves between columns, so scrubbing
+            // by touch tells you when you have crossed into the next bucket.
+            .sensoryFeedback(.selection, trigger: selectedPoint?.bucketStart)
+    }
+}
+
+/// The detail card. Shows every metric for the bucket, not just the one whose
+/// chart was touched — the point of scrubbing is to see how a day's training,
+/// eating and sleep line up.
+private struct SelectionCallout: View {
+    let point: ActivityDailyPoint
+    let granularity: SeriesGranularity
+
+    private var dateText: String {
+        switch granularity {
+        case .daily:
+            return point.bucketStart.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        case .weekly:
+            let end = Calendar.current.date(byAdding: .day, value: 6, to: point.bucketStart)
+                ?? point.bucketStart
+            let fmt = Date.FormatStyle.dateTime.day().month(.abbreviated)
+            return "\(point.bucketStart.formatted(fmt)) – \(end.formatted(fmt))"
+        case .monthly:
+            return point.bucketStart.formatted(.dateTime.month(.wide).year())
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(dateText)
+                .font(.caption2.weight(.semibold))
+            if point.assigned > 0 {
+                line("chartAdherenceTitle",
+                     "\(point.completed)/\(point.assigned)", .green)
+            }
+            if point.planKcal > 0 || point.offPlanKcal > 0 {
+                line("chartPlanned",
+                     "\(Int(point.planKcal)) \(String(localized: "kcal", bundle: .module))", .orange)
+            }
+            if point.offPlanKcal > 0 {
+                line("chartOffPlan",
+                     "\(Int(point.offPlanKcal)) \(String(localized: "kcal", bundle: .module))", .blue)
+            }
+            if point.volumeKg > 0 {
+                line("chartVolumeTitle",
+                     "\(Int(point.volumeKg)) \(String(localized: "kg", bundle: .module))", .indigo)
+            }
+            if let h = point.sleepHours {
+                line("chartSleepTitle", String(format: "%.1fh", h), .purple)
+            }
+            if let w = point.weightKg {
+                line("chartWeightTitle",
+                     String(format: "%.1f \(String(localized: "kg", bundle: .module))", w), .teal)
+            }
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 9))
+        .overlay(
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(.separator.opacity(0.6), lineWidth: 0.5)
+        )
+        .shadow(radius: 3, y: 1)
+    }
+
+    private func line(_ key: LocalizedStringKey, _ value: String, _ tint: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(tint).frame(width: 5, height: 5)
+            Text(key, bundle: .module)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            Text(value)
+                .font(.caption2.monospacedDigit().weight(.medium))
         }
     }
 }

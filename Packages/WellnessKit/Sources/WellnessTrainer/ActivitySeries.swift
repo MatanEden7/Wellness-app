@@ -167,6 +167,21 @@ public extension ClientDataset {
     }
 }
 
+public extension Array where Element == ActivityDailyPoint {
+    /// The column nearest a position on the x-axis.
+    ///
+    /// Chart selection reports a point on the axis, not a bucket start, so a
+    /// tap between two columns has to snap to one. Nearest-by-time rather than
+    /// last-before, so the half of a column to the right of its start still
+    /// selects it.
+    func nearest(to date: Date) -> ActivityDailyPoint? {
+        self.min {
+            abs($0.bucketStart.timeIntervalSince(date))
+                < abs($1.bucketStart.timeIntervalSince(date))
+        }
+    }
+}
+
 private struct Accumulator {
     var completed = 0
     var missed = 0
