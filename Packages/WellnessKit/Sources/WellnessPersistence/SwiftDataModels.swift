@@ -4,8 +4,16 @@ import WellnessModels
 
 // MARK: - Food
 
-@Model final class SDFoodItem {
+@Model final class SDFoodItem: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var name: String
     var brand: String?
     var unit: String
@@ -54,8 +62,16 @@ import WellnessModels
 
 // MARK: - Meals
 
-@Model final class SDMeal {
+@Model final class SDMeal: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var date: Int
     var name: String
     var note: String?
@@ -83,8 +99,16 @@ import WellnessModels
     }
 }
 
-@Model final class SDMealItem {
+@Model final class SDMealItem: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var mealId: String
     var foodId: String
     var amount: Double
@@ -113,8 +137,16 @@ import WellnessModels
 
 // MARK: - Meal Templates
 
-@Model final class SDMealTemplate {
+@Model final class SDMealTemplate: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var name: String
     var descriptionText: String?
     var originValue: String
@@ -142,8 +174,16 @@ import WellnessModels
     }
 }
 
-@Model final class SDMealTemplateItem {
+@Model final class SDMealTemplateItem: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var templateId: String
     var foodId: String
     var amount: Double
@@ -163,8 +203,16 @@ import WellnessModels
 
 // MARK: - Exercises
 
-@Model final class SDExercise {
+@Model final class SDExercise: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var name: String
     var primaryMuscle: String?
     var unit: String
@@ -213,8 +261,16 @@ import WellnessModels
 
 // MARK: - Workout Templates
 
-@Model final class SDWorkoutTemplate {
+@Model final class SDWorkoutTemplate: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var name: String
     var notes: String?
     var originValue: String
@@ -241,8 +297,16 @@ import WellnessModels
     }
 }
 
-@Model final class SDTemplateExercise {
+@Model final class SDTemplateExercise: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var templateId: String
     var exerciseId: String
     var orderIndex: Int
@@ -276,8 +340,16 @@ import WellnessModels
 
 // MARK: - Workout Sessions
 
-@Model final class SDWorkoutSession {
+@Model final class SDWorkoutSession: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var templateId: String?
     var startedAt: Date
     var endedAt: Date?
@@ -300,8 +372,16 @@ import WellnessModels
     }
 }
 
-@Model final class SDSetEntry {
+@Model final class SDSetEntry: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var sessionId: String
     var exerciseId: String
     var orderIndex: Int
@@ -330,8 +410,16 @@ import WellnessModels
 
 // MARK: - Sleep
 
-@Model final class SDSleepEntry {
+@Model final class SDSleepEntry: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var startedAt: Date
     var endedAt: Date?
     var quality: Int?
@@ -356,8 +444,16 @@ import WellnessModels
 
 // MARK: - Body Weight
 
-@Model final class SDBodyWeightEntry {
+@Model final class SDBodyWeightEntry: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var recordedAt: Date
     var kg: Double
     var note: String?
@@ -377,8 +473,16 @@ import WellnessModels
 
 // MARK: - Calendar
 
-@Model final class SDScheduledEvent {
+@Model final class SDScheduledEvent: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var title: String
     var descriptionText: String?
     var typeValue: String
@@ -426,8 +530,16 @@ import WellnessModels
 
 // MARK: - User Profile
 
-@Model final class SDUserProfile {
+@Model final class SDUserProfile: SyncTracked {
     @Attribute(.unique) var key: String
+
+    // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
+    // (additive) SwiftData migration: existing stores upgrade without a mapping.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
     var sex: String
     var ageYears: Int
     var heightCm: Int
