@@ -3214,6 +3214,23 @@
         }
       }
     },
+    "clientViewPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their plan — %1$lld workouts/week, %2$lld meals/day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית שלהם — %1$lld אימונים בשבוע, %2$lld ארוחות ביום"
+          }
+        }
+      }
+    },
     "close": {
       "extractionState": "manual",
       "localizations": {
@@ -7974,6 +7991,23 @@
         }
       }
     },
+    "mealFoods": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foods"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזונות"
+          }
+        }
+      }
+    },
     "mealName": {
       "extractionState": "manual",
       "localizations": {
@@ -8021,6 +8055,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "הערות נוספות על הארוחה"
+          }
+        }
+      }
+    },
+    "mealOffPlanBadge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not part of your plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא חלק מהתוכנית שלך"
           }
         }
       }
@@ -8157,6 +8208,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "שעה (אופציונלי)"
+          }
+        }
+      }
+    },
+    "mealTotals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totals"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיכום"
+          }
+        }
+      }
+    },
+    "mealWhen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תועד"
           }
         }
       }
@@ -10962,6 +11047,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "בחרו צבע ל%@"
+          }
+        }
+      }
+    },
+    "planMealsPerDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals — %lld a day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ארוחות — %lld ביום"
+          }
+        }
+      }
+    },
+    "planSleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינה"
+          }
+        }
+      }
+    },
+    "planSleepNightly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every night at 23:00"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל לילה ב-23:00"
+          }
+        }
+      }
+    },
+    "planTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית"
+          }
+        }
+      }
+    },
+    "planWorkoutsPerWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts — %lld a week"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים — %lld בשבוע"
           }
         }
       }
@@ -16219,6 +16389,23 @@
         }
       }
     },
+    "workoutDuration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משך"
+          }
+        }
+      }
+    },
     "workoutExercises": {
       "extractionState": "manual",
       "localizations": {
@@ -16508,6 +16695,40 @@
         }
       }
     },
+    "workoutTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימון"
+          }
+        }
+      }
+    },
+    "workoutTotalSets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total sets"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סך הסטים"
+          }
+        }
+      }
+    },
     "workoutTotals": {
       "extractionState": "manual",
       "localizations": {
@@ -16521,6 +16742,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "אימון יומי"
+          }
+        }
+      }
+    },
+    "workoutVolume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume lifted"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נפח שהורם"
+          }
+        }
+      }
+    },
+    "workoutWhen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתי"
           }
         }
       }

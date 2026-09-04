@@ -69,7 +69,7 @@ let package = Package(
         // No SwiftUI, no networking — all of it fast-testable.
         .target(
             name: "WellnessTrainer",
-            dependencies: ["WellnessModels", "WellnessDomain", "WellnessSync"]
+            dependencies: ["WellnessModels", "WellnessDomain", "WellnessSync", "WellnessCatalog"]
         ),
 
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
@@ -111,7 +111,7 @@ let package = Package(
         ),
         .testTarget(
             name: "WellnessTrainerTests",
-            dependencies: ["WellnessTrainer", "WellnessModels", "WellnessDomain"]
+            dependencies: ["WellnessTrainer", "WellnessModels", "WellnessDomain", "WellnessCatalog"]
         ),
         .testTarget(
             name: "ParityTests",

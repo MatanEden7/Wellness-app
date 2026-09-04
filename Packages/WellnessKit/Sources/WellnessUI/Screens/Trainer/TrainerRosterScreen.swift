@@ -126,11 +126,14 @@ public struct TrainerRosterScreen: View {
 /// did they do that I didn't plan, then the numbers, then what's coming.
 public struct TrainerClientScreen: View {
     let entry: RosterEntry
+    private let dataset: ClientDataset
     private let activity: ClientActivity
 
-    public init(entry: RosterEntry, activity: ClientActivity? = nil) {
+    public init(entry: RosterEntry, dataset: ClientDataset? = nil) {
         self.entry = entry
-        self.activity = activity ?? SampleRoster.activity(for: entry.traineeId)
+        let ds = dataset ?? SampleRoster.dataset(for: entry.traineeId)
+        self.dataset = ds
+        self.activity = ds.activity()
     }
 
     public var body: some View {
@@ -142,6 +145,16 @@ public struct TrainerClientScreen: View {
                 } icon: {
                     Image(systemName: entry.verdict.symbol)
                         .foregroundStyle(entry.verdict.tint)
+                }
+                NavigationLink {
+                    ClientPlanScreen(dataset: dataset)
+                } label: {
+                    Label {
+                        Text("clientViewPlan \(dataset.workoutsPerWeek) \(dataset.mealsPerDay)",
+                             bundle: .module)
+                    } icon: {
+                        Image(systemName: "calendar")
+                    }
                 }
             }
 
@@ -216,7 +229,22 @@ public struct TrainerClientScreen: View {
         return parts.joined(separator: " · ")
     }
 
+    @ViewBuilder
     private func row(_ item: ClientActivityItem) -> some View {
+        if let session = dataset.workouts.first(where: { $0.id == item.id }) {
+            NavigationLink {
+                ClientWorkoutScreen(session: session, exerciseNames: dataset.exerciseNames)
+            } label: { rowLabel(item) }
+        } else if let meal = dataset.meals.first(where: { $0.id == item.id }) {
+            NavigationLink {
+                ClientMealScreen(meal: meal, dataset: dataset)
+            } label: { rowLabel(item) }
+        } else {
+            rowLabel(item)
+        }
+    }
+
+    private func rowLabel(_ item: ClientActivityItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: item.kind.symbol)
                 .foregroundStyle(item.status.tint)

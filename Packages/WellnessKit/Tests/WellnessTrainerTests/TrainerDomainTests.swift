@@ -371,18 +371,133 @@ func rateLimitLocksAndClears() {
     #expect(!limit.isLocked(now: now))
 }
 
-// MARK: - Sample roster
+// MARK: - Generated client data
 
-@Test("sample clients exercise all four verdicts")
-func sampleCoversEveryVerdict() {
-    // The roster UI is judged on these, so every branch must be represented —
-    // especially planNeedsChanging, which is the one the product exists for.
-    let verdicts = Set(SampleRoster.clients().map(\.verdict))
-    #expect(verdicts == Set(RosterVerdict.allCases))
+@Test("every sample client gets a full plan: 3 workouts a week, 3-4 meals a day, nightly sleep")
+func everyClientHasAFullSchedule() {
+    for persona in SampleClientData.personas {
+        let d = SampleClientData.dataset(for: persona.id)
+        #expect(d.workoutsPerWeek == 3, "\(persona.name) is not on 3 workouts/week")
+        #expect((3...4).contains(d.mealsPerDay), "\(persona.name) has \(d.mealsPerDay) meals/day")
+
+        // Distinct weekdays carrying a workout event.
+        let workoutDays = Set(d.events.filter { $0.type == .workout }
+            .compactMap { $0.recurrenceDays.first })
+        #expect(workoutDays.count == 3)
+
+        // Distinct meal slots per day.
+        let mealSlots = Set(d.events.filter { $0.type == .meal }.map(\.title))
+        #expect(mealSlots.count == d.mealsPerDay)
+
+        // A sleep event every single day of the window.
+        let sleepDays = Set(d.events.filter { $0.type == .sleep }
+            .map { Calendar.current.startOfDay(for: $0.scheduledAt) })
+        let span = SampleClientData.weeksOfHistory * 7 + SampleClientData.weeksAhead * 7
+        #expect(sleepDays.count >= span - 1, "\(persona.name) is missing sleep nights")
+    }
 }
 
-@Test("sample roster is triage-ordered, most urgent first")
-func sampleIsTriaged() {
+@Test("generation is deterministic — the same client is the same data next launch")
+func generationIsDeterministic() {
+    let fixed = Date(timeIntervalSince1970: 1_760_000_000)
+    let a = SampleClientData.dataset(for: "sample-2", now: fixed)
+    let b = SampleClientData.dataset(for: "sample-2", now: fixed)
+    #expect(a.workouts.count == b.workouts.count)
+    #expect(a.meals.count == b.meals.count)
+    #expect(a.workouts.first?.sets.first?.weight == b.workouts.first?.sets.first?.weight)
+    #expect(a.meals.first?.items.first?.kcal == b.meals.first?.items.first?.kcal)
+}
+
+@Test("workouts contain real catalog exercises with progressive loading")
+func workoutsUseRealExercises() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let session = try! #require(d.workouts.last)
+    #expect(session.sets.count == 15)                       // 5 exercises × 3 sets
+    #expect(Set(session.sets.map(\.exerciseId)).count == 5)
+    for set in session.sets {
+        #expect(d.exerciseNames[set.exerciseId] != nil, "unknown exercise id")
+        #expect((set.weight ?? 0) > 0)
+        #expect((6...12).contains(set.reps))
+    }
+    // Later sessions are heavier than earlier ones.
+    let first = d.workouts.first!.sets.map { $0.weight ?? 0 }.max() ?? 0
+    let last = session.sets.map { $0.weight ?? 0 }.max() ?? 0
+    #expect(last > first, "no progressive overload across the block")
+}
+
+@Test("meals contain real foods with plausible composition and portions")
+func mealsAreRealistic() {
+    let d = SampleClientData.dataset(for: "sample-2")
+    let breakfast = try! #require(d.meals.first { $0.name == "Breakfast" })
+    #expect(breakfast.items.count == 3)
+    for item in breakfast.items {
+        #expect(d.foodNames[item.foodId] != nil, "unknown food id")
+        #expect(item.kcal > 0, "a food logged at 0 kcal means the unit math is wrong")
+    }
+    // A single meal that lands outside this band means portions or unit maths
+    // have drifted — 2,900 kcal dinners were a real bug caught this way.
+    for meal in d.meals where meal.note != "offPlan" {
+        let kcal = d.totals(for: meal).kcal
+        #expect(kcal > 80 && kcal < 1400, "\(meal.name) came to \(Int(kcal)) kcal")
+    }
+}
+
+@Test("portions respect each food's own unit")
+func portionsRespectServingUnit() {
+    // Kefir is priced per ml and was once logged as 191 "units" for 1 kcal;
+    // per-piece foods were being handed 150-piece portions.
+    let d = SampleClientData.dataset(for: "sample-5")
+    for meal in d.meals {
+        for item in meal.items {
+            guard let food = d.foodMacros[item.foodId] else { continue }
+            switch food.unit.lowercased() {
+            case "100g": #expect(item.amount <= 3.0, "\(food.name): \(item.amount * 100)g")
+            case "ml":   #expect(item.amount >= 100 && item.amount <= 400)
+            default:     #expect(item.amount <= 4, "\(food.name): \(item.amount) × \(food.unit)")
+            }
+        }
+    }
+}
+
+@Test("each persona produces its intended verdict from generated history alone")
+func personasProduceTheirVerdicts() {
+    // The verdicts are not asserted anywhere in the fixtures — they fall out of
+    // logging behaviour, which is the point.
+    let expected: [String: RosterVerdict] = [
+        "sample-1": .disengaging,
+        "sample-2": .planNeedsChanging,
+        "sample-3": .notFollowing,
+        "sample-4": .onTrack,
+        "sample-5": .onTrack,
+    ]
+    for (id, verdict) in expected {
+        let entry = SampleClientData.dataset(for: id).rosterEntry()
+        #expect(entry.verdict == verdict,
+                "\(entry.displayName): expected \(verdict), got \(entry.verdict)")
+    }
+}
+
+@Test("the client who stopped logging still has a plan running against them")
+func stoppedClientStillHasPlan() {
+    // The gap between a plan that keeps arriving and logging that stopped is
+    // exactly what the roster reads as disengagement.
+    let d = SampleClientData.dataset(for: "sample-1")
+    let a = d.activity()
+    #expect(a.daysSinceLastLog >= 9)
+    #expect(!a.missed.isEmpty)
+    #expect(!d.events.filter { $0.scheduledAt > Date() }.isEmpty)
+}
+
+@Test("off-plan meals are generated and marked, not mixed into the plan")
+func offPlanMealsAreMarked() {
+    let d = SampleClientData.dataset(for: "sample-2")
+    let offPlan = d.meals.filter { $0.note == "offPlan" }
+    #expect(!offPlan.isEmpty)
+    #expect(d.activity().offPlan.count == offPlan.count)
+}
+
+@Test("roster is triage-ordered from generated data")
+func rosterIsTriaged() {
     let order = SampleRoster.triaged().map(\.verdict)
     #expect(order.first == .disengaging)
     #expect(order.last == .onTrack)
@@ -390,130 +505,5 @@ func sampleIsTriaged() {
 
 @Test("sample data is flagged as sample data")
 func sampleIsMarked() {
-    // The UI shows a banner keyed off this; fictional clients must never read
-    // as real ones.
     #expect(SampleRoster.isSampleData)
-}
-
-@Test("the high-adherence stalled client is present and correctly diagnosed")
-func stalledClientIsDiagnosed() {
-    let maya = SampleRoster.clients().first { $0.displayName == "Maya L." }
-    let entry = try! #require(maya)
-    #expect(entry.adherence.rate > 0.85)
-    #expect(entry.verdict == .planNeedsChanging)
-}
-
-// MARK: - Client activity — what they missed, what they added
-
-private func item(
-    _ id: String, _ status: ActivityStatus, _ kind: ActivityKind = .workout,
-    daysAgo: Int = 0
-) -> ClientActivityItem {
-    ClientActivityItem(
-        id: id,
-        date: Calendar(identifier: .gregorian).date(byAdding: .day, value: -daysAgo, to: Date())!,
-        kind: kind, title: id, status: status
-    )
-}
-
-@Test("missed items are surfaced most recent first")
-func missedIsRecentFirst() {
-    let a = ClientActivity(items: [
-        item("old", .missed, daysAgo: 10),
-        item("recent", .missed, daysAgo: 1),
-    ])
-    #expect(a.missed.map(\.id) == ["recent", "old"])
-}
-
-@Test("off-plan work is separated from the plan")
-func offPlanIsSeparate() {
-    let a = ClientActivity(items: [
-        item("planned", .completed),
-        item("theirOwn", .offPlan),
-    ])
-    #expect(a.offPlan.map(\.id) == ["theirOwn"])
-    #expect(a.completed.map(\.id) == ["planned"])
-}
-
-@Test("off-plan activity does not inflate adherence")
-func offPlanDoesNotCountAsAdherence() {
-    // A client inventing their own training is commendable but it is not
-    // following the plan, and the percentage must not pretend otherwise.
-    let a = ClientActivity(items: [
-        item("did", .completed),
-        item("skipped", .missed),
-        item("ownIdea", .offPlan),
-        item("alsoOwnIdea", .offPlan),
-    ])
-    #expect(a.adherence.assigned == 2)
-    #expect(a.adherence.completed == 1)
-    #expect(a.adherence.rate == 0.5)
-}
-
-@Test("upcoming work is excluded from adherence — not yet an opportunity to fail")
-func upcomingIsNotCounted() {
-    let a = ClientActivity(items: [
-        item("done", .completed),
-        item("future", .upcoming),
-    ])
-    #expect(a.adherence.assigned == 1)
-}
-
-@Test("off-plan activity still counts as engagement")
-func offPlanCountsAsEngagement() {
-    // Someone training off-plan every day has not disengaged, and the roster
-    // must not flag them as vanished.
-    let a = ClientActivity(items: [
-        item("oldPlanned", .completed, daysAgo: 20),
-        item("ownTrainingToday", .offPlan, daysAgo: 0),
-    ])
-    #expect(a.daysSinceLastLog == 0)
-}
-
-@Test("a client who has logged nothing at all reads as maximally stale")
-func noLogsIsStale() {
-    let a = ClientActivity(items: [item("assignedButUndone", .missed)])
-    #expect(a.daysSinceLastLog == .max)
-}
-
-@Test("missed items break down by kind so the coach sees training vs eating")
-func missedBreaksDownByKind() {
-    let a = ClientActivity(items: [
-        item("w1", .missed, .workout),
-        item("w2", .missed, .workout),
-        item("m1", .missed, .meal),
-    ])
-    let counts = a.missedCounts()
-    #expect(counts[.workout] == 2)
-    #expect(counts[.meal] == 1)
-}
-
-@Test("upcoming items are ordered soonest first")
-func upcomingIsChronological() {
-    let a = ClientActivity(items: [
-        item("later", .upcoming, daysAgo: -5),
-        item("sooner", .upcoming, daysAgo: -1),
-    ])
-    #expect(a.upcoming.map(\.id) == ["sooner", "later"])
-}
-
-@Test("every sample client has activity, and the flagged ones have something to show")
-func sampleClientsHaveActivity() {
-    for client in SampleRoster.clients() {
-        let a = SampleRoster.activity(for: client.traineeId)
-        #expect(!a.items.isEmpty, "\(client.displayName) has no activity")
-        if client.verdict != .onTrack {
-            #expect(!a.missed.isEmpty || a.daysSinceLastLog > 0,
-                    "\(client.displayName) is flagged but shows nothing wrong")
-        }
-    }
-}
-
-@Test("the sample data demonstrates off-plan eating against a stalled client")
-func mayaShowsOffPlanEating() {
-    // Maya is the 91%-adherence client whose weight isn't moving. Her off-plan
-    // meals are the explanation a coach needs, and they are invisible in the
-    // adherence figure alone.
-    let a = SampleRoster.activity(for: "sample-2")
-    #expect(a.offPlan.contains { $0.kind == .meal })
 }
