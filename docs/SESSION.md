@@ -4,6 +4,62 @@ Updated after every completed work session. Most recent first.
 
 ---
 
+## 2026-09-04 — Trainer platform: planning, review, and T1a
+
+**Branch:** `trainer-platform` (from `main`). A different product from the one
+`docs/ROADMAP.md` governs — see `docs/TRAINER_PLATFORM_PLAN.md`.
+
+**Planning.** Two plans written from scratch. `ROADMAP.md` Epic O (onboarding:
+opt-in setup with an explicit schedule builder, ~440 lines) and
+`TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform, ~1,140 lines,
+39 recorded decisions D1–D39). Seven rounds of decisions with the user.
+
+**Six review passes** over the trainer plan, each finding real defects:
+- Local SwiftData schema could not support sync at all — 3 of 14 models had
+  `updatedAt`, none had tombstones, every delete was hard. Split out as T1a.
+- Sequence-based sync cursors lose writes (seq assigned at INSERT, not COMMIT).
+- `roster_summary` as a materialized view bypasses RLS entirely — Postgres does
+  not support RLS on matviews. Resolved by making it a real table (D39), which
+  also fixed the Realtime and per-row-refresh problems.
+- The visibility floor filtered `updated_at` instead of the row's own date.
+- A `pg_cron` job was instructed to run side effects "on the trainee's device",
+  which is impossible — exposed the missing silent-push wake-up (D36).
+- The trainer's per-client cache had no defined home, and the local store is
+  structurally single-user (`SDUserProfile` is keyed on the literal "profile").
+  Resolved with two containers (D38).
+
+**T1a shipped (local, no backend).** Sync envelope (`syncUpdatedAt`,
+`syncDeletedAt`, `syncServerSeq`, `syncOrigin`, `syncOwnerId`) on all 14 `@Model`
+classes; 17 deletes converted to soft deletes; 31 reads routed through a
+tombstone filter; insert revives tombstones (forced by `@Attribute(.unique)`,
+and required by D32's restore-wins rule); `purgeTombstones(olderThan:)`.
+Reset primitives (`deleteAllData`, `deleteAllScheduledEvents`, `deleteProfile`)
+stay hard deletes and are documented as such.
+
+**Also built, all fast-tested, no networking:** `WellnessSync` (LWW + conflict
+notes, dependency ordering, orphan dropping, commit-visibility cursor, outbox
+with coalescing and backoff) and `WellnessTrainer` (capabilities + presets +
+invariants, coach changes with supersede and pending overlay, roster verdicts,
+client activity, invite codes). Start-path chooser, trainer roster, client
+detail, invite generation with QR, and code entry wired into the app.
+
+**Fixed a real bug in `HebrewLocalizationQualityTests`:** it checked the *key*
+for format specifiers where it meant the *value*, so `"× %@ %@"` was never
+skipped. Replaced the `<= 5` tolerance with an explicit allowlist so the test
+now fails on any genuinely untranslated string.
+
+**Tests:** 164 → 265, all green. `.gitignore` extended for `.dart_tool/` and the
+FVM SDK; 10,654 generated files unstaged (none deleted).
+
+**Blocked:** everything from T1b onward needs a Supabase project and credentials
+— transport, auth, RLS, push. The seam is `SyncTransport`, a two-method protocol.
+
+**Next:** T0 (Supabase project + schema + auth) once credentials exist. Two
+confirmations still open in §1 of the plan: staged-vs-immediate scheduled
+changes, and no quiet-hours clamp.
+
+---
+
 ## 2026-08-21 — Swift migration cutover (Phases 8–9)
 
 **Task:** Complete the remaining phases of the Swift migration plan and remove

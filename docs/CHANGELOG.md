@@ -5,6 +5,35 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Trainer platform groundwork — T1a + sync/trainer domain (2026-09-04)
+
+Branch `trainer-platform`. Local-only; no backend yet.
+
+**Sync-ready persistence (T1a):**
+- Sync envelope on all 14 SwiftData models; soft deletes replace hard deletes
+- Every read filters tombstones through a single choke point
+- Insert revives a tombstoned id rather than duplicating it
+- `purgeTombstones(olderThan:)`; reset primitives stay hard deletes by design
+- Two-container architecture: the user's own store plus a wipeable viewing store
+
+**New modules:**
+- `WellnessSync` — last-write-wins with conflict notes, dependency ordering,
+  orphan dropping, commit-visibility cursor, durable coalescing outbox
+- `WellnessTrainer` — capabilities/presets with enforced invariants, coach
+  changes with supersede + pending overlay, roster verdicts, client activity,
+  Crockford base32 invite codes
+
+**UI:**
+- Start-path chooser (solo / coached / trainer) as the first-run screen
+- Trainer roster with triage ordering, client detail showing missed work and
+  off-plan activity separately, invite generation with QR
+- 61 new localization keys, en + he
+
+**Fixed:** `HebrewLocalizationQualityTests` checked the key rather than the value
+for format specifiers; replaced its tolerance count with an explicit allowlist.
+
+**Tests:** 164 → 265, all green.
+
 ### Native Swift app — Flutter removed (2026-08-21)
 
 Branch `swift`. Clean-room rewrite from Flutter/Dart to 100% native Swift.

@@ -4,26 +4,37 @@ Snapshot only — update when overall project status changes, not on every commi
 See `CLAUDE.md` for the doc-tracking rules and `.claude/commands/status.md` /
 `big-status.md` / `my-status.md` for how to regenerate this.
 
-Last updated: 2026-08-21 (Swift migration cutover)
+Last updated: 2026-09-04 (trainer platform groundwork)
 
 ## Current task
 
-Branch `swift`: **Flutter removed, native Swift app is the shipping codebase.**
+Branch `trainer-platform`: **trainer/trainee coaching platform, groundwork done.**
 
-All 9 phases of the Swift migration plan (`docs/SWIFT_MIGRATION_PLAN.md`)
-executed. The Flutter codebase (`lib/`, `test/`, `integration_test/`, `android/`,
-`ios/Runner/`, `macos/`) has been deleted from this branch in a single commit.
-It remains intact on `rc` and `main`.
+Planned in `docs/TRAINER_PLATFORM_PLAN.md` (39 decisions, six review passes).
+T1a — the local schema work sync depends on — has shipped, along with the sync
+and trainer domain logic and a UI built against sample data.
+
+Branch `main`/`rc` are untouched. `docs/ROADMAP.md` Epic O (onboarding rework)
+is planned but not started, and ships to `main` independently of this branch.
 
 ## Health
 
 | Area | Status |
 |---|---|
-| SPM build (`swift build`) | Green — 46 tests pass |
-| Xcode build (WellnessApp) | Clean on iPhone 17 simulator |
-| Xcode build (WellnessWidgetsExtension) | Clean |
-| Localization | 915 keys × en/he, parity test green |
-| Flutter (`rc` branch) | Untouched, 1172 tests |
+| Fast tests (`swift test`) | **265 green**, no simulator, no network |
+| SPM build | Clean |
+| Xcode build + install | Clean on iPhone 17 simulator |
+| Localization | 1,207 keys × en/he; Hebrew-quality test now fails on any untranslated string |
+| Trainer platform backend | **Not started — blocked on credentials** |
+
+## Blocked, needs you
+
+- **A Supabase project** (URL + anon key), an **Apple Sign in** key, and an
+  **APNs `.p8`**. Everything from T1b onward is gated on these: transport, auth,
+  RLS, push, and therefore real linking.
+- **Two open confirmations** in §1 of the plan: whether a scheduled change is
+  staged rather than applied early, and whether to accept no quiet-hours clamp.
+- **Hebrew copy** for 61 new keys is Claude-written, not translator-verified.
 
 ## What shipped
 
