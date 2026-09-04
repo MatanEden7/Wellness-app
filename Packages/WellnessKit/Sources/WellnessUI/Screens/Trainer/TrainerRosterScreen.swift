@@ -1,0 +1,312 @@
+import SwiftUI
+import WellnessTrainer
+
+/// The trainer's home. §6.1.
+///
+/// Sorted so the people who need attention are at the top — the view answers
+/// "who do I message this morning?", not "here are my clients alphabetically".
+public struct TrainerRosterScreen: View {
+    private let entries: [RosterEntry]
+    private let isSample: Bool
+    /// Supplied when the roster is the app's root (the trainer start path), so
+    /// the user can get back to the chooser. The button lives here rather than
+    /// in the app target because the string catalog does.
+    private let onBack: (() -> Void)?
+    @State private var showInvite = false
+
+    public init(
+        entries: [RosterEntry] = SampleRoster.triaged(),
+        isSample: Bool = SampleRoster.isSampleData,
+        onBack: (() -> Void)? = nil
+    ) {
+        self.entries = entries
+        self.isSample = isSample
+        self.onBack = onBack
+    }
+
+    private var needingAttention: [RosterEntry] {
+        entries.filter { $0.verdict != .onTrack }
+    }
+
+    public var body: some View {
+        List {
+            if isSample {
+                Section {
+                    Label {
+                        Text("trainerSampleDataNote", bundle: .module)
+                            .font(.footnote)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
+
+            if !needingAttention.isEmpty {
+                Section {
+                    ForEach(needingAttention, id: \.traineeId) { row(for: $0) }
+                } header: {
+                    Text("trainerNeedAttention \(needingAttention.count)", bundle: .module)
+                }
+            }
+
+            let onTrack = entries.filter { $0.verdict == .onTrack }
+            if !onTrack.isEmpty {
+                Section {
+                    ForEach(onTrack, id: \.traineeId) { row(for: $0) }
+                } header: {
+                    Text("trainerOnTrack", bundle: .module)
+                }
+            }
+
+            if entries.isEmpty {
+                Section {
+                    ContentUnavailableView {
+                        Label {
+                            Text("trainerNoClients", bundle: .module)
+                        } icon: {
+                            Image(systemName: "person.2")
+                        }
+                    } description: {
+                        Text("trainerNoClientsDetail", bundle: .module)
+                    }
+                }
+            }
+        }
+        .navigationTitle(Text("trainerRosterTitle", bundle: .module))
+        .toolbar {
+            if let onBack {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(action: onBack) { Text("back", bundle: .module) }
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showInvite = true
+                } label: {
+                    Label(String(localized: "trainerInvite", bundle: .module),
+                          systemImage: "person.badge.plus")
+                }
+            }
+        }
+        .sheet(isPresented: $showInvite) {
+            NavigationStack { InviteScreen() }
+        }
+    }
+
+    private func row(for entry: RosterEntry) -> some View {
+        NavigationLink {
+            TrainerClientScreen(entry: entry)
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Image(systemName: entry.verdict.symbol)
+                        .foregroundStyle(entry.verdict.tint)
+                    Text(entry.displayName)
+                        .font(.headline)
+                    Spacer()
+                    Text(entry.adherence.percentText)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Text(entry.verdict.summaryKey, bundle: .module)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+/// Drill-down. Once the mirror exists these sections read from the client's real
+/// data via `ActiveContext`; the shape stays the same.
+///
+/// Ordered by what a coach opens a client to find out: what did they miss, what
+/// did they do that I didn't plan, then the numbers, then what's coming.
+public struct TrainerClientScreen: View {
+    let entry: RosterEntry
+    private let activity: ClientActivity
+
+    public init(entry: RosterEntry, activity: ClientActivity? = nil) {
+        self.entry = entry
+        self.activity = activity ?? SampleRoster.activity(for: entry.traineeId)
+    }
+
+    public var body: some View {
+        List {
+            Section {
+                Label {
+                    Text(entry.verdict.summaryKey, bundle: .module)
+                        .font(.subheadline)
+                } icon: {
+                    Image(systemName: entry.verdict.symbol)
+                        .foregroundStyle(entry.verdict.tint)
+                }
+            }
+
+            if !activity.missed.isEmpty {
+                Section {
+                    ForEach(activity.missed) { row($0) }
+                } header: {
+                    Text("clientMissed \(activity.missed.count)", bundle: .module)
+                } footer: {
+                    Text(missedBreakdown)
+                }
+            }
+
+            if !activity.offPlan.isEmpty {
+                Section {
+                    ForEach(activity.offPlan) { row($0) }
+                } header: {
+                    Text("clientOffPlan", bundle: .module)
+                } footer: {
+                    // The thing a plain adherence percentage hides: a client at
+                    // 60% who also trains twice a week on their own is a very
+                    // different conversation from one doing nothing.
+                    Text("clientOffPlanNote", bundle: .module)
+                }
+            }
+
+            Section {
+                LabeledContent(
+                    String(localized: "trainerAdherence", bundle: .module),
+                    value: entry.adherence.percentText
+                )
+                LabeledContent(
+                    String(localized: "trainerSessions", bundle: .module),
+                    value: "\(entry.adherence.completed)/\(entry.adherence.assigned)"
+                )
+                LabeledContent(
+                    String(localized: "trainerGoalTrend", bundle: .module),
+                    value: entry.response.deltaText
+                )
+                LabeledContent(
+                    String(localized: "trainerWeeksCoached", bundle: .module),
+                    value: "\(entry.weeksCoached)"
+                )
+            } header: {
+                Text("clientNumbers", bundle: .module)
+            }
+
+            if !activity.completed.isEmpty {
+                Section {
+                    ForEach(activity.completed) { row($0) }
+                } header: {
+                    Text("clientCompleted", bundle: .module)
+                }
+            }
+
+            if !activity.upcoming.isEmpty {
+                Section {
+                    ForEach(activity.upcoming) { row($0) }
+                } header: {
+                    Text("clientUpcoming", bundle: .module)
+                }
+            }
+        }
+        .navigationTitle(entry.displayName)
+    }
+
+    private var missedBreakdown: String {
+        let counts = activity.missedCounts()
+        let parts = counts.sorted { $0.key.rawValue < $1.key.rawValue }.map { kind, n in
+            "\(n) \(kind.label)"
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func row(_ item: ClientActivityItem) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: item.kind.symbol)
+                .foregroundStyle(item.status.tint)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.subheadline.weight(.medium))
+                if let detail = item.detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            Text(item.date, format: .dateTime.day().month(.abbreviated))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+extension ActivityKind {
+    var symbol: String {
+        switch self {
+        case .workout:    "dumbbell"
+        case .meal:       "fork.knife"
+        case .sleep:      "moon.zzz"
+        case .bodyWeight: "scalemass"
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .workout:    String(localized: "activityWorkouts", bundle: .module)
+        case .meal:       String(localized: "activityMeals", bundle: .module)
+        case .sleep:      String(localized: "activitySleep", bundle: .module)
+        case .bodyWeight: String(localized: "activityWeighIns", bundle: .module)
+        }
+    }
+}
+
+extension ActivityStatus {
+    var tint: Color {
+        switch self {
+        case .completed: .green
+        case .missed:    .red
+        case .upcoming:  .secondary
+        case .offPlan:   .blue
+        }
+    }
+}
+
+// MARK: - Presentation
+
+extension RosterVerdict {
+    var symbol: String {
+        switch self {
+        case .onTrack:           "checkmark.circle.fill"
+        case .planNeedsChanging: "exclamationmark.triangle.fill"
+        case .notFollowing:      "person.fill.questionmark"
+        case .disengaging:       "zzz"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .onTrack:           .green
+        case .planNeedsChanging: .orange
+        case .notFollowing:      .orange
+        case .disengaging:       .red
+        }
+    }
+
+    var summaryKey: LocalizedStringKey {
+        switch self {
+        case .onTrack:           "verdictOnTrack"
+        case .planNeedsChanging: "verdictPlanNeedsChanging"
+        case .notFollowing:      "verdictNotFollowing"
+        case .disengaging:       "verdictDisengaging"
+        }
+    }
+}
+
+extension Adherence {
+    var percentText: String { "\(Int((rate * 100).rounded()))%" }
+}
+
+extension GoalResponse {
+    var deltaText: String {
+        String(format: "%+.1f kg", delta)
+    }
+}

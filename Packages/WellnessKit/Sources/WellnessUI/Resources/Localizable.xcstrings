@@ -409,6 +409,74 @@
         }
       }
     },
+    "activityMeals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meals"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ארוחות"
+          }
+        }
+      }
+    },
+    "activitySleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינה"
+          }
+        }
+      }
+    },
+    "activityWeighIns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weigh-ins"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שקילות"
+          }
+        }
+      }
+    },
+    "activityWorkouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "workouts"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים"
+          }
+        }
+      }
+    },
     "add": {
       "extractionState": "manual",
       "localizations": {
@@ -2568,6 +2636,261 @@
         }
       }
     },
+    "capReadBodyweight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your weight history"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את היסטוריית המשקל שלך"
+          }
+        }
+      }
+    },
+    "capReadCalendar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your schedule"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את לוח הזמנים שלך"
+          }
+        }
+      }
+    },
+    "capReadMeals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your meals"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את הארוחות שלך"
+          }
+        }
+      }
+    },
+    "capReadProfile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your profile"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את הפרופיל שלך"
+          }
+        }
+      }
+    },
+    "capReadSleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את השינה שלך"
+          }
+        }
+      }
+    },
+    "capReadTargets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your nutrition targets"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את יעדי התזונה שלך"
+          }
+        }
+      }
+    },
+    "capReadTemplates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your templates"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את התבניות שלך"
+          }
+        }
+      }
+    },
+    "capReadWorkouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your workouts"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות את האימונים שלך"
+          }
+        }
+      }
+    },
+    "capWriteCalendar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change your schedule"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לשנות את לוח הזמנים שלך"
+          }
+        }
+      }
+    },
+    "capWriteMeals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan your meals"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לתכנן את הארוחות שלך"
+          }
+        }
+      }
+    },
+    "capWriteProfile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit your profile"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לערוך את הפרופיל שלך"
+          }
+        }
+      }
+    },
+    "capWriteSchedulePrefs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change your schedule preferences"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לשנות את העדפות לוח הזמנים שלך"
+          }
+        }
+      }
+    },
+    "capWriteTargets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set your nutrition targets"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקבוע את יעדי התזונה שלך"
+          }
+        }
+      }
+    },
+    "capWriteTemplates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create templates for you"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ליצור עבורך תבניות"
+          }
+        }
+      }
+    },
+    "capWriteWorkouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan your workouts"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לתכנן את האימונים שלך"
+          }
+        }
+      }
+    },
     "carbs": {
       "extractionState": "manual",
       "localizations": {
@@ -2785,6 +3108,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "נקה"
+          }
+        }
+      }
+    },
+    "clientCompleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed from your plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הושלם מהתוכנית שלך"
+          }
+        }
+      }
+    },
+    "clientMissed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missed — %lld"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פספס — %lld"
+          }
+        }
+      }
+    },
+    "clientNumbers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The numbers"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המספרים"
+          }
+        }
+      }
+    },
+    "clientOffPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added by them, not in your plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נוסף על ידם, לא בתוכנית שלך"
+          }
+        }
+      }
+    },
+    "clientOffPlanNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off-plan activity doesn't count towards adherence — someone training on their own is a different conversation from someone doing nothing."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעילות מחוץ לתוכנית אינה נספרת בהיצמדות — מי שמתאמן בעצמו הוא שיחה אחרת ממי שלא עושה דבר."
+          }
+        }
+      }
+    },
+    "clientUpcoming": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming up"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בהמשך"
           }
         }
       }
@@ -6852,6 +7277,142 @@
         }
       }
     },
+    "inviteAccessLevel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this invite grants"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה ההזמנה הזו מעניקה"
+          }
+        }
+      }
+    },
+    "inviteNoNegotiation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The trainee accepts this set as a whole — there is no partial acceptance."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המתאמן מאשר את הרשימה כולה — אין אישור חלקי."
+          }
+        }
+      }
+    },
+    "inviteNotRedeemableYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code is real, but nobody can redeem it until the account system exists."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקוד הזה אמיתי, אך איש לא יוכל לממש אותו עד שתיבנה מערכת החשבונות."
+          }
+        }
+      }
+    },
+    "invitePresetLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access level"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רמת גישה"
+          }
+        }
+      }
+    },
+    "inviteQRAccessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code for this invite"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קוד QR עבור הזמנה זו"
+          }
+        }
+      }
+    },
+    "inviteRegenerate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate a new code"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צור קוד חדש"
+          }
+        }
+      }
+    },
+    "inviteScanOrType": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan or type"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סרוק או הקלד"
+          }
+        }
+      }
+    },
+    "inviteWhatTheyGet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They will be asked to accept"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הם יתבקשו לאשר"
+          }
+        }
+      }
+    },
     "itemsCount": {
       "extractionState": "manual",
       "localizations": {
@@ -6882,6 +7443,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "ינואר"
+          }
+        }
+      }
+    },
+    "joinCodeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six characters. O and 0 are interchangeable, as are I and 1."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שישה תווים. O ו-0 זהים, וכך גם I ו-1."
+          }
+        }
+      }
+    },
+    "joinContinue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך"
+          }
+        }
+      }
+    },
+    "joinEnterCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your invite code"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזן את קוד ההזמנה שלך"
+          }
+        }
+      }
+    },
+    "joinNotRedeemableYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes can't be redeemed until the account system exists."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לממש קודים עד שתיבנה מערכת החשבונות."
           }
         }
       }
@@ -10541,6 +11170,108 @@
         }
       }
     },
+    "presetCoach": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאמן"
+          }
+        }
+      }
+    },
+    "presetCoachDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can see your data and build your workouts, meals and schedule."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יכול לראות את הנתונים שלך ולבנות את האימונים, הארוחות ולוח הזמנים."
+          }
+        }
+      }
+    },
+    "presetManager": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manager"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנהל"
+          }
+        }
+      }
+    },
+    "presetManagerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything a coach can do, plus your nutrition targets and profile."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל מה שמאמן יכול לעשות, בתוספת יעדי התזונה והפרופיל שלך."
+          }
+        }
+      }
+    },
+    "presetViewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viewer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צופה"
+          }
+        }
+      }
+    },
+    "presetViewerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can see everything you log. Cannot change anything."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יכול לראות את כל מה שאתה מתעד. לא יכול לשנות דבר."
+          }
+        }
+      }
+    },
     "presets": {
       "extractionState": "manual",
       "localizations": {
@@ -13227,6 +13958,159 @@
         }
       }
     },
+    "startPathChangeLater": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change this later — coaching others and training yourself aren't exclusive."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לשנות זאת בהמשך — אימון אחרים ואימון עצמי אינם סותרים זה את זה."
+          }
+        }
+      }
+    },
+    "startPathCoachedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join with an invite from your trainer. They build your plan; you follow and log it."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצטרף עם הזמנה מהמאמן שלך. הוא בונה לך את התוכנית, ואתה עוקב ומתעד."
+          }
+        }
+      }
+    },
+    "startPathCoachedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have a coach"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש לי מאמן"
+          }
+        }
+      }
+    },
+    "startPathNeedsAccount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can look around, but linking to a real person needs the account system, which isn't built yet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר להתרשם, אך קישור לאדם אמיתי מחייב את מערכת החשבונות שטרם נבנתה."
+          }
+        }
+      }
+    },
+    "startPathSoloDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track your own meals, workouts and sleep. Everything stays on this device — no account needed."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עקוב אחרי הארוחות, האימונים והשינה שלך. הכול נשאר במכשיר הזה — ללא צורך בחשבון."
+          }
+        }
+      }
+    },
+    "startPathSoloTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just me"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק אני"
+          }
+        }
+      }
+    },
+    "startPathSubtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How would you like to start?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך תרצה להתחיל?"
+          }
+        }
+      }
+    },
+    "startPathTrainerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage your clients' plans, follow their progress and message them."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נהל את התוכניות של המתאמנים שלך, עקוב אחרי ההתקדמות שלהם ושלח להם הודעות."
+          }
+        }
+      }
+    },
+    "startPathTrainerTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I coach others"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אני מאמן אחרים"
+          }
+        }
+      }
+    },
     "startQuickWorkout": {
       "extractionState": "manual",
       "localizations": {
@@ -14383,6 +15267,227 @@
         }
       }
     },
+    "trainerAdherence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adherence"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היצמדות לתוכנית"
+          }
+        }
+      }
+    },
+    "trainerDoingTheWork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doing the work"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביצוע התוכנית"
+          }
+        }
+      }
+    },
+    "trainerGoalTrend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight vs goal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל מול היעד"
+          }
+        }
+      }
+    },
+    "trainerInvite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזמנה"
+          }
+        }
+      }
+    },
+    "trainerNeedAttention": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld need attention"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld דורשים תשומת לב"
+          }
+        }
+      }
+    },
+    "trainerNoClients": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No clients yet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין עדיין מתאמנים"
+          }
+        }
+      }
+    },
+    "trainerNoClientsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send an invite to link your first client."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלח הזמנה כדי לקשר את המתאמן הראשון שלך."
+          }
+        }
+      }
+    },
+    "trainerOnTrack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On track"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדרך הנכונה"
+          }
+        }
+      }
+    },
+    "trainerRespondingHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responding"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תגובת הגוף"
+          }
+        }
+      }
+    },
+    "trainerRosterTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clients"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתאמנים"
+          }
+        }
+      }
+    },
+    "trainerSampleDataNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data — accounts aren't built yet, so these clients aren't real."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נתוני דוגמה — מערכת החשבונות טרם נבנתה, ולכן המתאמנים האלה אינם אמיתיים."
+          }
+        }
+      }
+    },
+    "trainerSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions completed"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים שהושלמו"
+          }
+        }
+      }
+    },
+    "trainerWeeksCoached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weeks coached"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שבועות אימון"
+          }
+        }
+      }
+    },
     "tryAgain": {
       "extractionState": "manual",
       "localizations": {
@@ -14617,6 +15722,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "השתמש בתבנית"
+          }
+        }
+      }
+    },
+    "verdictDisengaging": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasn't logged anything in over a week — reach out."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא תיעד דבר יותר משבוע — כדאי ליצור קשר."
+          }
+        }
+      }
+    },
+    "verdictNotFollowing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not completing the assigned work — worth a conversation."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא משלים את העבודה שהוקצתה — כדאי לשוחח."
+          }
+        }
+      }
+    },
+    "verdictOnTrack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Following the plan and responding well."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוקב אחרי התוכנית ומגיב היטב."
+          }
+        }
+      }
+    },
+    "verdictPlanNeedsChanging": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Following the plan but not responding — the plan needs changing, not the client."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוקב אחרי התוכנית אך לא מגיב — התוכנית צריכה שינוי, לא המתאמן."
           }
         }
       }
