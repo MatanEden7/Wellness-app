@@ -14,6 +14,8 @@ let package = Package(
         .library(name: "WellnessCatalog", targets: ["WellnessCatalog"]),
         .library(name: "WellnessStores", targets: ["WellnessStores"]),
         .library(name: "WellnessUI", targets: ["WellnessUI"]),
+        .library(name: "WellnessSync", targets: ["WellnessSync"]),
+        .library(name: "WellnessTrainer", targets: ["WellnessTrainer"]),
     ],
     targets: [
         // Foundation only — no SwiftUI, no SwiftData, no UIKit.
@@ -55,10 +57,25 @@ let package = Package(
             dependencies: ["WellnessModels", "WellnessDomain", "WellnessPersistence", "WellnessServices"]
         ),
 
+        // Sync engine. Pure logic + persistence — deliberately NO networking, so
+        // every merge, ordering and conflict rule is fast-testable without a server.
+        // The Supabase transport plugs in behind SyncTransport (T1b).
+        .target(
+            name: "WellnessSync",
+            dependencies: ["WellnessModels", "WellnessPersistence"]
+        ),
+
+        // Trainer-side domain: capabilities, coach changes, roster analytics.
+        // No SwiftUI, no networking — all of it fast-testable.
+        .target(
+            name: "WellnessTrainer",
+            dependencies: ["WellnessModels", "WellnessDomain", "WellnessSync"]
+        ),
+
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
         .target(
             name: "WellnessUI",
-            dependencies: ["WellnessModels", "WellnessDomain", "WellnessStores"],
+            dependencies: ["WellnessModels", "WellnessDomain", "WellnessStores", "WellnessServices", "WellnessTrainer"],
             resources: [.process("Resources")]
         ),
 
@@ -81,8 +98,20 @@ let package = Package(
             dependencies: ["WellnessServices", "WellnessModels", "WellnessCatalog", "WellnessDomain", "WellnessPersistence"]
         ),
         .testTarget(
+            name: "WellnessStoresTests",
+            dependencies: ["WellnessStores", "WellnessModels", "WellnessPersistence"]
+        ),
+        .testTarget(
             name: "WellnessUITests",
             dependencies: ["WellnessUI"]
+        ),
+        .testTarget(
+            name: "WellnessSyncTests",
+            dependencies: ["WellnessSync", "WellnessModels", "WellnessPersistence"]
+        ),
+        .testTarget(
+            name: "WellnessTrainerTests",
+            dependencies: ["WellnessTrainer", "WellnessModels", "WellnessDomain"]
         ),
         .testTarget(
             name: "ParityTests",
