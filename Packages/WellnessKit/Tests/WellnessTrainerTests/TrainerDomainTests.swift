@@ -427,7 +427,7 @@ func workoutsUseRealExercises() {
 
 @Test("meals contain real foods with plausible composition and portions")
 func mealsAreRealistic() {
-    let d = SampleClientData.dataset(for: "sample-2")
+    let d = SampleClientData.dataset(for: "sample-2", language: .english)
     let breakfast = try! #require(d.meals.first { $0.name == "Breakfast" })
     #expect(breakfast.items.count == 3)
     for item in breakfast.items {
@@ -506,4 +506,60 @@ func rosterIsTriaged() {
 @Test("sample data is flagged as sample data")
 func sampleIsMarked() {
     #expect(SampleRoster.isSampleData)
+}
+
+
+// MARK: - Content language
+
+@Test("generated content is Hebrew by default")
+func contentIsHebrewByDefault() {
+    let d = SampleClientData.dataset(for: "sample-2")
+
+    // Workout names, meal names and sleep titles all come out in Hebrew.
+    let workoutTitles = Set(d.events.filter { $0.type == .workout }.map(\.title))
+    #expect(workoutTitles.allSatisfy { $0.contains("אימון") },
+            "workout names not Hebrew: \(workoutTitles)")
+
+    let mealTitles = Set(d.events.filter { $0.type == .meal }.map(\.title))
+    #expect(mealTitles.contains("ארוחת בוקר"))
+    #expect(mealTitles.allSatisfy { $0.range(of: "[A-Za-z]", options: .regularExpression) == nil },
+            "meal names contain Latin script: \(mealTitles)")
+
+    #expect(d.events.filter { $0.type == .sleep }.allSatisfy { $0.title == "שינה" })
+}
+
+@Test("exercise and food names are Hebrew too, not just the containers")
+func catalogNamesAreHebrew() {
+    let d = SampleClientData.dataset(for: "sample-4")
+    let session = try! #require(d.workouts.last)
+    for set in session.sets {
+        let name = try! #require(d.exerciseNames[set.exerciseId])
+        #expect(name.range(of: "[A-Za-z]", options: .regularExpression) == nil,
+                "exercise still in English: \(name)")
+    }
+    let meal = try! #require(d.meals.first)
+    for item in meal.items {
+        let name = try! #require(d.foodNames[item.foodId])
+        #expect(name.range(of: "[A-Za-z]", options: .regularExpression) == nil,
+                "food still in English: \(name)")
+    }
+}
+
+@Test("English is still available when explicitly asked for")
+func englishStillAvailable() {
+    let d = SampleClientData.dataset(for: "sample-2", language: .english)
+    #expect(d.events.contains { $0.title == "Breakfast" })
+    #expect(d.events.contains { $0.title == "Push Day" })
+}
+
+@Test("derived rows follow the dataset's language, not the device's")
+func derivedRowsFollowDatasetLanguage() {
+    // Sleep and weigh-in rows have no scheduled event to borrow a name from, so
+    // they were the ones most likely to leak English into a Hebrew client.
+    let he = SampleClientData.dataset(for: "sample-4").activity()
+    #expect(he.completed.filter { $0.kind == .sleep }.allSatisfy { $0.title == "שינה" })
+    #expect(he.completed.filter { $0.kind == .bodyWeight }.allSatisfy { $0.title == "שקילה" })
+
+    let en = SampleClientData.dataset(for: "sample-4", language: .english).activity()
+    #expect(en.completed.filter { $0.kind == .sleep }.allSatisfy { $0.title == "Sleep" })
 }

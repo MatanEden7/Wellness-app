@@ -46,7 +46,7 @@ public struct TrainerRosterScreen: View {
                 Section {
                     ForEach(needingAttention, id: \.traineeId) { row(for: $0) }
                 } header: {
-                    Text("trainerNeedAttention \(needingAttention.count)", bundle: .module)
+                    Text(String(format: String(localized: "trainerNeedAttention", bundle: .module), needingAttention.count))
                 }
             }
 
@@ -150,8 +150,8 @@ public struct TrainerClientScreen: View {
                     ClientPlanScreen(dataset: dataset)
                 } label: {
                     Label {
-                        Text("clientViewPlan \(dataset.workoutsPerWeek) \(dataset.mealsPerDay)",
-                             bundle: .module)
+                        Text(String(format: String(localized: "clientViewPlan", bundle: .module),
+                                    dataset.workoutsPerWeek, dataset.mealsPerDay))
                     } icon: {
                         Image(systemName: "calendar")
                     }
@@ -162,7 +162,7 @@ public struct TrainerClientScreen: View {
                 Section {
                     ForEach(activity.missed) { row($0) }
                 } header: {
-                    Text("clientMissed \(activity.missed.count)", bundle: .module)
+                    Text(String(format: String(localized: "clientMissed", bundle: .module), activity.missed.count))
                 } footer: {
                     Text(missedBreakdown)
                 }

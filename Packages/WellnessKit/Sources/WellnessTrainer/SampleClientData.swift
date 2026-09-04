@@ -92,7 +92,13 @@ public enum SampleClientData {
 
     // MARK: - Generation
 
-    public static func dataset(for traineeId: String, now: Date = .now) -> ClientDataset {
+    /// Hebrew is the default content language for generated data, matching the
+    /// app's own demo seed. Content is frozen in one language at generation
+    /// time — the same convention the catalog seeding follows — so this is a
+    /// generation-time choice, not a display-time one.
+    public static func dataset(
+        for traineeId: String, now: Date = .now, language: AppLanguage = .hebrew
+    ) -> ClientDataset {
         let persona = persona(for: traineeId)
         var rng = SeededRNG(seed: persona.seed)
         var cal = Calendar(identifier: .gregorian)
@@ -100,12 +106,16 @@ public enum SampleClientData {
 
         let exercises = Catalog.exercises
         let foods = Catalog.foods
-        let exerciseNames = Dictionary(uniqueKeysWithValues: exercises.map { ($0.id, $0.name) })
-        let foodNames = Dictionary(uniqueKeysWithValues: foods.map { ($0.id, $0.name) })
+        let exerciseNames = Dictionary(uniqueKeysWithValues: exercises.map {
+            ($0.id, language == .hebrew ? $0.nameHe : $0.name)
+        })
+        let foodNames = Dictionary(uniqueKeysWithValues: foods.map {
+            ($0.id, language == .hebrew ? $0.nameHe : $0.name)
+        })
         let foodMacros = Dictionary(uniqueKeysWithValues: foods.map { ($0.id, $0) })
 
         // Three rotating workouts, each built from real catalog exercises.
-        let splits = workoutSplits(from: exercises, rng: &rng)
+        let splits = workoutSplits(from: exercises, language: language, rng: &rng)
 
         var events: [ScheduledEvent] = []
         var workouts: [WorkoutSession] = []
@@ -152,7 +162,7 @@ public enum SampleClientData {
             }
 
             // --- Meals: 3 or 4 every day ---
-            for (slot, name) in mealSlots(persona.mealsPerDay).enumerated() {
+            for (slot, name) in mealSlots(persona.mealsPerDay, language).enumerated() {
                 let at = cal.date(bySettingHour: name.hour, minute: name.minute, second: 0, of: day)!
                 events.append(ScheduledEvent(
                     id: "\(persona.id)-mev-\(dayNumber)-\(slot)", title: name.label,
@@ -165,7 +175,7 @@ public enum SampleClientData {
                     meals.append(meal(
                         id: "\(persona.id)-m-\(dayNumber)-\(slot)",
                         name: name.label, at: at, cal: cal,
-                        foods: foods, slot: name.type, rng: &rng
+                        foods: foods, slot: name.type, language: language, rng: &rng
                     ))
                 }
             }
@@ -175,8 +185,9 @@ public enum SampleClientData {
                chance(Double(persona.offPlanMealsPerWeek) / 7.0, &rng) {
                 let at = cal.date(bySettingHour: 22, minute: 30, second: 0, of: day)!
                 var extra = meal(
-                    id: "\(persona.id)-off-\(dayNumber)", name: "Late-night snack",
-                    at: at, cal: cal, foods: foods, slot: .offPlan, rng: &rng
+                    id: "\(persona.id)-off-\(dayNumber)",
+                    name: language == .hebrew ? "חטיף לילה" : "Late-night snack",
+                    at: at, cal: cal, foods: foods, slot: .offPlan, language: language, rng: &rng
                 )
                 extra.note = "offPlan"
                 meals.append(extra)
@@ -185,7 +196,8 @@ public enum SampleClientData {
             // --- Sleep every night ---
             let bed = cal.date(bySettingHour: 23, minute: 0, second: 0, of: day)!
             events.append(ScheduledEvent(
-                id: "\(persona.id)-sev-\(dayNumber)", title: "Sleep",
+                id: "\(persona.id)-sev-\(dayNumber)",
+                title: language == .hebrew ? "שינה" : "Sleep",
                 type: .sleep, scheduledAt: bed,
                 status: isFuture ? .planned : .completed,
                 recurrenceType: .daily
@@ -231,7 +243,10 @@ public enum SampleClientData {
         public let exerciseIds: [String]
     }
 
-    static func workoutSplits(from exercises: [StarterExercise], rng: inout SeededRNG) -> [Split] {
+    static func workoutSplits(
+        from exercises: [StarterExercise], language: AppLanguage, rng: inout SeededRNG
+    ) -> [Split] {
+        func name(_ en: String, _ he: String) -> String { language == .hebrew ? he : en }
         func pick(_ muscles: [String], _ n: Int) -> [String] {
             let matching = exercises.filter { muscles.contains($0.primaryMuscle.lowercased()) }
             return Array(matching.prefix(n)).map(\.id)
@@ -241,9 +256,12 @@ public enum SampleClientData {
         let legs = pick(["quadriceps", "hamstrings", "glutes", "calves"], 5)
 
         return [
-            Split(name: "Push Day", exerciseIds: push.isEmpty ? fallback(exercises, 5) : push),
-            Split(name: "Pull Day", exerciseIds: pull.isEmpty ? fallback(exercises, 5) : pull),
-            Split(name: "Leg Day", exerciseIds: legs.isEmpty ? fallback(exercises, 5) : legs),
+            Split(name: name("Push Day", "אימון דחיפה"),
+                  exerciseIds: push.isEmpty ? fallback(exercises, 5) : push),
+            Split(name: name("Pull Day", "אימון משיכה"),
+                  exerciseIds: pull.isEmpty ? fallback(exercises, 5) : pull),
+            Split(name: name("Leg Day", "אימון רגליים"),
+                  exerciseIds: legs.isEmpty ? fallback(exercises, 5) : legs),
         ]
     }
 
@@ -289,15 +307,14 @@ public enum SampleClientData {
 
     struct Slot { let label: String; let hour: Int; let minute: Int; let type: SlotType }
 
-    static func mealSlots(_ count: Int) -> [Slot] {
-        count >= 4
-            ? [Slot(label: "Breakfast", hour: 8, minute: 0, type: .breakfast),
-               Slot(label: "Lunch", hour: 12, minute: 30, type: .lunch),
-               Slot(label: "Snack", hour: 16, minute: 0, type: .snack),
-               Slot(label: "Dinner", hour: 19, minute: 30, type: .dinner)]
-            : [Slot(label: "Breakfast", hour: 8, minute: 0, type: .breakfast),
-               Slot(label: "Lunch", hour: 12, minute: 30, type: .lunch),
-               Slot(label: "Dinner", hour: 19, minute: 0, type: .dinner)]
+    static func mealSlots(_ count: Int, _ language: AppLanguage) -> [Slot] {
+        func name(_ en: String, _ he: String) -> String { language == .hebrew ? he : en }
+        let breakfast = Slot(label: name("Breakfast", "ארוחת בוקר"), hour: 8, minute: 0, type: .breakfast)
+        let lunch = Slot(label: name("Lunch", "ארוחת צהריים"), hour: 12, minute: 30, type: .lunch)
+        let snack = Slot(label: name("Snack", "חטיף"), hour: 16, minute: 0, type: .snack)
+        let dinner4 = Slot(label: name("Dinner", "ארוחת ערב"), hour: 19, minute: 30, type: .dinner)
+        let dinner3 = Slot(label: name("Dinner", "ארוחת ערב"), hour: 19, minute: 0, type: .dinner)
+        return count >= 4 ? [breakfast, lunch, snack, dinner4] : [breakfast, lunch, dinner3]
     }
 
     /// A plausible plate for the slot.
@@ -338,14 +355,15 @@ public enum SampleClientData {
 
     static func meal(
         id: String, name: String, at: Date, cal: Calendar,
-        foods: [StarterFood], slot: SlotType, rng: inout SeededRNG
+        foods: [StarterFood], slot: SlotType, language: AppLanguage,
+        rng: inout SeededRNG
     ) -> Meal {
         var items: [MealItem] = []
         for (i, category) in plate(for: slot).enumerated() {
             let pool = foods.filter { $0.category == category }
             guard !pool.isEmpty else { continue }
             let starter = pool[Int(next(&rng, 0, UInt64(pool.count - 1)))]
-            let food = starter.toFoodItem(language: .english)
+            let food = starter.toFoodItem(language: language)
             var quantity = portion(for: food, rng: &rng)
             // The app's own nutrition math, not a re-derivation of it.
             var macros = FoodNutritionMath.computeMacros(food, storedQuantity: quantity)
@@ -416,6 +434,15 @@ public extension ClientDataset {
     /// The roster/detail view, derived from the real objects above rather than
     /// written by hand — so what a coach sees and what the client "did" cannot
     /// drift apart.
+    /// Titles for rows that have no scheduled event to borrow a name from.
+    /// Derived from the dataset's own language rather than the UI's, so a
+    /// Hebrew-generated client never shows a stray English row.
+    private var isHebrew: Bool {
+        events.contains { $0.title.contains("ארוחת") || $0.title.contains("אימון") }
+    }
+    private var sleepTitle: String { isHebrew ? "שינה" : "Sleep" }
+    private var weighInTitle: String { isHebrew ? "שקילה" : "Weigh-in" }
+
     func activity(now: Date = .now) -> ClientActivity {
         var items: [ClientActivityItem] = []
         let loggedWorkoutDays = Set(workouts.map { dayKey($0.startedAt) })
@@ -427,10 +454,12 @@ public extension ClientDataset {
                 Int($0.timeIntervalSince(session.startedAt) / 60)
             } ?? 0
             let exercises = Set(session.sets.map(\.exerciseId)).count
+            let detail = isHebrew
+                ? "\(exercises) תרגילים · \(session.sets.count) סטים · \(mins) דק׳"
+                : "\(exercises) exercises · \(session.sets.count) sets · \(mins) min"
             items.append(ClientActivityItem(
                 id: session.id, date: session.startedAt, kind: .workout,
-                title: session.note ?? "Workout", status: .completed,
-                detail: "\(exercises) exercises · \(session.sets.count) sets · \(mins) min"
+                title: session.note ?? "", status: .completed, detail: detail
             ))
         }
 
@@ -441,7 +470,9 @@ public extension ClientDataset {
                 id: meal.id, date: meal.loggedAt ?? meal.createdAt, kind: .meal,
                 title: meal.name,
                 status: isOffPlan ? .offPlan : .completed,
-                detail: "\(Int(t.kcal)) kcal · \(Int(t.protein))g protein"
+                detail: isHebrew
+                    ? "\(Int(t.kcal)) קק\"ל · \(Int(t.protein))g חלבון"
+                    : "\(Int(t.kcal)) kcal · \(Int(t.protein))g protein"
             ))
         }
 
@@ -450,7 +481,7 @@ public extension ClientDataset {
             let h = end.timeIntervalSince(entry.startedAt) / 3600
             items.append(ClientActivityItem(
                 id: entry.id, date: entry.startedAt, kind: .sleep,
-                title: "Sleep", status: .completed,
+                title: sleepTitle, status: .completed,
                 detail: String(format: "%.1fh", h)
             ))
         }
@@ -458,8 +489,10 @@ public extension ClientDataset {
         for w in weights {
             items.append(ClientActivityItem(
                 id: w.id, date: w.recordedAt, kind: .bodyWeight,
-                title: "Weigh-in", status: .completed,
-                detail: String(format: "%.1f kg", w.kg)
+                title: weighInTitle, status: .completed,
+                detail: isHebrew
+                    ? String(format: "%.1f ק\"ג", w.kg)
+                    : String(format: "%.1f kg", w.kg)
             ))
         }
 

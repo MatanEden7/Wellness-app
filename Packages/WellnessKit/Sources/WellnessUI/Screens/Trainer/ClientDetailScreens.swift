@@ -50,7 +50,7 @@ public struct ClientPlanScreen: View {
                     }
                 }
             } header: {
-                Text("planWorkoutsPerWeek \(weeklyWorkouts.count)", bundle: .module)
+                Text(String(format: String(localized: "planWorkoutsPerWeek", bundle: .module), weeklyWorkouts.count))
             }
 
             Section {
@@ -63,7 +63,7 @@ public struct ClientPlanScreen: View {
                     }
                 }
             } header: {
-                Text("planMealsPerDay \(dailyMeals.count)", bundle: .module)
+                Text(String(format: String(localized: "planMealsPerDay", bundle: .module), dailyMeals.count))
             }
 
             Section {
@@ -115,7 +115,8 @@ public struct ClientWorkoutScreen: View {
                 if let ended = session.endedAt {
                     LabeledContent(
                         String(localized: "workoutDuration", bundle: .module),
-                        value: "\(Int(ended.timeIntervalSince(session.startedAt) / 60)) min"
+                        value: String(format: String(localized: "durationMinutes", bundle: .module),
+                                      Int(ended.timeIntervalSince(session.startedAt) / 60))
                     )
                 }
                 LabeledContent(
@@ -124,7 +125,7 @@ public struct ClientWorkoutScreen: View {
                 )
                 LabeledContent(
                     String(localized: "workoutVolume", bundle: .module),
-                    value: "\(Int(totalVolume)) kg"
+                    value: "\(Int(totalVolume)) \(String(localized: "kg", bundle: .module))"
                 )
             }
 
@@ -136,7 +137,7 @@ public struct ClientWorkoutScreen: View {
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                                 .frame(width: 20, alignment: .leading)
-                            Text("\(set.reps) reps")
+                            Text("\(set.reps) \(String(localized: "reps", bundle: .module))")
                             Spacer()
                             if let w = set.weight {
                                 Text(String(format: "%.1f kg", w))
@@ -190,7 +191,7 @@ public struct ClientMealScreen: View {
                             Text(dataset.foodNames[item.foodId] ?? item.foodId)
                                 .font(.subheadline.weight(.medium))
                             Spacer()
-                            Text("\(Int(item.kcal)) kcal")
+                            Text("\(Int(item.kcal)) \(String(localized: "kcal", bundle: .module))")
                                 .font(.subheadline.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
@@ -206,7 +207,7 @@ public struct ClientMealScreen: View {
 
             Section {
                 LabeledContent(String(localized: "calories", bundle: .module),
-                               value: "\(Int(totals.kcal)) kcal")
+                               value: "\(Int(totals.kcal)) \(String(localized: "kcal", bundle: .module))")
                 LabeledContent(String(localized: "protein", bundle: .module),
                                value: String(format: "%.0f g", totals.protein))
                 LabeledContent(String(localized: "carbs", bundle: .module),
