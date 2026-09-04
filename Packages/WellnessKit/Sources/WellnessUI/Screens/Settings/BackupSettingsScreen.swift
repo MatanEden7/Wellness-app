@@ -9,45 +9,51 @@ public struct BackupSettingsScreen: View {
 
     public var body: some View {
         Form {
-            Section("Export") {
+            Section {
                 Button {
                     showExportConfirm = true
                 } label: {
-                    Label("Export All Data", systemImage: "square.and.arrow.up")
+                    Label(String(localized: "exportAllData", bundle: .module), systemImage: "square.and.arrow.up")
                 }
+            } header: {
+                Text("exportSection", bundle: .module)
             }
 
-            Section("Import") {
+            Section {
                 Button {
                     showImportPicker = true
                 } label: {
-                    Label("Import Data", systemImage: "square.and.arrow.down")
+                    Label(String(localized: "importData", bundle: .module), systemImage: "square.and.arrow.down")
                 }
+            } header: {
+                Text("import", bundle: .module)
             }
 
-            Section("Danger Zone") {
+            Section {
                 Button(role: .destructive) {
                     showDeleteConfirm = true
                 } label: {
-                    Label("Delete All Data", systemImage: "trash")
+                    Label(String(localized: "deleteAllData", bundle: .module), systemImage: "trash")
                 }
+            } header: {
+                Text("dangerZone", bundle: .module)
             }
         }
-        .navigationTitle("Backup & Restore")
-        .alert("Export Data", isPresented: $showExportConfirm) {
-            Button("OK") {}
+        .navigationTitle(Text("backupAndRestore", bundle: .module))
+        .alert(Text("exportData", bundle: .module), isPresented: $showExportConfirm) {
+            Button { } label: { Text("ok", bundle: .module) }
         } message: {
-            Text("Data export will be available in a future update.")
+            Text("dataExportSoon", bundle: .module)
         }
-        .alert("Import Data", isPresented: $showImportPicker) {
-            Button("OK") {}
+        .alert(Text("importData", bundle: .module), isPresented: $showImportPicker) {
+            Button { } label: { Text("ok", bundle: .module) }
         } message: {
-            Text("Data import will be available in a future update.")
+            Text("dataImportSoon", bundle: .module)
         }
-        .confirmationDialog("Delete All Data?", isPresented: $showDeleteConfirm) {
-            Button("Delete Everything", role: .destructive) {}
+        .confirmationDialog(Text("deleteAllDataQuestion", bundle: .module), isPresented: $showDeleteConfirm) {
+            Button(role: .destructive) { } label: { Text("deleteEverything", bundle: .module) }
         } message: {
-            Text("This will permanently delete all your data. This cannot be undone.")
+            Text("deleteAllWarning", bundle: .module)
         }
     }
 }

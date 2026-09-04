@@ -11,6 +11,9 @@ struct WellnessApp: App {
     private let container: ModelContainer
     private let stores: AppStores
     private let setupCoordinator: SetupCoordinator
+    #if DEBUG
+    private let demoSeeder: DemoSeeder
+    #endif
 
     init() {
         let container = try! WellnessContainer.create()
@@ -27,6 +30,9 @@ struct WellnessApp: App {
             prefs: Preferences(),
             stores: stores
         )
+        #if DEBUG
+        self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
+        #endif
     }
 
     var body: some Scene {
@@ -38,7 +44,17 @@ struct WellnessApp: App {
                 .environment(stores.sleep)
                 .environment(stores.calendar)
                 .environment(stores.analytics)
-                .task { await stores.loadAll() }
+                #if DEBUG
+                .environment(demoSeeder)
+                #endif
+                .task {
+                    await stores.loadAll()
+                    #if DEBUG
+                    if ProcessInfo.processInfo.arguments.contains("--demo-seed") {
+                        await demoSeeder.seedDemoData()
+                    }
+                    #endif
+                }
                 .onChange(of: stores.profile.hasProfile) { _, hasProfile in
                     if hasProfile {
                         Task { await setupCoordinator.seedIfNeeded() }
@@ -48,6 +64,50 @@ struct WellnessApp: App {
         .modelContainer(container)
     }
 }
+
+#if DEBUG
+@MainActor @Observable
+final class DemoSeeder {
+    private(set) var isSeeding = false
+    private let store: SwiftDataStore
+    private let prefs: Preferences
+    private let appStores: AppStores
+
+    init(store: SwiftDataStore, prefs: Preferences, appStores: AppStores) {
+        self.store = store
+        self.prefs = prefs
+        self.appStores = appStores
+    }
+
+    // Change to .english for English seed data
+    static let seedLanguage: AppLanguage = .hebrew
+
+    func seedDemoData() async {
+        isSeeding = true
+        defer { isSeeding = false }
+        do {
+            try await store.deleteAllData()
+            print("[DEMO] All data cleared")
+        } catch {
+            print("[DEMO] Clear FAILED: \(error)")
+        }
+        let service = DemoSeedService(
+            food: store, meal: store, mealTemplate: store,
+            exercise: store, workoutTemplate: store,
+            workoutSession: store, sleep: store,
+            bodyWeight: store, event: store,
+            profile: store, prefs: prefs
+        )
+        do {
+            try await service.seed(language: Self.seedLanguage)
+            print("[DEMO] Seed completed successfully")
+        } catch {
+            print("[DEMO] Seed FAILED: \(error)")
+        }
+        await appStores.loadAll()
+    }
+}
+#endif
 
 @MainActor
 struct AppStores {

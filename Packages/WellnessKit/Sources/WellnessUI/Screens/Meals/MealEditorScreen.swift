@@ -25,9 +25,9 @@ public struct MealEditorScreen: View {
     public var body: some View {
         Form {
             Section {
-                TextField("Meal Name", text: $name)
-                DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                TextField("Note", text: $note, axis: .vertical)
+                TextField(String(localized: "mealName", bundle: .module), text: $name)
+                DatePicker(String(localized: "date", bundle: .module), selection: $date, displayedComponents: [.date, .hourAndMinute])
+                TextField(String(localized: "noteLabel", bundle: .module), text: $note, axis: .vertical)
                     .lineLimit(2...4)
             }
 
@@ -40,9 +40,9 @@ public struct MealEditorScreen: View {
                 )
             }
 
-            Section("Foods") {
+            Section {
                 if items.isEmpty {
-                    Text("No foods added yet")
+                    Text("noFoodsAdded", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(items) { item in
@@ -55,14 +55,18 @@ public struct MealEditorScreen: View {
                 Button {
                     showFoodSelector = true
                 } label: {
-                    Label("Add Food", systemImage: "plus.circle")
+                    Label(String(localized: "addFood", bundle: .module), systemImage: "plus.circle")
                 }
+            } header: {
+                Text("foods", bundle: .module)
             }
         }
-        .navigationTitle(isNew ? "New Meal" : "Edit Meal")
+        .navigationTitle(Text(isNew
+            ? String(localized: "newMeal", bundle: .module)
+            : String(localized: "editMeal", bundle: .module)))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
+                Button { Task { await save() } } label: { Text("save", bundle: .module) }
                     .disabled(name.isEmpty || isSaving)
             }
         }
@@ -112,11 +116,11 @@ public struct MealEditorScreen: View {
     private func defaultMealName() -> String {
         let hour = Calendar.current.component(.hour, from: .now)
         switch hour {
-        case 5..<11:  return "Breakfast"
-        case 11..<14: return "Lunch"
-        case 14..<17: return "Snack"
-        case 17..<22: return "Dinner"
-        default:      return "Late Snack"
+        case 5..<11:  return String(localized: "breakfast", bundle: .module)
+        case 11..<14: return String(localized: "lunch", bundle: .module)
+        case 14..<17: return String(localized: "snack", bundle: .module)
+        case 17..<22: return String(localized: "dinner", bundle: .module)
+        default:      return String(localized: "lateSnack", bundle: .module)
         }
     }
 }
@@ -128,7 +132,7 @@ struct MealItemRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(food?.name ?? "Unknown Food")
+                Text(food?.name ?? String(localized: "unknownFood", bundle: .module))
                     .font(.body)
                 if let food {
                     Text(FoodNutritionMath.formatAmountLine(food, storedQuantity: item.amount))
@@ -137,7 +141,7 @@ struct MealItemRow: View {
                 }
             }
             Spacer()
-            Text("\(Int(item.kcal)) kcal")
+            Text("\(Int(item.kcal)) \(String(localized: "kcal", bundle: .module))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

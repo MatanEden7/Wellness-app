@@ -8,20 +8,25 @@ public struct AppShell: View {
 
     public var body: some View {
         TabView(selection: $selectedTab) {
-            Tab(AppTab.dashboard.title, systemImage: AppTab.dashboard.icon, value: .dashboard) {
+            Tab(value: .dashboard) {
                 DashboardTab()
+            } label: {
+                Label(String(localized: "dashboardTab", bundle: .module), systemImage: AppTab.dashboard.icon)
             }
-            Tab(AppTab.meals.title, systemImage: AppTab.meals.icon, value: .meals) {
+            Tab(value: .meals) {
                 MealsTab()
+            } label: {
+                Label(String(localized: "mealsTab", bundle: .module), systemImage: AppTab.meals.icon)
             }
-            Tab(AppTab.workouts.title, systemImage: AppTab.workouts.icon, value: .workouts) {
+            Tab(value: .workouts) {
                 WorkoutsTab()
+            } label: {
+                Label(String(localized: "workoutsTab", bundle: .module), systemImage: AppTab.workouts.icon)
             }
-            Tab(AppTab.sleep.title, systemImage: AppTab.sleep.icon, value: .sleep) {
+            Tab(value: .sleep) {
                 SleepTab()
-            }
-            Tab(AppTab.calendar.title, systemImage: AppTab.calendar.icon, value: .calendar) {
-                CalendarTab()
+            } label: {
+                Label(String(localized: "sleepTab", bundle: .module), systemImage: AppTab.sleep.icon)
             }
         }
         .tabViewStyle(.tabBarOnly)
@@ -36,11 +41,16 @@ struct DashboardTab: View {
     var body: some View {
         NavigationStack(path: $path) {
             DashboardScreen()
-                .navigationTitle("Dashboard")
+                .navigationTitle(Text("dashboard", bundle: .module))
                 .toolbar {
                     ToolbarItem(placement: .automatic) {
                         NavigationLink(value: AppRoute.settings) {
                             Image(systemName: "gearshape")
+                        }
+                    }
+                    ToolbarItem(placement: .automatic) {
+                        NavigationLink(value: AppRoute.calendar) {
+                            Image(systemName: "calendar")
                         }
                     }
                     ToolbarItem(placement: .automatic) {
@@ -132,7 +142,7 @@ func routeView(_ route: AppRoute) -> some View {
     case .workoutSession(let id):
         WorkoutSessionScreen(sessionId: id)
     case .workoutTemplates:
-        WorkoutsScreen()
+        WorkoutTemplatesScreen()
     case .workoutTemplateEdit(let id):
         WorkoutTemplateEditorScreen(templateId: id)
     case .sleep:

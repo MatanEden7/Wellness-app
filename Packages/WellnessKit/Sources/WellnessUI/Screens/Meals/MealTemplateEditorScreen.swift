@@ -24,14 +24,14 @@ public struct MealTemplateEditorScreen: View {
     public var body: some View {
         Form {
             Section {
-                TextField("Template Name", text: $name)
-                TextField("Description (optional)", text: $descriptionText, axis: .vertical)
+                TextField(String(localized: "templateName", bundle: .module), text: $name)
+                TextField(String(localized: "descriptionOptional", bundle: .module), text: $descriptionText, axis: .vertical)
                     .lineLimit(2...4)
             }
 
-            Section("Foods") {
+            Section {
                 if items.isEmpty {
-                    Text("No foods added yet")
+                    Text("noFoodsAdded", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(items) { item in
@@ -44,22 +44,28 @@ public struct MealTemplateEditorScreen: View {
                 Button {
                     showFoodSelector = true
                 } label: {
-                    Label("Add Food", systemImage: "plus.circle")
+                    Label(String(localized: "addFood", bundle: .module), systemImage: "plus.circle")
                 }
+            } header: {
+                Text("foods", bundle: .module)
             }
 
             let macros = computeTotals()
-            Section("Total Nutrition") {
-                LabeledContent("Calories", value: "\(Int(macros.kcal)) kcal")
-                LabeledContent("Protein", value: "\(Int(macros.protein))g")
-                LabeledContent("Carbs", value: "\(Int(macros.carbs))g")
-                LabeledContent("Fat", value: "\(Int(macros.fat))g")
+            Section {
+                LabeledContent(String(localized: "calories", bundle: .module), value: "\(Int(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
+                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(Int(macros.protein)))
+                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(Int(macros.carbs)))
+                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(Int(macros.fat)))
+            } header: {
+                Text("totalNutrition", bundle: .module)
             }
         }
-        .navigationTitle(isNew ? "New Template" : "Edit Template")
+        .navigationTitle(Text(isNew
+            ? String(localized: "newTemplate", bundle: .module)
+            : String(localized: "editTemplate", bundle: .module)))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
+                Button { Task { await save() } } label: { Text("save", bundle: .module) }
                     .disabled(name.isEmpty || isSaving)
             }
         }
@@ -91,7 +97,7 @@ public struct MealTemplateEditorScreen: View {
     private func templateItemRow(_ item: MealTemplateItem) -> some View {
         let food = mealStore.food(byId: item.foodId)
         HStack {
-            Text(food?.name ?? "Unknown")
+            Text(food?.name ?? String(localized: "unknownFood", bundle: .module))
             Spacer()
             if let food {
                 Text(FoodNutritionMath.formatAmountLine(food, storedQuantity: item.amount))

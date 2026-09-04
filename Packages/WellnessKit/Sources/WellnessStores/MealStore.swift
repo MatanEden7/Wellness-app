@@ -71,8 +71,18 @@ public final class MealFeatureStore {
 
     public func updateMeal(_ meal: Meal) async throws {
         try await store.updateMeal(meal)
+        let existing = try await store.mealItems(byMealId: meal.id)
+        let existingIds = Set(existing.map(\.id))
+        let newIds = Set(meal.items.map(\.id))
+        for old in existing where !newIds.contains(old.id) {
+            try await store.deleteMealItem(id: old.id)
+        }
         for item in meal.items {
-            try await store.updateMealItem(item)
+            if existingIds.contains(item.id) {
+                try await store.updateMealItem(item)
+            } else {
+                try await store.insertMealItem(item)
+            }
         }
         await load()
     }
@@ -165,6 +175,23 @@ public final class MealFeatureStore {
             id: mealId, date: selectedDate, name: template.name,
             items: items
         )
+    }
+
+    public func toggleFavorite(id: String) async throws {
+        guard var template = mealTemplates.first(where: { $0.id == id }) else { return }
+        template.isFavorite.toggle()
+        try await templateStore.updateMealTemplate(template)
+        await loadTemplates()
+    }
+
+    public var favoriteMealTemplates: [MealTemplate] {
+        mealTemplates.filter(\.isFavorite)
+    }
+
+    // MARK: - Range queries
+
+    public func mealsInRange(start: Date, end: Date) async -> [Meal] {
+        (try? await store.mealsInRange(start: start, end: end)) ?? []
     }
 
     // MARK: - Computed

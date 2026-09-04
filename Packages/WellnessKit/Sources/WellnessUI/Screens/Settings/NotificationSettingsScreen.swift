@@ -14,24 +14,30 @@ public struct NotificationSettingsScreen: View {
 
     public var body: some View {
         Form {
-            Section("Reminders") {
-                Toggle("Meal Reminders", isOn: $mealReminders)
-                Toggle("Workout Reminders", isOn: $workoutReminders)
-                Toggle("Sleep Reminders", isOn: $sleepReminders)
+            Section {
+                Toggle(String(localized: "mealReminders", bundle: .module), isOn: $mealReminders)
+                Toggle(String(localized: "workoutReminders", bundle: .module), isOn: $workoutReminders)
+                Toggle(String(localized: "sleepReminders", bundle: .module), isOn: $sleepReminders)
+            } header: {
+                Text("reminders", bundle: .module)
             }
 
-            Section("Timing") {
-                DatePicker("Default Reminder Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+            Section {
+                DatePicker(String(localized: "defaultReminderTime", bundle: .module), selection: $reminderTime, displayedComponents: .hourAndMinute)
+            } header: {
+                Text("timing", bundle: .module)
             }
 
-            Section("Quiet Hours") {
-                Toggle("Enable Quiet Hours", isOn: $quietHoursEnabled)
+            Section {
+                Toggle(String(localized: "enableQuietHours", bundle: .module), isOn: $quietHoursEnabled)
                 if quietHoursEnabled {
-                    DatePicker("Start", selection: $quietStart, displayedComponents: .hourAndMinute)
-                    DatePicker("End", selection: $quietEnd, displayedComponents: .hourAndMinute)
+                    DatePicker(String(localized: "start", bundle: .module), selection: $quietStart, displayedComponents: .hourAndMinute)
+                    DatePicker(String(localized: "end", bundle: .module), selection: $quietEnd, displayedComponents: .hourAndMinute)
                 }
+            } header: {
+                Text("quietHours", bundle: .module)
             }
         }
-        .navigationTitle("Notifications")
+        .navigationTitle(Text("notifications", bundle: .module))
     }
 }

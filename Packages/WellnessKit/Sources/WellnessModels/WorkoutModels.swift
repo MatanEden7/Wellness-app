@@ -50,6 +50,7 @@ public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
     public var notes: String?
     public var origin: TemplateOrigin
     public var customRest: Bool
+    public var isFavorite: Bool
     public var exercises: [TemplateExercise]
 
     public init(
@@ -58,6 +59,7 @@ public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
         notes: String? = nil,
         origin: TemplateOrigin = .user,
         customRest: Bool = false,
+        isFavorite: Bool = false,
         exercises: [TemplateExercise] = []
     ) {
         self.id = id
@@ -65,6 +67,7 @@ public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
         self.notes = notes
         self.origin = origin
         self.customRest = customRest
+        self.isFavorite = isFavorite
         self.exercises = exercises
     }
 }

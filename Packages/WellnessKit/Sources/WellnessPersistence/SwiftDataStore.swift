@@ -5,9 +5,7 @@ import WellnessModels
 @ModelActor
 public actor SwiftDataStore {
     private func find<T: PersistentModel>(_ type: T.Type, uid: String) throws -> T? {
-        var d = FetchDescriptor<T>()
-        d.fetchLimit = 1
-        let all = try modelContext.fetch(d)
+        let all = try modelContext.fetch(FetchDescriptor<T>())
         return all.first { ($0 as? any UIDKeyed)?.uid == uid }
     }
 }
@@ -490,6 +488,28 @@ extension SwiftDataStore: ScheduledEventStore {
 
     public func deleteAllScheduledEvents() throws {
         try modelContext.delete(model: SDScheduledEvent.self)
+        try modelContext.save()
+    }
+}
+
+// MARK: - Bulk Delete
+
+extension SwiftDataStore {
+    public func deleteAllData() throws {
+        try modelContext.delete(model: SDMealItem.self)
+        try modelContext.delete(model: SDMeal.self)
+        try modelContext.delete(model: SDMealTemplateItem.self)
+        try modelContext.delete(model: SDMealTemplate.self)
+        try modelContext.delete(model: SDSetEntry.self)
+        try modelContext.delete(model: SDWorkoutSession.self)
+        try modelContext.delete(model: SDTemplateExercise.self)
+        try modelContext.delete(model: SDWorkoutTemplate.self)
+        try modelContext.delete(model: SDFoodItem.self)
+        try modelContext.delete(model: SDExercise.self)
+        try modelContext.delete(model: SDSleepEntry.self)
+        try modelContext.delete(model: SDBodyWeightEntry.self)
+        try modelContext.delete(model: SDScheduledEvent.self)
+        try modelContext.delete(model: SDUserProfile.self)
         try modelContext.save()
     }
 }

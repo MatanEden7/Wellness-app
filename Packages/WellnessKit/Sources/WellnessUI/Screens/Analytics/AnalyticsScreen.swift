@@ -15,10 +15,11 @@ public struct AnalyticsScreen: View {
     public var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Picker("Range", selection: $selectedRange) {
-                    ForEach(AnalyticsRange.allCases, id: \.self) { range in
-                        Text(range.rawValue.capitalized).tag(range)
-                    }
+                Picker(String(localized: "range", bundle: .module), selection: $selectedRange) {
+                    Text("analyticsRangeWeek", bundle: .module).tag(AnalyticsRange.week)
+                    Text("analyticsRangeMonth", bundle: .module).tag(AnalyticsRange.month)
+                    Text("analyticsRangeSixMonths", bundle: .module).tag(AnalyticsRange.sixMonths)
+                    Text("analyticsRangeYear", bundle: .module).tag(AnalyticsRange.year)
                 }
                 .pickerStyle(.segmented)
                 .padding()
@@ -32,7 +33,7 @@ public struct AnalyticsScreen: View {
                 .padding(.horizontal)
             }
         }
-        .navigationTitle("Analytics")
+        .navigationTitle(Text("analyticsTitle", bundle: .module))
         .onChange(of: selectedRange) { _, _ in loadRange() }
         .task { loadRange() }
     }
@@ -51,7 +52,7 @@ struct NutritionChartSection: View {
     let range: AnalyticsRange
 
     var body: some View {
-        ChartCard(title: "Nutrition", icon: "fork.knife") {
+        ChartCard(title: "nutrition", icon: "fork.knife") {
             let data = dailyCalories
             if data.isEmpty {
                 emptyChart
@@ -63,16 +64,16 @@ struct NutritionChartSection: View {
                     )
                     .foregroundStyle(.orange.gradient)
                 }
-                .chartYAxisLabel("kcal")
+                .chartYAxisLabel(String(localized: "kcal", bundle: .module))
                 .frame(height: 180)
             }
 
             let totals = macroTotals
             HStack(spacing: 16) {
-                MacroStat(label: "Avg Cal", value: "\(Int(totals.avgKcal))", color: .orange)
-                MacroStat(label: "Avg P", value: "\(Int(totals.avgProtein))g", color: .blue)
-                MacroStat(label: "Avg C", value: "\(Int(totals.avgCarbs))g", color: .green)
-                MacroStat(label: "Avg F", value: "\(Int(totals.avgFat))g", color: .yellow)
+                MacroStat(label: "analyticsAvgKcal", value: "\(Int(totals.avgKcal))", color: .orange)
+                MacroStat(label: "analyticsAvgProtein", value: gramsValue(Int(totals.avgProtein)), color: .blue)
+                MacroStat(label: "analyticsAvgCarbs", value: gramsValue(Int(totals.avgCarbs)), color: .green)
+                MacroStat(label: "analyticsAvgFat", value: gramsValue(Int(totals.avgFat)), color: .yellow)
             }
             .padding(.top, 4)
         }
@@ -101,7 +102,7 @@ struct NutritionChartSection: View {
     }
 
     private var emptyChart: some View {
-        Text("No meal data for this period")
+        Text("noMealData", bundle: .module)
             .font(.caption)
             .foregroundStyle(.secondary)
             .frame(height: 100)
@@ -116,10 +117,10 @@ struct TrainingChartSection: View {
     let range: AnalyticsRange
 
     var body: some View {
-        ChartCard(title: "Training", icon: "dumbbell") {
+        ChartCard(title: "training", icon: "dumbbell") {
             let data = dailyVolume
             if data.isEmpty {
-                Text("No workout data for this period")
+                Text("noWorkoutData", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(height: 100)
@@ -132,13 +133,13 @@ struct TrainingChartSection: View {
                     )
                     .foregroundStyle(.blue.gradient)
                 }
-                .chartYAxisLabel("sets")
+                .chartYAxisLabel(String(localized: "sets", bundle: .module))
                 .frame(height: 180)
             }
 
             HStack(spacing: 16) {
-                MacroStat(label: "Sessions", value: "\(sessions.filter(\.isCompleted).count)", color: .blue)
-                MacroStat(label: "Total Sets", value: "\(sessions.flatMap(\.sets).count)", color: .cyan)
+                MacroStat(label: "analyticsSessions", value: "\(sessions.filter(\.isCompleted).count)", color: .blue)
+                MacroStat(label: "analyticsTotalSets", value: "\(sessions.flatMap(\.sets).count)", color: .cyan)
             }
             .padding(.top, 4)
         }
@@ -163,10 +164,10 @@ struct SleepChartSection: View {
     let range: AnalyticsRange
 
     var body: some View {
-        ChartCard(title: "Sleep", icon: "moon.zzz") {
+        ChartCard(title: "sleep", icon: "moon.zzz") {
             let data = dailySleep
             if data.isEmpty {
-                Text("No sleep data for this period")
+                Text("noSleepData", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(height: 100)
@@ -179,7 +180,7 @@ struct SleepChartSection: View {
                     )
                     .foregroundStyle(item.quality >= 4 ? Color.indigo : item.quality >= 3 ? Color.purple.opacity(0.7) : Color.red.opacity(0.7))
                 }
-                .chartYAxisLabel("hours")
+                .chartYAxisLabel(String(localized: "hours", bundle: .module))
                 .frame(height: 180)
             }
 
@@ -188,12 +189,12 @@ struct SleepChartSection: View {
             let avgQ = completed.compactMap(\.quality)
             HStack(spacing: 16) {
                 MacroStat(
-                    label: "Avg Hours",
+                    label: "analyticsAvgHours",
                     value: avgH.isEmpty ? "—" : String(format: "%.1f", avgH.reduce(0, +) / Double(avgH.count)),
                     color: .indigo
                 )
                 MacroStat(
-                    label: "Avg Quality",
+                    label: "analyticsAvgQuality",
                     value: avgQ.isEmpty ? "—" : String(format: "%.1f/5", Double(avgQ.reduce(0, +)) / Double(avgQ.count)),
                     color: .purple
                 )
@@ -219,9 +220,9 @@ struct BodyWeightChartSection: View {
     let entries: [BodyWeightEntry]
 
     var body: some View {
-        ChartCard(title: "Body Weight", icon: "scalemass") {
+        ChartCard(title: "analyticsBodyWeight", icon: "scalemass") {
             if entries.isEmpty {
-                Text("No weight data")
+                Text("noWeightData", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(height: 100)
@@ -239,13 +240,13 @@ struct BodyWeightChartSection: View {
                     )
                     .foregroundStyle(.teal)
                 }
-                .chartYAxisLabel("kg")
+                .chartYAxisLabel(String(localized: "kg", bundle: .module))
                 .frame(height: 180)
             }
 
             if let latest = entries.sorted(by: { $0.recordedAt > $1.recordedAt }).first {
                 HStack(spacing: 16) {
-                    MacroStat(label: "Current", value: String(format: "%.1f kg", latest.kg), color: .teal)
+                    MacroStat(label: "analyticsLatest", value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", latest.kg), color: .teal)
                 }
                 .padding(.top, 4)
             }
@@ -269,7 +270,7 @@ struct SleepChartPoint: Identifiable {
 }
 
 struct ChartCard<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
     @ViewBuilder let content: Content
 
@@ -278,7 +279,7 @@ struct ChartCard<Content: View>: View {
             HStack(spacing: 6) {
                 Image(systemName: icon)
                     .foregroundStyle(.secondary)
-                Text(title)
+                Text(title, bundle: .module)
                     .font(.headline)
             }
             content
@@ -289,7 +290,7 @@ struct ChartCard<Content: View>: View {
 }
 
 struct MacroStat: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
     let color: Color
 
@@ -298,7 +299,7 @@ struct MacroStat: View {
             Text(value)
                 .font(.subheadline.bold())
                 .foregroundStyle(color)
-            Text(label)
+            Text(label, bundle: .module)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -307,12 +308,12 @@ struct MacroStat: View {
 }
 
 struct StatRow: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
 
     var body: some View {
         HStack {
-            Text(label)
+            Text(label, bundle: .module)
             Spacer()
             Text(value)
                 .foregroundStyle(.secondary)

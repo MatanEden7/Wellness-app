@@ -216,6 +216,50 @@ import WellnessDomain
 
 // MARK: - Rest time
 
+@Test func mealTemplateGenerationIncludesCarbs() async throws {
+    let stores = makeInMemoryStores()
+    let language: AppLanguage = .english
+
+    for starter in Catalog.foods {
+        try await stores.food.insertFood(starter.toFoodItem(language: language))
+    }
+
+    let profile = SetupEngine.createUserProfile(
+        sex: "male", ageYears: 31, heightCm: 180, weightKg: 82.5,
+        goal: "muscle_gain", activityLevel: "moderate",
+        trainingDaysPerWeek: 4, trainingExperience: "intermediate",
+        equipment: ["dumbbells", "barbell_rack", "pullup_bar", "bands"],
+        dietType: "omnivore", mealCountPerDay: "4",
+        exclusions: ["shellfish"], injuries: ["shoulder"],
+        energyUnit: "kcal", weightUnit: "g"
+    )
+
+    let allFoods = try await stores.food.allFoods()
+    let catalogNameById = Dictionary(
+        uniqueKeysWithValues: Catalog.foods.map { ($0.id, $0.name) }
+    )
+
+    let gen = MealTemplateGenerator(profile: profile, language: language)
+    let results = gen.generateTemplates(
+        availableFoods: allFoods, catalogNameById: catalogNameById,
+        makeId: { UUID().uuidString }
+    )
+
+    #expect(!results.isEmpty, "Should generate at least one template")
+
+    for result in results {
+        let foodsById = Dictionary(allFoods.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var totalCarbs = 0.0
+        for item in result.items {
+            if let food = foodsById[item.foodId] {
+                totalCarbs += food.carbsPerUnit * item.amount
+            }
+        }
+        print("Template '\(result.template.name)': \(result.items.count) items, total carbs = \(totalCarbs)")
+        #expect(totalCarbs > 0, "Template '\(result.template.name)' should have carbs > 0")
+    }
+}
+
 @Test func resolveRestSecondsFunction() {
     #expect(resolveRestSeconds(explicitSeconds: 120, reps: 5, globalDefaultSeconds: 90) == 120)
     #expect(resolveRestSeconds(explicitSeconds: nil, reps: 5, globalDefaultSeconds: 90) == 180)

@@ -40,7 +40,9 @@ public struct DemoSeedService: Sendable {
         self.profile = profile; self.prefs = prefs
     }
 
-    public func seed() async throws {
+    public func seed(language: AppLanguage = .hebrew, includeHistoryEvents: Bool = true) async throws {
+        UserDefaults.standard.set(language.rawValue, forKey: "content_language")
+
         let p = seedProfile()
         try await profile.saveProfile(p)
 
@@ -49,10 +51,10 @@ public struct DemoSeedService: Sendable {
         prefs.carbsGoal = Double(p.carbsTargetG)
         prefs.fatGoal = Double(p.fatTargetG)
 
-        try await seedCatalog()
-        try await generatePlan(p)
-        try await applyEdits()
-        try await seedHistory(p)
+        try await seedCatalog(language)
+        try await generatePlan(p, language: language)
+        try await applyEdits(language)
+        try await seedHistory(p, language: language, includeHistoryEvents: includeHistoryEvents)
         try await verifyBackupRoundTrip()
     }
 
@@ -72,8 +74,7 @@ public struct DemoSeedService: Sendable {
 
     // MARK: - Catalog
 
-    private func seedCatalog() async throws {
-        let language: AppLanguage = .english
+    private func seedCatalog(_ language: AppLanguage) async throws {
         for starter in Catalog.foods {
             try await food.insertFood(starter.toFoodItem(language: language))
         }
@@ -84,8 +85,7 @@ public struct DemoSeedService: Sendable {
 
     // MARK: - Plan
 
-    private func generatePlan(_ p: UserProfile) async throws {
-        let language: AppLanguage = .english
+    private func generatePlan(_ p: UserProfile, language: AppLanguage) async throws {
         let allFoods = try await food.allFoods()
         let allExercises = try await exercise.allExercises()
 
@@ -130,19 +130,22 @@ public struct DemoSeedService: Sendable {
                 id: $0.template.id, name: $0.template.name, origin: $0.template.origin
             )
         }
-        let calGen = CalendarScheduleGenerator(profile: p, language: language)
-        let events = calGen.buildSchedule(
-            workoutTemplates: wRefs, mealTemplates: mRefs,
-            makeId: { UUID().uuidString }
-        )
-        for ev in events {
-            try await event.insertScheduledEvent(ev)
+        let existing = try await event.allScheduledEvents()
+        if existing.isEmpty {
+            let calGen = CalendarScheduleGenerator(profile: p, language: language)
+            let events = calGen.buildSchedule(
+                workoutTemplates: wRefs, mealTemplates: mRefs,
+                makeId: { UUID().uuidString }
+            )
+            for ev in events {
+                try await event.insertScheduledEvent(ev)
+            }
         }
     }
 
     // MARK: - Edits
 
-    private func applyEdits() async throws {
+    private func applyEdits(_ language: AppLanguage) async throws {
         let templates = try await workoutTemplate.allWorkoutTemplates()
         guard let first = templates.first else { return }
 
@@ -190,14 +193,17 @@ public struct DemoSeedService: Sendable {
         }
 
         try await food.insertFood(FoodItem(
-            id: "demo-user-food", name: "Nonna's Lasagne", brand: "Home",
+            id: "demo-user-food",
+            name: language == .hebrew ? "לזניה של סבתא" : "Nonna's Lasagne",
+            brand: language == .hebrew ? "בית" : "Home",
             unit: "100g", kcalPerUnit: 182, proteinPerUnit: 11.4,
             carbsPerUnit: 14.2, fatPerUnit: 8.9
         ))
         try await exercise.insertExercise(Exercise(
-            id: "demo-user-exercise", name: "Sandbag Carry",
-            primaryMuscle: "Full Body", unit: "kg",
-            notes: "Added by hand — tests the user-created exercise path."
+            id: "demo-user-exercise",
+            name: language == .hebrew ? "נשיאת שק חול" : "Sandbag Carry",
+            primaryMuscle: language == .hebrew ? "כל הגוף" : "Full Body",
+            unit: "kg"
         ))
     }
 
@@ -207,7 +213,7 @@ public struct DemoSeedService: Sendable {
 
     // MARK: - History
 
-    private func seedHistory(_ p: UserProfile) async throws {
+    private func seedHistory(_ p: UserProfile, language: AppLanguage, includeHistoryEvents: Bool) async throws {
         let templates = try await workoutTemplate.allWorkoutTemplates()
         let mealTemplates = try await mealTemplate.allMealTemplates()
         let today = Date()
@@ -220,11 +226,16 @@ public struct DemoSeedService: Sendable {
             let isToday = daysAgo == 0
             let skipped = !isToday && rng.nextInt(bound: 14) == 0
 
+            var seededMeals = false
+            var seededWorkout = false
+
             if !skipped && !mealTemplates.isEmpty {
                 try await seedDayMeals(day, mealTemplates, p, alwaysOnTarget: isToday, rng: &rng)
+                seededMeals = true
             }
             if !skipped && !templates.isEmpty && (isToday || trainsOn(day)) {
                 try await seedSession(day, templates, progress, rng: &rng)
+                seededWorkout = true
             }
             if !skipped {
                 try await seedNight(day, guaranteedGood: isToday, rng: &rng)
@@ -237,7 +248,64 @@ public struct DemoSeedService: Sendable {
                 )
                 try await bodyWeight.insertBodyWeightEntry(bw)
             }
+
+            if includeHistoryEvents && !isToday && !skipped && daysAgo <= 7 {
+                try await seedDayEvents(
+                    day, mealTemplates: mealTemplates, workoutTemplates: templates,
+                    seededMeals: seededMeals, seededWorkout: seededWorkout, language: language, rng: &rng
+                )
+            }
         }
+    }
+
+    private func seedDayEvents(
+        _ day: Date, mealTemplates: [MealTemplate], workoutTemplates: [WorkoutTemplate],
+        seededMeals: Bool, seededWorkout: Bool, language: AppLanguage, rng: inout SeededRNG
+    ) async throws {
+        let cal = Calendar.current
+
+        if seededMeals {
+            let mealHours = [8, 13, 19]
+            for i in 0..<3 {
+                let template = mealTemplates[rng.nextInt(bound: mealTemplates.count)]
+                let at = cal.date(bySettingHour: mealHours[i], minute: rng.nextInt(bound: 30), second: 0, of: day)!
+                let missed = rng.nextInt(bound: 8) == 0
+                try await event.insertScheduledEvent(ScheduledEvent(
+                    id: UUID().uuidString,
+                    title: template.name,
+                    type: .meal,
+                    scheduledAt: at,
+                    completedAt: missed ? nil : at.addingTimeInterval(Double(rng.nextInt(bound: 30)) * 60),
+                    status: missed ? .missed : .completed,
+                    templateId: template.id
+                ))
+            }
+        }
+
+        if seededWorkout {
+            let ref = cal.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: day).day ?? 0
+            let template = workoutTemplates[ref % workoutTemplates.count]
+            let startAt = cal.date(bySettingHour: 18, minute: rng.nextInt(bound: 40), second: 0, of: day)!
+            try await event.insertScheduledEvent(ScheduledEvent(
+                id: UUID().uuidString,
+                title: template.name,
+                type: .workout,
+                scheduledAt: startAt,
+                completedAt: startAt.addingTimeInterval(Double(45 + rng.nextInt(bound: 30)) * 60),
+                status: .completed,
+                templateId: template.id
+            ))
+        }
+
+        let bedAt = cal.date(bySettingHour: 22, minute: rng.nextInt(bound: 60), second: 0, of: day)!
+        try await event.insertScheduledEvent(ScheduledEvent(
+            id: UUID().uuidString,
+            title: language == .hebrew ? "שינה" : "Sleep",
+            type: .sleep,
+            scheduledAt: bedAt,
+            completedAt: bedAt.addingTimeInterval(Double(6 + rng.nextInt(bound: 3)) * 3600),
+            status: .completed
+        ))
     }
 
     private func trainsOn(_ day: Date) -> Bool {
@@ -354,9 +422,9 @@ public struct DemoSeedService: Sendable {
 
     private func seedNight(_ day: Date, guaranteedGood: Bool, rng: inout SeededRNG) async throws {
         let cal = Calendar.current
-        let bedtime = cal.date(byAdding: .day, value: -1, to: cal.date(
-            bySettingHour: 22, minute: rng.nextInt(bound: 120), second: 0, of: day
-        )!)!
+        let minuteOffset = rng.nextInt(bound: 120)
+        let base = cal.date(bySettingHour: 22 + minuteOffset / 60, minute: minuteOffset % 60, second: 0, of: day)!
+        let bedtime = cal.date(byAdding: .day, value: -1, to: base)!
         let hours = guaranteedGood
             ? 8.0 + rng.nextDouble() * 0.5
             : 6.0 + rng.nextDouble() * 2.5

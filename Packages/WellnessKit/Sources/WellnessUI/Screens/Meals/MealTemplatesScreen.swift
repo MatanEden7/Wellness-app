@@ -7,41 +7,63 @@ public struct MealTemplatesScreen: View {
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var editingTemplate: MealTemplate?
-    @State private var showNewTemplate = false
-
     public init() {}
 
     public var body: some View {
         List {
             if mealStore.mealTemplates.isEmpty {
                 ContentUnavailableView(
-                    "No Templates",
+                    String(localized: "noTemplates", bundle: .module),
                     systemImage: "doc.text",
-                    description: Text("Meal templates will appear here after setup or when you create them.")
+                    description: Text("mealTemplatesEmpty", bundle: .module)
                 )
             } else {
                 ForEach(mealStore.mealTemplates) { template in
-                    MealTemplateRow(template: template) {
-                        useTemplate(template)
+                    NavigationLink(value: AppRoute.mealTemplateEdit(id: template.id)) {
+                        MealTemplateListRow(template: template)
                     }
-                    .swipeActions(edge: .trailing) {
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
                             Task { try? await mealStore.deleteMealTemplate(id: template.id) }
                         } label: {
-                            Label("Delete", systemImage: "trash")
+                            Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                        }
+                    }
+                    .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                        Button {
+                            Task { try? await mealStore.toggleFavorite(id: template.id) }
+                        } label: {
+                            Label(
+                                String(localized: template.isFavorite ? "removeFromFavorites" : "addToFavorites", bundle: .module),
+                                systemImage: template.isFavorite ? "star.slash" : "star.fill"
+                            )
+                        }
+                        .tint(.yellow)
+                    }
+                    .contextMenu {
+                        Button {
+                            useTemplate(template)
+                        } label: {
+                            Label(String(localized: "useNow", bundle: .module), systemImage: "fork.knife")
                         }
                         Button {
-                            editingTemplate = template
+                            Task { try? await mealStore.toggleFavorite(id: template.id) }
                         } label: {
-                            Label("Edit", systemImage: "pencil")
+                            Label(
+                                String(localized: template.isFavorite ? "removeFromFavorites" : "addToFavorites", bundle: .module),
+                                systemImage: template.isFavorite ? "star.slash" : "star.fill"
+                            )
                         }
-                        .tint(.blue)
+                        Button(role: .destructive) {
+                            Task { try? await mealStore.deleteMealTemplate(id: template.id) }
+                        } label: {
+                            Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                        }
                     }
                 }
             }
         }
-        .navigationTitle("Meal Templates")
+        .navigationTitle(Text("mealTemplates", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 NavigationLink(value: AppRoute.mealTemplateEdit(id: nil)) {
@@ -64,19 +86,19 @@ public struct MealTemplatesScreen: View {
     }
 }
 
-private struct MealTemplateRow: View {
+private struct MealTemplateListRow: View {
     let template: MealTemplate
-    let onUse: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            HStack(spacing: 6) {
+                if template.isFavorite {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                }
                 Text(template.name)
                     .font(.headline)
-                Spacer()
-                Button("Use Now", action: onUse)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
             }
             if let desc = template.description {
                 Text(desc)
@@ -84,7 +106,7 @@ private struct MealTemplateRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            Text("\(template.items.count) items")
+            Text("\(template.items.count) \(String(localized: "items", bundle: .module))")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

@@ -16,9 +16,9 @@ public struct FoodCatalogScreen: View {
 
     public var body: some View {
         List {
-            Picker("Source", selection: $showStarter) {
-                Text("All").tag(true)
-                Text("Custom").tag(false)
+            Picker(String(localized: "source", bundle: .module), selection: $showStarter) {
+                Text("categoryAll", bundle: .module).tag(true)
+                Text("custom", bundle: .module).tag(false)
             }
             .pickerStyle(.segmented)
             .listRowBackground(Color.clear)
@@ -37,14 +37,14 @@ public struct FoodCatalogScreen: View {
                         Button(role: .destructive) {
                             Task { try? await mealStore.deleteFood(id: food.id) }
                         } label: {
-                            Label("Delete", systemImage: "trash")
+                            Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
                     }
                 }
             }
         }
-        .navigationTitle("Foods")
-        .searchable(text: $searchText, prompt: "Search foods")
+        .navigationTitle(Text("foodCatalog", bundle: .module))
+        .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button {

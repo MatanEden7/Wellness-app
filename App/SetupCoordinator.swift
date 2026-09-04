@@ -22,7 +22,18 @@ struct SetupCoordinator {
         if !existingFoods.isEmpty { return }
 
         guard let profile = stores.profile.profile else { return }
-        let language: AppLanguage = .english
+        let language: AppLanguage
+        let storedLang = prefs.contentLanguage
+        let deviceHe = Locale.preferredLanguages.first?.hasPrefix("he") == true
+        print("[SEED] storedLang=\(storedLang.rawValue) deviceHe=\(deviceHe) preferredLangs=\(Locale.preferredLanguages.prefix(3))")
+        if storedLang != .english {
+            language = storedLang
+        } else if deviceHe {
+            language = .hebrew
+        } else {
+            language = .english
+        }
+        print("[SEED] Using language: \(language.rawValue)")
 
         for starter in Catalog.foods {
             try? await food.insertFood(starter.toFoodItem(language: language))

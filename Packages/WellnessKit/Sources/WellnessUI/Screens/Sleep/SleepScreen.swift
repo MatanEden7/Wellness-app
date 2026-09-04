@@ -28,17 +28,17 @@ public struct SleepScreen: View {
                     Button {
                         Task { _ = try? await sleepStore.startSleep() }
                     } label: {
-                        Label("Start Sleep Timer", systemImage: "moon.zzz.fill")
+                        Label(String(localized: "startSleepTimer", bundle: .module), systemImage: "moon.zzz.fill")
                     }
                 }
             }
 
-            Section("Recent") {
+            Section {
                 if sleepStore.recentEntries.filter({ $0.endedAt != nil }).isEmpty {
                     ContentUnavailableView(
-                        "No Sleep Data",
+                        String(localized: "noSleepDataTitle", bundle: .module),
                         systemImage: "moon.zzz",
-                        description: Text("Track your sleep to see history here.")
+                        description: Text("sleepHistoryEmpty", bundle: .module)
                     )
                 } else {
                     ForEach(sleepStore.recentEntries.filter({ $0.endedAt != nil }).prefix(14)) { entry in
@@ -52,14 +52,16 @@ public struct SleepScreen: View {
                             Button(role: .destructive) {
                                 Task { try? await sleepStore.deleteSleep(id: entry.id) }
                             } label: {
-                                Label("Delete", systemImage: "trash")
+                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
                     }
                 }
+            } header: {
+                Text("recent", bundle: .module)
             }
         }
-        .navigationTitle("Sleep")
+        .navigationTitle(Text("sleep", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button { showAddSheet = true } label: {
@@ -92,7 +94,7 @@ struct SleepSummaryCard: View {
                     .foregroundStyle(.indigo)
                 Text(lastNight.map { String(format: "%.1fh", $0) } ?? "—")
                     .font(.title2.bold())
-                Text("Last Night")
+                Text("lastNightLabel", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -105,7 +107,7 @@ struct SleepSummaryCard: View {
                     .foregroundStyle(.indigo)
                 Text(weekAvg.map { String(format: "%.1fh", $0) } ?? "—")
                     .font(.title2.bold())
-                Text("7-Night Avg")
+                Text("sleepAvgSevenNights", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -122,15 +124,19 @@ struct ActiveSleepRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
-                Text("Sleeping...")
+                Text("sleepingEllipsis", bundle: .module)
                     .font(.headline)
-                Text("Since \(entry.startedAt.formatted(date: .omitted, time: .shortened))")
+                Text("sleepSince \(entry.startedAt.formatted(date: .omitted, time: .shortened))", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Stop", action: onStop)
-                .buttonStyle(.borderedProminent)
+            Button {
+                onStop()
+            } label: {
+                Text("stop", bundle: .module)
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 }

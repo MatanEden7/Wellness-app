@@ -69,4 +69,8 @@ public final class SleepFeatureStore {
         let total = completed.compactMap(\.durationInHours).reduce(0, +)
         return total / Double(completed.count)
     }
+
+    public func entriesInRange(start: Date, end: Date) async -> [SleepEntry] {
+        (try? await store.sleepEntriesInRange(start: start, end: end)) ?? []
+    }
 }

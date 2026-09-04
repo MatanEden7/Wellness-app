@@ -5,18 +5,32 @@ import WellnessDomain
 
 public struct MealsScreen: View {
     @Environment(MealFeatureStore.self) private var mealStore
+    @Environment(CalendarFeatureStore.self) private var calendarStore
 
     @State private var selectedDate: Date = .now
-    @State private var showAddSheet = false
-    @State private var showTemplates = false
 
     public init() {}
+
+    private var plannedMealEvents: [ScheduledEvent] {
+        let cal = Calendar.current
+        return calendarStore.events
+            .filter {
+                $0.type == .meal
+                && $0.status == .planned
+                && $0.recurrenceType == .none
+                && cal.isDate($0.scheduledAt, inSameDayAs: selectedDate)
+            }
+    }
+
+    private var completedMeals: [Meal] {
+        mealStore.todayMeals.filter { !$0.items.isEmpty }
+    }
 
     public var body: some View {
         List {
             Section {
                 DatePicker(
-                    "Date",
+                    String(localized: "date", bundle: .module),
                     selection: $selectedDate,
                     displayedComponents: .date
                 )
@@ -37,39 +51,126 @@ public struct MealsScreen: View {
                 )
             }
 
-            if mealStore.todayMeals.isEmpty {
-                ContentUnavailableView(
-                    "No Meals",
-                    systemImage: "fork.knife",
-                    description: Text("Tap + to log a meal.")
-                )
-            } else {
-                ForEach(mealStore.todayMeals) { meal in
-                    NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
-                        MealRow(meal: meal)
+            // MARK: - Favorites
+
+            Section {
+                let favorites = mealStore.favoriteMealTemplates
+                if favorites.isEmpty {
+                    VStack(spacing: 6) {
+                        Text("noFavoriteMeals", bundle: .module)
+                            .foregroundStyle(.secondary)
+                        Text("swipeToFavorite", bundle: .module)
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
                     }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            Task { try? await mealStore.deleteMeal(id: meal.id) }
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                } else {
+                    ForEach(favorites) { template in
+                        NavigationLink(value: AppRoute.mealTemplateEdit(id: template.id)) {
+                            MealFavoriteRow(template: template)
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                Task { try? await mealStore.toggleFavorite(id: template.id) }
+                            } label: {
+                                Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                            }
+                            .tint(.yellow)
+                        }
+                        .contextMenu {
+                            Button {
+                                Task {
+                                    await mealStore.loadFoods()
+                                    let meal = mealStore.mealFromTemplate(template)
+                                    try? await mealStore.addMeal(meal)
+                                }
+                            } label: {
+                                Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
+                            }
+                            Button(role: .destructive) {
+                                Task { try? await mealStore.toggleFavorite(id: template.id) }
+                            } label: {
+                                Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                            }
                         }
                     }
                 }
+            } header: {
+                Text("favorites", bundle: .module)
+            }
+
+            // MARK: - Planned Meals
+
+            Section {
+                let events = plannedMealEvents
+                if events.isEmpty {
+                    Text("noPlannedMeals", bundle: .module)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(events) { event in
+                        PlannedMealRow(
+                            event: event,
+                            template: event.templateId.flatMap { tId in
+                                mealStore.mealTemplates.first { $0.id == tId }
+                            }
+                        )
+                    }
+                }
+            } header: {
+                Text("plannedMeals", bundle: .module)
+            }
+
+            // MARK: - Completed Meals
+
+            Section {
+                if completedMeals.isEmpty {
+                    ContentUnavailableView(
+                        String(localized: "noMealsLogged", bundle: .module),
+                        systemImage: "fork.knife",
+                        description: Text("tapToLogMeal", bundle: .module)
+                    )
+                } else {
+                    ForEach(completedMeals) { meal in
+                        NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
+                            MealRow(meal: meal)
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                Task { try? await mealStore.deleteMeal(id: meal.id) }
+                            } label: {
+                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                            }
+                        }
+                        .swipeActions(edge: .leading) {
+                            NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
+                                Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
+                            }
+                            .tint(.blue)
+                        }
+                    }
+                }
+            } header: {
+                Text("completedMeals", bundle: .module)
             }
         }
-        .navigationTitle("Meals")
+        .navigationTitle(Text("meals", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Menu {
                     NavigationLink(value: AppRoute.mealEdit(id: nil)) {
-                        Label("New Meal", systemImage: "plus")
+                        Label(String(localized: "newMeal", bundle: .module), systemImage: "plus")
                     }
                     NavigationLink(value: AppRoute.mealTemplates) {
-                        Label("From Template", systemImage: "doc.text")
+                        Label(String(localized: "fromTemplate", bundle: .module), systemImage: "doc.text")
                     }
                 } label: {
                     Image(systemName: "plus")
+                }
+            }
+            ToolbarItem(placement: .automatic) {
+                NavigationLink(value: AppRoute.mealTemplates) {
+                    Image(systemName: "doc.text")
                 }
             }
             ToolbarItem(placement: .automatic) {
@@ -78,7 +179,77 @@ public struct MealsScreen: View {
                 }
             }
         }
-        .refreshable { await mealStore.load() }
+        .task { await mealStore.loadTemplates() }
+        .refreshable {
+            await mealStore.load()
+            await mealStore.loadTemplates()
+            await calendarStore.load()
+        }
+    }
+}
+
+// MARK: - Row Views
+
+struct MealFavoriteRow: View {
+    let template: MealTemplate
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "star.fill")
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
+                Text(template.name)
+                    .font(.headline)
+            }
+            HStack {
+                Text("\(template.items.count) \(String(localized: "foods", bundle: .module))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if template.origin == .generated {
+                    Text("generated", bundle: .module)
+                        .font(.caption2)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(.fill.tertiary)
+                        .clipShape(Capsule())
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct PlannedMealRow: View {
+    let event: ScheduledEvent
+    let template: MealTemplate?
+    @Environment(MealFeatureStore.self) private var mealStore
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(event.title)
+                    .font(.headline)
+                Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let template {
+                Button {
+                    Task {
+                        await mealStore.loadFoods()
+                        let meal = mealStore.mealFromTemplate(template)
+                        try? await mealStore.addMeal(meal)
+                    }
+                } label: {
+                    Text("logMeal", bundle: .module)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
 
@@ -91,13 +262,13 @@ struct MealRow: View {
                 Text(meal.name)
                     .font(.headline)
                 Spacer()
-                Text("\(Int(meal.totalKcal)) kcal")
+                Text("\(Int(meal.totalKcal)) \(String(localized: "kcal", bundle: .module))")
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                MacroLabel(value: meal.totalProtein, label: "P", color: .blue)
-                MacroLabel(value: meal.totalCarbs, label: "C", color: .orange)
-                MacroLabel(value: meal.totalFat, label: "F", color: .yellow)
+                MacroLabel(value: meal.totalProtein, label: "protein", color: .blue)
+                MacroLabel(value: meal.totalCarbs, label: "carbs", color: .orange)
+                MacroLabel(value: meal.totalFat, label: "fat", color: .yellow)
             }
             .font(.caption)
         }
@@ -115,13 +286,13 @@ struct NutritionSummaryRow: View {
         VStack(spacing: 8) {
             Text("\(Int(kcal))")
                 .font(.title.bold())
-            Text("kcal")
+            Text("kcal", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 20) {
-                MacroLabel(value: protein, label: "Protein", color: .blue)
-                MacroLabel(value: carbs, label: "Carbs", color: .orange)
-                MacroLabel(value: fat, label: "Fat", color: .yellow)
+                MacroLabel(value: protein, label: "protein", color: .blue)
+                MacroLabel(value: carbs, label: "carbs", color: .orange)
+                MacroLabel(value: fat, label: "fat", color: .yellow)
             }
             .font(.subheadline)
         }
@@ -132,7 +303,7 @@ struct NutritionSummaryRow: View {
 
 struct MacroLabel: View {
     let value: Double
-    let label: String
+    let label: LocalizedStringKey
     let color: Color
 
     var body: some View {
@@ -140,8 +311,12 @@ struct MacroLabel: View {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
-            Text("\(Int(value))g \(label)")
-                .foregroundStyle(.secondary)
+            HStack(spacing: 0) {
+                Text("\(Int(value))")
+                Text(String(localized: "grams", bundle: .module))
+            }
+            Text(label, bundle: .module)
         }
+        .foregroundStyle(.secondary)
     }
 }

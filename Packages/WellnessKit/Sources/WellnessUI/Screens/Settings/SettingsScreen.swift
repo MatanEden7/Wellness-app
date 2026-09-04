@@ -4,6 +4,7 @@ import WellnessStores
 
 public struct SettingsScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
 
     public init() {}
 
@@ -11,34 +12,44 @@ public struct SettingsScreen: View {
         Form {
             Section {
                 NavigationLink(value: AppRoute.settingsProfile) {
-                    Label("Profile", systemImage: "person")
+                    Label(String(localized: "profile", bundle: .module), systemImage: "person")
                 }
                 NavigationLink(value: AppRoute.settingsNotifications) {
-                    Label("Notifications", systemImage: "bell")
+                    Label(String(localized: "notifications", bundle: .module), systemImage: "bell")
                 }
+            }
+
+            Section(header: Text("dashboardTimeframe", bundle: .module)) {
+                Picker(selection: $timeframeRaw) {
+                    Text("timeframeDay", bundle: .module).tag("day")
+                    Text("timeframeWeek", bundle: .module).tag("week")
+                } label: {
+                    Label(String(localized: "dashboardTimeframe", bundle: .module), systemImage: "calendar")
+                }
+                .pickerStyle(.segmented)
             }
 
             Section {
                 NavigationLink(value: AppRoute.settingsAppearance) {
-                    Label("Appearance", systemImage: "paintbrush")
+                    Label(String(localized: "appearance", bundle: .module), systemImage: "paintbrush")
                 }
                 NavigationLink(value: AppRoute.settingsLanguage) {
-                    Label("Language", systemImage: "globe")
+                    Label(String(localized: "language", bundle: .module), systemImage: "globe")
                 }
             }
 
             Section {
                 NavigationLink(value: AppRoute.settingsBackup) {
-                    Label("Backup & Restore", systemImage: "arrow.up.doc")
+                    Label(String(localized: "backupAndRestore", bundle: .module), systemImage: "arrow.up.doc")
                 }
             }
 
             Section {
                 NavigationLink(value: AppRoute.settingsAbout) {
-                    Label("About", systemImage: "info.circle")
+                    Label(String(localized: "about", bundle: .module), systemImage: "info.circle")
                 }
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle(Text("settings", bundle: .module))
     }
 }

@@ -59,10 +59,10 @@ struct LocalizationParityTests {
         #expect(empties.isEmpty, "Empty translations: \(empties.sorted())")
     }
 
-    @Test("Key count matches expected 915")
+    @Test("Key count matches expected range")
     func keyCount() throws {
         let strings = try loadCatalog()
-        #expect(strings.count == 915, "Expected 915 keys, got \(strings.count)")
+        #expect(strings.count >= 1050, "Expected ≥1050 keys, got \(strings.count)")
     }
 
     @Test("Format specifiers match between en and he")

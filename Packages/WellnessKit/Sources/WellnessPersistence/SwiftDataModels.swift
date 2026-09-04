@@ -118,24 +118,26 @@ import WellnessModels
     var name: String
     var descriptionText: String?
     var originValue: String
+    var isFavorite: Bool = false
     var createdAt: Date
     var updatedAt: Date
 
     init(_ m: MealTemplate) {
         uid = m.id; name = m.name; descriptionText = m.description
-        originValue = m.origin.rawValue
+        originValue = m.origin.rawValue; isFavorite = m.isFavorite
         createdAt = m.createdAt; updatedAt = m.updatedAt
     }
 
     func asModel(items: [MealTemplateItem]) -> MealTemplate {
         MealTemplate(id: uid, name: name, description: descriptionText,
                      origin: TemplateOrigin(rawValue: originValue) ?? .user,
+                     isFavorite: isFavorite,
                      createdAt: createdAt, updatedAt: updatedAt, items: items)
     }
 
     func apply(_ m: MealTemplate) {
         uid = m.id; name = m.name; descriptionText = m.description
-        originValue = m.origin.rawValue
+        originValue = m.origin.rawValue; isFavorite = m.isFavorite
         createdAt = m.createdAt; updatedAt = m.updatedAt
     }
 }
@@ -217,21 +219,25 @@ import WellnessModels
     var notes: String?
     var originValue: String
     var customRest: Bool
+    var isFavorite: Bool = false
 
     init(_ m: WorkoutTemplate) {
         uid = m.id; name = m.name; notes = m.notes
         originValue = m.origin.rawValue; customRest = m.customRest
+        isFavorite = m.isFavorite
     }
 
     func asModel(exercises: [TemplateExercise]) -> WorkoutTemplate {
         WorkoutTemplate(id: uid, name: name, notes: notes,
                         origin: TemplateOrigin(rawValue: originValue) ?? .user,
-                        customRest: customRest, exercises: exercises)
+                        customRest: customRest, isFavorite: isFavorite,
+                        exercises: exercises)
     }
 
     func apply(_ m: WorkoutTemplate) {
         uid = m.id; name = m.name; notes = m.notes
         originValue = m.origin.rawValue; customRest = m.customRest
+        isFavorite = m.isFavorite
     }
 }
 

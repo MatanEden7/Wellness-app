@@ -19,6 +19,8 @@
 		24913DA4DB18BA487DCCBB5F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB05088148331502D25BFC3 /* Foundation.framework */; };
 		3339DBB6A4B62DE0F4D22679 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236A2978E1416FBC3550B7A2 /* AppRouter.swift */; };
 		SC10000000000000000000001 /* SetupCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC20000000000000000000001 /* SetupCoordinator.swift */; };
+		AC10000000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AC20000000000000000000001 /* Assets.xcassets */; };
+		L10000000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = L20000000000000000000001 /* Localizable.xcstrings */; };
 		W10000000000000000000001 /* WellnessWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000001 /* WellnessWidgets.swift */; };
 		W10000000000000000000002 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000002 /* TodayWidget.swift */; };
 		W10000000000000000000003 /* NextUpWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000003 /* NextUpWidget.swift */; };
@@ -61,6 +63,8 @@
 		1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WellnessApp.swift; sourceTree = "<group>"; };
 		236A2978E1416FBC3550B7A2 /* AppRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		SC20000000000000000000001 /* SetupCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SetupCoordinator.swift; sourceTree = "<group>"; };
+		AC20000000000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		L20000000000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		3AB05088148331502D25BFC3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		57912EC7FF9BB49183945DDB /* Wellness.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Wellness.entitlements; sourceTree = "<group>"; };
 		6A8A2E95F81F4C93797AD346 /* WellnessApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WellnessApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -133,7 +137,9 @@
 		629F97A19E2F0D775E3A73B3 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				AC20000000000000000000001 /* Assets.xcassets */,
 				6D0C2E55BCA209B0F037885E /* Info.plist */,
+				L20000000000000000000001 /* Localizable.xcstrings */,
 			);
 			name = Resources;
 			path = Resources;
@@ -279,6 +285,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				he,
 				Base,
 			);
 			mainGroup = F854131D0F578699C61A0D86;
@@ -299,6 +306,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AC10000000000000000000001 /* Assets.xcassets in Resources */,
+				L10000000000000000000001 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

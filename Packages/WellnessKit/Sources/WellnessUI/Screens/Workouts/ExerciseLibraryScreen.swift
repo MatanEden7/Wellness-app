@@ -24,13 +24,13 @@ public struct ExerciseLibraryScreen: View {
                     Button(role: .destructive) {
                         Task { try? await workoutStore.deleteExercise(id: exercise.id) }
                     } label: {
-                        Label("Delete", systemImage: "trash")
+                        Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                     }
                 }
             }
         }
-        .navigationTitle("Exercises")
-        .searchable(text: $searchText, prompt: "Search exercises")
+        .navigationTitle(Text("exercises", bundle: .module))
+        .searchable(text: $searchText, prompt: Text("searchExercises", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button { showNewExercise = true } label: {
@@ -67,12 +67,12 @@ struct ExerciseRow: View {
                 .font(.body)
             HStack(spacing: 8) {
                 if let muscle = exercise.primaryMuscle {
-                    Text(muscle.capitalized)
+                    Text(muscleLabel(muscle))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 if !exercise.equipment.isEmpty {
-                    Text(exercise.equipment.map(\.rawValue).joined(separator: ", "))
+                    Text(exercise.equipment.map { equipmentDisplayLabel($0) }.joined(separator: ", "))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }

@@ -18,13 +18,15 @@ public struct AppearanceSettingsScreen: View {
 
     public var body: some View {
         Form {
-            Section("Theme") {
-                Text("The app follows your system appearance (Light / Dark).")
+            Section {
+                Text("systemAppearanceNote", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            } header: {
+                Text("themeSection", bundle: .module)
             }
 
-            Section("Accent Color") {
+            Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 16) {
                     ForEach(accentOptions, id: \.0) { hex, color in
                         Button {
@@ -45,8 +47,10 @@ public struct AppearanceSettingsScreen: View {
                     }
                 }
                 .padding(.vertical, 8)
+            } header: {
+                Text("accentColor", bundle: .module)
             }
         }
-        .navigationTitle("Appearance")
+        .navigationTitle(Text("appearance", bundle: .module))
     }
 }

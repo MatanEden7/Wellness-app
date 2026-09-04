@@ -24,10 +24,14 @@ struct ExercisePickerSheet: View {
                 exerciseList
             }
         }
-        .navigationTitle("Add Exercise")
+        .navigationTitle(Text("addExercise", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button {
+                    dismiss()
+                } label: {
+                    Text("cancel", bundle: .module)
+                }
             }
         }
     }
@@ -43,7 +47,7 @@ struct ExercisePickerSheet: View {
                 .tint(.primary)
             }
         }
-        .searchable(text: $searchText, prompt: "Search exercises")
+        .searchable(text: $searchText, prompt: Text("searchExercises", bundle: .module))
     }
 
     @ViewBuilder
@@ -53,16 +57,28 @@ struct ExercisePickerSheet: View {
                 Text(exercise.name)
                     .font(.headline)
                 if let muscle = exercise.primaryMuscle {
-                    Text(muscle.capitalized)
+                    Text(muscleLabel(muscle))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            Section("Prescription") {
-                Stepper("Sets: \(sets)", value: $sets, in: 1...10)
-                Stepper("Reps: \(reps)", value: $reps, in: 1...100)
+            Section {
+                Stepper(value: $sets, in: 1...10) {
+                    HStack {
+                        Text("sets", bundle: .module)
+                        Spacer()
+                        Text("\(sets)").foregroundStyle(.secondary)
+                    }
+                }
+                Stepper(value: $reps, in: 1...100) {
+                    HStack {
+                        Text("reps", bundle: .module)
+                        Spacer()
+                        Text("\(reps)").foregroundStyle(.secondary)
+                    }
+                }
                 HStack {
-                    Text("Weight")
+                    Text("weight", bundle: .module)
                     Spacer()
                     TextField("0", value: $weight, format: .number)
                         .frame(width: 80)
@@ -70,11 +86,11 @@ struct ExercisePickerSheet: View {
                         #if os(iOS)
                         .keyboardType(.decimalPad)
                         #endif
-                    Text(exercise.unit)
+                    Text(weightUnitLabel(exercise.unit))
                         .foregroundStyle(.secondary)
                 }
                 HStack(spacing: 8) {
-                    Text("Rest")
+                    Text("rest", bundle: .module)
                     Spacer()
                     ForEach([60, 90, 120, 180], id: \.self) { sec in
                         Button("\(sec)s") { restSeconds = sec }
@@ -83,10 +99,14 @@ struct ExercisePickerSheet: View {
                             .tint(restSeconds == sec ? .accentColor : .secondary)
                     }
                 }
+            } header: {
+                Text("prescription", bundle: .module)
             }
             Section {
-                Button("Add to Workout") {
+                Button {
                     Task { await addSets(exercise) }
+                } label: {
+                    Text("addToWorkout", bundle: .module)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -95,7 +115,7 @@ struct ExercisePickerSheet: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { selectedExercise = nil } label: {
-                    Label("Back", systemImage: "chevron.left")
+                    Label(String(localized: "back", bundle: .module), systemImage: "chevron.backward")
                 }
             }
         }

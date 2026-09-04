@@ -12,9 +12,9 @@ public struct AboutScreen: View {
                         Image(systemName: "heart.circle.fill")
                             .font(.system(size: 64))
                             .foregroundStyle(.pink)
-                        Text("WellnessX")
+                        Text("wellnessX", bundle: .module)
                             .font(.title.bold())
-                        Text("Version 1.0")
+                        Text("version1", bundle: .module)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -24,16 +24,16 @@ public struct AboutScreen: View {
             }
 
             Section {
-                LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
-                LabeledContent("iOS Requirement", value: "18.0+")
+                LabeledContent(String(localized: "build", bundle: .module), value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
+                LabeledContent(String(localized: "iosRequirement", bundle: .module), value: "18.0+")
             }
 
             Section {
-                Text("Your all-in-one wellness companion for nutrition, workouts, sleep, and more.")
+                Text("aboutDescription", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("About")
+        .navigationTitle(Text("about", bundle: .module))
     }
 }

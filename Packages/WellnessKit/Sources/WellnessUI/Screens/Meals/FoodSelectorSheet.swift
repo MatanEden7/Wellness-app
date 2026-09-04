@@ -23,10 +23,10 @@ struct FoodSelectorSheet: View {
                 foodListView
             }
         }
-        .navigationTitle("Add Food")
+        .navigationTitle(Text("addFood", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button { dismiss() } label: { Text("cancel", bundle: .module) }
             }
         }
     }
@@ -36,7 +36,7 @@ struct FoodSelectorSheet: View {
             Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        FilterChip(label: "All", isSelected: selectedCategory == nil) {
+                        FilterChip(label: String(localized: "allCategories", bundle: .module), isSelected: selectedCategory == nil) {
                             selectedCategory = nil
                         }
                         ForEach(FoodCategory.displayOrder, id: \.self) { cat in
@@ -61,7 +61,7 @@ struct FoodSelectorSheet: View {
                 .tint(.primary)
             }
         }
-        .searchable(text: $searchText, prompt: "Search foods")
+        .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
     }
 
     private func amountView(food: FoodItem) -> some View {
@@ -79,9 +79,9 @@ struct FoodSelectorSheet: View {
                     }
                 }
             }
-            Section("Amount") {
+            Section {
                 HStack {
-                    TextField("Amount", value: $amount, format: .number)
+                    TextField(String(localized: "amount", bundle: .module), value: $amount, format: .number)
                         #if os(iOS)
                         .keyboardType(.decimalPad)
                         #endif
@@ -97,15 +97,19 @@ struct FoodSelectorSheet: View {
                             .controlSize(.small)
                     }
                 }
-            }
-            Section("Nutrition") {
-                LabeledContent("Calories", value: "\(Int(macros.kcal)) kcal")
-                LabeledContent("Protein", value: "\(Int(macros.protein))g")
-                LabeledContent("Carbs", value: "\(Int(macros.carbs))g")
-                LabeledContent("Fat", value: "\(Int(macros.fat))g")
+            } header: {
+                Text("amount", bundle: .module)
             }
             Section {
-                Button("Add to Meal") {
+                LabeledContent(String(localized: "calories", bundle: .module), value: "\(Int(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
+                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(Int(macros.protein)))
+                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(Int(macros.carbs)))
+                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(Int(macros.fat)))
+            } header: {
+                Text("nutrition", bundle: .module)
+            }
+            Section {
+                Button {
                     let stored = FoodNutritionMath.storedQuantity(food, displayQuantity: amount)
                     let m = FoodNutritionMath.computeMacros(food, storedQuantity: stored)
                     let item = MealItem(
@@ -116,6 +120,8 @@ struct FoodSelectorSheet: View {
                     )
                     onSelect(item)
                     dismiss()
+                } label: {
+                    Text("addToMeal", bundle: .module)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -124,7 +130,7 @@ struct FoodSelectorSheet: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { selectedFood = nil } label: {
-                    Label("Back", systemImage: "chevron.left")
+                    Label(String(localized: "back", bundle: .module), systemImage: "chevron.backward")
                 }
             }
         }
@@ -163,23 +169,7 @@ struct FoodSelectorSheet: View {
     }
 
     private func categoryLabel(_ cat: FoodCategory) -> String {
-        switch cat {
-        case .protein:        "Protein"
-        case .dairy:          "Dairy"
-        case .grains:         "Grains"
-        case .legumes:        "Legumes"
-        case .vegetables:     "Vegetables"
-        case .fruit:          "Fruit"
-        case .nutsAndSeeds:   "Nuts & Seeds"
-        case .fatsAndOils:    "Fats & Oils"
-        case .beverages:      "Beverages"
-        case .condiments:     "Condiments"
-        case .snacksAndSweets: "Sweets"
-        case .preparedDishes: "Prepared"
-        case .supplements:    "Supplements"
-        case .fastFood:       "Fast Food"
-        case .other:          "Other"
-        }
+        foodCategoryLabel(cat)
     }
 }
 
@@ -192,14 +182,14 @@ struct FoodRow: View {
                 Text(food.name)
                     .font(.body)
                 Spacer()
-                Text("\(Int(food.kcalPerUnit)) kcal/\(food.unit)")
+                Text("\(Int(food.kcalPerUnit)) \(String(localized: "kcal", bundle: .module))/\(food.unit)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                MacroLabel(value: food.proteinPerUnit, label: "P", color: .blue)
-                MacroLabel(value: food.carbsPerUnit, label: "C", color: .orange)
-                MacroLabel(value: food.fatPerUnit, label: "F", color: .yellow)
+                MacroLabel(value: food.proteinPerUnit, label: "macroP", color: .blue)
+                MacroLabel(value: food.carbsPerUnit, label: "macroC", color: .orange)
+                MacroLabel(value: food.fatPerUnit, label: "macroF", color: .yellow)
             }
             .font(.caption2)
         }

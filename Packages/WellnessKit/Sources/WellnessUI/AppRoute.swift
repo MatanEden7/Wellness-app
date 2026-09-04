@@ -32,13 +32,13 @@ public enum AppTab: String, CaseIterable, Identifiable {
 
     public var id: String { rawValue }
 
-    public var title: String {
+    public var titleKey: LocalizedStringKey {
         switch self {
-        case .dashboard: "Dashboard"
-        case .meals: "Meals"
-        case .workouts: "Workouts"
-        case .sleep: "Sleep"
-        case .calendar: "Calendar"
+        case .dashboard: "dashboardTab"
+        case .meals: "mealsTab"
+        case .workouts: "workoutsTab"
+        case .sleep: "sleepTab"
+        case .calendar: "calendarTooltip"
         }
     }
 

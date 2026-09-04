@@ -13,6 +13,7 @@ public struct WorkoutTemplateEditorScreen: View {
     @State private var exercises: [TemplateExercise] = []
     @State private var showExercisePicker = false
     @State private var isSaving = false
+    @State private var focusedExerciseId: String?
 
     private var isNew: Bool { editingTemplateId == nil }
 
@@ -23,47 +24,81 @@ public struct WorkoutTemplateEditorScreen: View {
     public var body: some View {
         Form {
             Section {
-                TextField("Template Name", text: $name)
-                TextField("Notes (optional)", text: $notes, axis: .vertical)
+                TextField(String(localized: "templateName", bundle: .module), text: $name)
+                TextField(String(localized: "notesOptional", bundle: .module), text: $notes, axis: .vertical)
                     .lineLimit(2...4)
             }
 
-            Section("Exercises") {
+            Section {
                 if exercises.isEmpty {
-                    Text("No exercises added")
+                    Text("templateNoExercisesAdded", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(exercises) { te in
-                        templateExerciseRow(te)
+                    ForEach($exercises) { $te in
+                        if te.isRest {
+                            restRow(te: $te)
+                        } else if focusedExerciseId == te.id {
+                            focusedExerciseEditor(te: $te)
+                        } else {
+                            compactExerciseRow(te: te)
+                                .contentShape(Rectangle())
+                                .onTapGesture { focusedExerciseId = te.id }
+                        }
                     }
                     .onDelete { indices in
                         exercises.remove(atOffsets: indices)
+                        reindex()
+                        focusedExerciseId = nil
                     }
                     .onMove { from, to in
                         exercises.move(fromOffsets: from, toOffset: to)
                         reindex()
                     }
                 }
+
                 Button {
                     showExercisePicker = true
                 } label: {
-                    Label("Add Exercise", systemImage: "plus.circle")
+                    Label(String(localized: "addExercise", bundle: .module), systemImage: "plus.circle")
+                }
+
+                Button {
+                    let rest = TemplateExercise(
+                        id: UUID().uuidString,
+                        templateId: editingTemplateId ?? "",
+                        exerciseId: "rest",
+                        orderIndex: exercises.count,
+                        defaultRestSeconds: 90,
+                        isRest: true
+                    )
+                    exercises.append(rest)
+                } label: {
+                    Label(String(localized: "addRest", bundle: .module), systemImage: "pause.circle")
+                }
+            } header: {
+                HStack {
+                    Text("exercises", bundle: .module)
+                    Spacer()
+                    if !exercises.isEmpty {
+                        EditButton()
+                            .font(.caption)
+                            .textCase(nil)
+                    }
                 }
             }
         }
-        .navigationTitle(isNew ? "New Template" : "Edit Template")
+        .navigationTitle(Text(isNew
+            ? String(localized: "newTemplate", bundle: .module)
+            : String(localized: "editTemplate", bundle: .module)))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
-                    .disabled(name.isEmpty || isSaving)
-            }
-            #if os(iOS)
-            if !exercises.isEmpty {
-                ToolbarItem(placement: .automatic) {
-                    EditButton()
+                Button {
+                    Task { await save() }
+                } label: {
+                    Text("save", bundle: .module)
                 }
+                .disabled(name.isEmpty || isSaving)
             }
-            #endif
         }
         .sheet(isPresented: $showExercisePicker) {
             NavigationStack {
@@ -84,21 +119,158 @@ public struct WorkoutTemplateEditorScreen: View {
         }
     }
 
+    // MARK: - Compact row (read-only, tap to expand)
+
     @ViewBuilder
-    private func templateExerciseRow(_ te: TemplateExercise) -> some View {
-        let exerciseName = workoutStore.exercise(byId: te.exerciseId)?.name ?? "Exercise"
-        VStack(alignment: .leading, spacing: 4) {
-            Text(exerciseName)
-                .font(.body)
-            HStack(spacing: 12) {
-                Text("\(te.defaultSets) sets")
-                if let reps = te.defaultReps { Text("\(reps) reps") }
-                if let weight = te.defaultWeight { Text("\(String(format: "%.1f", weight)) kg") }
+    private func compactExerciseRow(te: TemplateExercise) -> some View {
+        let exerciseName = workoutStore.exercise(byId: te.exerciseId)?.name
+            ?? String(localized: "unknownExercise", bundle: .module)
+
+        HStack {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(exerciseName)
+                    .font(.subheadline.bold())
+                HStack(spacing: 10) {
+                    Label("\(te.defaultSets) × \(te.defaultReps ?? 10)", systemImage: "arrow.triangle.2.circlepath")
+                    if let w = te.defaultWeight {
+                        Label("\(String(format: "%.0f", w)) \(weightUnitLabel("kg"))", systemImage: "scalemass")
+                    }
+                    if let r = te.defaultRestSeconds, r > 0 {
+                        Label("\(r)\(String(localized: "secondsAbbrev", bundle: .module))", systemImage: "timer")
+                    } else {
+                        Label(String(localized: "noRest", bundle: .module), systemImage: "timer")
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            Spacer()
+            Image(systemName: "chevron.down")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+    }
+
+    // MARK: - Focused editor (expanded, editable)
+
+    @ViewBuilder
+    private func focusedExerciseEditor(te: Binding<TemplateExercise>) -> some View {
+        let exerciseName = workoutStore.exercise(byId: te.wrappedValue.exerciseId)?.name
+            ?? String(localized: "unknownExercise", bundle: .module)
+
+        VStack(spacing: 0) {
+            HStack {
+                Text(exerciseName)
+                    .font(.subheadline.bold())
+                Spacer()
+                Button {
+                    focusedExerciseId = nil
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.bottom, 10)
+
+            VStack(spacing: 10) {
+                HStack {
+                    Text("sets", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Stepper(value: te.defaultSets, in: 1...10) {
+                        Text("\(te.wrappedValue.defaultSets)")
+                            .font(.body.monospacedDigit().bold())
+                    }
+                }
+
+                HStack {
+                    Text("reps", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Stepper(value: Binding(
+                        get: { te.wrappedValue.defaultReps ?? 10 },
+                        set: { te.wrappedValue.defaultReps = $0 }
+                    ), in: 1...100) {
+                        Text("\(te.wrappedValue.defaultReps ?? 10)")
+                            .font(.body.monospacedDigit().bold())
+                    }
+                }
+
+                HStack {
+                    Text("weight", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    TextField("0", value: Binding(
+                        get: { te.wrappedValue.defaultWeight ?? 0 },
+                        set: { te.wrappedValue.defaultWeight = $0 > 0 ? $0 : nil }
+                    ), format: .number)
+                    .font(.body.monospacedDigit().bold())
+                    .frame(width: 60)
+                    .multilineTextAlignment(.trailing)
+                    .textFieldStyle(.roundedBorder)
+                    #if os(iOS)
+                    .keyboardType(.decimalPad)
+                    #endif
+                    Text(String(localized: "kg", bundle: .module))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack {
+                    Text("restSeconds", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    let restVal = te.wrappedValue.defaultRestSeconds ?? 0
+                    Stepper(value: Binding(
+                        get: { te.wrappedValue.defaultRestSeconds ?? 0 },
+                        set: { te.wrappedValue.defaultRestSeconds = $0 }
+                    ), in: 0...300, step: 15) {
+                        if restVal == 0 {
+                            Text("off", bundle: .module)
+                                .font(.body.bold())
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("\(restVal)\(String(localized: "secondsAbbrev", bundle: .module))")
+                                .font(.body.monospacedDigit().bold())
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 6)
+        .listRowBackground(Color.accentColor.opacity(0.08))
+    }
+
+    // MARK: - Rest row (inline editable)
+
+    @ViewBuilder
+    private func restRow(te: Binding<TemplateExercise>) -> some View {
+        let restVal = te.wrappedValue.defaultRestSeconds ?? 0
+        HStack {
+            Image(systemName: "pause.circle")
+                .foregroundStyle(restVal > 0 ? .orange : .secondary)
+            Text("rest", bundle: .module)
+                .font(.subheadline)
+                .foregroundStyle(restVal > 0 ? .primary : .secondary)
+            Spacer()
+            Stepper(value: Binding(
+                get: { te.wrappedValue.defaultRestSeconds ?? 0 },
+                set: { te.wrappedValue.defaultRestSeconds = $0 }
+            ), in: 0...600, step: 15) {
+                if restVal == 0 {
+                    Text("off", bundle: .module)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("\(restVal)\(String(localized: "secondsAbbrev", bundle: .module))")
+                        .font(.subheadline.monospacedDigit())
+                }
+            }
+            .labelsHidden()
         }
     }
+
+    // MARK: - Helpers
 
     private func reindex() {
         for i in exercises.indices {
@@ -152,10 +324,14 @@ private struct TemplateExerciseAdder: View {
                 exerciseList
             }
         }
-        .navigationTitle("Add Exercise")
+        .navigationTitle(Text("addExercise", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button {
+                    dismiss()
+                } label: {
+                    Text("cancel", bundle: .module)
+                }
             }
         }
     }
@@ -171,7 +347,7 @@ private struct TemplateExerciseAdder: View {
                 .tint(.primary)
             }
         }
-        .searchable(text: $searchText, prompt: "Search exercises")
+        .searchable(text: $searchText, prompt: Text("searchExercises", bundle: .module))
     }
 
     @ViewBuilder
@@ -180,11 +356,23 @@ private struct TemplateExerciseAdder: View {
             Section {
                 Text(exercise.name).font(.headline)
             }
-            Section("Defaults") {
-                Stepper("Sets: \(sets)", value: $sets, in: 1...10)
-                Stepper("Reps: \(reps)", value: $reps, in: 1...100)
+            Section {
+                Stepper(value: $sets, in: 1...10) {
+                    HStack {
+                        Text("sets", bundle: .module)
+                        Spacer()
+                        Text("\(sets)").foregroundStyle(.secondary)
+                    }
+                }
+                Stepper(value: $reps, in: 1...100) {
+                    HStack {
+                        Text("reps", bundle: .module)
+                        Spacer()
+                        Text("\(reps)").foregroundStyle(.secondary)
+                    }
+                }
                 HStack {
-                    Text("Weight")
+                    Text("weight", bundle: .module)
                     Spacer()
                     TextField("0", value: $weight, format: .number)
                         .frame(width: 80)
@@ -192,13 +380,22 @@ private struct TemplateExerciseAdder: View {
                         #if os(iOS)
                         .keyboardType(.decimalPad)
                         #endif
-                    Text(exercise.unit)
+                    Text(weightUnitLabel(exercise.unit))
                         .foregroundStyle(.secondary)
                 }
-                Stepper("Rest: \(restSeconds)s", value: $restSeconds, in: 30...300, step: 15)
+                Stepper(value: $restSeconds, in: 30...300, step: 15) {
+                    HStack {
+                        Text("restSeconds", bundle: .module)
+                        Spacer()
+                        Text("\(restSeconds)\(String(localized: "secondsAbbrev", bundle: .module))")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("defaults", bundle: .module)
             }
             Section {
-                Button("Add") {
+                Button {
                     let te = TemplateExercise(
                         id: UUID().uuidString,
                         templateId: templateId,
@@ -211,6 +408,8 @@ private struct TemplateExerciseAdder: View {
                     )
                     onAdd(te)
                     dismiss()
+                } label: {
+                    Text("add", bundle: .module)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -219,7 +418,7 @@ private struct TemplateExerciseAdder: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { selectedExercise = nil } label: {
-                    Label("Back", systemImage: "chevron.left")
+                    Label(String(localized: "back", bundle: .module), systemImage: "chevron.backward")
                 }
             }
         }

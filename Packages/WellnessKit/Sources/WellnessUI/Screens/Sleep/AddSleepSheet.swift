@@ -27,18 +27,20 @@ struct AddSleepSheet: View {
     var body: some View {
         Form {
             Section {
-                DatePicker("Bedtime", selection: $bedtime)
-                DatePicker("Wake Time", selection: $wakeTime)
+                DatePicker(String(localized: "bedtime", bundle: .module), selection: $bedtime)
+                DatePicker(String(localized: "wakeTime", bundle: .module), selection: $wakeTime)
             }
 
-            Section("Duration") {
+            Section {
                 let hours = wakeTime.timeIntervalSince(bedtime) / 3600
-                Text(String(format: "%.1f hours", max(0, hours)))
+                Text(String(format: "%.1f %@", max(0, hours), String(localized: "hoursUnit", bundle: .module)))
                     .font(.title2.bold())
                     .frame(maxWidth: .infinity)
+            } header: {
+                Text("durationLabel", bundle: .module)
             }
 
-            Section("Quality") {
+            Section {
                 HStack(spacing: 8) {
                     ForEach(1...5, id: \.self) { star in
                         Button {
@@ -53,20 +55,24 @@ struct AddSleepSheet: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
+            } header: {
+                Text("quality", bundle: .module)
             }
 
             Section {
-                TextField("Notes (optional)", text: $note, axis: .vertical)
+                TextField(String(localized: "notesOptional", bundle: .module), text: $note, axis: .vertical)
                     .lineLimit(2...4)
             }
         }
-        .navigationTitle(isNew ? "Log Sleep" : "Edit Sleep")
+        .navigationTitle(Text(isNew
+            ? String(localized: "logSleep", bundle: .module)
+            : String(localized: "editSleep", bundle: .module)))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button { dismiss() } label: { Text("cancel", bundle: .module) }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
+                Button { Task { await save() } } label: { Text("save", bundle: .module) }
                     .disabled(isSaving || wakeTime <= bedtime)
             }
         }

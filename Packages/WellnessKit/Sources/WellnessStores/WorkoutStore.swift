@@ -102,12 +102,36 @@ public final class WorkoutFeatureStore {
 
     public func updateTemplate(_ template: WorkoutTemplate) async throws {
         try await templateStore.updateWorkoutTemplate(template)
+        let existing = try await templateStore.templateExercises(byTemplateId: template.id)
+        let existingIds = Set(existing.map(\.id))
+        let newIds = Set(template.exercises.map(\.id))
+        for old in existing where !newIds.contains(old.id) {
+            try await templateStore.deleteTemplateExercise(id: old.id)
+        }
+        for ex in template.exercises {
+            if existingIds.contains(ex.id) {
+                try await templateStore.updateTemplateExercise(ex)
+            } else {
+                try await templateStore.insertTemplateExercise(ex)
+            }
+        }
         await load()
     }
 
     public func deleteTemplate(id: String) async throws {
         try await templateStore.deleteWorkoutTemplate(id: id)
         await load()
+    }
+
+    public func toggleFavorite(id: String) async throws {
+        guard var template = templates.first(where: { $0.id == id }) else { return }
+        template.isFavorite.toggle()
+        try await templateStore.updateWorkoutTemplate(template)
+        await load()
+    }
+
+    public var favoriteTemplates: [WorkoutTemplate] {
+        templates.filter(\.isFavorite)
     }
 
     // MARK: - Exercises
@@ -129,6 +153,10 @@ public final class WorkoutFeatureStore {
     public func deleteExercise(id: String) async throws {
         try await exerciseStore.deleteExercise(id: id)
         await loadExercises()
+    }
+
+    public func sessionsInRange(start: Date, end: Date) async -> [WorkoutSession] {
+        (try? await sessionStore.workoutSessionsInRange(start: start, end: end)) ?? []
     }
 
     @available(*, deprecated, renamed: "allExercises")

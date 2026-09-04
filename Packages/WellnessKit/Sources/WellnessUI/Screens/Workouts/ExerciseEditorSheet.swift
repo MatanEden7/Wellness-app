@@ -24,57 +24,65 @@ struct ExerciseEditorSheet: View {
     var body: some View {
         Form {
             Section {
-                TextField("Exercise Name", text: $name)
-                Picker("Primary Muscle", selection: $primaryMuscle) {
-                    Text("None").tag("")
+                TextField(String(localized: "exerciseName", bundle: .module), text: $name)
+                Picker(String(localized: "primaryMuscle", bundle: .module), selection: $primaryMuscle) {
+                    Text("none", bundle: .module).tag("")
                     ForEach(muscleGroups, id: \.self) { muscle in
-                        Text(muscle.capitalized).tag(muscle)
+                        Text(muscleLabel(muscle)).tag(muscle)
                     }
                 }
-                Picker("Weight Unit", selection: $unit) {
-                    Text("kg").tag("kg")
-                    Text("lbs").tag("lbs")
-                    Text("bodyweight").tag("bodyweight")
+                Picker(String(localized: "weightUnit", bundle: .module), selection: $unit) {
+                    Text("kg", bundle: .module).tag("kg")
+                    Text("lbs", bundle: .module).tag("lbs")
+                    Text("bodyweight", bundle: .module).tag("bodyweight")
                 }
             }
 
-            Section("Equipment") {
+            Section {
                 ForEach(Equipment.allCases, id: \.self) { item in
-                    Toggle(item.rawValue.capitalized, isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { selectedEquipment.contains(item) },
                         set: { on in
                             if on { selectedEquipment.insert(item) }
                             else { selectedEquipment.remove(item) }
                         }
-                    ))
+                    )) {
+                        Text(equipmentDisplayLabel(item))
+                    }
                 }
+            } header: {
+                Text("equipmentLabel", bundle: .module)
             }
 
             Section {
-                TextField("Notes (optional)", text: $notes, axis: .vertical)
+                TextField(String(localized: "notesOptional", bundle: .module), text: $notes, axis: .vertical)
                     .lineLimit(2...4)
             }
 
             if existingExercise != nil {
                 Section {
-                    Button("Delete Exercise", role: .destructive) {
+                    Button(role: .destructive) {
                         Task {
                             if let id = existingExercise?.id {
                                 try? await workoutStore.deleteExercise(id: id)
                             }
                             dismiss()
                         }
+                    } label: {
+                        Text("deleteExercise", bundle: .module)
                     }
                 }
             }
         }
-        .navigationTitle(isNew ? "New Exercise" : "Edit Exercise")
+        .navigationTitle(Text(isNew
+            ? String(localized: "newExercise", bundle: .module)
+            : String(localized: "editExercise", bundle: .module)))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button { dismiss() } label: { Text("cancel", bundle: .module) }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
+                Button { Task { await save() } } label: { Text("save", bundle: .module) }
                     .disabled(name.isEmpty || isSaving)
             }
         }
@@ -113,4 +121,5 @@ struct ExerciseEditorSheet: View {
         "quadriceps", "hamstrings", "glutes", "calves",
         "abs", "forearms", "traps",
     ]
+
 }

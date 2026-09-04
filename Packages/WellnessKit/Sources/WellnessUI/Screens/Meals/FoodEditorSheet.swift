@@ -28,60 +28,72 @@ struct FoodEditorSheet: View {
     var body: some View {
         Form {
             Section {
-                TextField("Food Name", text: $name)
-                TextField("Brand (optional)", text: $brand)
+                TextField(String(localized: "foodName", bundle: .module), text: $name)
+                TextField(String(localized: "brandOptional", bundle: .module), text: $brand)
             }
 
-            Section("Serving") {
-                Picker("Unit", selection: $unit) {
+            Section {
+                Picker(String(localized: "unit", bundle: .module), selection: $unit) {
                     ForEach(FoodServingUnit.allCases, id: \.self) { u in
-                        Text(u.rawValue).tag(u)
+                        Text(servingUnitLabel(u)).tag(u)
                     }
                 }
-                Picker("Category", selection: $category) {
+                Picker(String(localized: "category", bundle: .module), selection: $category) {
                     ForEach(FoodCategory.displayOrder, id: \.self) { cat in
-                        Text(cat.rawValue.capitalized).tag(cat)
+                        Text(foodCategoryLabel(cat)).tag(cat)
                     }
                 }
+            } header: {
+                Text("serving", bundle: .module)
             }
 
-            Section("Nutrition per \(unit.rawValue)") {
-                numberField("Calories (kcal)", value: $kcalPerUnit)
-                numberField("Protein (g)", value: $proteinPerUnit)
-                numberField("Carbs (g)", value: $carbsPerUnit)
-                numberField("Fat (g)", value: $fatPerUnit)
+            Section {
+                numberField(String(localized: "caloriesLabel", bundle: .module), value: $kcalPerUnit)
+                numberField(String(localized: "protein", bundle: .module), value: $proteinPerUnit)
+                numberField(String(localized: "carbs", bundle: .module), value: $carbsPerUnit)
+                numberField(String(localized: "fat", bundle: .module), value: $fatPerUnit)
+            } header: {
+                Text("nutritionPerUnit", bundle: .module)
             }
 
-            Section("Allergen Tags") {
+            Section {
                 ForEach(FoodTag.allergens, id: \.self) { tag in
-                    Toggle(tag.rawValue.capitalized, isOn: Binding(
+                    Toggle(isOn: Binding(
                         get: { tags.contains(tag) },
                         set: { on in
                             if on { tags.insert(tag) }
                             else { tags.remove(tag) }
                         }
-                    ))
+                    )) {
+                        Text(allergenLabel(tag))
+                    }
                 }
+            } header: {
+                Text("allergenTags", bundle: .module)
             }
 
             if let existing = existingFood, !existing.isStarter {
                 Section {
-                    Button("Delete Food", role: .destructive) {
+                    Button(role: .destructive) {
                         Task {
                             try? await mealStore.deleteFood(id: existing.id)
                             dismiss()
                         }
+                    } label: {
+                        Text("deleteFood", bundle: .module)
                     }
                 }
             }
         }
-        .navigationTitle(isNew ? "New Food" : "Edit Food")
+        .navigationTitle(Text(isNew
+            ? String(localized: "newFood", bundle: .module)
+            : String(localized: "editFood", bundle: .module)))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+                Button { dismiss() } label: { Text("cancel", bundle: .module) }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") { Task { await save() } }
+                Button { Task { await save() } } label: { Text("save", bundle: .module) }
                     .disabled(name.isEmpty || isSaving)
             }
         }
@@ -97,6 +109,18 @@ struct FoodEditorSheet: View {
                 category = f.category
                 tags = f.tags
             }
+        }
+    }
+
+    private func allergenLabel(_ tag: FoodTag) -> String {
+        switch tag {
+        case .dairy:     String(localized: "onboardingExclusionsDairy", bundle: .module)
+        case .gluten:    String(localized: "onboardingExclusionsGluten", bundle: .module)
+        case .nuts:      String(localized: "onboardingExclusionsNuts", bundle: .module)
+        case .eggs:      String(localized: "onboardingExclusionsEggs", bundle: .module)
+        case .shellfish: String(localized: "onboardingExclusionsShellfish", bundle: .module)
+        case .soy:       String(localized: "onboardingExclusionsSoy", bundle: .module)
+        default:         tag.rawValue.capitalized
         }
     }
 

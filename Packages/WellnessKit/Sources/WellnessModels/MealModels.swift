@@ -151,6 +151,7 @@ public struct MealTemplate: Identifiable, Codable, Hashable, Sendable {
     public var name: String
     public var description: String?
     public var origin: TemplateOrigin
+    public var isFavorite: Bool
     public var createdAt: Date
     public var updatedAt: Date
     public var items: [MealTemplateItem]
@@ -160,6 +161,7 @@ public struct MealTemplate: Identifiable, Codable, Hashable, Sendable {
         name: String,
         description: String? = nil,
         origin: TemplateOrigin = .user,
+        isFavorite: Bool = false,
         createdAt: Date = .now,
         updatedAt: Date = .now,
         items: [MealTemplateItem] = []
@@ -168,6 +170,7 @@ public struct MealTemplate: Identifiable, Codable, Hashable, Sendable {
         self.name = name
         self.description = description
         self.origin = origin
+        self.isFavorite = isFavorite
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.items = items

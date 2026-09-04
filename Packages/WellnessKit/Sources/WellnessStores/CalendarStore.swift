@@ -24,7 +24,30 @@ public final class CalendarFeatureStore {
 
     public func eventsForDate(_ date: Date) -> [ScheduledEvent] {
         let cal = Calendar.current
-        return events.filter { cal.isDate($0.scheduledAt, inSameDayAs: date) }
+        return events.filter { event in
+            if cal.isDate(event.scheduledAt, inSameDayAs: date) { return true }
+            guard date >= cal.startOfDay(for: event.scheduledAt) else { return false }
+            if let end = event.recurrenceEndDate, date > end { return false }
+            switch event.recurrenceType {
+            case .none:
+                return false
+            case .daily:
+                return true
+            case .weekly:
+                let targetWeekday = cal.component(.weekday, from: date) - 1
+                if event.recurrenceDays.isEmpty {
+                    let eventWeekday = cal.component(.weekday, from: event.scheduledAt) - 1
+                    return targetWeekday == eventWeekday
+                }
+                return event.recurrenceDays.contains(targetWeekday)
+            case .monthly:
+                return cal.component(.day, from: date) == cal.component(.day, from: event.scheduledAt)
+            case .custom:
+                guard let interval = event.customInterval, interval > 0 else { return false }
+                let days = cal.dateComponents([.day], from: cal.startOfDay(for: event.scheduledAt), to: cal.startOfDay(for: date)).day ?? 0
+                return days >= 0 && days % interval == 0
+            }
+        }
     }
 
     public func addEvent(_ event: ScheduledEvent) async throws {
