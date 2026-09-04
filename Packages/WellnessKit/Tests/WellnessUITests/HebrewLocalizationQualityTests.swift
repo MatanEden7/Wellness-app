@@ -26,6 +26,18 @@ struct HebrewLocalizationQualityTests {
         return result
     }
 
+    /// Keys whose Hebrew value is legitimately not Hebrew script.
+    ///
+    /// An explicit list rather than a tolerance count: a bare `<= 5` silently
+    /// absorbs the next genuinely untranslated string, which is exactly the bug
+    /// this test exists to catch. Anything added here needs a reason.
+    static let nonHebrewByDesign: Set<String> = [
+        "wellnessX",      // product name — brands are not translated
+        "onboardingBMR",  // acronym, used as-is in Hebrew fitness writing
+        "onboardingTDEE", // ditto
+        "english",        // language endonym: English is listed as "English"
+    ]
+
     @Test("Hebrew translations contain Hebrew characters")
     func hebrewContainsHebrewChars() throws {
         let translations = try hebrewTranslations()
@@ -33,8 +45,12 @@ struct HebrewLocalizationQualityTests {
         var nonHebrew: [String] = []
 
         for (key, value) in translations {
-            if key.contains("%") || key.contains("×") { continue }
+            if Self.nonHebrewByDesign.contains(key) { continue }
             if key == "kcal" || key == "kg" { continue }
+            // Was checking the KEY for format specifiers, which meant a value
+            // like "× %@ %@" was never actually skipped. The value is what is
+            // shown to the user and what needs judging.
+            if value.contains("%") || value.contains("×") { continue }
             let hasHebrew = value.contains { hebrewRange.contains($0) }
             let isPureFormatOrNumber = value.allSatisfy {
                 $0.isNumber || $0.isWhitespace || $0.isPunctuation || $0 == "%" || $0 == "@" || $0 == "$" || $0 == "l" || $0 == "d" || $0 == "." || $0 == "/"
@@ -44,7 +60,7 @@ struct HebrewLocalizationQualityTests {
             }
         }
 
-        #expect(nonHebrew.count <= 5, "Too many non-Hebrew translations: \(nonHebrew.prefix(20))")
+        #expect(nonHebrew.isEmpty, "Untranslated Hebrew strings: \(nonHebrew.prefix(20))")
     }
 
     @Test("No Hebrew translations are just the English key echoed back")
