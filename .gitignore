@@ -9,3 +9,17 @@ xcuserdata/
 # SPM
 Packages/WellnessKit/.build/
 .swiftpm/
+
+# Flutter/Dart build cache — generated, never source
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# FVM-managed SDK (symlinks + a vendored Flutter SDK)
+.fvm/flutter_sdk
+.fvm/versions/
+.fvm/release
+.fvm/version
+
+# SPM build output outside the ignored .build
+Packages/WellnessKit/build/
