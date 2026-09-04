@@ -674,16 +674,31 @@ func stalenessIgnoresTheWindow() {
     #expect(a.adherence(in: .day).daysSinceLastLog == 9)
 }
 
-@Test("upcoming work survives a past-facing window")
-func upcomingSurvivesFiltering() {
-    // Upcoming is the plan ahead, not a metric. Filtering it out would make a
-    // client look as though they had no plan at all.
+@Test("upcoming work is filtered out by a past-facing window")
+func upcomingIsFilteredOut() {
+    // A period filter that silently keeps future rows is not a period filter.
     let future = ClientActivityItem(
         id: "next", date: Date().addingTimeInterval(86_400 * 3),
         kind: .workout, title: "next", status: .upcoming
     )
-    let a = ClientActivity(items: [future, ranged(.completed, daysAgo: 40, id: "old")])
-    #expect(a.filtered(to: .day).upcoming.map(\.id) == ["next"])
+    let a = ClientActivity(items: [future, ranged(.completed, daysAgo: 2, id: "recent")])
+    #expect(a.filtered(to: .day).upcoming.isEmpty)
+    #expect(a.filtered(to: .week).upcoming.isEmpty)
+    #expect(a.filtered(to: .year).upcoming.isEmpty)
+}
+
+@Test("a custom range reaching into the future does show upcoming work")
+func customRangeCanReachForward() {
+    // This is how a coach looks at the week ahead.
+    let future = ClientActivityItem(
+        id: "next", date: Date().addingTimeInterval(86_400 * 3),
+        kind: .workout, title: "next", status: .upcoming
+    )
+    let a = ClientActivity(items: [future])
+    let forward = ActivityRange.custom(
+        start: Date(), end: Date().addingTimeInterval(86_400 * 7)
+    )
+    #expect(a.filtered(to: forward).upcoming.map(\.id) == ["next"])
 }
 
 @Test("an empty window yields empty lists rather than falling back to everything")

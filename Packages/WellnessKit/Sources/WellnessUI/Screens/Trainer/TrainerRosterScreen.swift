@@ -277,8 +277,9 @@ public struct TrainerClientScreen: View {
                 }
             }
 
-            if activity.missed.isEmpty && activity.offPlan.isEmpty
-                && activity.completed.isEmpty {
+            // Upcoming counts here too, or a forward-looking custom range would
+            // show the plan and "nothing logged" at the same time.
+            if activity.items.isEmpty {
                 Section {
                     Text("rangeNothingLogged", bundle: .module)
                         .foregroundStyle(.secondary)

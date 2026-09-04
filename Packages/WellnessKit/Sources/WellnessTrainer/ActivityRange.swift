@@ -70,18 +70,19 @@ public enum ActivityRange: Hashable, Sendable {
 }
 
 public extension ClientActivity {
-    /// The same activity, restricted to a window.
+    /// The same activity, restricted to a window — **all of it**, upcoming work
+    /// included.
     ///
-    /// Upcoming items are deliberately kept: they are the plan ahead, not a
-    /// metric, and a past-facing window would otherwise empty that section and
-    /// make it look as though the client had no plan.
+    /// An earlier version exempted upcoming items on the theory that they are
+    /// the plan rather than a metric. That was wrong: a period filter that
+    /// quietly keeps future rows is not a period filter, and the plan ahead is
+    /// already reachable from the client's plan screen. To see upcoming work,
+    /// pick a custom range whose end is in the future.
     func filtered(
         to range: ActivityRange, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
     ) -> ClientActivity {
         let interval = range.interval(now: now, calendar: calendar)
-        return ClientActivity(items: items.filter { item in
-            item.status == .upcoming || interval.contains(item.date)
-        })
+        return ClientActivity(items: items.filter { interval.contains($0.date) })
     }
 
     /// Adherence over a window. Distinct from `adherence`, which covers
