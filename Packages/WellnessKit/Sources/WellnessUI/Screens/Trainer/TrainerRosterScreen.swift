@@ -12,7 +12,6 @@ public struct TrainerRosterScreen: View {
     /// the user can get back to the chooser. The button lives here rather than
     /// in the app target because the string catalog does.
     private let onBack: (() -> Void)?
-    @State private var showInvite = false
 
     public init(
         entries: [RosterEntry] = SampleRoster.triaged(),
@@ -73,6 +72,7 @@ public struct TrainerRosterScreen: View {
                 }
             }
         }
+        .accessibilityIdentifier("roster.list")
         .navigationTitle(Text("trainerRosterTitle", bundle: .module))
         .toolbar {
             if let onBack {
@@ -81,16 +81,19 @@ public struct TrainerRosterScreen: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showInvite = true
+                // A pushed screen rather than a sheet. The sheet refused to
+                // present from this toolbar at all — verified with three
+                // different tap strategies, sheets stayed at 0 — and a push is
+                // the better fit anyway: the invite is a full screen of content
+                // a coach reads and acts on, not a quick modal.
+                NavigationLink {
+                    InviteScreen()
                 } label: {
                     Label(String(localized: "trainerInvite", bundle: .module),
                           systemImage: "person.badge.plus")
                 }
+                .accessibilityIdentifier("roster.invite")
             }
-        }
-        .sheet(isPresented: $showInvite) {
-            NavigationStack { InviteScreen() }
         }
     }
 
@@ -116,6 +119,7 @@ public struct TrainerRosterScreen: View {
             }
             .padding(.vertical, 2)
         }
+        .accessibilityIdentifier("roster.client.\(entry.traineeId)")
     }
 }
 
@@ -188,18 +192,23 @@ public struct TrainerClientScreen: View {
                     } icon: {
                         Image(systemName: "calendar")
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("client.plan")
                 }
             }
 
             Section {
                 Picker(selection: $rangeKind) {
                     ForEach(RangeKind.allCases) { kind in
-                        Text(kind.titleKey, bundle: .module).tag(kind)
+                        Text(kind.titleKey, bundle: .module)
+                            .tag(kind)
+                            .accessibilityIdentifier("client.range.\(kind.rawValue)")
                     }
                 } label: {
                     Text("rangeLabel", bundle: .module)
                 }
                 .pickerStyle(.segmented)
+                .accessibilityIdentifier("client.range")
 
                 if rangeKind == .custom {
                     DatePicker(
@@ -223,6 +232,7 @@ public struct TrainerClientScreen: View {
             if rangeKind != .day {
                 Section {
                     ClientChartsView(dataset: dataset, range: range)
+                        .accessibilityIdentifier("client.charts")
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
@@ -319,16 +329,23 @@ public struct TrainerClientScreen: View {
 
     @ViewBuilder
     private func row(_ item: ClientActivityItem) -> some View {
+        // The identifier goes on each NavigationLink itself. On a wrapping
+        // Group it is discarded, the same way an identifier set inside a
+        // NavigationLink's label is — only the link element keeps it.
+        let id = "client.row.\(item.kind.rawValue).\(item.status.rawValue)"
         if let session = dataset.workouts.first(where: { $0.id == item.id }) {
             NavigationLink {
                 ClientWorkoutScreen(session: session, exerciseNames: dataset.exerciseNames)
             } label: { rowLabel(item) }
+                .accessibilityIdentifier(id)
         } else if let meal = dataset.meals.first(where: { $0.id == item.id }) {
             NavigationLink {
                 ClientMealScreen(meal: meal, dataset: dataset)
             } label: { rowLabel(item) }
+                .accessibilityIdentifier(id)
         } else {
             rowLabel(item)
+                .accessibilityIdentifier(id)
         }
     }
 

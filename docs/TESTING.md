@@ -95,3 +95,55 @@ Worth knowing before trusting a green run:
   cover every screen: a dialog once failed to lay out because a button demanded infinite
   width, invisible to `flutter analyze` and the full test suite, and only turned up by
   opening the screen. Still worth looking at the UI you changed.
+
+## End-to-end (XCUITest) — `UITests/`
+
+Seven tests covering every mode the app can start in, seeded and unseeded.
+Deliberately few tests doing many steps: each cold launch costs ~5 s, so the
+suite is ~85 s in total rather than ~5 min.
+
+```bash
+xcodebuild test -project WellnessApp.xcodeproj -scheme WellnessApp \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -only-testing:WellnessAppUITests
+```
+
+| # | Test | Covers |
+|---|---|---|
+| 1 | `testFirstRunOffersAllThreeModes` | unseeded first run; chooser offers solo / coached / trainer; trainer reaches the roster |
+| 2 | `testSoloPathReachesOnboarding` | solo path enters onboarding and leaves the chooser |
+| 3 | `testCoachedPathValidatesInviteCode` | code entry; continue disabled at 3 chars, enabled at 6 |
+| 4 | `testTrainerDrillDownReachesRealLoggedData` | Maya's off-plan meals are surfaced separately; Dana's plan → logged workout → logged meal |
+| 5 | `testPeriodFilterSwitchesBetweenListAndCharts` | day = list, week/month = charts; no upcoming rows under a past-facing window |
+| 6 | `testInviteProducesACodeAndCanRegenerate` | invite screen, well-formed code, regenerate |
+| 7 | `testSeededLaunchOpensPopulatedApp` | seeded launch skips onboarding and opens the tab bar |
+
+### State control
+
+Tests never depend on what the simulator happened to contain. `UITestSupport`
+(DEBUG only) reads launch arguments:
+
+| Argument | Effect |
+|---|---|
+| `--ui-testing` | required; gates everything below |
+| `--reset-state` | clears the app's UserDefaults keys and deletes all persisted data |
+| `--seed-minimal` | profile + one food + one logged meal. Fast and deterministic |
+| `--demo-seed` | the full demo dataset. Minutes in a debug build — for manual use, not tests |
+| `--start-path <solo\|coached\|trainer>` | skips the chooser |
+
+### Conventions learned the hard way
+
+- **Query accessibility identifiers, never visible text.** The app defaults to
+  Hebrew and the copy is still being revised.
+- **Identifiers go on the `NavigationLink` itself.** SwiftUI merges a link's
+  children into one accessibility element and discards identifiers set inside
+  the label or on a wrapping `Group`.
+- **Never select segmented-control options by index.** The app runs
+  right-to-left, so index 0 is the last option visually. Each segment carries
+  its own identifier.
+- **Scroll before asserting.** `List` is lazy: a row below the fold does not
+  exist in the tree at all.
+- **Do not disable animations globally.** It was tried; SwiftUI sheet
+  presentation goes through the animation path.
+- **Pick fixtures that do not depend on the calendar.** The drill-down uses the
+  fully-compliant sample client, so a logged workout exists in any window.

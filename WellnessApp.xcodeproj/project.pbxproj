@@ -7,20 +7,24 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		055E2D89FA3FEA3D827CCD10 /* WellnessE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */; };
 		13695602794ED35F37D5BFDB /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = A08C060B654FB815F1B7BFED /* WellnessModels */; };
-		27E993CDA3B293712E110305 /* WellnessDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 4BC5CD9721C305924A3AE932 /* WellnessDomain */; };
-		2DBB7E643FEE36783FF00DCA /* WellnessPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = BD0AE46584D38CCF4859309D /* WellnessPersistence */; };
-		B658F27859FEC53FA5D3E5AD /* WellnessServices in Frameworks */ = {isa = PBXBuildFile; productRef = B59BEBC31F09EF2EB51C1FFD /* WellnessServices */; };
-		94D272C4E3E21E349E6DB62A /* WellnessCatalog in Frameworks */ = {isa = PBXBuildFile; productRef = 7E18677FE78CB452EF6BA4E1 /* WellnessCatalog */; };
-		B4AA0F7ABB66F6F780E2F63E /* WellnessStores in Frameworks */ = {isa = PBXBuildFile; productRef = 461A4E969A249767CA60FAE7 /* WellnessStores */; };
-		E48825251D8C702B2B3399EF /* WellnessUI in Frameworks */ = {isa = PBXBuildFile; productRef = 06985C74A568740B780A2B8E /* WellnessUI */; };
 		193C75736ECB1624DB65B7D1 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18FBAC9F54A9F06D4D20889B /* RootView.swift */; };
+		1C0513AAE899EC82C63DF2F4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB05088148331502D25BFC3 /* Foundation.framework */; };
 		1DB30FD120C6906D48D73AFE /* WellnessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */; };
 		24913DA4DB18BA487DCCBB5F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB05088148331502D25BFC3 /* Foundation.framework */; };
+		27E993CDA3B293712E110305 /* WellnessDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 4BC5CD9721C305924A3AE932 /* WellnessDomain */; };
+		2DBB7E643FEE36783FF00DCA /* WellnessPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = BD0AE46584D38CCF4859309D /* WellnessPersistence */; };
 		3339DBB6A4B62DE0F4D22679 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236A2978E1416FBC3550B7A2 /* AppRouter.swift */; };
-		SC10000000000000000000001 /* SetupCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC20000000000000000000001 /* SetupCoordinator.swift */; };
+		94D272C4E3E21E349E6DB62A /* WellnessCatalog in Frameworks */ = {isa = PBXBuildFile; productRef = 7E18677FE78CB452EF6BA4E1 /* WellnessCatalog */; };
 		AC10000000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AC20000000000000000000001 /* Assets.xcassets */; };
+		AD10000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD20000000000000000000001 /* AppDelegate.swift */; };
+		B4AA0F7ABB66F6F780E2F63E /* WellnessStores in Frameworks */ = {isa = PBXBuildFile; productRef = 461A4E969A249767CA60FAE7 /* WellnessStores */; };
+		B658F27859FEC53FA5D3E5AD /* WellnessServices in Frameworks */ = {isa = PBXBuildFile; productRef = B59BEBC31F09EF2EB51C1FFD /* WellnessServices */; };
+		BC5FD25C0DF70DE998C10D78 /* UITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F374BC4BEE776DB860CCDA60 /* UITestSupport.swift */; };
+		E48825251D8C702B2B3399EF /* WellnessUI in Frameworks */ = {isa = PBXBuildFile; productRef = 06985C74A568740B780A2B8E /* WellnessUI */; };
 		L10000000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = L20000000000000000000001 /* Localizable.xcstrings */; };
+		SC10000000000000000000001 /* SetupCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = SC20000000000000000000001 /* SetupCoordinator.swift */; };
 		W10000000000000000000001 /* WellnessWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000001 /* WellnessWidgets.swift */; };
 		W10000000000000000000002 /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000002 /* TodayWidget.swift */; };
 		W10000000000000000000003 /* NextUpWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000003 /* NextUpWidget.swift */; };
@@ -35,6 +39,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		27A26796DA911E6A7377E1BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EA7E78B643A7D415F3417B06 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A2E83BBD5D00DE8DD929F2DD;
+			remoteInfo = WellnessApp;
+		};
 		W40000000000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = EA7E78B643A7D415F3417B06 /* Project object */;
@@ -62,14 +73,18 @@
 		18FBAC9F54A9F06D4D20889B /* RootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WellnessApp.swift; sourceTree = "<group>"; };
 		236A2978E1416FBC3550B7A2 /* AppRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
-		SC20000000000000000000001 /* SetupCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SetupCoordinator.swift; sourceTree = "<group>"; };
-		AC20000000000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		L20000000000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		3AB05088148331502D25BFC3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		43AA15AE5C5BF99B5D696094 /* WellnessAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WellnessAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		57912EC7FF9BB49183945DDB /* Wellness.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Wellness.entitlements; sourceTree = "<group>"; };
+		5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WellnessE2ETests.swift; path = WellnessE2ETests.swift; sourceTree = "<group>"; };
 		6A8A2E95F81F4C93797AD346 /* WellnessApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WellnessApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D0C2E55BCA209B0F037885E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AB27A132D780ECF257BD3937 /* WellnessKit */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = WellnessKit; sourceTree = "<group>"; };
+		AC20000000000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AD20000000000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		F374BC4BEE776DB860CCDA60 /* UITestSupport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = UITestSupport.swift; path = UITestSupport.swift; sourceTree = "<group>"; };
+		L20000000000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		SC20000000000000000000001 /* SetupCoordinator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SetupCoordinator.swift; sourceTree = "<group>"; };
 		W20000000000000000000001 /* WellnessWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WellnessWidgets.swift; sourceTree = "<group>"; };
 		W20000000000000000000002 /* TodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
 		W20000000000000000000003 /* NextUpWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextUpWidget.swift; sourceTree = "<group>"; };
@@ -98,6 +113,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CFD7D0DDFD9E749772E06C93 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C0513AAE899EC82C63DF2F4 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		WF0000000000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -113,10 +136,11 @@
 		1374DA0167FC114BADEEAD4C /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */,
 			);
 			name = UITests;
 			path = UITests;
-			sourceTree = "<group>";
+			sourceTree = SOURCE_ROOT;
 		};
 		4D79AE29D6C7C289C423F36E /* Features */ = {
 			isa = PBXGroup;
@@ -157,16 +181,18 @@
 		831820DF4F8B33254A505C6E /* App */ = {
 			isa = PBXGroup;
 			children = (
+				AD20000000000000000000001 /* AppDelegate.swift */,
 				236A2978E1416FBC3550B7A2 /* AppRouter.swift */,
 				18FBAC9F54A9F06D4D20889B /* RootView.swift */,
 				SC20000000000000000000001 /* SetupCoordinator.swift */,
 				1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */,
 				629F97A19E2F0D775E3A73B3 /* Resources */,
 				57912EC7FF9BB49183945DDB /* Wellness.entitlements */,
+				F374BC4BEE776DB860CCDA60 /* UITestSupport.swift */,
 			);
 			name = App;
 			path = App;
-			sourceTree = "<group>";
+			sourceTree = SOURCE_ROOT;
 		};
 		AEADAB0B0A0F3E2AE85F2380 /* Frameworks */ = {
 			isa = PBXGroup;
@@ -198,6 +224,7 @@
 			children = (
 				6A8A2E95F81F4C93797AD346 /* WellnessApp.app */,
 				W30000000000000000000001 /* WellnessWidgetsExtension.appex */,
+				43AA15AE5C5BF99B5D696094 /* WellnessAppUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -218,6 +245,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		478B11CFB2FC7F661A4741CC /* WellnessAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6D0CD2BC61F5D703C35E7D07 /* Build configuration list for PBXNativeTarget "WellnessAppUITests" */;
+			buildPhases = (
+				BE1313FEDB5186922DFC187D /* Sources */,
+				CFD7D0DDFD9E749772E06C93 /* Frameworks */,
+				A8A3DFE2A4DD58F8DE0BE1A8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				61159D8EEC007E26C1DE78A5 /* PBXTargetDependency */,
+			);
+			name = WellnessAppUITests;
+			productName = WellnessAppUITests;
+			productReference = 43AA15AE5C5BF99B5D696094 /* WellnessAppUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A2E83BBD5D00DE8DD929F2DD /* WellnessApp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A213237DA9DAB37AF08719D7 /* Build configuration list for PBXNativeTarget "WellnessApp" */;
@@ -233,8 +278,6 @@
 				WD0000000000000000000001 /* PBXTargetDependency */,
 			);
 			name = WellnessApp;
-			productName = WellnessApp;
-			productReference = 6A8A2E95F81F4C93797AD346 /* WellnessApp.app */;
 			packageProductDependencies = (
 				A08C060B654FB815F1B7BFED /* WellnessModels */,
 				4BC5CD9721C305924A3AE932 /* WellnessDomain */,
@@ -244,6 +287,8 @@
 				461A4E969A249767CA60FAE7 /* WellnessStores */,
 				06985C74A568740B780A2B8E /* WellnessUI */,
 			);
+			productName = WellnessApp;
+			productReference = 6A8A2E95F81F4C93797AD346 /* WellnessApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 		WE0000000000000000000001 /* WellnessWidgetsExtension */ = {
@@ -259,12 +304,12 @@
 			dependencies = (
 			);
 			name = WellnessWidgetsExtension;
-			productName = WellnessWidgetsExtension;
-			productReference = W30000000000000000000001 /* WellnessWidgetsExtension.appex */;
 			packageProductDependencies = (
 				W50000000000000000000001 /* WellnessModels */,
 				W50000000000000000000002 /* WellnessServices */,
 			);
+			productName = WellnessWidgetsExtension;
+			productReference = W30000000000000000000001 /* WellnessWidgetsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -276,9 +321,6 @@
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 			};
-			packageReferences = (
-				16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */,
-			);
 			buildConfigurationList = 5FCBBAFC0FD90E0E03CFEB48 /* Build configuration list for PBXProject "WellnessApp" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
@@ -290,6 +332,9 @@
 			);
 			mainGroup = F854131D0F578699C61A0D86;
 			minimizedProjectReferenceProxies = 0;
+			packageReferences = (
+				16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */,
+			);
 			preferredProjectObjectVersion = 100;
 			productRefGroup = EB8FE8A35CF9F7D8555E69BF /* Products */;
 			projectDirPath = "";
@@ -297,6 +342,7 @@
 			targets = (
 				A2E83BBD5D00DE8DD929F2DD /* WellnessApp */,
 				WE0000000000000000000001 /* WellnessWidgetsExtension */,
+				478B11CFB2FC7F661A4741CC /* WellnessAppUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -308,6 +354,13 @@
 			files = (
 				AC10000000000000000000001 /* Assets.xcassets in Resources */,
 				L10000000000000000000001 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A8A3DFE2A4DD58F8DE0BE1A8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -328,7 +381,17 @@
 				3339DBB6A4B62DE0F4D22679 /* AppRouter.swift in Sources */,
 				193C75736ECB1624DB65B7D1 /* RootView.swift in Sources */,
 				SC10000000000000000000001 /* SetupCoordinator.swift in Sources */,
+				AD10000000000000000000001 /* AppDelegate.swift in Sources */,
 				1DB30FD120C6906D48D73AFE /* WellnessApp.swift in Sources */,
+				BC5FD25C0DF70DE998C10D78 /* UITestSupport.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BE1313FEDB5186922DFC187D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				055E2D89FA3FEA3D827CCD10 /* WellnessE2ETests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -350,6 +413,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		61159D8EEC007E26C1DE78A5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = WellnessApp;
+			target = A2E83BBD5D00DE8DD929F2DD /* WellnessApp */;
+			targetProxy = 27A26796DA911E6A7377E1BC /* PBXContainerItemProxy */;
+		};
 		WD0000000000000000000001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = WE0000000000000000000001 /* WellnessWidgetsExtension */;
@@ -498,6 +567,37 @@
 			};
 			name = Release;
 		};
+		B23D42D43F4147D34B87FEFA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WellnessApp;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B728A76CEFC084812AC126E8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = WellnessApp;
+			};
+			name = Debug;
+		};
 		E46F897C1117A13751B59498 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -575,6 +675,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		6D0CD2BC61F5D703C35E7D07 /* Build configuration list for PBXNativeTarget "WellnessAppUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B23D42D43F4147D34B87FEFA /* Release */,
+				B728A76CEFC084812AC126E8 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		A213237DA9DAB37AF08719D7 /* Build configuration list for PBXNativeTarget "WellnessApp" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -594,61 +703,61 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
 /* Begin XCLocalSwiftPackageReference section */
-		16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */ = {
+		16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/WellnessKit;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-A08C060B654FB815F1B7BFED /* WellnessModels */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessModels;
-};
-4BC5CD9721C305924A3AE932 /* WellnessDomain */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessDomain;
-};
-BD0AE46584D38CCF4859309D /* WellnessPersistence */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessPersistence;
-};
-B59BEBC31F09EF2EB51C1FFD /* WellnessServices */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessServices;
-};
-7E18677FE78CB452EF6BA4E1 /* WellnessCatalog */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessCatalog;
-};
-461A4E969A249767CA60FAE7 /* WellnessStores */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessStores;
-};
-06985C74A568740B780A2B8E /* WellnessUI */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessUI;
-};
-W50000000000000000000001 /* WellnessModels */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessModels;
-};
-W50000000000000000000002 /* WellnessServices */ = {
-	isa = XCSwiftPackageProductDependency;
-	package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "Packages/WellnessKit" */;
-	productName = WellnessServices;
-};
+		06985C74A568740B780A2B8E /* WellnessUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessUI;
+		};
+		461A4E969A249767CA60FAE7 /* WellnessStores */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessStores;
+		};
+		4BC5CD9721C305924A3AE932 /* WellnessDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessDomain;
+		};
+		7E18677FE78CB452EF6BA4E1 /* WellnessCatalog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessCatalog;
+		};
+		A08C060B654FB815F1B7BFED /* WellnessModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessModels;
+		};
+		B59BEBC31F09EF2EB51C1FFD /* WellnessServices */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessServices;
+		};
+		BD0AE46584D38CCF4859309D /* WellnessPersistence */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessPersistence;
+		};
+		W50000000000000000000001 /* WellnessModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessModels;
+		};
+		W50000000000000000000002 /* WellnessServices */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessServices;
+		};
 /* End XCSwiftPackageProductDependency section */
-
 	};
 	rootObject = EA7E78B643A7D415F3417B06 /* Project object */;
 }

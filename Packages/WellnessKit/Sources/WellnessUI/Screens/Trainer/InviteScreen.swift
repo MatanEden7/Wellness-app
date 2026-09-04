@@ -9,8 +9,6 @@ import WellnessTrainer
 /// what is missing is a server to redeem them against, which is why the footer
 /// says so rather than the screen pretending otherwise.
 public struct InviteScreen: View {
-    @Environment(\.dismiss) private var dismiss
-
     @State private var preset: LinkPreset = .coach
     @State private var code: String = InviteCode.generate()
 
@@ -66,6 +64,7 @@ public struct InviteScreen: View {
                     Text(InviteCode.formatted(code))
                         .font(.system(.title, design: .monospaced, weight: .semibold))
                         .textSelection(.enabled)
+                        .accessibilityIdentifier("invite.code")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
@@ -76,6 +75,7 @@ public struct InviteScreen: View {
                     Label(String(localized: "inviteRegenerate", bundle: .module),
                           systemImage: "arrow.clockwise")
                 }
+                .accessibilityIdentifier("invite.regenerate")
             } header: {
                 Text("inviteScanOrType", bundle: .module)
             } footer: {
@@ -83,11 +83,6 @@ public struct InviteScreen: View {
             }
         }
         .navigationTitle(Text("trainerInvite", bundle: .module))
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button { dismiss() } label: { Text("done", bundle: .module) }
-            }
-        }
     }
 
     private var sortedCapabilities: [Capability] {
@@ -123,6 +118,7 @@ public struct JoinWithCodeScreen: View {
                 // A Hebrew "translation" of it would be the identical string and
                 // would only dilute the catalog's Hebrew-coverage check.
                 TextField("ABC-123", text: $typed)
+                    .accessibilityIdentifier("join.code")
                     .font(.system(.title2, design: .monospaced))
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -144,6 +140,7 @@ public struct JoinWithCodeScreen: View {
                     Text("joinContinue", bundle: .module)
                         .frame(maxWidth: .infinity)
                 }
+                .accessibilityIdentifier("join.continue")
                 .disabled(!isValid)
             } footer: {
                 Text("joinNotRedeemableYet", bundle: .module)

@@ -5,9 +5,12 @@ import WellnessPersistence
 import WellnessServices
 import WellnessStores
 import WellnessUI
+import UserNotifications
 
 @main
 struct WellnessApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     private let container: ModelContainer
     private let stores: AppStores
     private let setupCoordinator: SetupCoordinator
@@ -16,6 +19,10 @@ struct WellnessApp: App {
     #endif
 
     init() {
+        #if DEBUG
+        // Before the store is opened, so a reset run really starts clean.
+        UITestSupport.applyPreLaunchState()
+        #endif
         let container = try! WellnessContainer.create()
         self.container = container
         self.stores = AppStores(container: container)
@@ -48,9 +55,12 @@ struct WellnessApp: App {
                 .environment(demoSeeder)
                 #endif
                 .task {
+                    #if DEBUG
+                    await UITestSupport.applyPostLaunchState(container: container)
+                    #endif
                     await stores.loadAll()
                     #if DEBUG
-                    if ProcessInfo.processInfo.arguments.contains("--demo-seed") {
+                    if UITestSupport.shouldDemoSeed {
                         await demoSeeder.seedDemoData()
                     }
                     #endif
@@ -127,7 +137,10 @@ struct AppStores {
             templateStore: store, sessionStore: store, exerciseStore: store
         )
         sleep = SleepFeatureStore(store: store)
-        calendar = CalendarFeatureStore(store: store)
+        calendar = CalendarFeatureStore(
+            store: store,
+            scheduler: NotificationScheduler()
+        )
         analytics = AnalyticsFeatureStore(
             mealStore: store, sessionStore: store,
             sleepStore: store, bodyWeightStore: store

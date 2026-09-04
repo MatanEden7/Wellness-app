@@ -102,6 +102,10 @@ public struct StartPathScreen: View {
             .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
+        // Tests query identifiers, not localized text — the Hebrew copy is
+        // still being revised and a test that asserts on it breaks every time
+        // a word improves.
+        .accessibilityIdentifier("startPath.\(value.rawValue)")
     }
 }
 

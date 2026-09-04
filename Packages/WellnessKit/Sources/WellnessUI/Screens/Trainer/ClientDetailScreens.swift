@@ -76,6 +76,7 @@ public struct ClientPlanScreen: View {
                 Text("planSleep", bundle: .module)
             }
         }
+        .accessibilityIdentifier("plan.list")
         .navigationTitle(Text("planTitle", bundle: .module))
     }
 
@@ -151,6 +152,7 @@ public struct ClientWorkoutScreen: View {
                 }
             }
         }
+        .accessibilityIdentifier("workout.detail")
         .navigationTitle(session.note ?? String(localized: "workoutTitle", bundle: .module))
     }
 }
@@ -218,6 +220,7 @@ public struct ClientMealScreen: View {
                 Text("mealTotals", bundle: .module)
             }
         }
+        .accessibilityIdentifier("meal.detail")
         .navigationTitle(meal.name)
     }
 
