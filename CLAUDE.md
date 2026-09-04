@@ -19,7 +19,9 @@ this file, so a change to how I work elsewhere doesn't get silently overridden h
 Reference-only, not part of the auto-tracked set above — read them, but they don't
 get a standing "update when" trigger: `docs/WELLNESS_APP_SPEC.md` (original design
 spec), `docs/RELEASE.md` (release checklist), `docs/TESTING.md` (test-suite
-reference).
+reference), `docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform —
+a **different product** for the `trainer-platform` branch; deliberately outside
+`docs/ROADMAP.md`'s local-first scope discipline).
 
 `docs/ROADMAP.md` items and `docs/ISSUES.md` rows both use an **Owner** convention:
 unmarked = mine to implement, **me** = needs the user specifically (a decision, a

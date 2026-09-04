@@ -376,8 +376,456 @@ services/domain/data layers.
 **Owner: me** — all N0–N8 milestones shipped 2026-08-11; verified on iPhone 17 simulator.
 
 ---
+## Epic O — Onboarding: opt-in setup with an explicit schedule builder
+
+**Status: planned, not started.** Agreed with the user 2026-09-04. This epic is the
+authoritative spec — implement from it, don't re-derive.
+
+**Ships before, and independently of, `docs/TRAINER_PLATFORM_PLAN.md`.** That plan adds
+a "coached or solo?" step 0 on top of this flow on its own branch; do not redesign
+anything here in anticipation of it. The `steps: [OnboardingStep]` array in O5 is what
+makes that addition cheap later.
+
+**The problem in one line:** every user who finishes onboarding silently gets a full
+generated calendar (workouts at 07:00, meals at 08:00/12:30/19:00, bedtime 22:00,
+every single day) with no choice, no times of their own, and no way to decline.
+
+Three defects make this worse than a missing feature:
+
+- **O-bug-1** — `OnboardingScreen.save()` never reads `generateSchedule`. The toggle
+  on the summary step is dead UI; flipping it off changes nothing.
+  (`Screens/Onboarding/OnboardingScreen.swift`, the toggle at the `summaryStep`
+  section and the `save()` body below it.)
+- **O-bug-2** — weekday numbering is inconsistent across the codebase.
+  `CalendarScheduleGenerator.getScheduleDays()` returns **1-based** Calendar weekdays
+  (Sunday = 1) and writes them into `ScheduledEvent.recurrenceDays`, but
+  `CalendarStore` expands with `cal.component(.weekday, from: date) - 1` (**0-based**,
+  Sunday = 0) and `EventSchedulingSheet.weekdayPicker` iterates `0..<7` against
+  `veryShortWeekdaySymbols`. Every generated workout event therefore recurs one
+  weekday later than the day it was placed on. **0-based is the winner** — it is what
+  two of the three call sites and all persisted user-created events already use.
+- **O-bug-3** — `SetupEngine.workoutScheduleDays(daysPerWeek:)` returns
+  `["Mon", "Wed", "Fri"]` string weekdays. Nothing calls it, and it contradicts the
+  generator's own integer day table. Delete it rather than reconcile it.
+
+**Vision constraint (non-negotiable).** Everything below stays inside the app's
+existing visual idiom: plain SwiftUI `Form` / `Section` / `Label(_, systemImage:)`,
+`Picker` / `Toggle` / `Stepper` / `DatePicker`, `NavigationLink(value: AppRoute…)`,
+`Text("key", bundle: .module)` for every user-visible string. No custom design system,
+no new colour tokens, no bespoke card chrome — the app has none today and this epic
+does not introduce any. New Settings rows use SF Symbols consistent with their
+neighbours (`calendar`, `list.bullet.clipboard`). The onboarding progress bar, the
+back/next button row, and the `.interactiveDismissDisabled()` behaviour stay exactly
+as they are.
+
+---
+
+### O1. `SchedulePreferences` — the model the whole epic hangs on. — P0, M
+
+New file `Sources/WellnessModels/SchedulePreferences.swift`.
+
+```swift
+public struct TimeOfDay: Codable, Hashable, Sendable, Comparable {
+    public var hour: Int      // 0...23
+    public var minute: Int    // 0...59
+    public init(hour: Int, minute: Int)
+    /// Anchors this time onto `day`. Times strictly before `dayStartHour`
+    /// (default 4) are treated as belonging to the following calendar day, so a
+    /// 00:30 bedtime lands tonight-into-tomorrow, not this morning.
+    public func date(on day: Date, calendar: Calendar, rollPastMidnightAfter dayStartHour: Int = 4) -> Date
+}
+
+public enum ScheduleScope: String, Codable, Sendable, CaseIterable {
+    case everyDay, weekdaysOnly, weekendsOnly, custom
+}
+
+public enum MealSlotKind: String, Codable, Sendable, CaseIterable {
+    case breakfast, lunch, snack, dinner
+}
+
+public struct MealSlotPreference: Codable, Hashable, Sendable {
+    public var kind: MealSlotKind
+    public var time: TimeOfDay
+    public var isEnabled: Bool
+}
+
+public struct SchedulePreferences: Codable, Hashable, Sendable {
+    public var generateTemplates: Bool     // step 7, toggle 1
+    public var generateSchedule: Bool      // step 7, toggle 2
+    public var scope: ScheduleScope
+    public var weekendDays: [Int]          // 0-based, Sun = 0
+    public var customDays: [Int]           // 0-based; used when scope == .custom
+    public var workoutTime: TimeOfDay
+    public var workoutDays: [Int]          // 0-based
+    public var meals: [MealSlotPreference]
+    public var bedtime: TimeOfDay
+    public var wakeTime: TimeOfDay
+
+    public static func defaults(for profile: UserProfile, locale: Locale = .current) -> Self
+    /// Days events may land on, after applying `scope`. Never empty.
+    public var allowedDays: [Int] { get }
+    /// `workoutDays` ∩ `allowedDays`, clamped (see O2) so it is never empty.
+    public func resolvedWorkoutDays() -> [Int]
+    public var sleepDurationHours: Double { get }   // wake − bedtime, wrapping midnight
+}
+```
+
+`defaults(for:locale:)` **must reproduce today's shipped schedule exactly** so that a
+user who taps Next through every step gets byte-identical output to the current build:
+workout 07:00; meals per `profile.mealCountPerDay` at the times currently hardcoded in
+`CalendarScheduleGenerator.mealTimes()`; bedtime 22:00; wake 06:00; scope `.everyDay`;
+`workoutDays` from the current `getScheduleDays()` table **converted to 0-based**
+(1 day → `[0]`; 2 → `[0, 3]`; 3 → `[0, 2, 4]`; 4 → `[0, 1, 3, 4]`; 5+ → first *n* of
+`[0…6]`). `weekendDays` defaults to `[5, 6]` (Fri, Sat) when the locale language is
+`he`, otherwise `[6, 0]` (Sat, Sun). There is a regression test that locks this
+(O8, first bullet) — if it fails, the default changed and that is a product decision,
+not a fix.
+
+Meal slot defaults by `mealCountPerDay`, matching the current table:
+`"2"` → lunch 12:30, dinner 19:00 · `"3"` → breakfast 08:00, lunch 12:30, dinner 19:00 ·
+`"4"` → breakfast 08:00, lunch 12:30, snack 16:00, dinner 19:30 ·
+`"intermittent_fasting_16_8"` → lunch 12:00, snack 16:00, dinner 19:30.
+
+**Storage — `Preferences` (UserDefaults), not SwiftData.** This is setup
+configuration, not domain data; a SwiftData migration on `UserProfile` buys nothing
+and risks the store. Add to `Sources/WellnessServices/Preferences.swift`, following
+the existing `readEnum` / `writeOptionalEnum` pattern:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `schedule_preferences` | JSON `Data` | the struct above; `nil` before onboarding |
+| `did_generate_schedule` | `Bool` | idempotency latch for O3 |
+| `did_generate_templates` | `Bool` | idempotency latch for O3 |
+
+A missing or undecodable `schedule_preferences` returns `nil` — never a crash, never a
+silent default that would let O3 generate a schedule the user declined.
+
+---
+
+### O2. `CalendarScheduleGenerator` takes preferences instead of constants. — P0, M
+
+`Sources/WellnessDomain/CalendarScheduleGenerator.swift`.
+
+- `init(profile:language:preferences: SchedulePreferences)`.
+- Delete `static let workoutHour = 7`, `static let bedtimeHour = 22`, and the
+  hardcoded time table inside `mealTimes()`. The **labels** in `mealTimes()` stay —
+  they are the localized fallback titles — but they become a `MealSlotKind → String`
+  mapping and the times come from `preferences.meals`.
+- Delete `weekdayFillOrder` and the `getScheduleDays()` switch; day resolution moves
+  to `SchedulePreferences.resolvedWorkoutDays()` (O1) so UI and generator agree.
+- `buildSchedule` returns `[]` when `preferences.generateSchedule == false`. Guard at
+  the top; do not rely on the caller.
+- **Emit 0-based weekdays** in `recurrenceDays` (fixes O-bug-2). `nextWeekdayOnOrAfter`
+  currently compares against a 1-based `cal.component(.weekday,…)` — change its
+  contract to 0-based and fix the one caller.
+- **Scope changes recurrence type.** Meals and sleep are `.daily` today, which cannot
+  express "weekdays only". When `scope != .everyDay` they become `.weekly` with
+  `recurrenceDays = preferences.allowedDays`. When `scope == .everyDay` they stay
+  `.daily` (cheaper to expand, and it is what existing users already have).
+- **Disabled meal slots produce no event** (`isEnabled == false`).
+- **Templates-off is a real combination now.** `buildWorkoutEvents` currently has
+  `guard !main.isEmpty else { return [] }` — with O5's step-7 toggles a user can ask
+  for a schedule without templates, and that guard would silently give them an empty
+  calendar. Replace it: with no templates, emit one workout event per resolved day,
+  `templateId: nil`, titled from `SetupEngine.workoutSplit(daysPerWeek:)` (localized —
+  add `workoutSplitFullBody3d` / `workoutSplitPPL5d` keys). Meals already degrade
+  correctly to `slot.label` with a nil template; leave that path alone.
+- **Clamping.** `resolvedWorkoutDays()` must never return empty. If
+  `workoutDays ∩ allowedDays` is empty (e.g. weekends-only scope with 5 training
+  days), fill from `allowedDays` by cycling until it holds
+  `min(trainingDaysPerWeek, allowedDays.count)` entries. Silently producing zero
+  workouts is the failure mode to avoid.
+- **Bedtime past midnight** goes through `TimeOfDay.date(on:…)`, so a 00:30 bedtime
+  is placed on the following day.
+
+---
+
+### O3. Split the seeding, and move it somewhere testable. — P0, M
+
+`App/SetupCoordinator.swift` lives in the app target and is covered by no test. Move
+its body to a new `Sources/WellnessServices/SetupService.swift` with the same
+store-protocol injection it already uses (`any FoodStore`, `any ExerciseStore`,
+`any WorkoutTemplateStore`, `any MealTemplateStore`, `any ScheduledEventStore`,
+`Preferences`). `SetupCoordinator` shrinks to a wrapper that owns the `AppStores`
+reload calls, which is the only genuinely app-layer part.
+
+One monolithic `seedIfNeeded()` becomes three independently-guarded phases:
+
+| Phase | Guard | Runs when user declined? |
+|---|---|---|
+| `seedCatalog()` | foods empty | **yes, always** — the app is unusable without a food/exercise catalog, and it is reference data, not the user's plan |
+| `seedTemplates()` | `generateTemplates && !didGenerateTemplates` | no |
+| `buildSchedule()` | `generateSchedule && !didGenerateSchedule` | no |
+
+Each latch is set only after its phase completes, making re-entry idempotent — today
+the whole thing is guarded on "foods are empty", so anything that seeded foods first
+would permanently suppress the rest, and anything that cleared foods would duplicate
+every event.
+
+Also in this item: `WellnessApp.swift`'s `.onChange(of: stores.profile.hasProfile)`
+hook stays, but it now calls the three phases in order and reads
+`prefs.schedulePreferences` for the flags. The `print("[SEED] …")` diagnostics can
+stay — they are behind no flag today and have been useful.
+
+---
+
+### O4. Delete the dead code. — P3, S
+
+`SetupEngine.workoutScheduleDays(daysPerWeek:)` (O-bug-3). Confirm no call sites
+(`grep -rn workoutScheduleDays Sources App Tests`) and remove, along with its test if
+one exists.
+
+---
+
+### O5. The new onboarding flow. — P0, L
+
+`Screens/Onboarding/OnboardingScreen.swift`. Replace `@State private var step = 0`
+plus the `switch step` and `totalSteps = 7` with:
+
+```swift
+enum OnboardingStep: Hashable {
+    case language, physical, goal, training, equipment, diet, injuries
+    case setupChoice
+    case scheduleDays, scheduleWorkout, scheduleMeals, scheduleSleep
+    case summary
+}
+```
+
+and a computed `var steps: [OnboardingStep]` that includes the four `schedule*` cases
+only when `prefs.generateSchedule` is on. The progress bar binds to
+`steps.count`, so it stays honest as the flow branches. Back from `.scheduleDays`
+lands on `.setupChoice`; turning the schedule toggle off while standing on a
+`schedule*` step is impossible (the toggle only exists on `.setupChoice`, which is
+earlier), so no index-invalidation handling is needed beyond clamping the current
+index when `steps` shrinks.
+
+| # | Step | Shown when | Content |
+|---|---|---|---|
+| 0 | `.language` | always | unchanged |
+| 1 | `.physical` | always | unchanged |
+| 2 | `.goal` | always | unchanged (goal + activity) |
+| 3 | `.training` | always | **split out** of today's step 2 — days/week + experience |
+| 4 | `.equipment` | always | unchanged |
+| 5 | `.diet` | always | unchanged (type + meals/day + exclusions) |
+| 6 | `.injuries` | always | unchanged |
+| 7 | `.setupChoice` | always | **new** — see below |
+| 8 | `.scheduleDays` | schedule on | scope + weekend definition |
+| 9 | `.scheduleWorkout` | schedule on | workout time + day chips |
+| 10 | `.scheduleMeals` | schedule on | one row per meal slot |
+| 11 | `.scheduleSleep` | schedule on | bedtime + wake time |
+| 12 | `.summary` | always | targets + schedule preview / warnings |
+
+Splitting today's combined goal+training step (2) into `.goal` and `.training` keeps
+each screen to one idea now that the flow is longer, and `.training` is where
+`trainingDaysPerWeek` is set — which `.scheduleWorkout` pre-fills from.
+
+**Step 7 — `.setupChoice`.** One `Form`, two `Section`s, one `Toggle` each, both
+defaulting **on** so the happy path is a single Next tap. Each section shows an inline
+warning row *only while its toggle is off*, in the app's existing idiom — a
+`Label(…, systemImage: "exclamationmark.triangle")` with `.foregroundStyle(.secondary)`
+inside the same `Section`'s footer. No new banner component.
+
+- *Generate workout & meal templates* — off → "No templates will be created. You can
+  generate them any time from Settings → Plan."
+- *Build my calendar schedule* — off → "Nothing will be added to your calendar. You
+  can build a schedule any time from Settings → Schedule."
+
+Toggling templates off does **not** disable the schedule toggle — O2 handles that
+combination.
+
+**Step 8 — `.scheduleDays`.** Inline `Picker` over `ScheduleScope` (Every day /
+Weekdays only / Weekends only / Pick days). When `.custom`, a 7-chip weekday row
+reusing the visual pattern of `EventSchedulingSheet.weekdayPicker` (0-based,
+`veryShortWeekdaySymbols`) — extract that into a small shared
+`WeekdayChipRow` view in `Screens/Calendar/` rather than copy-pasting it, since the
+schedule screens need it three times. Below it, a second `Picker` for the weekend
+definition (Fri–Sat / Sat–Sun), pre-selected from locale per O1, shown whenever scope
+is `.weekdaysOnly` or `.weekendsOnly`.
+
+**Step 9 — `.scheduleWorkout`.** `DatePicker(…, displayedComponents: .hourAndMinute)`
+bound to `workoutTime`, plus a `WeekdayChipRow` for `workoutDays` pre-filled from
+`trainingDaysPerWeek`. Days outside `allowedDays` render disabled, with the section
+footer explaining why ("Weekdays only is selected"). If the user's picks resolve to
+fewer days than `trainingDaysPerWeek`, show a secondary footer noting the clamp — do
+not block Next.
+
+**Step 10 — `.scheduleMeals`.** One `Section` per slot derived from
+`mealCountPerDay`, each with a `Toggle` (enabled) and a `DatePicker`
+(`.hourAndMinute`). Slot labels come from the existing meal-name keys.
+
+**Step 11 — `.scheduleSleep`.** Two `.hourAndMinute` `DatePicker`s (bedtime, wake).
+A footer shows the derived duration ("7h 30m"). On save this also writes
+`Preferences.sleepGoalHours`, so the sleep goal stops being an unrelated guess.
+
+**Step 12 — `.summary`.** Today's profile + computed-targets sections stay verbatim.
+The dead `generateSchedule` toggle is **removed** (O-bug-1) — the choice now lives at
+step 7. Added below the targets:
+
+- schedule on → a "What we'll create" `Section` listing each event as a
+  `LabeledContent` (title, day-set, time), built by calling the O2 generator with
+  `makeId: { UUID().uuidString }` on a throwaway basis. This is a real preview of real
+  output, not a re-description of it.
+- either toggle off → the matching warning row from step 7, repeated. The last thing
+  a user sees before Finish must be honest about what will not exist.
+
+**`save()`** writes the profile as today *and* persists `SchedulePreferences` to
+`Preferences` *before* `profileStore.save(profile)` — `WellnessApp`'s
+`.onChange(of: hasProfile)` fires off the seeding as soon as the profile lands, so the
+preferences must already be readable when it does. This ordering is the one real race
+in the epic; get it right and there is nothing to synchronise.
+
+---
+
+### O6. Settings — the way back in. — P1, M
+
+Two new `AppRoute` cases (`settingsPlan`, `settingsSchedule`), two new screens in
+`Screens/Settings/`, two new `NavigationLink` rows in `SettingsScreen`, and the
+matching arms in `AppShell`'s route switch. Same `Form`/`Section`/`Label` idiom as the
+five settings screens that already exist.
+
+**`PlanSettingsScreen`** — shows whether templates exist; a "Generate templates now"
+button for anyone who declined at step 7, calling `SetupService.seedTemplates()`
+(idempotent, guarded on templates-empty). Disabled with an explanatory footer when
+templates already exist.
+
+**`ScheduleSettingsScreen`** — the content of steps 8–11 as one scrolling `Form`
+(scope, weekend definition, workout time + days, meal times, bedtime + wake), editing
+the stored `SchedulePreferences` live. Plus a destructive section:
+
+- **Regenerate schedule** — deletes every `ScheduledEvent` whose backing template has
+  `origin == .generated` *and* every generated sleep/meal event with no template,
+  then rebuilds from current preferences. Confirmation alert first; it destroys
+  user-visible calendar content. User-created events are never touched — match on
+  origin, never on title.
+- **Delete generated schedule** — the same deletion without the rebuild, leaving the
+  calendar empty and `did_generate_schedule` reset so the user can rebuild later.
+
+This screen is also where the weekend definition is editable after onboarding, per the
+product decision.
+
+---
+
+### O7. Localization. — P1, M
+
+~40 new keys into `Sources/WellnessUI/Resources/Localizable.xcstrings`, `en` + `he`,
+`extractionState: "manual"`, `state: "translated"` — matching the shape of the 1138
+keys already there. Groups: step-7 choice + two warning strings (×2 for the summary
+repeat), scope names, weekend-definition options, workout/meal/sleep step titles and
+footers, the derived-duration format string, workout split names for the
+templates-off titles, the two Settings rows, the regenerate/delete actions and their
+confirmation alerts, and the "What we'll create" preview header.
+
+The Hebrew is Claude-written and joins the existing translator-review backlog in
+`docs/STATUS.md` — flag it there, don't quietly mark it verified. `LocalizationParityTests`
+and `XCStringsCatalogIntegrityTests` enforce both languages automatically; no new
+parity test is needed.
+
+---
+
+### O8. Tests. — P0, L
+
+**`Tests/WellnessDomainTests/` — new `ScheduleGeneratorTests.swift`** (swift-testing,
+`@Test` functions, matching the existing file's style):
+
+- **`defaults(for:)` reproduces today's schedule byte-for-byte** — the regression lock
+  for O1. Assert times, day sets, and slot counts for each `mealCountPerDay` value.
+- `TimeOfDay` Codable round-trip; `date(on:)` places 00:30 on the following day and
+  06:00 on the same day.
+- custom `workoutTime` / meal times / `bedtime` appear on the generated events.
+- `scope == .weekdaysOnly` → no event lands on a weekend day; `.weekendsOnly` → only
+  weekend days; asserted under **both** weekend definitions (Fri–Sat and Sat–Sun).
+- explicit `workoutDays` overrides the `trainingDaysPerWeek` table.
+- `workoutDays ∩ allowedDays == []` → clamps into `allowedDays`, count ==
+  `min(trainingDaysPerWeek, allowedDays.count)`, never zero.
+- a disabled `MealSlotPreference` produces no event; enabled slot count matches
+  `mealCountPerDay`, including `intermittent_fasting_16_8`.
+- `generateSchedule == false` → `buildSchedule` returns `[]`.
+- templates-off + schedule-on → workout events exist, each with `templateId == nil`
+  and a non-empty localized title.
+- `scope != .everyDay` → meal and sleep events are `.weekly` with the right
+  `recurrenceDays`; `scope == .everyDay` → they stay `.daily`.
+- **0-based weekday contract (locks O-bug-2)**: feed generated events through
+  `CalendarStore.events(on:)` for each day of a full week and assert workouts expand
+  on exactly the intended weekdays. This test would fail on today's `main`; that is
+  the point.
+
+**`Tests/WellnessServicesTests/` — new `SetupServiceTests.swift`**, in-memory store:
+
+- decline both → catalog seeded, **zero** templates, **zero** scheduled events.
+- templates on, schedule off → templates present, zero events.
+- templates off, schedule on → events present with nil `templateId`.
+- both on → events present and their times match the preferences exactly.
+- run each phase twice → no duplicates (the three latches).
+- clearing foods and re-running does **not** re-run template/schedule phases (the
+  latch, not the food count, is the guard — the bug in today's coupled version).
+
+**`Tests/WellnessPersistenceTests/`** (or the Services test file, wherever
+`Preferences` is currently covered):
+
+- `SchedulePreferences` round-trips through `Preferences`.
+- absent key → `nil`; corrupt JSON → `nil`, not a crash or a default that would
+  generate a declined schedule.
+
+**`Tests/WellnessUITests/`**:
+
+- `steps` array length: both toggles on → 13; schedule off → 9. Back from
+  `.scheduleDays` → `.setupChoice`.
+- step-7 warning rows appear only when their toggle is off; the summary repeats them.
+- extend `DeepScreenAuditTests` and `NavigationRoutingTests` for `.setupChoice`, the
+  four schedule steps, `PlanSettingsScreen`, and `ScheduleSettingsScreen` — the
+  existing audits enumerate screens, so the new ones must be registered or the audit
+  will not know they exist.
+- `SourceCodeLocalizationTests` will catch any hardcoded string in the new views for
+  free; no new test needed, but expect it to fail first.
+
+---
+
+### O9. Sequencing
+
+Strictly ordered — each item compiles and its tests pass before the next starts.
+
+1. **O1** model + `Preferences` storage + round-trip tests
+2. **O2** generator + `ScheduleGeneratorTests` (including the O-bug-2 lock)
+3. **O4** delete `workoutScheduleDays` (trivial, do it while the generator is open)
+4. **O3** `SetupService` extraction + `SetupServiceTests`
+5. **O5** onboarding flow + `WeekdayChipRow` extraction + UI tests
+6. **O6** the two Settings screens + routes
+7. **O7** localization (last, so the key list is final — but run
+   `SourceCodeLocalizationTests` after O5 and O6 to collect what is missing)
+
+Steps 1–4 are pure logic and fully covered by fast tests. Only 5–6 need a simulator,
+and per standing practice that build-and-install happens once at the end, not per item.
+
+### O10. Risks worth naming
+
+- **The ordering in `save()`** (O5) — preferences must be persisted before the profile,
+  or `WellnessApp`'s `hasProfile` observer runs the seeding against a `nil`
+  `schedulePreferences`. `nil` correctly means "generate nothing", so the failure mode
+  is a user who asked for a schedule getting none. Covered by a `SetupServiceTests`
+  case, but it is worth a manual check on device too.
+- **Existing users.** Anyone who already onboarded has `schedule_preferences == nil`
+  and a schedule already generated. Both latches must be **backfilled to `true` on
+  first launch after this ships** when a profile already exists — otherwise the new
+  `SetupService` sees "no preferences, nothing generated" and could either duplicate
+  their events or wipe them from the Settings screen's perspective. Do this in
+  `SetupService` as a one-shot migration keyed on `profile != nil && preferences == nil`,
+  seeding `SchedulePreferences.defaults(for: profile)` so their existing (default)
+  schedule is faithfully described by the new model.
+- **Regenerate's deletion predicate** (O6) — matching on template `origin` is right;
+  matching on title would delete user-created events that happen to be called
+  "Breakfast". Generated meal/sleep events with no template need an explicit marker;
+  if `ScheduledEvent` has no origin field, add one (`isGenerated: Bool`, defaulting
+  false, which SwiftData tolerates as an additive change) rather than guessing.
+
+**Owner:** unmarked (mine to implement). The Hebrew copy from O7 is the one part
+that lands in the **me** review queue.
+
+---
 
 ## Suggested sequencing
+
+**Epic O (onboarding opt-in setup) is the active piece of work** — it is fully
+specified above with its own internal ordering in O9; start at O1 and go in order.
 
 Epics A–F above are now fully closed except the items marked **me** below — see
 `docs/ISSUES.md` and `docs/STATUS.md` for the current owner-tagged breakdown. Epic G
