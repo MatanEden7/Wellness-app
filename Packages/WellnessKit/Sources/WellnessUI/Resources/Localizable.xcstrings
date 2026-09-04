@@ -3124,7 +3124,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הושלם מהתוכנית שלך"
+            "value": "הושלמו מהתוכנית שלך"
           }
         }
       }
@@ -3141,7 +3141,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פספס — %lld"
+            "value": "הוחמצו — %lld"
           }
         }
       }
@@ -3175,7 +3175,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נוסף על ידם, לא בתוכנית שלך"
+            "value": "הוסיפו בעצמם — לא בתוכנית שלך"
           }
         }
       }
@@ -8003,7 +8003,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מזונות"
+            "value": "מאכלים"
           }
         }
       }
@@ -8241,7 +8241,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תועד"
+            "value": "זמן תיעוד"
           }
         }
       }
@@ -15449,7 +15449,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "היצמדות לתוכנית"
+            "value": "עמידה בתוכנית"
           }
         }
       }
@@ -16401,7 +16401,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "משך"
+            "value": "משך האימון"
           }
         }
       }
@@ -16758,7 +16758,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "נפח שהורם"
+            "value": "נפח אימון"
           }
         }
       }
