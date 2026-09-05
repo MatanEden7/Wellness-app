@@ -111,6 +111,10 @@ final class WellnessE2ETests: XCTestCase {
         // early when the screen stopped changing, fingerprinting the first few
         // static texts — but those are the navigation bar's, which do not
         // change while the list scrolls, so it always bailed after one swipe.
+        // A brief settle first: returning from a pushed screen re-renders the
+        // list, and swiping into a half-drawn list scrolls an unpredictable
+        // distance.
+        _ = app.staticTexts.firstMatch.waitForExistence(timeout: 3)
         var element = find()
         for _ in 0..<maxSwipes {
             if element.exists { return element }
@@ -118,6 +122,21 @@ final class WellnessE2ETests: XCTestCase {
             element = find()
         }
         return element
+    }
+
+    /// Taps the system back button.
+    ///
+    /// Not `navigationBars.buttons.element(boundBy: 0)`: index 0 is whatever
+    /// the toolbar puts first, which on the roster is the invite button, not
+    /// back. The system back button always carries the `BackButton`
+    /// identifier — the same lesson as the RTL segmented control.
+    private func goBack(_ app: XCUIApplication) {
+        let back = app.navigationBars.buttons["BackButton"]
+        if back.waitForExistence(timeout: 5) {
+            back.tap()
+        } else {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
     }
 
     /// Waits for the roster to have actually rendered clients.
@@ -198,7 +217,7 @@ final class WellnessE2ETests: XCTestCase {
         el(app, "roster.client.sample-2").tap()
         waitFor(scrollToPrefix(app, "client.row.meal.offPlan"),
                 "Maya's off-plan meals are not surfaced")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(app)
         waitForRoster(app)
 
         // Dana for the drill-down itself: she completes everything assigned, so
@@ -212,7 +231,7 @@ final class WellnessE2ETests: XCTestCase {
         waitFor(plan, "client plan link missing")
         plan.tap()
         waitFor(el(app, "plan.list"), "plan screen did not open")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(app)
 
         // A logged workout, with its exercises, sets, reps and weights.
         let workoutRow = scrollToPrefix(app, "client.row.workout.completed")
@@ -220,7 +239,7 @@ final class WellnessE2ETests: XCTestCase {
         workoutRow.tap()
         waitFor(el(app, "workout.detail"), "workout detail did not open")
         XCTAssertGreaterThan(app.staticTexts.count, 5, "workout detail looks empty")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(app)
 
         // A logged meal, with its foods and macro totals.
         let mealRow = scrollToPrefix(app, "client.row.meal.")
