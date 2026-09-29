@@ -232,6 +232,18 @@ struct AppStores {
             mealStore: store, sessionStore: store,
             sleepStore: store, bodyWeightStore: store
         )
+
+        // A finished session started from a planned workout completes that day's
+        // occurrence, so the calendar and dashboard stop showing it as planned (WO-5).
+        let calendar = calendar
+        workouts.onSessionFinished = { session in
+            guard let eventId = session.sourceEventId else { return }
+            do {
+                try await calendar.linkLog(eventId: eventId, on: session.startedAt, logId: session.id)
+            } catch {
+                Log.app.error("link finished session failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     func loadAll() async {

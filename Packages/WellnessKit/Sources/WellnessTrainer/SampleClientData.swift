@@ -232,7 +232,7 @@ public enum SampleClientData {
                     id: "\(persona.id)-wev-\(dayNumber)", title: split.name,
                     type: .workout, scheduledAt: at,
                     status: at > now ? .planned : .completed,
-                    recurrenceType: .weekly, recurrenceDays: [weekday]
+                    recurrenceType: .weekly, recurrenceDays: [weekday + 1]   // stored 1-7, 1 = Sunday (CAL-1)
                 ))
 
                 if !isFuture && loggingActive && chance(persona.compliance, &rng) {
@@ -524,7 +524,7 @@ public extension ClientDataset {
         cal.timeZone = timeZone
         let days = events.filter { $0.type == .workout }.flatMap { event -> [Int] in
             event.recurrenceDays.isEmpty
-                ? [cal.component(.weekday, from: event.scheduledAt) - 1]
+                ? [cal.component(.weekday, from: event.scheduledAt)]
                 : event.recurrenceDays
         }
         return Set(days).count

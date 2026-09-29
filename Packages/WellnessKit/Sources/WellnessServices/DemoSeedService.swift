@@ -46,11 +46,6 @@ public struct DemoSeedService: Sendable {
         let p = seedProfile()
         try await profile.saveProfile(p)
 
-        prefs.calorieGoal = Double(p.calorieTarget)
-        prefs.proteinGoal = Double(p.proteinTargetG)
-        prefs.carbsGoal = Double(p.carbsTargetG)
-        prefs.fatGoal = Double(p.fatTargetG)
-
         try await seedCatalog(language)
         try await generatePlan(p, language: language)
         try await applyEdits(language)

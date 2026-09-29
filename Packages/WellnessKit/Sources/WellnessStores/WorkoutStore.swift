@@ -181,8 +181,15 @@ public final class WorkoutFeatureStore {
 
     public func toggleFavorite(id: String) async throws {
         guard let idx = templates.firstIndex(where: { $0.id == id }) else { return }
-        withAnimation { templates[idx].isFavorite.toggle() }
-        try await templateStore.updateWorkoutTemplate(templates[idx])
+        let newValue = !templates[idx].isFavorite
+        withAnimation { templates[idx].isFavorite = newValue }
+        do {
+            // updateWorkoutTemplate is content-only and ignores isFavorite (DATA-3).
+            try await templateStore.setWorkoutTemplateFavorite(id: id, isFavorite: newValue)
+        } catch {
+            withAnimation { templates[idx].isFavorite = !newValue }
+            throw error
+        }
     }
 
     public var favoriteTemplates: [WorkoutTemplate] {

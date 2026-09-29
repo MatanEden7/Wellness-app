@@ -302,9 +302,7 @@ private func stores() -> (food: InMemoryFoodStore, exercise: InMemoryExerciseSto
     #expect(!first.scheduleRebuilt)   // nothing pointed at the old templates yet
 
     // Star the first workout, give the calendar events pointing at the templates, plus a user event.
-    var starred = try await s.workout.allWorkoutTemplates().first { $0.id == first.workouts[0].id }!
-    starred.isFavorite = true
-    try await s.workout.updateWorkoutTemplate(starred)
+    try await s.workout.setWorkoutTemplateFavorite(id: first.workouts[0].id, isFavorite: true)
     try await s.event.insertScheduledEvent(ScheduledEvent(
         id: "gen", title: "Old", type: .workout, scheduledAt: at(2026, 3, 4, 7),
         recurrenceType: .weekly, templateId: first.workouts[0].id))

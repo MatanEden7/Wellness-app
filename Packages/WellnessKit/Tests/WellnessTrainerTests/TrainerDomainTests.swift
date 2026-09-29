@@ -1019,7 +1019,7 @@ func planCountsAreDerivedFromEvents() {
     }
     let real = ClientDataset(
         traineeId: "real-client-42", displayName: "Real", events: [
-            workout("a", days: [1, 3, 5], at: morning),       // Mon/Wed/Fri on one event
+            workout("a", days: [2, 4, 6], at: morning),       // Mon/Wed/Fri on one event (1 = Sunday)
             workout("b", days: [], at: civil(2026, 9, 20)),   // no days: its own weekday (Sun)
             meal("m1", "Breakfast"), meal("m2", "Lunch"), meal("m3", "Breakfast"),
         ],

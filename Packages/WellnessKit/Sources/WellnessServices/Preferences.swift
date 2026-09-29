@@ -182,8 +182,8 @@ public final class Preferences: @unchecked Sendable {
     /// (BAK-6).
     private static let backupKeys: [(key: String, kind: Kind)] = [
         (contentLanguageKey, .string),
-        (calorieGoalKey, .double), (proteinGoalKey, .double),
-        (carbsGoalKey, .double), (fatGoalKey, .double),
+        (calorieOverrideKey, .double), (proteinOverrideKey, .double),
+        (carbsOverrideKey, .double), (fatOverrideKey, .double),
         (sleepGoalHoursKey, .double),
         (globalTimeframeKey, .string),
         (workoutMetricKey, .string),

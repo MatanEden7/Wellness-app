@@ -42,6 +42,29 @@ final class RestAlert {
         if notify { postNotification(soundEnabled: settings.soundEnabled) }
     }
 
+    /// Schedules the background rest-over notification for `end`, replacing any
+    /// earlier one. The in-app beep still comes from `fire` when the view is live.
+    func scheduleEnd(at end: Date, soundEnabled: Bool) {
+        #if canImport(UserNotifications)
+        let title = String(localized: "restOverTitle", bundle: .module)
+        let body = String(localized: "restOverBody", bundle: .module)
+        Task {
+            do {
+                try await NotificationScheduler()
+                    .scheduleRestEnd(at: end, title: title, body: body, soundEnabled: soundEnabled)
+            } catch {
+                Self.log.error("rest schedule failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        #endif
+    }
+
+    func cancelEnd() {
+        #if canImport(UserNotifications)
+        NotificationScheduler().cancelRestEnd()
+        #endif
+    }
+
     private func playBeep(volume: Double) {
         #if canImport(AVFoundation)
         guard let url = Bundle.module.url(forResource: "rest_timer_beep", withExtension: "wav") else {

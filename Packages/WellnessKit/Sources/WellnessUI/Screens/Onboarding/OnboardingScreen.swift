@@ -244,6 +244,7 @@ public struct OnboardingScreen: View {
         case "eggs":      String(localized: "onboardingExclusionsEggs", bundle: .module)
         case "shellfish": String(localized: "onboardingExclusionsShellfish", bundle: .module)
         case "soy":       String(localized: "onboardingExclusionsSoy", bundle: .module)
+        case "sesame":    String(localized: "onboardingExclusionsSesame", bundle: .module)
         default:          id.capitalized
         }
     }

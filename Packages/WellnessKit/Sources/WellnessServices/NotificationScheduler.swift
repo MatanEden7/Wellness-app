@@ -217,6 +217,27 @@ public struct NotificationScheduler: @unchecked Sendable {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
+    // MARK: - Rest timer
+
+    /// Single slot: a new rest replaces the pending one.
+    public static let restEndIdentifier = "rest_end"
+
+    /// A real delayed request, so the rest-over alert arrives even when the app
+    /// is suspended (WO-3). Not an event request: `cancelEventRequests` leaves it.
+    public func scheduleRestEnd(at fireDate: Date, title: String, body: String, soundEnabled: Bool) async throws {
+        center.removePendingNotificationRequests(withIdentifiers: [Self.restEndIdentifier])
+        guard fireDate > .now else { return }
+        try await schedule(
+            identifier: Self.restEndIdentifier, fireDate: fireDate,
+            title: title, body: body, categoryId: "",
+            soundEnabled: soundEnabled, userInfo: [:]
+        )
+    }
+
+    public func cancelRestEnd() {
+        center.removePendingNotificationRequests(withIdentifiers: [Self.restEndIdentifier])
+    }
+
     public func cancelAll() {
         center.removeAllPendingNotificationRequests()
     }

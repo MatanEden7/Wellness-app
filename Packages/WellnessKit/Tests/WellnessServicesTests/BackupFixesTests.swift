@@ -172,9 +172,9 @@ struct PreferencesBackupTests {
         defaults.set(["en-US"], forKey: "AppleLanguages")
         defaults.set("en_US", forKey: "AppleLocale")
         defaults.set("someone-elses", forKey: "unrelated_key")
-        prefs.calorieGoal = 2500
+        prefs.calorieOverride = 2500
         let keys = Set(prefs.encodeAll().keys)
-        #expect(keys == ["calorie_goal"])
+        #expect(keys == ["calorie_goal_override"])
     }
 
     @Test("a restore ignores keys it doesn't own")
@@ -182,10 +182,10 @@ struct PreferencesBackupTests {
         let (prefs, defaults) = makePrefs()
         prefs.restoreAll(from: [
             "AppleLanguages": ["t": "s", "v": "he"],
-            "calorie_goal": ["t": "d", "v": 1800.0],
+            "calorie_goal_override": ["t": "d", "v": 1800.0],
         ])
         #expect(defaults.string(forKey: "AppleLanguages") == nil)
-        #expect(prefs.calorieGoal == 1800)
+        #expect(prefs.calorieOverride == 1800)
     }
 
     @Test("ints and bools keep their type, even for 0 and 1")

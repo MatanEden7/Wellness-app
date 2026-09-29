@@ -160,6 +160,8 @@ public struct BackupSettingsScreen: View {
             try await makeService(makeStore()).importFromJSON(data)
             clearPendingNotifications()
             await reloadStores()
+            // Imported events need their reminders back.
+            await calendarStore.rescheduleNotifications()
             result = ResultMessage(title: "importData", message: "backupImportSuccess")
         } catch BackupError.invalidFormat {
             result = ResultMessage(title: "importData", message: "backupInvalidFile")
@@ -179,7 +181,9 @@ public struct BackupSettingsScreen: View {
             // Hard-deletes every user table, the profile included.
             try await makeStore().deleteAllData()
             Preferences().removeAll()
-            // Glue: replace with the notification coordinator once it lands.
+            // The catalog is gone too, so the next onboarding must seed again —
+            // otherwise setup_version says "done" and the app has no foods (SET-1).
+            SetupFlags.resetSetup()
             clearPendingNotifications()
             await reloadStores()
             result = ResultMessage(title: "deleteAllData", message: "backupDeleteDone")

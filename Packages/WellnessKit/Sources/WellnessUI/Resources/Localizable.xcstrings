@@ -10405,6 +10405,23 @@
         }
       }
     },
+    "onboardingExclusionsSesame": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesame"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שומשום"
+          }
+        }
+      }
+    },
     "onboardingExclusionsTitle": {
       "extractionState": "manual",
       "localizations": {

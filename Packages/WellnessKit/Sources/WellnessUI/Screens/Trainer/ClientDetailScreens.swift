@@ -20,7 +20,7 @@ public struct ClientPlanScreen: View {
             .sorted { $0.scheduledAt < $1.scheduledAt }
         for event in sorted {
             let days = event.recurrenceDays.isEmpty
-                ? [dataset.tzCalendar.component(.weekday, from: event.scheduledAt) - 1]
+                ? [dataset.tzCalendar.component(.weekday, from: event.scheduledAt)]
                 : event.recurrenceDays
             for day in days where seen.insert(day).inserted {
                 result.append((event, day))
@@ -90,8 +90,9 @@ public struct ClientPlanScreen: View {
     }
 
     private func weekdayName(_ day: Int?) -> String {
-        guard let day, day >= 0, day < 7 else { return "" }
-        return Calendar.current.weekdaySymbols[day]
+        // Stored weekdays are Calendar-native: 1-7, 1 = Sunday (CAL-1).
+        guard let day, (1...7).contains(day) else { return "" }
+        return Calendar.current.weekdaySymbols[day - 1]
     }
 }
 

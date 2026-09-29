@@ -243,7 +243,8 @@ public struct MealsScreen: View {
         let meal = mealStore.mealFromTemplate(template, sourceEventId: event.id)
         do {
             try await mealStore.addMeal(meal)
-            try await calendarStore.completeEvent(event.id)
+            // Done for the day being viewed, derived from the linked log (ARC-3).
+            try await calendarStore.linkLog(eventId: event.id, on: selectedDate, logId: meal.id)
         } catch {
             mealStore.didFail = true
         }

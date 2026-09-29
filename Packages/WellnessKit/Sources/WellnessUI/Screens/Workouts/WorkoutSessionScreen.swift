@@ -138,7 +138,11 @@ public struct WorkoutSessionScreen: View {
         }
         // Wakes at the rest end date; a re-created view or tab switch can't freeze it.
         .task(id: restTimer?.endDate) {
-            guard let end = restTimer?.endDate else { return }
+            guard let end = restTimer?.endDate else {
+                restAlert.cancelEnd()
+                return
+            }
+            restAlert.scheduleEnd(at: end, soundEnabled: RestAlert.Settings.current(prefs: prefs).soundEnabled)
             let wait = end.timeIntervalSinceNow
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard !Task.isCancelled else { return }
@@ -780,7 +784,10 @@ public struct WorkoutSessionScreen: View {
         guard let timer = restTimer, timer.isFinished(at: .now) else { return }
         restTimer = nil
         if alert {
-            restAlert.fire(.current(prefs: prefs), notify: scenePhase != .active)
+            // The scheduled request covers the background case; in the
+            // foreground, beep in-app and drop the now-redundant request.
+            restAlert.cancelEnd()
+            restAlert.fire(.current(prefs: prefs), notify: false)
         }
     }
 
