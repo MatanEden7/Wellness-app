@@ -118,6 +118,8 @@ public struct GoalTargets: Codable, Hashable, Sendable {
     public var proteinGoal: Double?
     public var trainingDaysPerWeek: Int
     public var sleepGoalHours: Double
+    /// Sleep only counts toward a perfect day for people who actually log sleep.
+    public var tracksSleep: Bool
     public var profileGoal: String
 
     public init(
@@ -125,12 +127,14 @@ public struct GoalTargets: Codable, Hashable, Sendable {
         proteinGoal: Double? = nil,
         trainingDaysPerWeek: Int = 0,
         sleepGoalHours: Double = 8.0,
+        tracksSleep: Bool = false,
         profileGoal: String = "maintenance"
     ) {
         self.calorieGoal = calorieGoal
         self.proteinGoal = proteinGoal
         self.trainingDaysPerWeek = trainingDaysPerWeek
         self.sleepGoalHours = sleepGoalHours
+        self.tracksSleep = tracksSleep
         self.profileGoal = profileGoal
     }
 
@@ -139,7 +143,7 @@ public struct GoalTargets: Codable, Hashable, Sendable {
         if let cal = calorieGoal, cal > 0 { goals.insert(.calories) }
         if let pro = proteinGoal, pro > 0 { goals.insert(.protein) }
         if trainingDaysPerWeek > 0 { goals.insert(.training) }
-        goals.insert(.sleep)
+        if tracksSleep { goals.insert(.sleep) }
         return goals
     }
 }

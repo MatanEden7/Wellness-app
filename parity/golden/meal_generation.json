@@ -8,23 +8,23 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
-            "amount": 0.5,
+            "amount": 1.05,
             "foodId": "36"
           },
           {
-            "amount": 1.4,
+            "amount": 1.05,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -35,19 +35,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.6,
+            "amount": 1.45,
             "foodId": "1"
           },
           {
-            "amount": 4.75,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 2,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -58,19 +58,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1.1,
             "foodId": "2"
           },
           {
-            "amount": 4.4,
+            "amount": 6,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -88,23 +88,23 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 2.0,
+            "amount": 3,
             "foodId": "18"
           },
           {
-            "amount": 0.3,
+            "amount": 0.45,
             "foodId": "36"
           },
           {
-            "amount": 2.25,
+            "amount": 1.75,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -115,19 +115,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.4,
+            "amount": 1.45,
             "foodId": "1"
           },
           {
-            "amount": 1.7,
+            "amount": 2.5,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -138,19 +138,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 0.55,
+            "amount": 0.75,
             "foodId": "2"
           },
           {
-            "amount": 1.75,
+            "amount": 2.45,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -168,23 +168,23 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 4.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
-            "amount": 0.7,
+            "amount": 1.05,
             "foodId": "36"
           },
           {
-            "amount": 2.1,
+            "amount": 1.3,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -195,19 +195,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.75,
+            "amount": 1.55,
             "foodId": "1"
           },
           {
-            "amount": 3.95,
+            "amount": 5.65,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 2,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -218,19 +218,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 1.15,
+            "amount": 1.25,
             "foodId": "2"
           },
           {
-            "amount": 3.6,
+            "amount": 5.1,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -248,23 +248,23 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 2.0,
+            "amount": 3,
             "foodId": "18"
           },
           {
-            "amount": 0.45,
+            "amount": 0.5,
             "foodId": "36"
           },
           {
-            "amount": 1.65,
+            "amount": 1.2,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -275,19 +275,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.3,
+            "amount": 1.2,
             "foodId": "1"
           },
           {
-            "amount": 2.25,
+            "amount": 2.65,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -298,19 +298,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 0.7,
+            "amount": 0.75,
             "foodId": "2"
           },
           {
-            "amount": 2.1,
+            "amount": 2.4,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -328,11 +328,11 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
@@ -340,11 +340,11 @@
             "foodId": "36"
           },
           {
-            "amount": 1.0,
+            "amount": 0.75,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -352,49 +352,49 @@
         "origin": "generated"
       },
       {
-        "description": "The classic. Lean protein, grain and greens",
+        "description": "Tempeh, rice and stir-fried vegetables",
         "items": [
           {
-            "amount": 1.45,
-            "foodId": "1"
+            "amount": 2.1,
+            "foodId": "43"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 2.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
-        "name": "Lunch: Chicken, Rice & Broccoli",
+        "name": "Lunch: Tempeh Stir Fry",
         "origin": "generated"
       },
       {
-        "description": "Oily fish, roast sweet potato and greens",
+        "description": "Lentils, rice and greens",
         "items": [
           {
-            "amount": 1.25,
-            "foodId": "2"
+            "amount": 3.3,
+            "foodId": "20"
           },
           {
-            "amount": 6.0,
-            "foodId": "19"
+            "amount": 4,
+            "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 2,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
-        "name": "Dinner: Salmon & Sweet Potato",
+        "name": "Dinner: Lentil & Rice Bowl",
         "origin": "generated"
       }
     ]
@@ -408,23 +408,23 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 2.0,
+            "amount": 2,
             "foodId": "18"
           },
           {
-            "amount": 0.35,
+            "amount": 0.45,
             "foodId": "36"
           },
           {
-            "amount": 2.4,
+            "amount": 2.65,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -435,19 +435,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.5,
+            "amount": 1.7,
             "foodId": "1"
           },
           {
-            "amount": 1.75,
+            "amount": 1.8,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -458,19 +458,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 0.65,
+            "amount": 0.75,
             "foodId": "2"
           },
           {
-            "amount": 1.75,
+            "amount": 1.85,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -488,11 +488,11 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
@@ -500,11 +500,11 @@
             "foodId": "36"
           },
           {
-            "amount": 1.2,
+            "amount": 0.9,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -515,19 +515,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.55,
+            "amount": 1.45,
             "foodId": "1"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 3.0,
+            "amount": 3,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -538,19 +538,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 1.35,
+            "amount": 1.2,
             "foodId": "2"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -568,23 +568,23 @@
         "description": "Eggs with toast, avocado and greens",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 5.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
-            "amount": 0.55,
+            "amount": 0.95,
             "foodId": "36"
           },
           {
-            "amount": 2.2,
+            "amount": 1.6,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -595,19 +595,19 @@
         "description": "The classic. Lean protein, grain and greens",
         "items": [
           {
-            "amount": 1.85,
+            "amount": 1.65,
             "foodId": "1"
           },
           {
-            "amount": 4.2,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -618,19 +618,19 @@
         "description": "Oily fish, roast sweet potato and greens",
         "items": [
           {
-            "amount": 1.05,
+            "amount": 1.25,
             "foodId": "2"
           },
           {
-            "amount": 3.95,
+            "amount": 5.5,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -648,23 +648,23 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
-            "amount": 0.5,
+            "amount": 1.05,
             "foodId": "36"
           },
           {
-            "amount": 1.4,
+            "amount": 1.05,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -675,19 +675,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.6,
+            "amount": 1.45,
             "foodId": "1"
           },
           {
-            "amount": 4.75,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 2,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -698,19 +698,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1.1,
             "foodId": "2"
           },
           {
-            "amount": 4.4,
+            "amount": 6,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -728,23 +728,23 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 2.0,
+            "amount": 3,
             "foodId": "18"
           },
           {
-            "amount": 0.3,
+            "amount": 0.45,
             "foodId": "36"
           },
           {
-            "amount": 2.25,
+            "amount": 1.75,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -755,19 +755,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.4,
+            "amount": 1.45,
             "foodId": "1"
           },
           {
-            "amount": 1.7,
+            "amount": 2.5,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -778,19 +778,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 0.55,
+            "amount": 0.75,
             "foodId": "2"
           },
           {
-            "amount": 1.75,
+            "amount": 2.45,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -808,23 +808,23 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 4.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
-            "amount": 0.7,
+            "amount": 1.05,
             "foodId": "36"
           },
           {
-            "amount": 2.1,
+            "amount": 1.3,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -835,19 +835,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.75,
+            "amount": 1.55,
             "foodId": "1"
           },
           {
-            "amount": 3.95,
+            "amount": 5.65,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 2,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -858,19 +858,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 1.15,
+            "amount": 1.25,
             "foodId": "2"
           },
           {
-            "amount": 3.6,
+            "amount": 5.1,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -888,23 +888,23 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 2.0,
+            "amount": 3,
             "foodId": "18"
           },
           {
-            "amount": 0.45,
+            "amount": 0.5,
             "foodId": "36"
           },
           {
-            "amount": 1.65,
+            "amount": 1.2,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -915,19 +915,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.3,
+            "amount": 1.2,
             "foodId": "1"
           },
           {
-            "amount": 2.25,
+            "amount": 2.65,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -938,19 +938,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 0.7,
+            "amount": 0.75,
             "foodId": "2"
           },
           {
-            "amount": 2.1,
+            "amount": 2.4,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -968,11 +968,11 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
@@ -980,11 +980,11 @@
             "foodId": "36"
           },
           {
-            "amount": 1.0,
+            "amount": 0.75,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -992,49 +992,49 @@
         "origin": "generated"
       },
       {
-        "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
+        "description": "טמפה, אורז וירקות מוקפצים",
         "items": [
           {
-            "amount": 1.45,
-            "foodId": "1"
+            "amount": 2.1,
+            "foodId": "43"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 2.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
-        "name": "ארוחת צהריים: עוף, אורז וברוקולי",
+        "name": "ארוחת צהריים: טמפה מוקפץ",
         "origin": "generated"
       },
       {
-        "description": "דג שמן, בטטה צלויה וירקות",
+        "description": "עדשים, אורז וירקות",
         "items": [
           {
-            "amount": 1.25,
-            "foodId": "2"
+            "amount": 3.3,
+            "foodId": "20"
           },
           {
-            "amount": 6.0,
-            "foodId": "19"
+            "amount": 4,
+            "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 2,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
-        "name": "ארוחת ערב: סלמון ובטטה",
+        "name": "ארוחת ערב: קערת עדשים ואורז",
         "origin": "generated"
       }
     ]
@@ -1048,23 +1048,23 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 2.0,
+            "amount": 2,
             "foodId": "18"
           },
           {
-            "amount": 0.35,
+            "amount": 0.45,
             "foodId": "36"
           },
           {
-            "amount": 2.4,
+            "amount": 2.65,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -1075,19 +1075,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.5,
+            "amount": 1.7,
             "foodId": "1"
           },
           {
-            "amount": 1.75,
+            "amount": 1.8,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -1098,19 +1098,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 0.65,
+            "amount": 0.75,
             "foodId": "2"
           },
           {
-            "amount": 1.75,
+            "amount": 1.85,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -1128,11 +1128,11 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
@@ -1140,11 +1140,11 @@
             "foodId": "36"
           },
           {
-            "amount": 1.2,
+            "amount": 0.9,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -1155,19 +1155,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.55,
+            "amount": 1.45,
             "foodId": "1"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 3.0,
+            "amount": 3,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -1178,19 +1178,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 1.35,
+            "amount": 1.2,
             "foodId": "2"
           },
           {
-            "amount": 6.0,
+            "amount": 6,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -1208,23 +1208,23 @@
         "description": "ביצים עם טוסט, אבוקדו וירקות",
         "items": [
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "5"
           },
           {
-            "amount": 5.0,
+            "amount": 6,
             "foodId": "18"
           },
           {
-            "amount": 0.55,
+            "amount": 0.95,
             "foodId": "36"
           },
           {
-            "amount": 2.2,
+            "amount": 1.6,
             "foodId": "53"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],
@@ -1235,19 +1235,19 @@
         "description": "הקלאסיקה. חלבון רזה, דגן וירקות",
         "items": [
           {
-            "amount": 1.85,
+            "amount": 1.65,
             "foodId": "1"
           },
           {
-            "amount": 4.2,
+            "amount": 6,
             "foodId": "13"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "23"
           }
         ],
@@ -1258,19 +1258,19 @@
         "description": "דג שמן, בטטה צלויה וירקות",
         "items": [
           {
-            "amount": 1.05,
+            "amount": 1.25,
             "foodId": "2"
           },
           {
-            "amount": 3.95,
+            "amount": 5.5,
             "foodId": "19"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "40"
           },
           {
-            "amount": 1.0,
+            "amount": 1,
             "foodId": "24"
           }
         ],

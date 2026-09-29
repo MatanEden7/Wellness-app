@@ -14,6 +14,7 @@ struct ExerciseEditorSheet: View {
     @State private var notes = ""
     @State private var selectedEquipment: Set<Equipment> = []
     @State private var isSaving = false
+    @State private var showDeleteConfirm = false
 
     private var isNew: Bool { existingExercise == nil }
 
@@ -27,14 +28,17 @@ struct ExerciseEditorSheet: View {
                 TextField(String(localized: "exerciseName", bundle: .module), text: $name)
                 Picker(String(localized: "primaryMuscle", bundle: .module), selection: $primaryMuscle) {
                     Text("none", bundle: .module).tag("")
-                    ForEach(muscleGroups, id: \.self) { muscle in
-                        Text(muscleLabel(muscle)).tag(muscle)
+                    ForEach(MuscleGroup.allCases, id: \.rawValue) { muscle in
+                        Text(muscleLabel(muscle.rawValue)).tag(muscle.rawValue)
                     }
                 }
                 Picker(String(localized: "weightUnit", bundle: .module), selection: $unit) {
-                    Text("kg", bundle: .module).tag("kg")
-                    Text("lbs", bundle: .module).tag("lbs")
-                    Text("bodyweight", bundle: .module).tag("bodyweight")
+                    // Stored spellings match the catalog ("min", "band"); `lbs` is not
+                    // offered (GAP-12).
+                    Text(weightUnitLabel("kg")).tag("kg")
+                    Text(weightUnitLabel("bodyweight")).tag("bodyweight")
+                    Text(weightUnitLabel("band")).tag("band")
+                    Text(weightUnitLabel("min")).tag("min")
                 }
             }
 
@@ -62,12 +66,7 @@ struct ExerciseEditorSheet: View {
             if existingExercise != nil {
                 Section {
                     Button(role: .destructive) {
-                        Task {
-                            if let id = existingExercise?.id {
-                                try? await workoutStore.deleteExercise(id: id)
-                            }
-                            dismiss()
-                        }
+                        showDeleteConfirm = true
                     } label: {
                         Text("deleteExercise", bundle: .module)
                     }
@@ -86,11 +85,42 @@ struct ExerciseEditorSheet: View {
                     .disabled(name.isEmpty || isSaving)
             }
         }
+        .confirmationDialog(
+            String(localized: "deleteExerciseQuestion", bundle: .module),
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "delete", bundle: .module), role: .destructive) {
+                Task {
+                    guard let id = existingExercise?.id else { return }
+                    let ok = await workoutStore.perform("deleteExercise") {
+                        try await workoutStore.deleteExercise(id: id)
+                    }
+                    if ok { dismiss() }
+                }
+            }
+            Button(String(localized: "cancel", bundle: .module), role: .cancel) {}
+        } message: {
+            Text("deleteExerciseMessage", bundle: .module)
+        }
+        .alert(
+            Text("error", bundle: .module),
+            isPresented: Binding(
+                get: { workoutStore.lastError != nil },
+                set: { if !$0 { workoutStore.clearError() } }
+            )
+        ) {
+            Button(String(localized: "ok", bundle: .module)) { workoutStore.clearError() }
+        } message: {
+            Text("errorSaveGeneric", bundle: .module)
+        }
         .onAppear {
             if let e = existingExercise {
                 name = e.name
-                primaryMuscle = e.primaryMuscle ?? ""
-                unit = e.unit
+                // Normalise stored spellings (Hebrew/English catalog text, legacy keys)
+                // onto the picker's tags so seeded exercises show their selection.
+                primaryMuscle = e.primaryMuscle.flatMap { MuscleGroup(legacy: $0)?.rawValue } ?? ""
+                unit = Self.pickerUnit(e.unit)
                 notes = e.notes ?? ""
                 selectedEquipment = e.equipment
             }
@@ -108,18 +138,22 @@ struct ExerciseEditorSheet: View {
             notes: notes.isEmpty ? nil : notes,
             equipment: selectedEquipment
         )
-        if isNew {
-            try? await workoutStore.insertExercise(exercise)
-        } else {
-            try? await workoutStore.updateExercise(exercise)
+        let ok = await workoutStore.perform("saveExercise") {
+            if isNew {
+                try await workoutStore.insertExercise(exercise)
+            } else {
+                try await workoutStore.updateExercise(exercise)
+            }
         }
-        dismiss()
+        if ok { dismiss() }
     }
 
-    private let muscleGroups = [
-        "chest", "back", "shoulders", "biceps", "triceps",
-        "quadriceps", "hamstrings", "glutes", "calves",
-        "abs", "forearms", "traps",
-    ]
-
+    private static func pickerUnit(_ stored: String) -> String {
+        switch ExerciseUnit(legacy: stored) {
+        case .kg, nil:    "kg"
+        case .bodyweight: "bodyweight"
+        case .band:       "band"
+        case .minutes:    "min"
+        }
+    }
 }

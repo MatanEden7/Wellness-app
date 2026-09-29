@@ -71,7 +71,7 @@ public struct AnalyticsView: Sendable {
         let sleepQualityByDay: [Date: Double] = Dictionary(
             snapshot.sleep.compactMap { n -> (Date, Double)? in
                 guard let q = n.quality else { return nil }
-                return (n.day, Double(q))
+                return (DateHelpers.startOfDay(n.day), Double(q))
             },
             uniquingKeysWith: { _, b in b }
         )

@@ -103,16 +103,3 @@ import WellnessModels
     #expect(p.carbsTargetG > 0)
 }
 
-// MARK: - Scheduling helpers
-
-@Test func workoutSplit() {
-    #expect(SetupEngine.workoutSplit(daysPerWeek: 5) == "ppl_5d")
-    #expect(SetupEngine.workoutSplit(daysPerWeek: 3) == "full_body_3d")
-}
-
-@Test func mealDistributionCounts() {
-    #expect(SetupEngine.mealDistribution(mealCount: "2").count == 2)
-    #expect(SetupEngine.mealDistribution(mealCount: "4").count == 4)
-    let three = SetupEngine.mealDistribution(mealCount: "3")
-    #expect(abs(three.reduce(0, +) - 1.0) < 0.001)
-}

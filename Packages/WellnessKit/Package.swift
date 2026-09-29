@@ -87,7 +87,7 @@ let package = Package(
         ),
         .testTarget(
             name: "WellnessDomainTests",
-            dependencies: ["WellnessDomain", "WellnessModels"]
+            dependencies: ["WellnessDomain", "WellnessModels", "WellnessCatalog"]
         ),
         .testTarget(
             name: "WellnessPersistenceTests",
@@ -115,7 +115,7 @@ let package = Package(
         ),
         .testTarget(
             name: "ParityTests",
-            dependencies: ["WellnessDomain", "WellnessModels"],
+            dependencies: ["WellnessDomain", "WellnessModels", "WellnessCatalog"],
             resources: [.copy("golden")]
         ),
     ]

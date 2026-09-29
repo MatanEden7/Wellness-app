@@ -1,19 +1,22 @@
 import SwiftUI
 import WellnessModels
+import WellnessServices
 import WellnessStores
 
 struct ExercisePickerSheet: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(\.dismiss) private var dismiss
 
-    let sessionId: String
+    /// Receives the planned prescription. Nothing is logged here: an added exercise
+    /// starts with zero completed sets (WO-2).
+    let onAdd: (TemplateExercise) -> Void
 
     @State private var searchText = ""
     @State private var selectedMuscle: String?
     @State private var weight: Double = 0
     @State private var reps: Int = 10
     @State private var sets: Int = 3
-    @State private var restSeconds: Int = 90
+    @State private var restSeconds: Int = Preferences().defaultRestTimeSeconds
     @State private var selectedExercise: Exercise?
 
     var body: some View {
@@ -77,23 +80,25 @@ struct ExercisePickerSheet: View {
                         Text("\(reps)").foregroundStyle(.secondary)
                     }
                 }
-                HStack {
-                    Text("weight", bundle: .module)
-                    Spacer()
-                    TextField("0", value: $weight, format: .number)
-                        .frame(width: 80)
-                        .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                    Text(weightUnitLabel(exercise.unit))
-                        .foregroundStyle(.secondary)
+                if ExerciseUnit(legacy: exercise.unit)?.isLoaded ?? true {
+                    HStack {
+                        Text("weight", bundle: .module)
+                        Spacer()
+                        TextField("0", value: $weight, format: .number)
+                            .frame(width: 80)
+                            .multilineTextAlignment(.trailing)
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                        Text(weightUnitLabel(exercise.unit))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 HStack(spacing: 8) {
                     Text("rest", bundle: .module)
                     Spacer()
                     ForEach([60, 90, 120, 180], id: \.self) { sec in
-                        Button("\(sec)s") { restSeconds = sec }
+                        Button("\(sec)\(String(localized: "secondsAbbrev", bundle: .module))") { restSeconds = sec }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                             .tint(restSeconds == sec ? .accentColor : .secondary)
@@ -104,7 +109,7 @@ struct ExercisePickerSheet: View {
             }
             Section {
                 Button {
-                    Task { await addSets(exercise) }
+                    addSets(exercise)
                 } label: {
                     Text("addToWorkout", bundle: .module)
                 }
@@ -121,20 +126,18 @@ struct ExercisePickerSheet: View {
         }
     }
 
-    private func addSets(_ exercise: Exercise) async {
-        let currentCount = workoutStore.activeSession?.sets.count ?? 0
-        for i in 0..<sets {
-            let entry = SetEntry(
-                id: UUID().uuidString,
-                sessionId: sessionId,
-                exerciseId: exercise.id,
-                orderIndex: currentCount + i,
-                reps: reps,
-                weight: weight > 0 ? weight : nil,
-                restSeconds: restSeconds
-            )
-            try? await workoutStore.addSet(entry)
-        }
+    private func addSets(_ exercise: Exercise) {
+        let showsWeight = ExerciseUnit(legacy: exercise.unit)?.isLoaded ?? true
+        onAdd(TemplateExercise(
+            id: UUID().uuidString,
+            templateId: "",
+            exerciseId: exercise.id,
+            orderIndex: 0,
+            defaultSets: sets,
+            defaultReps: reps,
+            defaultWeight: showsWeight && weight > 0 ? weight : nil,
+            defaultRestSeconds: restSeconds
+        ))
         dismiss()
     }
 

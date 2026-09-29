@@ -126,9 +126,14 @@ public enum WorkoutProgramming: Sendable {
         sex: String,
         experience: String,
         ageYears: Int,
-        reps: Int
+        reps: Int,
+        ownsLoadEquipment: Bool = true
     ) -> Double? {
         if unit != "kg" { return nil }
+        // DOM-3: an exercise that can be done either loaded (barbell/dumbbell) or as
+        // a bodyweight variant shouldn't prescribe a load to someone who only has
+        // bodyweight equipment available.
+        if !ownsLoadEquipment { return nil }
         guard let multiple = bodyweightMultiple(loadClass, sex: sex, experience: experience) else {
             return nil
         }

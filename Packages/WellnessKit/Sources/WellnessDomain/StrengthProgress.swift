@@ -29,20 +29,23 @@ public func buildExerciseProgress(
 }
 
 private func pointFor(_ day: Date, _ sets: [TrainingSet]) -> ExerciseSessionPoint {
+    // Top set = highest estimated 1RM, not simply the heaviest weight: 90x10
+    // (e1RM 120) is a better set than 100x1. Zero-rep sets never count.
     var top: TrainingSet?
+    var topE1rm = -Double.infinity
     for s in sets {
-        guard let w = s.weightKg else { continue }
-        if top == nil
-            || w > top!.weightKg!
-            || (w == top!.weightKg! && s.reps > top!.reps) {
+        guard let w = s.weightKg, s.reps > 0 else { continue }
+        let e = estimatedOneRepMax(w, reps: s.reps)
+        if e > topE1rm || (e == topE1rm && w > (top?.weightKg ?? 0)) {
             top = s
+            topE1rm = e
         }
     }
     return ExerciseSessionPoint(
         day: day,
         topWeightKg: top?.weightKg,
         repsAtTopWeight: top?.reps ?? 0,
-        e1rm: top.flatMap { estimatedOneRepMax($0.weightKg!, reps: $0.reps) },
+        e1rm: top == nil ? nil : topE1rm,
         setCount: sets.count,
         volume: sets.reduce(0) { $0 + $1.volume }
     )
@@ -85,7 +88,10 @@ public func detectPlateaus(
         if $0.daysSinceIncrease != $1.daysSinceIncrease {
             return $0.daysSinceIncrease > $1.daysSinceIncrease
         }
-        return $0.sessionsAtWeight > $1.sessionsAtWeight
+        if $0.sessionsAtWeight != $1.sessionsAtWeight {
+            return $0.sessionsAtWeight > $1.sessionsAtWeight
+        }
+        return $0.exerciseId < $1.exerciseId
     }
     return out
 }

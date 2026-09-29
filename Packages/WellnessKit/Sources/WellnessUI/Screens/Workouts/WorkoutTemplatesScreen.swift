@@ -22,14 +22,14 @@ public struct WorkoutTemplatesScreen: View {
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
-                            Task { try? await workoutStore.deleteTemplate(id: template.id) }
+                            Task { await workoutStore.perform("deleteTemplate") { try await workoutStore.deleteTemplate(id: template.id) } }
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
                         Button {
-                            Task { try? await workoutStore.toggleFavorite(id: template.id) }
+                            Task { await workoutStore.perform("toggleFavorite") { try await workoutStore.toggleFavorite(id: template.id) } }
                         } label: {
                             Label(
                                 String(localized: template.isFavorite ? "removeFromFavorites" : "addToFavorites", bundle: .module),
@@ -40,12 +40,12 @@ public struct WorkoutTemplatesScreen: View {
                     }
                     .contextMenu {
                         Button {
-                            Task { _ = try? await workoutStore.startSession(templateId: template.id) }
+                            Task { await workoutStore.perform("startSession") { try await workoutStore.startSession(templateId: template.id) } }
                         } label: {
                             Label(String(localized: "start", bundle: .module), systemImage: "play.fill")
                         }
                         Button {
-                            Task { try? await workoutStore.toggleFavorite(id: template.id) }
+                            Task { await workoutStore.perform("toggleFavorite") { try await workoutStore.toggleFavorite(id: template.id) } }
                         } label: {
                             Label(
                                 String(localized: template.isFavorite ? "removeFromFavorites" : "addToFavorites", bundle: .module),
@@ -53,7 +53,7 @@ public struct WorkoutTemplatesScreen: View {
                             )
                         }
                         Button(role: .destructive) {
-                            Task { try? await workoutStore.deleteTemplate(id: template.id) }
+                            Task { await workoutStore.perform("deleteTemplate") { try await workoutStore.deleteTemplate(id: template.id) } }
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
@@ -64,6 +64,17 @@ public struct WorkoutTemplatesScreen: View {
         #if os(iOS)
         .listRowSpacing(2)
         #endif
+        .alert(
+            Text("error", bundle: .module),
+            isPresented: Binding(
+                get: { workoutStore.lastError != nil },
+                set: { if !$0 { workoutStore.clearError() } }
+            )
+        ) {
+            Button(String(localized: "ok", bundle: .module)) { workoutStore.clearError() }
+        } message: {
+            Text("errorSaveGeneric", bundle: .module)
+        }
         .navigationTitle(Text("allTemplates", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

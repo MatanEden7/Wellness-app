@@ -8,6 +8,7 @@ public struct ExerciseLibraryScreen: View {
     @State private var searchText = ""
     @State private var editingExercise: Exercise?
     @State private var showNewExercise = false
+    @State private var pendingDelete: Exercise?
 
     public init() {}
 
@@ -22,7 +23,7 @@ public struct ExerciseLibraryScreen: View {
                 .tint(.primary)
                 .swipeActions(edge: .trailing) {
                     Button(role: .destructive) {
-                        Task { try? await workoutStore.deleteExercise(id: exercise.id) }
+                        pendingDelete = exercise
                     } label: {
                         Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                     }
@@ -47,6 +48,25 @@ public struct ExerciseLibraryScreen: View {
             NavigationStack {
                 ExerciseEditorSheet(exercise: nil)
             }
+        }
+        .confirmationDialog(
+            String(localized: "deleteExerciseQuestion", bundle: .module),
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(String(localized: "delete", bundle: .module), role: .destructive) {
+                if let exercise = pendingDelete {
+                    Task {
+                        await workoutStore.perform("deleteExercise") {
+                            try await workoutStore.deleteExercise(id: exercise.id)
+                        }
+                    }
+                }
+                pendingDelete = nil
+            }
+            Button(String(localized: "cancel", bundle: .module), role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text("deleteExerciseMessage", bundle: .module)
         }
         .task { await workoutStore.loadExercises() }
     }

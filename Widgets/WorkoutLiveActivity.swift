@@ -25,7 +25,7 @@ struct WorkoutLiveActivity: Widget {
                     if let restEnd = context.state.restEndDate {
                         HStack {
                             Image(systemName: "timer")
-                            Text(timerInterval: Date.now...restEnd, countsDown: true)
+                            RestCountdown(end: restEnd)
                                 .font(.title2.bold().monospacedDigit())
                             Spacer()
                             Text(context.state.exerciseName)
@@ -48,7 +48,7 @@ struct WorkoutLiveActivity: Widget {
                     .foregroundStyle(.blue)
             } compactTrailing: {
                 if let restEnd = context.state.restEndDate {
-                    Text(timerInterval: Date.now...restEnd, countsDown: true)
+                    RestCountdown(end: restEnd)
                         .monospacedDigit()
                         .frame(width: 40)
                 } else {
@@ -84,7 +84,7 @@ struct WorkoutLiveActivityView: View {
                 Spacer()
                 if let restEnd = state.restEndDate {
                     Label {
-                        Text(timerInterval: Date.now...restEnd, countsDown: true)
+                        RestCountdown(end: restEnd)
                             .font(.title3.bold().monospacedDigit())
                     } icon: {
                         Image(systemName: "timer")
@@ -107,6 +107,24 @@ struct WorkoutLiveActivityView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
             }
+        }
+    }
+}
+
+/// `Text(timerInterval:)` traps when the range's upper bound is before its lower
+/// bound, so a rest that has already ended must never build a `now...end` range.
+func restCountdownRange(end: Date, now: Date = .now) -> ClosedRange<Date>? {
+    end > now ? now...end : nil
+}
+
+struct RestCountdown: View {
+    let end: Date
+
+    var body: some View {
+        if let range = restCountdownRange(end: end) {
+            Text(timerInterval: range, countsDown: true)
+        } else {
+            Text("0:00")
         }
     }
 }

@@ -16,10 +16,10 @@ public struct WorkoutTemplateGenerator: Sendable {
 
     // MARK: - Muscle groups
 
-    private static let push = ["Chest", "Shoulders", "Triceps"]
-    private static let pull = ["Back", "Biceps"]
-    private static let legs = ["Quadriceps", "Hamstrings", "Glutes", "Calves"]
-    private static let core = ["Core"]
+    private static let push: [MuscleGroup] = [.chest, .shoulders, .triceps]
+    private static let pull: [MuscleGroup] = [.back, .biceps]
+    private static let legs: [MuscleGroup] = [.quadriceps, .hamstrings, .glutes, .calves]
+    private static let core: [MuscleGroup] = [.core]
     private static let allTrained = push + pull + legs + core
 
     // MARK: - Movement patterns
@@ -36,18 +36,28 @@ public struct WorkoutTemplateGenerator: Sendable {
 
     // MARK: - Generate
 
+    /// - Parameter catalogMuscleById: Optional exercise id -> English catalog muscle
+    ///   (from StarterExercise.primaryMuscle), mirroring `MealTemplateGenerator`'s
+    ///   `catalogNameById`. Muscles are resolved through `MuscleGroup(legacy:)`, which
+    ///   understands English and Hebrew spellings, so Hebrew-seeded rows already match
+    ///   without this map (DOM-2); the map just makes id-based resolution win when a
+    ///   caller has it (e.g. rows whose stored muscle was user-edited).
     public func generateTemplates(
         allExercises: [Exercise],
+        catalogMuscleById: [String: String] = [:],
         makeId: () -> String
     ) -> [(template: WorkoutTemplate, exercises: [TemplateExercise])] {
         let available = allExercises.filter { ProfileFit.exerciseFits($0, profile) }
         if available.isEmpty { return [] }
 
+        func canonicalMuscle(_ exercise: Exercise) -> String? {
+            catalogMuscleById[exercise.id] ?? exercise.primaryMuscle
+        }
+
         let scheme = WorkoutProgramming.schemeFor(profile.goal)
         let perSession = WorkoutProgramming.exerciseBudget(scheme)
 
         var results: [(WorkoutTemplate, [TemplateExercise])] = []
-        var allPicked: Set<String> = []
 
         let plan = Self.sessionsFor(profile.trainingDaysPerWeek)
         for day in plan {
@@ -56,7 +66,8 @@ public struct WorkoutTemplateGenerator: Sendable {
                 patterns: day.patterns,
                 muscles: day.muscles,
                 count: perSession,
-                variant: day.variant
+                variant: day.variant,
+                canonicalMuscle: canonicalMuscle
             )
             if picks.isEmpty { continue }
 
@@ -70,7 +81,6 @@ public struct WorkoutTemplateGenerator: Sendable {
 
             var templateExercises: [TemplateExercise] = []
             for (i, exercise) in picks.enumerated() {
-                if let m = exercise.primaryMuscle { allPicked.insert(m) }
                 templateExercises.append(TemplateExercise(
                     id: makeId(),
                     templateId: templateId,
@@ -85,7 +95,8 @@ public struct WorkoutTemplateGenerator: Sendable {
                         sex: profile.sex,
                         experience: profile.trainingExperience,
                         ageYears: profile.ageYears,
-                        reps: scheme.reps
+                        reps: scheme.reps,
+                        ownsLoadEquipment: ProfileFit.ownsLoadEquipment(for: exercise, profile)
                     ),
                     defaultRestSeconds: scheme.restFor(exercise.mechanicOrDefault)
                 ))
@@ -131,7 +142,8 @@ public struct WorkoutTemplateGenerator: Sendable {
                         sex: profile.sex,
                         experience: profile.trainingExperience,
                         ageYears: profile.ageYears,
-                        reps: rehabScheme.reps
+                        reps: rehabScheme.reps,
+                        ownsLoadEquipment: ProfileFit.ownsLoadEquipment(for: exercise, profile)
                     ),
                     defaultRestSeconds: rehabScheme.restFor(exercise.mechanicOrDefault)
                 ))
@@ -163,14 +175,14 @@ public struct WorkoutTemplateGenerator: Sendable {
         let name: String
         let notes: String
         let patterns: [MovementPattern]
-        let muscles: [String]
+        let muscles: [MuscleGroup]
         let nameHe: String
         let notesHe: String
         let variant: Int
 
         init(
             _ name: String, _ notes: String,
-            _ patterns: [MovementPattern], _ muscles: [String],
+            _ patterns: [MovementPattern], _ muscles: [MuscleGroup],
             nameHe: String, notesHe: String, variant: Int = 0
         ) {
             self.name = name; self.notes = notes
@@ -287,9 +299,10 @@ public struct WorkoutTemplateGenerator: Sendable {
     static func pick(
         available: [Exercise],
         patterns: [MovementPattern],
-        muscles: [String],
+        muscles: [MuscleGroup],
         count: Int,
-        variant: Int
+        variant: Int,
+        canonicalMuscle: (Exercise) -> String? = { $0.primaryMuscle }
     ) -> [Exercise] {
         let isolationSlots = min(max((count + 1) / 3, 1), count - 1)
         let compoundCap = count - isolationSlots
@@ -300,10 +313,14 @@ public struct WorkoutTemplateGenerator: Sendable {
                 .sorted { ($0.unit == "kg" ? 0 : 1) < ($1.unit == "kg" ? 0 : 1) }
         }
 
-        func isolationFor(_ muscle: String) -> [Exercise] {
+        func isolationFor(_ muscle: MuscleGroup) -> [Exercise] {
             available
-                .filter { $0.mechanicOrDefault == .isolation && $0.primaryMuscle == muscle }
+                .filter { $0.mechanicOrDefault == .isolation && muscleGroup($0) == muscle }
                 .sorted { ($0.unit == "kg" ? 0 : 1) < ($1.unit == "kg" ? 0 : 1) }
+        }
+
+        func muscleGroup(_ e: Exercise) -> MuscleGroup? {
+            canonicalMuscle(e).flatMap { MuscleGroup(legacy: $0) }
         }
 
         var picked: [Exercise] = []

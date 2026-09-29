@@ -39,6 +39,7 @@ public struct MetricSeries: Sendable {
 
     public func movingAverage(_ window: Int) -> MetricSeries {
         var out: [TimeSeriesPoint] = []
+        let window = max(window, 1)
         for i in 0..<points.count {
             let from = max(0, i - window + 1)
             let slice = points[from...i].compactMap(\.value)
@@ -77,7 +78,7 @@ public struct MetricSeries: Sendable {
 
     public func tailAverage(_ n: Int) -> Double? {
         let v = values
-        guard !v.isEmpty else { return nil }
+        guard !v.isEmpty, n > 0 else { return nil }
         let slice = Array(v.suffix(n))
         return slice.reduce(0, +) / Double(slice.count)
     }

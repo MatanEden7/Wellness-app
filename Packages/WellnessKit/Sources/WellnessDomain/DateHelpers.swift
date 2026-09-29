@@ -2,7 +2,12 @@ import Foundation
 import WellnessModels
 
 public enum DateHelpers: Sendable {
-    private static let cal = Calendar(identifier: .gregorian)
+    /// Built per access: a `static let` would freeze the time zone at first use.
+    private static var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .current
+        return c
+    }
 
     public static func startOfDay(_ date: Date) -> Date {
         cal.startOfDay(for: date)
@@ -29,6 +34,7 @@ public enum DateHelpers: Sendable {
     }
 
     public static func daysIn(_ range: DateRange) -> [Date] {
+        let cal = cal
         var out: [Date] = []
         var cursor = startOfDay(range.start)
         while cursor < range.endExclusive {

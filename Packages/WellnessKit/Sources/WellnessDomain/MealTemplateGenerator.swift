@@ -90,7 +90,14 @@ public struct MealTemplateGenerator: Sendable {
     ) -> [String: FoodItem] {
         let byId = Dictionary(available.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
         var out: [String: FoodItem] = [:]
-        for (id, englishName) in catalogNameById {
+        // Several English names are shared by distinct catalog rows (e.g. two "Pasta"
+        // products). Walk ids in a fixed order and keep the first, so regeneration
+        // is deterministic instead of depending on Dictionary iteration order (DOM-6).
+        let ordered = catalogNameById.sorted { a, b in
+            if let x = Int(a.key), let y = Int(b.key) { return x < y }
+            return a.key < b.key
+        }
+        for (id, englishName) in ordered where out[englishName] == nil {
             if let food = byId[id] { out[englishName] = food }
         }
         return out

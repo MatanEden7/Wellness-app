@@ -12,20 +12,23 @@ public enum SetupEngine: Sendable {
         ageYears: Int
     ) -> Double {
         let base = 10 * weightKg + 6.25 * Double(heightCm) - 5 * Double(ageYears)
-        return sex == "male" ? base + 5 : base - 161
+        return base + sexConstant(sex)
+    }
+
+    /// Mifflin-St Jeor sex constant. Anything that isn't male/female ("other",
+    /// "prefer not to say") uses the midpoint of the two (PROD-4).
+    public static func sexConstant(_ sex: String) -> Double {
+        switch sex {
+        case "male":   5
+        case "female": -161
+        default:       -78
+        }
     }
 
     // MARK: - Activity factor
 
     public static func activityFactor(_ level: String) -> Double {
-        switch level {
-        case "sedentary":   1.2
-        case "light":       1.375
-        case "moderate":    1.55
-        case "active":      1.725
-        case "very_active": 1.9
-        default:            1.2
-        }
+        ActivityLevel(legacy: level)?.multiplier ?? ActivityLevel.sedentary.multiplier
     }
 
     // MARK: - TDEE
@@ -40,11 +43,41 @@ public enum SetupEngine: Sendable {
         sex == "male" ? 1500 : 1200
     }
 
+    public static let adultAge = 18
+    public static let underweightBMI = 18.5
+
+    public static func bmi(weightKg: Double, heightCm: Int) -> Double? {
+        guard heightCm > 0, weightKg > 0 else { return nil }
+        let m = Double(heightCm) / 100
+        return weightKg / (m * m)
+    }
+
+    /// A calorie deficit is only offered to adults who aren't underweight
+    /// (PROD-1/PROD-2). Unknown height/weight can't prove underweight, so it
+    /// doesn't block.
+    public static func isFatLossAllowed(ageYears: Int, weightKg: Double, heightCm: Int) -> Bool {
+        if ageYears < adultAge { return false }
+        if let bmi = bmi(weightKg: weightKg, heightCm: heightCm), bmi < underweightBMI {
+            return false
+        }
+        return true
+    }
+
+    /// - Parameters:
+    ///   - ageYears: When given and under 18, `fat_loss` behaves as maintenance.
+    ///   - bmi: When given and under 18.5, `fat_loss` behaves as maintenance.
     public static func calculateCalorieTarget(
         tdee: Double,
         goal: String,
-        sex: String = "male"
+        sex: String = "male",
+        ageYears: Int? = nil,
+        bmi: Double? = nil
     ) -> Double {
+        var goal = goal
+        if goal == "fat_loss",
+           (ageYears.map { $0 < adultAge } ?? false) || (bmi.map { $0 < underweightBMI } ?? false) {
+            goal = "maintenance"
+        }
         let raw: Double
         switch goal {
         case "fat_loss":
@@ -106,17 +139,20 @@ public enum SetupEngine: Sendable {
         }
     }
 
-    public static func minimumFatGrams(weightKg: Double) -> Double {
-        weightKg * 0.6
+    /// 0.6 g per kg of a lean-ish reference weight (PROD-3): total body weight
+    /// would over-floor heavy users. `heightCm == 0` falls back to body weight.
+    public static func minimumFatGrams(weightKg: Double, heightCm: Int = 0) -> Double {
+        proteinReferenceWeight(weightKg: weightKg, heightCm: heightCm) * 0.6
     }
 
     public static func calculateFatTarget(
         weightKg: Double,
         calorieTarget: Double,
-        goal: String
+        goal: String,
+        heightCm: Int = 0
     ) -> Double {
         let fromCalories = calorieTarget * fatFractionForGoal(goal) / 9
-        let floor = minimumFatGrams(weightKg: weightKg)
+        let floor = minimumFatGrams(weightKg: weightKg, heightCm: heightCm)
         return fromCalories < floor ? floor : fromCalories
     }
 
@@ -143,16 +179,21 @@ public enum SetupEngine: Sendable {
     ) -> NutritionTargets {
         let bmr = calculateBMR(sex: sex, weightKg: weightKg, heightCm: heightCm, ageYears: ageYears)
         let tdee = calculateTDEE(bmr, activityLevel: activityLevel)
-        let calories = calculateCalorieTarget(tdee: tdee, goal: goal, sex: sex)
+        let calories = calculateCalorieTarget(
+            tdee: tdee, goal: goal, sex: sex,
+            ageYears: ageYears, bmi: bmi(weightKg: weightKg, heightCm: heightCm)
+        )
 
         var protein = calculateProteinTarget(
             weightKg: weightKg, goal: goal,
             heightCm: heightCm, calorieTarget: calories
         )
-        var fat = calculateFatTarget(weightKg: weightKg, calorieTarget: calories, goal: goal)
+        var fat = calculateFatTarget(
+            weightKg: weightKg, calorieTarget: calories, goal: goal, heightCm: heightCm
+        )
 
         let minCarbsG = 50.0
-        let fatFloor = minimumFatGrams(weightKg: weightKg)
+        let fatFloor = minimumFatGrams(weightKg: weightKg, heightCm: heightCm)
         let proteinFloor = proteinReferenceWeight(weightKg: weightKg, heightCm: heightCm) * 1.6
         let budget = calories - minCarbsG * 4
 
@@ -161,6 +202,14 @@ public enum SetupEngine: Sendable {
         }
         if protein * 4 + fat * 9 > budget {
             protein = min(max((budget - fat * 9) / 4, proteinFloor), protein)
+        }
+        // PROD-3: when even the floors don't fit, scale both down together so the
+        // macros never add up to more than the calorie target.
+        let macroKcal = protein * 4 + fat * 9
+        if macroKcal > budget, macroKcal > 0 {
+            let scale = max(budget, 0) / macroKcal
+            protein *= scale
+            fat *= scale
         }
 
         let roundedCalories = (calories / 10).rounded() * 10
@@ -228,35 +277,5 @@ public enum SetupEngine: Sendable {
             fatTargetG: targets.fatG,
             carbsTargetG: targets.carbsG
         )
-    }
-
-    // MARK: - Workout split
-
-    public static func workoutSplit(daysPerWeek: Int) -> String {
-        daysPerWeek >= 5 ? "ppl_5d" : "full_body_3d"
-    }
-
-    // MARK: - Meal distribution
-
-    public static func mealDistribution(mealCount: String) -> [Double] {
-        switch mealCount {
-        case "2":                         [0.45, 0.55]
-        case "3":                         [0.30, 0.40, 0.30]
-        case "4":                         [0.25, 0.30, 0.25, 0.20]
-        case "intermittent_fasting_16_8": [0.40, 0.35, 0.25]
-        default:                          [0.30, 0.40, 0.30]
-        }
-    }
-
-    // MARK: - Workout schedule days
-
-    public static func workoutScheduleDays(daysPerWeek: Int) -> [String] {
-        if daysPerWeek >= 5 {
-            return ["Mon", "Tue", "Thu", "Fri", "Sat"]
-        } else if daysPerWeek >= 3 {
-            return ["Mon", "Wed", "Fri"]
-        } else {
-            return ["Mon", "Thu"]
-        }
     }
 }

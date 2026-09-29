@@ -62,7 +62,13 @@ private func calorieDrift(_ view: AnalyticsView) -> Insight? {
 }
 
 private func volumeDrop(_ view: AnalyticsView) -> Insight? {
-    let points = view.volume.points.filter(\.hasValue)
+    var points = view.volume.points
+    // The trailing bucket is partial while it is still in progress; comparing it to
+    // full buckets would report a drop that isn't real.
+    if let last = points.last, bucketEnd(last.t, view.bucket) > view.range.endExclusive {
+        points.removeLast()
+    }
+    points = points.filter(\.hasValue)
     guard points.count >= 3, let latest = points.last?.value else { return nil }
     let earlier = points.dropLast().compactMap(\.value)
     let baseline = earlier.reduce(0, +) / Double(earlier.count)
@@ -71,7 +77,19 @@ private func volumeDrop(_ view: AnalyticsView) -> Insight? {
                    values: ["drop": 1 - (latest / baseline)], priority: 65)
 }
 
+private func bucketEnd(_ start: Date, _ bucket: AnalyticsBucket) -> Date {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = .current
+    switch bucket {
+    case .day:   return cal.date(byAdding: .day, value: 1, to: start) ?? start
+    case .week:  return cal.date(byAdding: .day, value: 7, to: start) ?? start
+    case .month: return cal.date(byAdding: .month, value: 1, to: start) ?? start
+    }
+}
+
 private func sleepDebt(_ view: AnalyticsView) -> Insight? {
+    // Only people who track sleep can be "short" on it.
+    guard view.targets.tracksSleep else { return nil }
     let recent = Array(view.goalDays.suffix(7))
     guard recent.count >= 7 else { return nil }
     let short = recent.filter { !$0.met.contains(.sleep) }.count
@@ -88,9 +106,14 @@ private func consistencyWin(_ view: AnalyticsView) -> Insight? {
 }
 
 private func neglectedMuscle(_ view: AnalyticsView) -> Insight? {
-    let total = view.setsPerMuscle.values.reduce(0, +)
-    guard total >= 30, view.setsPerMuscle.count >= 3 else { return nil }
-    let sorted = view.setsPerMuscle.sorted { $0.value < $1.value }
+    // The unlabelled bucket isn't a muscle. (Muscles with zero sets are absent from
+    // this map, so they can't be reported here; that needs the full muscle list.)
+    let labelled = view.setsPerMuscle.filter { $0.key != Aggregators.unlabelledMuscle }
+    let total = labelled.values.reduce(0, +)
+    guard total >= 30, labelled.count >= 3 else { return nil }
+    let sorted = labelled.sorted {
+        $0.value != $1.value ? $0.value < $1.value : $0.key < $1.key
+    }
     guard let lowest = sorted.first, lowest.value <= total / 20 else { return nil }
     return Insight(kind: .neglectedMuscle, tone: .neutral, subjectId: lowest.key,
                    values: ["sets": Double(lowest.value)], priority: 40)

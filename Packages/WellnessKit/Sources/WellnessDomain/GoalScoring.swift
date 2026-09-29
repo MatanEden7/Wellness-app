@@ -46,7 +46,7 @@ public enum GoalScoring: Sendable {
                            targets.trainingDaysPerWeek) {
                 met.insert(.training)
             }
-            if sleepMet(sleepByDay[day], targets.sleepGoalHours) {
+            if applicable.contains(.sleep), sleepMet(sleepByDay[day], targets.sleepGoalHours) {
                 met.insert(.sleep)
             }
 

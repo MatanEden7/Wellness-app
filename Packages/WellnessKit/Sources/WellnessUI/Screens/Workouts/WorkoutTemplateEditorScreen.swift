@@ -14,6 +14,10 @@ public struct WorkoutTemplateEditorScreen: View {
     @State private var showExercisePicker = false
     @State private var isSaving = false
     @State private var focusedExerciseId: String?
+    /// The editor loads the stored template once; reloading on every appear (e.g. after
+    /// a tab switch) would wipe unsaved edits (WO-7).
+    @State private var hasLoaded = false
+    @State private var existing: WorkoutTemplate?
 
     private var isNew: Bool { editingTemplateId == nil }
 
@@ -112,12 +116,26 @@ public struct WorkoutTemplateEditorScreen: View {
         }
         .task {
             await workoutStore.loadExercises()
+            guard !hasLoaded else { return }
+            hasLoaded = true
             if let id = editingTemplateId,
                let template = workoutStore.templates.first(where: { $0.id == id }) {
+                existing = template
                 name = template.name
                 notes = template.notes ?? ""
                 exercises = template.exercises.sorted { $0.orderIndex < $1.orderIndex }
             }
+        }
+        .alert(
+            Text("error", bundle: .module),
+            isPresented: Binding(
+                get: { workoutStore.lastError != nil },
+                set: { if !$0 { workoutStore.clearError() } }
+            )
+        ) {
+            Button(String(localized: "ok", bundle: .module)) { workoutStore.clearError() }
+        } message: {
+            Text("errorSaveGeneric", bundle: .module)
         }
     }
 
@@ -127,6 +145,7 @@ public struct WorkoutTemplateEditorScreen: View {
     private func compactExerciseRow(te: TemplateExercise) -> some View {
         let exerciseName = workoutStore.exercise(byId: te.exerciseId)?.name
             ?? String(localized: "unknownExercise", bundle: .module)
+        let unit = workoutStore.exercise(byId: te.exerciseId)?.unit ?? "kg"
 
         HStack {
             VStack(alignment: .leading, spacing: 3) {
@@ -135,7 +154,7 @@ public struct WorkoutTemplateEditorScreen: View {
                 HStack(spacing: 10) {
                     Label("\(te.defaultSets) × \(te.defaultReps ?? 10)", systemImage: "arrow.triangle.2.circlepath")
                     if let w = te.defaultWeight {
-                        Label("\(String(format: "%.0f", w)) \(weightUnitLabel("kg"))", systemImage: "scalemass")
+                        Label("\(formatWeight(w)) \(weightUnitLabel(unit))", systemImage: "scalemass")
                     }
                     if let r = te.defaultRestSeconds, r > 0 {
                         Label("\(r)\(String(localized: "secondsAbbrev", bundle: .module))", systemImage: "timer")
@@ -161,6 +180,7 @@ public struct WorkoutTemplateEditorScreen: View {
     private func focusedExerciseEditor(te: Binding<TemplateExercise>) -> some View {
         let exerciseName = workoutStore.exercise(byId: te.wrappedValue.exerciseId)?.name
             ?? String(localized: "unknownExercise", bundle: .module)
+        let unit = workoutStore.exercise(byId: te.wrappedValue.exerciseId)?.unit ?? "kg"
 
         VStack(spacing: 0) {
             HStack {
@@ -200,6 +220,7 @@ public struct WorkoutTemplateEditorScreen: View {
                     }
                 }
 
+                if ExerciseUnit(legacy: unit)?.isLoaded ?? true {
                 HStack {
                     Text("weight", bundle: .module).font(.subheadline).foregroundStyle(.secondary)
                     Spacer()
@@ -214,9 +235,10 @@ public struct WorkoutTemplateEditorScreen: View {
                     #if os(iOS)
                     .keyboardType(.decimalPad)
                     #endif
-                    Text(String(localized: "kg", bundle: .module))
+                    Text(weightUnitLabel(unit))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                }
                 }
 
                 HStack {
@@ -293,14 +315,18 @@ public struct WorkoutTemplateEditorScreen: View {
             id: templateId, name: name,
             notes: notes.isEmpty ? nil : notes,
             origin: .user,
+            customRest: existing?.customRest ?? false,
+            isFavorite: existing?.isFavorite ?? false,
             exercises: updatedExercises
         )
-        if isNew {
-            try? await workoutStore.insertTemplate(template)
-        } else {
-            try? await workoutStore.updateTemplate(template)
+        let ok = await workoutStore.perform("saveTemplate") {
+            if isNew {
+                try await workoutStore.insertTemplate(template)
+            } else {
+                try await workoutStore.updateTemplate(template)
+            }
         }
-        dismiss()
+        if ok { dismiss() }
     }
 }
 
@@ -373,17 +399,19 @@ private struct TemplateExerciseAdder: View {
                         Text("\(reps)").foregroundStyle(.secondary)
                     }
                 }
-                HStack {
-                    Text("weight", bundle: .module)
-                    Spacer()
-                    TextField("0", value: $weight, format: .number)
-                        .frame(width: 80)
-                        .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                    Text(weightUnitLabel(exercise.unit))
-                        .foregroundStyle(.secondary)
+                if ExerciseUnit(legacy: exercise.unit)?.isLoaded ?? true {
+                    HStack {
+                        Text("weight", bundle: .module)
+                        Spacer()
+                        TextField("0", value: $weight, format: .number)
+                            .frame(width: 80)
+                            .multilineTextAlignment(.trailing)
+                            #if os(iOS)
+                            .keyboardType(.decimalPad)
+                            #endif
+                        Text(weightUnitLabel(exercise.unit))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Stepper(value: $restSeconds, in: 30...300, step: 15) {
                     HStack {

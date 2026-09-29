@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftUI
 import WellnessModels
 import WellnessPersistence
@@ -12,6 +13,16 @@ public final class WorkoutFeatureStore {
     public private(set) var activeSession: WorkoutSession?
     public private(set) var allExercises: [Exercise] = []
     public private(set) var isLoading = false
+
+    /// Set when a load or save fails so screens can show it (ARC-7); cleared by
+    /// `clearError()`. Failures are also written to the unified log.
+    public private(set) var lastError: String?
+
+    /// Called after a session is ended, so the app can complete the calendar event
+    /// that the session was started from (`WorkoutSession.sourceEventId`).
+    public var onSessionFinished: (@MainActor (WorkoutSession) async -> Void)?
+
+    private static let log = Logger(subsystem: "com.matan.wellnessx", category: "WorkoutStore")
 
     private let templateStore: any WorkoutTemplateStore
     private let sessionStore: any WorkoutSessionStore
@@ -34,17 +45,60 @@ public final class WorkoutFeatureStore {
             templates = try await templateStore.allWorkoutTemplates()
             recentSessions = try await sessionStore.recentWorkoutSessions(limit: 20)
             activeSession = recentSessions.first { $0.endedAt == nil }
-        } catch {}
+        } catch {
+            report(error, "load")
+        }
+    }
+
+    public func clearError() { lastError = nil }
+
+    /// Runs a write, logging and surfacing a failure instead of swallowing it.
+    /// Returns whether it succeeded so callers only dismiss on success.
+    @discardableResult
+    public func perform(_ what: String, _ op: () async throws -> Void) async -> Bool {
+        do {
+            try await op()
+            return true
+        } catch {
+            report(error, what)
+            return false
+        }
+    }
+
+    private func report(_ error: Error, _ what: String) {
+        Self.log.error("\(what, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+        lastError = what
+    }
+
+    /// Older sessions for the history browser (`recentSessions` is capped at 20).
+    public func history(limit: Int = 500) async -> [WorkoutSession] {
+        do {
+            return try await sessionStore.recentWorkoutSessions(limit: limit)
+        } catch {
+            report(error, "history")
+            return []
+        }
     }
 
     public func loadExercises() async {
-        allExercises = (try? await exerciseStore.allExercises()) ?? []
+        do {
+            allExercises = try await exerciseStore.allExercises()
+        } catch {
+            report(error, "loadExercises")
+        }
     }
 
     // MARK: - Sessions
 
-    public func startSession(templateId: String?) async throws -> WorkoutSession {
-        let session = WorkoutSession(id: UUID().uuidString, templateId: templateId)
+    /// Starts a session, or returns the one already open: a second concurrent open
+    /// session would be invisible and never end (WO-4).
+    @discardableResult
+    public func startSession(templateId: String?, sourceEventId: String? = nil) async throws -> WorkoutSession {
+        await load()
+        if let open = activeSession, open.endedAt == nil { return open }
+        let session = WorkoutSession(
+            id: UUID().uuidString, templateId: templateId, sourceEventId: sourceEventId
+        )
         try await sessionStore.insertWorkoutSession(session)
         activeSession = session
         await load()
@@ -57,6 +111,7 @@ public final class WorkoutFeatureStore {
         try await sessionStore.updateWorkoutSession(session)
         activeSession = nil
         await load()
+        if let onSessionFinished { await onSessionFinished(session) }
     }
 
     public func deleteSession(id: String) async throws {

@@ -23,11 +23,10 @@ public enum ProfileFit: Sendable {
     // MARK: - Food
 
     public static func foodFit(_ food: FoodItem, _ profile: UserProfile) -> FitResult {
-        if food.tags.isEmpty { return .ok }
-
-        if let tag = dietFailure(food.tags, profile.dietType) {
-            return .fails(.diet, tag)
+        if let detail = dietFailure(food.tags, food.category, profile.dietType) {
+            return .fails(.diet, detail)
         }
+        if food.tags.isEmpty { return .ok }
         for exclusion in profile.exclusions {
             if let tag = FoodTag.forExclusion(exclusion), food.tags.contains(tag) {
                 return .fails(.exclusion, tag)
@@ -40,10 +39,29 @@ public enum ProfileFit: Sendable {
         foodFit(food, profile).fits
     }
 
-    private static func dietFailure(_ tags: Set<FoodTag>, _ dietType: String) -> FoodTag? {
-        guard dietType == "herbivore" else { return nil }
-        for tag in [FoodTag.meat, .fish, .animalProduct] {
-            if tags.contains(tag) { return tag }
+    /// - Note: keto/paleo have no reliable catalog signal for "low-carb" — every
+    ///   recipe's required carb slot is drawn from foods categorized `.grains`
+    ///   (including things like sweet potato and quinoa), so excluding that whole
+    ///   category would leave every recipe unmakeable instead of just lower-carb.
+    ///   Scoped here to junk food, which no recipe slot requires.
+    private static func dietFailure(
+        _ tags: Set<FoodTag>, _ category: FoodCategory, _ dietType: String
+    ) -> (any Sendable)? {
+        switch DietType(legacy: dietType) {
+        case .vegan:
+            for tag in [FoodTag.meat, .fish, .animalProduct] where tags.contains(tag) {
+                return tag
+            }
+        case .vegetarian:
+            for tag in [FoodTag.meat, .fish] where tags.contains(tag) {
+                return tag
+            }
+        case .pescatarian:
+            if tags.contains(.meat) { return FoodTag.meat }
+        case .keto, .paleo:
+            if category == .snacksAndSweets || category == .fastFood { return category }
+        case .omnivore, nil:
+            break
         }
         return nil
     }
@@ -62,7 +80,11 @@ public enum ProfileFit: Sendable {
 
         let owned = ownedEquipment(profile)
         if !exercise.equipment.contains(where: { owned.contains($0) }) {
-            return .fails(.equipment, exercise.equipment.first!)
+            // `exercise.equipment` is a Set, so pick the failing item in a fixed,
+            // deterministic order instead of `.first!` (DOM-10).
+            let missing = Equipment.allCases.first { exercise.equipment.contains($0) }
+                ?? exercise.equipment.first!
+            return .fails(.equipment, missing)
         }
         return .ok
     }
@@ -79,45 +101,20 @@ public enum ProfileFit: Sendable {
         return owned
     }
 
-    // MARK: - Templates
-
-    public static func mealTemplateFits(
-        _ template: MealTemplate,
-        foodsById: [String: FoodItem],
-        profile: UserProfile
-    ) -> Bool {
-        for item in template.items {
-            guard let food = foodsById[item.foodId] else { continue }
-            if !foodFits(food, profile) { return false }
-        }
-        return true
-    }
-
-    public static func workoutTemplateFits(
-        _ template: WorkoutTemplate,
-        exercisesById: [String: Exercise],
-        profile: UserProfile
-    ) -> Bool {
-        for te in template.exercises {
-            guard let exercise = exercisesById[te.exerciseId] else { continue }
-            if !exerciseFits(exercise, profile) { return false }
-        }
-        return true
+    /// Whether the profile owns loading equipment for this exercise (DOM-3).
+    /// An exercise that lists `.bodyweight` alongside loaded equipment (e.g. a
+    /// barbell squat that can also be done as an air squat) still needs its own
+    /// weight prescription zeroed out when the user only has bodyweight — otherwise
+    /// `WorkoutProgramming.startingWeightKg` prescribes a barbell/dumbbell load to
+    /// someone with no bar or dumbbells.
+    public static func ownsLoadEquipment(for exercise: Exercise, _ profile: UserProfile) -> Bool {
+        let loadEquipment = exercise.equipment.subtracting([.bodyweight])
+        if loadEquipment.isEmpty { return true }
+        let owned = ownedEquipment(profile).subtracting([.bodyweight])
+        return !loadEquipment.isDisjoint(with: owned)
     }
 
     // MARK: - Regeneration
-
-    public static func contentAffectingFieldsChanged(
-        _ before: UserProfile, _ after: UserProfile
-    ) -> Bool {
-        before.dietType != after.dietType
-            || Set(before.exclusions) != Set(after.exclusions)
-            || Set(before.equipment) != Set(after.equipment)
-            || Set(before.injuries) != Set(after.injuries)
-            || before.trainingDaysPerWeek != after.trainingDaysPerWeek
-            || before.trainingExperience != after.trainingExperience
-            || before.mealCountPerDay != after.mealCountPerDay
-    }
 
     public static func isReplaceable(_ origin: TemplateOrigin) -> Bool {
         origin == .generated

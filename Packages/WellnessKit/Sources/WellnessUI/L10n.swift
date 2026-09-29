@@ -10,30 +10,29 @@ public enum L10n {
 }
 
 func muscleLabel(_ muscle: String) -> String {
-    switch muscle {
-    case "chest":       String(localized: "muscleChest", bundle: .module)
-    case "back":        String(localized: "muscleBack", bundle: .module)
-    case "shoulders":   String(localized: "muscleShoulders", bundle: .module)
-    case "biceps":      String(localized: "muscleBiceps", bundle: .module)
-    case "triceps":     String(localized: "muscleTriceps", bundle: .module)
-    case "quadriceps":  String(localized: "muscleQuadriceps", bundle: .module)
-    case "hamstrings":  String(localized: "muscleHamstrings", bundle: .module)
-    case "glutes":      String(localized: "muscleGlutes", bundle: .module)
-    case "calves":      String(localized: "muscleCalves", bundle: .module)
-    case "abs":         String(localized: "muscleAbs", bundle: .module)
-    case "forearms":    String(localized: "muscleForearms", bundle: .module)
-    case "traps":       String(localized: "muscleTraps", bundle: .module)
-    default:            muscle.capitalized
-    }
+    // Resolve through the language-independent enum so a muscle stored in Hebrew,
+    // English, or as a lowercase key all get the localized label (WO-8 / DOM-2).
+    guard let group = MuscleGroup(legacy: muscle) else { return muscle.capitalized }
+    return String(localized: String.LocalizationValue(group.labelKey), bundle: .module)
 }
 
 func weightUnitLabel(_ unit: String) -> String {
-    switch unit {
-    case "kg":  String(localized: "kg", bundle: .module)
-    case "lbs": String(localized: "lbs", bundle: .module)
-    case "bw":  String(localized: "bodyweight", bundle: .module)
-    default:    unit
+    switch ExerciseUnit(legacy: unit) {
+    case .kg:
+        // `lbs` rows are stored as kg values (GAP-12); show the unit they really are.
+        unit.lowercased().hasPrefix("lb")
+            ? String(localized: "lbs", bundle: .module)
+            : String(localized: "kg", bundle: .module)
+    case .bodyweight: String(localized: "bodyweight", bundle: .module)
+    case .band:       String(localized: "unitBand", bundle: .module)
+    case .minutes:    String(localized: "minutesShort", bundle: .module)
+    case nil:         unit
     }
+}
+
+/// "22.5", "60", never "22" for 22.5 (WO-12).
+func formatWeight(_ value: Double) -> String {
+    value.formatted(.number.precision(.fractionLength(0...1)))
 }
 
 func servingUnitLabel(_ u: FoodServingUnit) -> String {

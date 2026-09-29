@@ -45,7 +45,7 @@ public enum FoodServingUnit: String, Codable, Sendable, CaseIterable {
 }
 
 public enum FoodTag: String, Codable, Sendable, CaseIterable {
-    case dairy, gluten, nuts, eggs, shellfish, soy
+    case dairy, gluten, nuts, eggs, shellfish, soy, sesame
     case meat, fish, animalProduct
 
     public var exclusionId: String? {
@@ -56,6 +56,7 @@ public enum FoodTag: String, Codable, Sendable, CaseIterable {
         case .eggs:      "eggs"
         case .shellfish: "shellfish"
         case .soy:       "soy"
+        case .sesame:    "sesame"
         case .meat, .fish, .animalProduct: nil
         }
     }
@@ -64,7 +65,7 @@ public enum FoodTag: String, Codable, Sendable, CaseIterable {
         allCases.first { $0.exclusionId == id }
     }
 
-    public static let allergens: [FoodTag] = [.dairy, .gluten, .nuts, .eggs, .shellfish, .soy]
+    public static let allergens: [FoodTag] = [.dairy, .gluten, .nuts, .eggs, .shellfish, .soy, .sesame]
     public static let animalOrigin: [FoodTag] = [.meat, .fish, .animalProduct]
 }
 
@@ -81,5 +82,17 @@ public enum FoodCategory: String, Codable, Sendable, CaseIterable {
 
     public static func fromKey(_ key: String) -> FoodCategory {
         FoodCategory(rawValue: key) ?? .other
+    }
+}
+
+public enum DietType: String, Codable, Sendable, CaseIterable {
+    case omnivore, vegetarian, vegan, pescatarian, keto, paleo
+
+    /// `herbivore` is the pre-split legacy key and meant "no animal products".
+    public init?(legacy raw: String) {
+        switch raw {
+        case "herbivore": self = .vegan
+        default:          self.init(rawValue: raw)
+        }
     }
 }

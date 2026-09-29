@@ -1480,7 +1480,7 @@
       "knee"
     ],
     "pattern": "isolation",
-    "mechanic": "compound",
+    "mechanic": "isolation",
     "loadClass": "none"
   },
   {

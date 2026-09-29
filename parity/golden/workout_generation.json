@@ -4,25 +4,25 @@
       "activityLevel": "moderately_active",
       "ageYears": 25,
       "bmr": 1723.75,
-      "calorieTarget": 2280.0,
-      "carbsTargetG": 278.0,
+      "calorieTarget": 2940,
+      "carbsTargetG": 401,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
         "bodyweight"
       ],
       "exclusions": [],
-      "fatTargetG": 63.0,
+      "fatTargetG": 82,
       "goal": "muscle_gain",
       "heightCm": 175,
       "injuries": [],
       "mealCountPerDay": "3",
-      "proteinTargetG": 150.0,
+      "proteinTargetG": 150,
       "sex": "male",
-      "tdee": 2068.5,
+      "tdee": 2671.8125,
       "trainingDaysPerWeek": 3,
       "trainingExperience": "beginner",
-      "weightKg": 75.0,
+      "weightKg": 75,
       "weightUnit": "kg"
     },
     "profileKey": "young_male_muscle_bw3",
@@ -34,7 +34,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 35.0,
+            "defaultWeight": null,
             "exerciseId": "8",
             "isRest": false,
             "orderIndex": 0
@@ -191,8 +191,8 @@
       "activityLevel": "moderately_active",
       "ageYears": 28,
       "bmr": 1350.25,
-      "calorieTarget": 1300.0,
-      "carbsTargetG": 105.0,
+      "calorieTarget": 1670,
+      "carbsTargetG": 165,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
@@ -202,17 +202,17 @@
         "cable"
       ],
       "exclusions": [],
-      "fatTargetG": 40.0,
+      "fatTargetG": 52,
       "goal": "fat_loss",
       "heightCm": 165,
       "injuries": [],
       "mealCountPerDay": "3",
-      "proteinTargetG": 130.0,
+      "proteinTargetG": 136,
       "sex": "female",
-      "tdee": 1620.3,
+      "tdee": 2092.8875000000003,
       "trainingDaysPerWeek": 4,
       "trainingExperience": "intermediate",
-      "weightKg": 62.0,
+      "weightKg": 62,
       "weightUnit": "kg"
     },
     "profileKey": "young_female_fatloss_gym4",
@@ -233,7 +233,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 20.0,
+            "defaultWeight": 20,
             "exerciseId": "2",
             "isRest": false,
             "orderIndex": 1
@@ -242,7 +242,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 20.0,
+            "defaultWeight": 20,
             "exerciseId": "7",
             "isRest": false,
             "orderIndex": 2
@@ -251,7 +251,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 20.0,
+            "defaultWeight": 20,
             "exerciseId": "6",
             "isRest": false,
             "orderIndex": 3
@@ -260,7 +260,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "3",
             "isRest": false,
             "orderIndex": 4
@@ -269,7 +269,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "13",
             "isRest": false,
             "orderIndex": 5
@@ -278,7 +278,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "76",
             "isRest": false,
             "orderIndex": 6
@@ -348,7 +348,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "84",
             "isRest": false,
             "orderIndex": 5
@@ -357,7 +357,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "91",
             "isRest": false,
             "orderIndex": 6
@@ -400,7 +400,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 20.0,
+            "defaultWeight": 20,
             "exerciseId": "7",
             "isRest": false,
             "orderIndex": 2
@@ -409,7 +409,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 20.0,
+            "defaultWeight": 20,
             "exerciseId": "22",
             "isRest": false,
             "orderIndex": 3
@@ -427,7 +427,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "68",
             "isRest": false,
             "orderIndex": 5
@@ -436,7 +436,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "61",
             "isRest": false,
             "orderIndex": 6
@@ -445,7 +445,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "32",
             "isRest": false,
             "orderIndex": 7
@@ -479,7 +479,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "87",
             "isRest": false,
             "orderIndex": 2
@@ -506,7 +506,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 45,
             "defaultSets": 3,
-            "defaultWeight": 5.0,
+            "defaultWeight": 5,
             "exerciseId": "84",
             "isRest": false,
             "orderIndex": 5
@@ -540,9 +540,9 @@
     "profile": {
       "activityLevel": "moderately_active",
       "ageYears": 45,
-      "bmr": 1805.0,
-      "calorieTarget": 2170.0,
-      "carbsTargetG": 231.0,
+      "bmr": 1805,
+      "calorieTarget": 2800,
+      "carbsTargetG": 343,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
@@ -553,17 +553,17 @@
         "cable"
       ],
       "exclusions": [],
-      "fatTargetG": 67.0,
+      "fatTargetG": 87,
       "goal": "maintenance",
       "heightCm": 180,
       "injuries": [],
       "mealCountPerDay": "3",
-      "proteinTargetG": 161.0,
+      "proteinTargetG": 161,
       "sex": "male",
-      "tdee": 2166.0,
+      "tdee": 2797.75,
       "trainingDaysPerWeek": 5,
       "trainingExperience": "advanced",
-      "weightKg": 90.0,
+      "weightKg": 90,
       "weightUnit": "kg"
     },
     "profileKey": "mid_male_maint_gym5",
@@ -575,7 +575,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 45.0,
+            "defaultWeight": 45,
             "exerciseId": "19",
             "isRest": false,
             "orderIndex": 0
@@ -654,7 +654,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 115.0,
+            "defaultWeight": 115,
             "exerciseId": "5",
             "isRest": false,
             "orderIndex": 1
@@ -715,7 +715,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 45.0,
+            "defaultWeight": 45,
             "exerciseId": "19",
             "isRest": false,
             "orderIndex": 0
@@ -724,7 +724,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 45.0,
+            "defaultWeight": 45,
             "exerciseId": "12",
             "isRest": false,
             "orderIndex": 1
@@ -864,7 +864,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 115.0,
+            "defaultWeight": 115,
             "exerciseId": "9",
             "isRest": false,
             "orderIndex": 1
@@ -925,9 +925,9 @@
     "profile": {
       "activityLevel": "lightly_active",
       "ageYears": 60,
-      "bmr": 1189.0,
-      "calorieTarget": 1430.0,
-      "carbsTargetG": 133.0,
+      "bmr": 1189,
+      "calorieTarget": 1630,
+      "carbsTargetG": 169,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
@@ -935,7 +935,7 @@
         "bands"
       ],
       "exclusions": [],
-      "fatTargetG": 48.0,
+      "fatTargetG": 54,
       "goal": "mobility_rehab",
       "heightCm": 160,
       "injuries": [
@@ -943,12 +943,12 @@
         "shoulder"
       ],
       "mealCountPerDay": "3",
-      "proteinTargetG": 117.0,
+      "proteinTargetG": 117,
       "sex": "female",
-      "tdee": 1426.8,
+      "tdee": 1634.875,
       "trainingDaysPerWeek": 3,
       "trainingExperience": "beginner",
-      "weightKg": 65.0,
+      "weightKg": 65,
       "weightUnit": "kg"
     },
     "profileKey": "older_female_rehab_bands3",
@@ -960,7 +960,7 @@
             "defaultReps": 12,
             "defaultRestSeconds": 60,
             "defaultSets": 2,
-            "defaultWeight": 2.5,
+            "defaultWeight": null,
             "exerciseId": "80",
             "isRest": false,
             "orderIndex": 0
@@ -1329,8 +1329,8 @@
       "activityLevel": "very_active",
       "ageYears": 22,
       "bmr": 1707.5,
-      "calorieTarget": 3570.0,
-      "carbsTargetG": 530.0,
+      "calorieTarget": 3570,
+      "carbsTargetG": 530,
       "dietType": "vegetarian",
       "energyUnit": "kcal",
       "equipment": [
@@ -1344,17 +1344,17 @@
         "meat",
         "fish"
       ],
-      "fatTargetG": 99.0,
+      "fatTargetG": 99,
       "goal": "muscle_gain",
       "heightCm": 178,
       "injuries": [],
       "mealCountPerDay": "3",
-      "proteinTargetG": 140.0,
+      "proteinTargetG": 140,
       "sex": "male",
       "tdee": 3244.25,
       "trainingDaysPerWeek": 5,
       "trainingExperience": "intermediate",
-      "weightKg": 70.0,
+      "weightKg": 70,
       "weightUnit": "kg"
     },
     "profileKey": "young_male_muscle_gym5_veg",
@@ -1393,7 +1393,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "3",
             "isRest": false,
             "orderIndex": 3
@@ -1402,7 +1402,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "13",
             "isRest": false,
             "orderIndex": 4
@@ -1418,7 +1418,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 55.0,
+            "defaultWeight": 55,
             "exerciseId": "8",
             "isRest": false,
             "orderIndex": 0
@@ -1427,7 +1427,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 70.0,
+            "defaultWeight": 70,
             "exerciseId": "5",
             "isRest": false,
             "orderIndex": 1
@@ -1454,7 +1454,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "84",
             "isRest": false,
             "orderIndex": 4
@@ -1488,7 +1488,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "3",
             "isRest": false,
             "orderIndex": 2
@@ -1497,7 +1497,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "13",
             "isRest": false,
             "orderIndex": 3
@@ -1506,7 +1506,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "76",
             "isRest": false,
             "orderIndex": 4
@@ -1549,7 +1549,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "14",
             "isRest": false,
             "orderIndex": 3
@@ -1574,7 +1574,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 55.0,
+            "defaultWeight": 55,
             "exerciseId": "88",
             "isRest": false,
             "orderIndex": 0
@@ -1583,7 +1583,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 70.0,
+            "defaultWeight": 70,
             "exerciseId": "9",
             "isRest": false,
             "orderIndex": 1
@@ -1592,7 +1592,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "87",
             "isRest": false,
             "orderIndex": 2
@@ -1610,7 +1610,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "84",
             "isRest": false,
             "orderIndex": 4
@@ -1626,9 +1626,9 @@
     "profile": {
       "activityLevel": "lightly_active",
       "ageYears": 40,
-      "bmr": 1409.0,
-      "calorieTarget": 1350.0,
-      "carbsTargetG": 106.0,
+      "bmr": 1409,
+      "calorieTarget": 1550,
+      "carbsTargetG": 125,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
@@ -1638,17 +1638,17 @@
       "exclusions": [
         "dairy"
       ],
-      "fatTargetG": 43.0,
+      "fatTargetG": 48,
       "goal": "fat_loss",
       "heightCm": 168,
       "injuries": [],
       "mealCountPerDay": "3",
-      "proteinTargetG": 135.0,
+      "proteinTargetG": 155,
       "sex": "female",
-      "tdee": 1690.8,
+      "tdee": 1937.375,
       "trainingDaysPerWeek": 3,
       "trainingExperience": "beginner",
-      "weightKg": 72.0,
+      "weightKg": 72,
       "weightUnit": "kg"
     },
     "profileKey": "mid_female_fatloss_db3_nondairy",
@@ -1660,7 +1660,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 22.5,
+            "defaultWeight": null,
             "exerciseId": "8",
             "isRest": false,
             "orderIndex": 0
@@ -1678,7 +1678,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "19",
             "isRest": false,
             "orderIndex": 2
@@ -1757,7 +1757,7 @@
             "defaultReps": 14,
             "defaultRestSeconds": 75,
             "defaultSets": 3,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "12",
             "isRest": false,
             "orderIndex": 2
@@ -1898,8 +1898,8 @@
       "activityLevel": "very_active",
       "ageYears": 30,
       "bmr": 1812.5,
-      "calorieTarget": 3440.0,
-      "carbsTargetG": 471.0,
+      "calorieTarget": 3440,
+      "carbsTargetG": 471,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
@@ -1912,17 +1912,17 @@
         "pullup_bar"
       ],
       "exclusions": [],
-      "fatTargetG": 107.0,
+      "fatTargetG": 107,
       "goal": "maintenance",
       "heightCm": 182,
       "injuries": [],
       "mealCountPerDay": "3",
-      "proteinTargetG": 148.0,
+      "proteinTargetG": 148,
       "sex": "male",
       "tdee": 3443.75,
       "trainingDaysPerWeek": 6,
       "trainingExperience": "advanced",
-      "weightKg": 82.0,
+      "weightKg": 82,
       "weightUnit": "kg"
     },
     "profileKey": "young_male_maint_gym6",
@@ -1970,7 +1970,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "3",
             "isRest": false,
             "orderIndex": 4
@@ -1979,7 +1979,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "13",
             "isRest": false,
             "orderIndex": 5
@@ -1988,7 +1988,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "76",
             "isRest": false,
             "orderIndex": 6
@@ -2040,7 +2040,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "14",
             "isRest": false,
             "orderIndex": 4
@@ -2074,7 +2074,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 85.0,
+            "defaultWeight": 85,
             "exerciseId": "8",
             "isRest": false,
             "orderIndex": 0
@@ -2119,7 +2119,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "30",
             "isRest": false,
             "orderIndex": 5
@@ -2128,7 +2128,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "84",
             "isRest": false,
             "orderIndex": 6
@@ -2180,7 +2180,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "61",
             "isRest": false,
             "orderIndex": 4
@@ -2189,7 +2189,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "32",
             "isRest": false,
             "orderIndex": 5
@@ -2198,7 +2198,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "77",
             "isRest": false,
             "orderIndex": 6
@@ -2241,7 +2241,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "64",
             "isRest": false,
             "orderIndex": 3
@@ -2259,7 +2259,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "68",
             "isRest": false,
             "orderIndex": 5
@@ -2284,7 +2284,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 85.0,
+            "defaultWeight": 85,
             "exerciseId": "28",
             "isRest": false,
             "orderIndex": 0
@@ -2302,7 +2302,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 120,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "87",
             "isRest": false,
             "orderIndex": 2
@@ -2329,7 +2329,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "30",
             "isRest": false,
             "orderIndex": 5
@@ -2338,7 +2338,7 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15.0,
+            "defaultWeight": 15,
             "exerciseId": "84",
             "isRest": false,
             "orderIndex": 6
@@ -2354,9 +2354,9 @@
     "profile": {
       "activityLevel": "moderately_active",
       "ageYears": 55,
-      "bmr": 1680.0,
-      "calorieTarget": 2220.0,
-      "carbsTargetG": 246.0,
+      "bmr": 1680,
+      "calorieTarget": 2860,
+      "carbsTargetG": 365,
       "dietType": "omnivore",
       "energyUnit": "kcal",
       "equipment": [
@@ -2364,19 +2364,19 @@
         "dumbbells"
       ],
       "exclusions": [],
-      "fatTargetG": 62.0,
+      "fatTargetG": 80,
       "goal": "muscle_gain",
       "heightCm": 176,
       "injuries": [
         "shoulder"
       ],
       "mealCountPerDay": "3",
-      "proteinTargetG": 170.0,
+      "proteinTargetG": 170,
       "sex": "male",
-      "tdee": 2016.0,
+      "tdee": 2604,
       "trainingDaysPerWeek": 4,
       "trainingExperience": "intermediate",
-      "weightKg": 85.0,
+      "weightKg": 85,
       "weightUnit": "kg"
     },
     "profileKey": "older_male_muscle_db4_shoulder",
@@ -2388,7 +2388,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 30.0,
+            "defaultWeight": 30,
             "exerciseId": "19",
             "isRest": false,
             "orderIndex": 0
@@ -2406,7 +2406,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "64",
             "isRest": false,
             "orderIndex": 2
@@ -2415,7 +2415,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "77",
             "isRest": false,
             "orderIndex": 3
@@ -2440,7 +2440,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 60.0,
+            "defaultWeight": null,
             "exerciseId": "8",
             "isRest": false,
             "orderIndex": 0
@@ -2476,7 +2476,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "91",
             "isRest": false,
             "orderIndex": 4
@@ -2492,7 +2492,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 30.0,
+            "defaultWeight": 30,
             "exerciseId": "19",
             "isRest": false,
             "orderIndex": 0
@@ -2528,7 +2528,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 75,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "68",
             "isRest": false,
             "orderIndex": 4
@@ -2544,7 +2544,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 60.0,
+            "defaultWeight": 60,
             "exerciseId": "88",
             "isRest": false,
             "orderIndex": 0
@@ -2553,7 +2553,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "80",
             "isRest": false,
             "orderIndex": 1
@@ -2562,7 +2562,7 @@
             "defaultReps": 8,
             "defaultRestSeconds": 150,
             "defaultSets": 4,
-            "defaultWeight": 10.0,
+            "defaultWeight": 10,
             "exerciseId": "87",
             "isRest": false,
             "orderIndex": 2

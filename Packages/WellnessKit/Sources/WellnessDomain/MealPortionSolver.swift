@@ -97,6 +97,14 @@ public enum MealPortionSolver: Sendable {
         carbsTarget: Double,
         fatTarget: Double
     ) -> [Portion] {
+        // DOM-4: produce is a fixed serving added after solving. Count it against
+        // the targets first so the day doesn't land 200-300 kcal over.
+        let vegPortion = veg.map { Portion($0, produceServing($0)) }
+        let kcalTarget = max(kcalTarget - (vegPortion?.kcal ?? 0), 0)
+        let proteinTarget = max(proteinTarget - (vegPortion?.protein ?? 0), 0)
+        let carbsTarget = max(carbsTarget - (vegPortion?.carbs ?? 0), 0)
+        let fatTarget = max(fatTarget - (vegPortion?.fat ?? 0), 0)
+
         var basket: [FoodItem] = []
         var roles: [PortionRole] = []
 
@@ -115,11 +123,17 @@ public enum MealPortionSolver: Sendable {
         if basket.isEmpty { return [] }
 
         let targets = [kcalTarget, proteinTarget, carbsTarget, fatTarget]
+        // DOM-7: a zero (or negative) target must not produce an infinite weight.
+        // Give it a floor of 1 so the objective stays finite.
+        func weight(_ scale: Double, _ target: Double) -> Double {
+            let t = max(target, 1)
+            return scale / (t * t)
+        }
         let weights = [
-            4.0 / (kcalTarget * kcalTarget),
-            2.5 / (proteinTarget * proteinTarget),
-            1.0 / (carbsTarget * carbsTarget),
-            1.3 / (fatTarget * fatTarget),
+            weight(4.0, kcalTarget),
+            weight(2.5, proteinTarget),
+            weight(1.0, carbsTarget),
+            weight(1.3, fatTarget),
         ]
 
         func macrosOf(_ f: FoodItem) -> [Double] {
@@ -165,8 +179,8 @@ public enum MealPortionSolver: Sendable {
         var result = (0..<basket.count).map { i in
             Portion(basket[i], roundAmount(basket[i], x[i]), roles[i])
         }
-        if let veg {
-            result.append(Portion(veg, produceServing(veg)))
+        if let vegPortion {
+            result.append(vegPortion)
         }
         return result
     }

@@ -1,27 +1,39 @@
 import SwiftUI
+import WellnessDomain
 import WellnessModels
+import WellnessServices
 import WellnessStores
 
 public struct WorkoutSessionScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     let sessionId: String
 
     @State private var session: WorkoutSession?
+    @State private var isReady = false
     @State private var template: WorkoutTemplate?
     @State private var templateExercises: [TemplateExercise] = []
+    /// Exercises added during the session that have no logged set yet (WO-2).
+    @State private var addedExercises: [TemplateExercise] = []
+    @State private var extraSets: [String: Int] = [:]
     @State private var showExercisePicker = false
     @State private var showFinishConfirm = false
-    @State private var elapsedSeconds: Int = 0
-    @State private var timer: Timer?
     @State private var currentExerciseIndex = 0
 
-    // Rest timer
-    @State private var restTimerRemaining: Int? = nil
-    @State private var restTimerTotal: Int = 0
-    @State private var restTimer: Timer?
-    @State private var restExerciseName: String = ""
+    // Actual reps / weight for the set about to be logged (WO-1).
+    @State private var draftReps = 10
+    @State private var draftWeight: Double = 0
+    @State private var isLogging = false
+    @State private var editingSet: SetEntry?
+
+    // Rest timer: an absolute end date, not a tick counter (WO-3).
+    @State private var restTimer: RestTimer?
+    @State private var restExerciseName = ""
+    @State private var restAlert = RestAlert()
+
+    private let prefs = Preferences()
 
     public init(sessionId: String) {
         self.sessionId = sessionId
@@ -29,7 +41,7 @@ public struct WorkoutSessionScreen: View {
 
     public var body: some View {
         Group {
-            if let session {
+            if let session, isReady {
                 if session.isCompleted {
                     completedView(session)
                 } else {
@@ -52,22 +64,67 @@ public struct WorkoutSessionScreen: View {
                     Button { showFinishConfirm = true } label: {
                         Image(systemName: "stop.fill")
                     }
+                    .accessibilityLabel(Text("a11yFinishWorkout", bundle: .module))
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showExercisePicker = true } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(Text("addExercise", bundle: .module))
                 }
             }
         }
         .confirmationDialog(String(localized: "finishWorkoutQuestion", bundle: .module), isPresented: $showFinishConfirm) {
             Button(String(localized: "completeWorkout", bundle: .module)) {
                 Task {
-                    try? await workoutStore.endSession(sessionId)
-                    dismiss()
+                    let ok = await workoutStore.perform("endSession") {
+                        try await workoutStore.endSession(sessionId)
+                    }
+                    if ok { dismiss() }
                 }
             }
             Button(String(localized: "cancel", bundle: .module), role: .cancel) {}
         }
         .sheet(isPresented: $showExercisePicker) {
             NavigationStack {
-                ExercisePickerSheet(sessionId: sessionId)
+                ExercisePickerSheet { added in
+                    addedExercises.append(added)
+                    // Jump to the newly added exercise.
+                    if let s = session {
+                        let ids = orderedExerciseIds(s)
+                        if let idx = ids.firstIndex(of: added.exerciseId) { currentExerciseIndex = idx }
+                    }
+                }
             }
+        }
+        .sheet(item: $editingSet) { entry in
+            SetEditSheet(
+                entry: entry,
+                unit: workoutStore.exercise(byId: entry.exerciseId)?.unit ?? "kg",
+                onSave: { updated in
+                    Task {
+                        await workoutStore.perform("updateSet") { try await workoutStore.updateSet(updated) }
+                        await refreshSession()
+                    }
+                },
+                onDelete: { removed in
+                    Task {
+                        await workoutStore.perform("deleteSet") { try await workoutStore.deleteSet(id: removed.id) }
+                        await refreshSession()
+                    }
+                }
+            )
+        }
+        .alert(
+            Text("error", bundle: .module),
+            isPresented: Binding(
+                get: { workoutStore.lastError != nil },
+                set: { if !$0 { workoutStore.clearError() } }
+            )
+        ) {
+            Button(String(localized: "ok", bundle: .module)) { workoutStore.clearError() }
+        } message: {
+            Text("errorSavingWorkout", bundle: .module)
         }
         .task {
             await workoutStore.loadExercises()
@@ -76,11 +133,19 @@ public struct WorkoutSessionScreen: View {
                 template = workoutStore.templates.first { $0.id == tId }
                 templateExercises = template?.exercises.sorted { $0.orderIndex < $1.orderIndex } ?? []
             }
-            startTimer()
+            if let session { currentExerciseIndex = resumeIndex(session) }
+            isReady = true
         }
-        .onDisappear {
-            timer?.invalidate()
-            restTimer?.invalidate()
+        // Wakes at the rest end date; a re-created view or tab switch can't freeze it.
+        .task(id: restTimer?.endDate) {
+            guard let end = restTimer?.endDate else { return }
+            let wait = end.timeIntervalSinceNow
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard !Task.isCancelled else { return }
+            finishRestIfDue(alert: true)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { finishRestIfDue(alert: false) }
         }
         .onChange(of: workoutStore.activeSession) { _, newSession in
             if let newSession, newSession.id == sessionId {
@@ -97,9 +162,8 @@ public struct WorkoutSessionScreen: View {
         let safeIndex = min(currentExerciseIndex, max(exerciseIds.count - 1, 0))
         let currentExerciseId = exerciseIds.isEmpty ? nil : exerciseIds[safeIndex]
         let currentExercise = currentExerciseId.flatMap { workoutStore.exercise(byId: $0) }
-        let currentTemplateEx = currentExerciseId.flatMap { eId in
-            templateExercises.first { $0.exerciseId == eId }
-        }
+        let completedCount = currentExerciseId.map { id in session.sets.filter { $0.exerciseId == id }.count } ?? 0
+        let draftKey = "\(currentExerciseId ?? "")#\(completedCount)"
 
         VStack(spacing: 0) {
             statsHeader(session, exerciseCount: exerciseIds.count)
@@ -112,13 +176,18 @@ public struct WorkoutSessionScreen: View {
                 exerciseContent(
                     session: session,
                     exercise: exercise,
-                    templateExercise: currentTemplateEx,
+                    plan: plan(for: exercise.id),
                     exerciseIds: exerciseIds,
                     currentIndex: safeIndex
                 )
+            } else if currentExerciseId != nil {
+                missingExerciseState(exerciseIds: exerciseIds, currentIndex: safeIndex)
             } else {
                 emptyState
             }
+        }
+        .onChange(of: draftKey, initial: true) {
+            syncDraft(session: session, exerciseId: currentExerciseId)
         }
     }
 
@@ -127,11 +196,14 @@ public struct WorkoutSessionScreen: View {
     @ViewBuilder
     private func statsHeader(_ session: WorkoutSession, exerciseCount: Int) -> some View {
         HStack(spacing: 0) {
-            statColumn(
-                icon: "timer",
-                value: formatDuration(elapsedSeconds),
-                label: String(localized: "duration", bundle: .module)
-            )
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let elapsed = Int(max(context.date.timeIntervalSince(session.startedAt), 0))
+                statColumn(
+                    icon: "timer",
+                    value: formatDuration(elapsed),
+                    label: String(localized: "duration", bundle: .module)
+                )
+            }
             Divider().frame(height: 40)
             statColumn(
                 icon: "fitness.timer.gauge",
@@ -169,9 +241,8 @@ public struct WorkoutSessionScreen: View {
 
     @ViewBuilder
     private func progressSection(_ session: WorkoutSession, exerciseIds: [String], currentIndex: Int) -> some View {
-        let totalTarget = templateExercises.reduce(0) { $0 + $1.defaultSets }
-        let totalDone = session.sets.count
-        let progress = totalTarget > 0 ? Double(totalDone) / Double(totalTarget) : 0
+        // Rest rows and surplus sets never count, so the bar can reach 100% (WO-10).
+        let progress = progressFraction(session, exerciseIds: exerciseIds)
 
         VStack(spacing: 6) {
             ProgressView(value: min(progress, 1.0))
@@ -191,14 +262,16 @@ public struct WorkoutSessionScreen: View {
     private func exerciseContent(
         session: WorkoutSession,
         exercise: Exercise,
-        templateExercise: TemplateExercise?,
+        plan: TemplateExercise?,
         exerciseIds: [String],
         currentIndex: Int
     ) -> some View {
-        let completedSets = session.sets.filter { $0.exerciseId == exercise.id }
-        let targetSets = templateExercise?.defaultSets ?? 3
+        let completedSets = session.sets
+            .filter { $0.exerciseId == exercise.id }
+            .sorted { $0.orderIndex < $1.orderIndex }
+        let targetSets = targetSets(for: exercise.id, in: session)
         let isExerciseComplete = completedSets.count >= targetSets
-        let isResting = restTimerRemaining != nil
+        let isResting = restTimer != nil
 
         ScrollView {
             VStack(spacing: 0) {
@@ -210,14 +283,13 @@ public struct WorkoutSessionScreen: View {
                     )
                 }
 
-                if isResting {
-                    restTimerView()
+                if let timer = restTimer {
+                    restTimerView(timer)
                 } else if isExerciseComplete {
-                    exerciseCompleteCard(completedCount: targetSets)
+                    exerciseCompleteCard(completedCount: completedSets.count, exerciseId: exercise.id)
                 } else {
                     currentSetDisplay(
                         exercise: exercise,
-                        templateExercise: templateExercise,
                         completedCount: completedSets.count,
                         targetSets: targetSets
                     )
@@ -232,11 +304,9 @@ public struct WorkoutSessionScreen: View {
         Spacer(minLength: 0)
 
         actionButton(
-            session: session,
             exercise: exercise,
-            templateExercise: templateExercise,
+            plan: plan,
             completedSets: completedSets,
-            targetSets: targetSets,
             isExerciseComplete: isExerciseComplete,
             isResting: isResting,
             exerciseIds: exerciseIds,
@@ -259,29 +329,7 @@ public struct WorkoutSessionScreen: View {
                 }
             }
             Spacer()
-            HStack(spacing: 4) {
-                Button {
-                    stopRestTimer()
-                    withAnimation { currentExerciseIndex = max(currentIndex - 1, 0) }
-                } label: {
-                    Image(systemName: "chevron.backward")
-                        .font(.body.bold())
-                }
-                .disabled(currentIndex == 0)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Button {
-                    stopRestTimer()
-                    withAnimation { currentExerciseIndex = min(currentIndex + 1, exerciseIds.count - 1) }
-                } label: {
-                    Image(systemName: "chevron.forward")
-                        .font(.body.bold())
-                }
-                .disabled(currentIndex >= exerciseIds.count - 1)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
+            navigationButtons(exerciseIds: exerciseIds, currentIndex: currentIndex)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -293,17 +341,44 @@ public struct WorkoutSessionScreen: View {
         .padding(.top, 8)
     }
 
-    // MARK: Current Set Display (big reps + weight)
+    @ViewBuilder
+    private func navigationButtons(exerciseIds: [String], currentIndex: Int) -> some View {
+        HStack(spacing: 4) {
+            Button {
+                stopRestTimer()
+                withAnimation { currentExerciseIndex = max(currentIndex - 1, 0) }
+            } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.body.bold())
+            }
+            .disabled(currentIndex == 0)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel(Text("a11yPreviousExercise", bundle: .module))
+
+            Button {
+                stopRestTimer()
+                withAnimation { currentExerciseIndex = min(currentIndex + 1, exerciseIds.count - 1) }
+            } label: {
+                Image(systemName: "chevron.forward")
+                    .font(.body.bold())
+            }
+            .disabled(currentIndex >= exerciseIds.count - 1)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel(Text("nextExercise", bundle: .module))
+        }
+    }
+
+    // MARK: Current Set Display (editable reps + weight)
 
     @ViewBuilder
     private func currentSetDisplay(
         exercise: Exercise,
-        templateExercise: TemplateExercise?,
         completedCount: Int,
         targetSets: Int
     ) -> some View {
-        let reps = templateExercise?.defaultReps ?? 10
-        let weight = templateExercise?.defaultWeight
+        let showsWeight = ExerciseUnit(legacy: exercise.unit)?.isLoaded ?? true
 
         VStack(spacing: 8) {
             Text(String(format: String(localized: "setXOfY", bundle: .module), completedCount + 1, targetSets))
@@ -311,31 +386,50 @@ public struct WorkoutSessionScreen: View {
                 .tracking(1.5)
                 .foregroundStyle(.secondary)
 
-            Text("\(reps)")
+            Text("\(draftReps)")
                 .font(.system(size: 80, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.accentColor)
+                .contentTransition(.numericText())
 
             Text(String(localized: "reps", bundle: .module).uppercased())
                 .font(.subheadline.weight(.medium))
                 .tracking(2)
                 .foregroundStyle(.secondary)
 
-            if let w = weight, w > 0 {
-                Text("\(String(format: "%.1f", w)) \(weightUnitLabel(exercise.unit))")
-                    .font(.title3.bold())
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-                    .background(Color.accentColor.opacity(0.12), in: Capsule())
+            Stepper(value: $draftReps, in: 1...500) {
+                Text("reps", bundle: .module)
+            }
+            .labelsHidden()
+            .accessibilityLabel(Text("reps", bundle: .module))
+            .accessibilityValue(Text("\(draftReps)"))
+
+            if showsWeight {
+                HStack(spacing: 8) {
+                    Text("weight", bundle: .module)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    TextField("0", value: $draftWeight, format: .number)
+                        .font(.title3.bold().monospacedDigit())
+                        .multilineTextAlignment(.center)
+                        .frame(width: 90)
+                        .textFieldStyle(.roundedBorder)
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                    Text(weightUnitLabel(exercise.unit))
+                        .font(.title3.bold())
+                }
+                .padding(.top, 4)
             }
         }
-        .padding(.vertical, 32)
+        .padding(.vertical, 24)
         .frame(maxWidth: .infinity)
     }
 
     // MARK: Exercise Complete
 
     @ViewBuilder
-    private func exerciseCompleteCard(completedCount: Int) -> some View {
+    private func exerciseCompleteCard(completedCount: Int, exerciseId: String) -> some View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 56))
@@ -345,47 +439,76 @@ public struct WorkoutSessionScreen: View {
             Text(String(format: String(localized: "setsCompletedCount", bundle: .module), completedCount))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            Button {
+                extraSets[exerciseId, default: 0] += 1
+            } label: {
+                Label(String(localized: "addSet", bundle: .module), systemImage: "plus")
+            }
+            .buttonStyle(.bordered)
         }
         .padding(.vertical, 40)
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Deleted exercise (WO-6)
+
+    @ViewBuilder
+    private func missingExerciseState(exerciseIds: [String], currentIndex: Int) -> some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: 48))
+                .foregroundStyle(.secondary)
+            Text("exerciseDeleted", bundle: .module)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            navigationButtons(exerciseIds: exerciseIds, currentIndex: currentIndex)
+            Button {
+                showFinishConfirm = true
+            } label: {
+                Label(String(localized: "finishWorkout", bundle: .module), systemImage: "checkmark.circle.fill")
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+            Spacer()
+        }
         .frame(maxWidth: .infinity)
     }
 
     // MARK: - Rest Timer View
 
     @ViewBuilder
-    private func restTimerView() -> some View {
-        if let remaining = restTimerRemaining {
-            let progress = restTimerTotal > 0 ? 1.0 - (Double(remaining) / Double(restTimerTotal)) : 0
+    private func restTimerView(_ timer: RestTimer) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let remaining = timer.remainingSeconds(at: context.date)
+            let progress = timer.progress(at: context.date)
             let isLow = remaining <= 10
 
             VStack(spacing: 16) {
-                HStack(spacing: 6) {
-                    Text(String(localized: "restTimerUppercase", bundle: .module))
-                        .font(.caption.weight(.semibold))
-                        .tracking(1.5)
-                        .foregroundStyle(Color.accentColor.opacity(0.7))
-                }
+                Text(String(localized: "restTimerUppercase", bundle: .module))
+                    .font(.caption.weight(.semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(Color.accentColor.opacity(0.7))
 
                 Text(formatRestTime(remaining))
                     .font(.system(size: 64, weight: .bold, design: .monospaced))
                     .foregroundStyle(isLow ? .red : Color.accentColor)
                     .contentTransition(.numericText())
 
-                ProgressView(value: min(progress, 1.0))
+                ProgressView(value: progress)
                     .tint(isLow ? .red : Color.accentColor)
                     .padding(.horizontal, 40)
 
                 HStack(spacing: 24) {
                     Button {
-                        if remaining > 15 {
-                            restTimerRemaining = remaining - 15
-                        }
+                        restTimer?.adjust(by: -RestTimer.adjustStepSeconds, at: .now)
                     } label: {
                         Image(systemName: "minus.circle")
                             .font(.title2)
-                            .foregroundStyle(remaining > 15 ? .orange : .secondary)
+                            .foregroundStyle(remaining > RestTimer.adjustStepSeconds ? .orange : .secondary)
                     }
-                    .disabled(remaining <= 15)
+                    .disabled(remaining <= RestTimer.adjustStepSeconds)
+                    .accessibilityLabel(Text("a11yRemoveRestSeconds", bundle: .module))
 
                     Text("-15")
                         .font(.caption2.bold())
@@ -398,13 +521,13 @@ public struct WorkoutSessionScreen: View {
                         .foregroundStyle(.secondary)
 
                     Button {
-                        restTimerRemaining = remaining + 15
-                        restTimerTotal = max(restTimerTotal, remaining + 15)
+                        restTimer?.adjust(by: RestTimer.adjustStepSeconds, at: .now)
                     } label: {
                         Image(systemName: "plus.circle")
                             .font(.title2)
                             .foregroundStyle(.green)
                     }
+                    .accessibilityLabel(Text("a11yAddRestSeconds", bundle: .module))
                 }
                 .padding(.horizontal, 60)
 
@@ -419,7 +542,7 @@ public struct WorkoutSessionScreen: View {
         }
     }
 
-    // MARK: Completed Sets Chips
+    // MARK: Completed Sets Chips (tap to edit)
 
     @ViewBuilder
     private func completedSetsChips(sets: [SetEntry], exercise: Exercise) -> some View {
@@ -429,21 +552,27 @@ public struct WorkoutSessionScreen: View {
 
             FlowLayout(spacing: 8) {
                 ForEach(Array(sets.enumerated()), id: \.element.id) { idx, set in
-                    HStack(spacing: 4) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.green)
-                        Text("\(idx + 1): \(set.reps)")
-                            .font(.caption.weight(.semibold))
-                        if let w = set.weight {
-                            Text("× \(String(format: "%.0f", w))\(weightUnitLabel(exercise.unit))")
-                                .font(.caption.bold())
+                    Button {
+                        editingSet = set
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.green)
+                            Text("\(idx + 1): \(set.reps)")
+                                .font(.caption.weight(.semibold))
+                            if let w = set.weight {
+                                Text("× \(formatWeight(w)) \(weightUnitLabel(exercise.unit))")
+                                    .font(.caption.bold())
+                            }
                         }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.green.opacity(0.1), in: Capsule())
+                        .overlay(Capsule().stroke(.green.opacity(0.3), lineWidth: 1))
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(.green.opacity(0.1), in: Capsule())
-                    .overlay(Capsule().stroke(.green.opacity(0.3), lineWidth: 1))
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("editSet", bundle: .module))
                 }
             }
         }
@@ -461,11 +590,9 @@ public struct WorkoutSessionScreen: View {
 
     @ViewBuilder
     private func actionButton(
-        session: WorkoutSession,
         exercise: Exercise,
-        templateExercise: TemplateExercise?,
+        plan: TemplateExercise?,
         completedSets: [SetEntry],
-        targetSets: Int,
         isExerciseComplete: Bool,
         isResting: Bool,
         exerciseIds: [String],
@@ -494,10 +621,15 @@ public struct WorkoutSessionScreen: View {
                 } else {
                     actionButtonBody(
                         label: String(localized: "nextExercise", bundle: .module),
-                        icon: "arrow.right",
+                        // Directional glyph: mirrors in RTL (RTL-1).
+                        icon: "chevron.forward",
                         color: .green
                     ) {
+                        // A rest row that follows this exercise in the template
+                        // is honoured as a break before the next one.
+                        let rest = restAfter(plan)
                         withAnimation { currentExerciseIndex = currentIndex + 1 }
+                        if let rest { startRestTimer(seconds: rest, exerciseName: exercise.name) }
                     }
                 }
             } else {
@@ -507,14 +639,10 @@ public struct WorkoutSessionScreen: View {
                     color: Color.accentColor
                 ) {
                     Task {
-                        await completeSet(
-                            exercise: exercise,
-                            templateExercise: templateExercise,
-                            existingSets: completedSets,
-                            targetSets: targetSets
-                        )
+                        await completeSet(exercise: exercise, plan: plan, existingSets: completedSets)
                     }
                 }
+                .disabled(isLogging || draftReps < 1)
             }
         }
         .padding(.horizontal, 20)
@@ -598,25 +726,33 @@ public struct WorkoutSessionScreen: View {
                         Text(group.exerciseName)
                             .font(.headline)
                         ForEach(Array(group.sets.enumerated()), id: \.element.id) { idx, set in
-                            HStack(spacing: 6) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.green)
-                                Text(String(format: String(localized: "setNumber", bundle: .module), idx + 1) + ":")
-                                    .font(.subheadline.weight(.medium))
-                                Text(String(format: String(localized: "repsCount", bundle: .module), set.reps))
-                                    .font(.subheadline)
-                                if let w = set.weight {
-                                    let unit = workoutStore.exercise(byId: set.exerciseId)?.unit ?? "kg"
-                                    Text("× \(String(format: "%.1f", w)) \(weightUnitLabel(unit))")
-                                        .font(.subheadline.bold())
-                                        .foregroundStyle(.secondary)
+                            Button {
+                                editingSet = set
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.green)
+                                    Text(String(format: String(localized: "setNumber", bundle: .module), idx + 1) + ":")
+                                        .font(.subheadline.weight(.medium))
+                                    Text(String(format: String(localized: "repsCount", bundle: .module), set.reps))
+                                        .font(.subheadline)
+                                    if let w = set.weight {
+                                        let unit = workoutStore.exercise(byId: set.exerciseId)?.unit ?? "kg"
+                                        Text("× \(formatWeight(w)) \(weightUnitLabel(unit))")
+                                            .font(.subheadline.bold())
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
                                 }
-                                Spacer()
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(Text("editSet", bundle: .module))
                         }
                     }
                     .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background {
                         RoundedRectangle(cornerRadius: 12)
                             .fill(.secondary.opacity(0.08))
@@ -630,80 +766,126 @@ public struct WorkoutSessionScreen: View {
     // MARK: - Rest Timer Logic
 
     private func startRestTimer(seconds: Int, exerciseName: String) {
-        restTimer?.invalidate()
-        restTimerTotal = seconds
-        restTimerRemaining = seconds
         restExerciseName = exerciseName
-        restTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            Task { @MainActor in
-                guard let remaining = restTimerRemaining, remaining > 0 else {
-                    stopRestTimer()
-                    return
-                }
-                withAnimation(.linear(duration: 0.3)) {
-                    restTimerRemaining = remaining - 1
-                }
-                if remaining - 1 <= 0 {
-                    stopRestTimer()
-                }
-            }
-        }
+        restTimer = RestTimer(startingAt: .now, seconds: seconds)
     }
 
     private func stopRestTimer() {
-        restTimer?.invalidate()
         restTimer = nil
-        restTimerRemaining = nil
+    }
+
+    /// Ends the rest once its end date has passed. `alert` is false when the view
+    /// simply re-enters the foreground after the rest ended while away.
+    private func finishRestIfDue(alert: Bool) {
+        guard let timer = restTimer, timer.isFinished(at: .now) else { return }
+        restTimer = nil
+        if alert {
+            restAlert.fire(.current(prefs: prefs), notify: scenePhase != .active)
+        }
+    }
+
+    // MARK: - Plan helpers
+
+    private func plan(for exerciseId: String) -> TemplateExercise? {
+        templateExercises.first { !$0.isRest && $0.exerciseId == exerciseId }
+            ?? addedExercises.first { $0.exerciseId == exerciseId }
+    }
+
+    private func targetSets(for exerciseId: String, in session: WorkoutSession) -> Int {
+        let base = plan(for: exerciseId)?.defaultSets ?? 3
+        let done = session.sets.filter { $0.exerciseId == exerciseId }.count
+        return max(base + (extraSets[exerciseId] ?? 0), done)
+    }
+
+    private func progressFraction(_ session: WorkoutSession, exerciseIds: [String]) -> Double {
+        var target = 0
+        var done = 0
+        for id in exerciseIds {
+            let t = targetSets(for: id, in: session)
+            target += t
+            done += min(session.sets.filter { $0.exerciseId == id }.count, t)
+        }
+        return target > 0 ? Double(done) / Double(target) : 0
+    }
+
+    private func restAfter(_ te: TemplateExercise?) -> Int? {
+        guard let te,
+              let idx = templateExercises.firstIndex(where: { $0.id == te.id }),
+              idx + 1 < templateExercises.count,
+              templateExercises[idx + 1].isRest else { return nil }
+        let seconds = templateExercises[idx + 1].defaultRestSeconds ?? 0
+        return seconds > 0 ? seconds : nil
+    }
+
+    /// Resuming lands on the first exercise that still has sets to do (WO-9).
+    private func resumeIndex(_ session: WorkoutSession) -> Int {
+        let ids = orderedExerciseIds(session)
+        for (i, id) in ids.enumerated()
+        where session.sets.filter({ $0.exerciseId == id }).count < targetSets(for: id, in: session) {
+            return i
+        }
+        return max(ids.count - 1, 0)
+    }
+
+    private func syncDraft(session: WorkoutSession, exerciseId: String?) {
+        guard let exerciseId else { return }
+        let last = session.sets
+            .filter { $0.exerciseId == exerciseId }
+            .max { $0.orderIndex < $1.orderIndex }
+        let p = plan(for: exerciseId)
+        draftReps = last?.reps ?? p?.defaultReps ?? 10
+        draftWeight = last?.weight ?? p?.defaultWeight ?? 0
     }
 
     // MARK: - Helpers
 
+    private func refreshSession() async {
+        session = await workoutStore.session(byId: sessionId)
+    }
+
     private func completeSet(
         exercise: Exercise,
-        templateExercise: TemplateExercise?,
-        existingSets: [SetEntry],
-        targetSets: Int
+        plan: TemplateExercise?,
+        existingSets: [SetEntry]
     ) async {
-        let last = existingSets.last
-        let restSec = last?.restSeconds ?? templateExercise?.defaultRestSeconds ?? 90
+        guard !isLogging else { return }
+        isLogging = true
+        defer { isLogging = false }
+
+        // Rest: the plan's own rest first, then the user's default-rest preference.
+        let restSec = existingSets.last?.restSeconds ?? plan?.defaultRestSeconds ?? prefs.defaultRestTimeSeconds
+        let showsWeight = ExerciseUnit(legacy: exercise.unit)?.isLoaded ?? true
         let entry = SetEntry(
             id: UUID().uuidString,
             sessionId: sessionId,
             exerciseId: exercise.id,
-            orderIndex: session?.sets.count ?? 0,
-            reps: last?.reps ?? templateExercise?.defaultReps ?? 10,
-            weight: last?.weight ?? templateExercise?.defaultWeight,
+            orderIndex: (session?.sets.map(\.orderIndex).max() ?? -1) + 1,
+            reps: draftReps,
+            weight: showsWeight && draftWeight > 0 ? draftWeight : nil,
             restSeconds: restSec
         )
-        try? await workoutStore.addSet(entry)
-        session = await workoutStore.session(byId: sessionId)
+        let ok = await workoutStore.perform("addSet") { try await workoutStore.addSet(entry) }
+        guard ok else { return }
+        await refreshSession()
 
         let newCount = existingSets.count + 1
-        if newCount < targetSets, restSec > 0 {
+        if let s = session, newCount < targetSets(for: exercise.id, in: s), restSec > 0 {
             startRestTimer(seconds: restSec, exerciseName: exercise.name)
         }
     }
 
     private func orderedExerciseIds(_ session: WorkoutSession) -> [String] {
-        if !templateExercises.isEmpty {
-            let fromTemplate = templateExercises
-                .filter { !$0.isRest }
-                .map(\.exerciseId)
-            let fromSets = session.sets
-                .map(\.exerciseId)
-                .filter { id in !fromTemplate.contains(id) }
-            var seen = Set<String>()
-            var result: [String] = []
-            for id in fromTemplate + fromSets {
-                if seen.insert(id).inserted { result.append(id) }
-            }
-            return result
+        let fromTemplate = templateExercises.filter { !$0.isRest }.map(\.exerciseId)
+        let fromAdded = addedExercises.map(\.exerciseId)
+        let fromSets = session.sets
+            .sorted { $0.orderIndex < $1.orderIndex }
+            .map(\.exerciseId)
+        var seen = Set<String>()
+        var result: [String] = []
+        for id in fromTemplate + fromAdded + fromSets {
+            if seen.insert(id).inserted { result.append(id) }
         }
-        var seen: [String] = []
-        for set in session.sets.sorted(by: { $0.orderIndex < $1.orderIndex }) {
-            if !seen.contains(set.exerciseId) { seen.append(set.exerciseId) }
-        }
-        return seen
+        return result
     }
 
     private struct ExerciseGroup {
@@ -725,14 +907,6 @@ public struct WorkoutSessionScreen: View {
                 exerciseName: workoutStore.exercise(byId: id)?.name ?? String(localized: "unknownExercise", bundle: .module),
                 sets: grouped[id] ?? []
             )
-        }
-    }
-
-    private func startTimer() {
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            if let session, session.endedAt == nil {
-                elapsedSeconds = Int(Date.now.timeIntervalSince(session.startedAt))
-            }
         }
     }
 
