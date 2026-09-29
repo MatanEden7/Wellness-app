@@ -1,21 +1,7 @@
 import SwiftUI
 import WellnessModels
+import WellnessServices
 import WellnessStores
-
-private func deduplicatedEvents(_ events: [ScheduledEvent]) -> [ScheduledEvent] {
-    var seen: [String: ScheduledEvent] = [:]
-    for event in events {
-        let key = "\(event.type.rawValue)|\(event.title)"
-        if let existing = seen[key] {
-            if event.status == .completed && existing.status != .completed {
-                seen[key] = event
-            }
-        } else {
-            seen[key] = event
-        }
-    }
-    return Array(seen.values)
-}
 
 private enum DashboardTimeframe: String {
     case day, week
@@ -28,7 +14,14 @@ public struct DashboardScreen: View {
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
 
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// The one Day/Week mode for the whole app (GAP-6); every section reads
+    /// this key rather than keeping its own.
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
+    /// Bumped on foreground and at midnight so range data and "today" refresh
+    /// instead of freezing at first appearance (UI-10).
+    @State private var refreshTick = 0
 
     @State private var rangeMeals: [Meal] = []
     @State private var rangeSessions: [WorkoutSession] = []
@@ -44,6 +37,12 @@ public struct DashboardScreen: View {
     public var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                Picker(String(localized: "timeframe", bundle: .module), selection: $timeframeRaw) {
+                    Text("timeframeDay", bundle: .module).tag(DashboardTimeframe.day.rawValue)
+                    Text("timeframeWeek", bundle: .module).tag(DashboardTimeframe.week.rawValue)
+                }
+                .pickerStyle(.segmented)
+
                 if let profile = profileStore.profile {
                     calorieCard(profile: profile)
                 }
@@ -77,15 +76,22 @@ public struct DashboardScreen: View {
             }
             .padding()
         }
-        .task(id: timeframeRaw) {
+        .task(id: "\(timeframeRaw)-\(refreshTick)") {
             await loadRangeData()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshTick += 1 }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            refreshTick += 1
         }
     }
 
     private func loadRangeData() async {
-        let cal = Calendar.current
+        let cal = Calendar.wellnessGregorian
         let todayStart = cal.startOfDay(for: Date())
-        let end = todayStart.addingTimeInterval(86400)
+        // Not `+ 86400`: a DST day is 23 or 25 hours (UI-8).
+        let end = cal.date(byAdding: .day, value: 1, to: todayStart)!
         let start: Date
         if timeframe == .week {
             start = cal.date(byAdding: .day, value: -6, to: todayStart)!
@@ -111,10 +117,12 @@ public struct DashboardScreen: View {
         let protein = rangeMeals.reduce(0) { $0 + $1.totalProtein }
         let carbs = rangeMeals.reduce(0) { $0 + $1.totalCarbs }
         let fat = rangeMeals.reduce(0) { $0 + $1.totalFat }
-        let kcalTarget = isWeek ? profile.calorieTarget * days : profile.calorieTarget
-        let proteinTarget = isWeek ? profile.proteinTargetG * days : profile.proteinTargetG
-        let carbsTarget = isWeek ? profile.carbsTargetG * days : profile.carbsTargetG
-        let fatTarget = isWeek ? profile.fatTargetG * days : profile.fatTargetG
+        // Derived from the profile unless the user set an override (GAP-2).
+        let targets = Preferences().effectiveTargets(for: profile)
+        let kcalTarget = isWeek ? targets.kcal * days : targets.kcal
+        let proteinTarget = isWeek ? targets.protein * days : targets.protein
+        let carbsTarget = isWeek ? targets.carbs * days : targets.carbs
+        let fatTarget = isWeek ? targets.fat * days : targets.fat
 
         VStack(spacing: 14) {
             Text(isWeek ? "weeklyNutrition" : "todaysNutrition", bundle: .module)
@@ -122,15 +130,16 @@ public struct DashboardScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(spacing: 6) {
+                // consumed / target, the same order as the macro rows (UI-10).
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(Int(kcalTarget))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text("\(Int(kcal))")
+                        .font(.title.bold())
                     Text("/")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    Text("\(Int(kcal))")
-                        .font(.title.bold())
+                    Text("\(Int(kcalTarget))")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                     Text("kcal", bundle: .module)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -196,7 +205,7 @@ public struct DashboardScreen: View {
     // MARK: - Events Card
 
     private var todayEventsCard: some View {
-        let events = deduplicatedEvents(calendarStore.eventsForDate(Date()))
+        let events = calendarStore.eventsForDate(Date())
         let planned = events.filter { $0.status == .planned }.count
         let done = events.filter { $0.status == .completed }.count
 

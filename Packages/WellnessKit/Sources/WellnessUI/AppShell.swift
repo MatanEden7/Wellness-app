@@ -2,12 +2,13 @@ import SwiftUI
 import WellnessModels
 
 public struct AppShell: View {
-    @State private var selectedTab: AppTab = .dashboard
+    @Environment(AppRouter.self) private var router
 
     public init() {}
 
     public var body: some View {
-        TabView(selection: $selectedTab) {
+        @Bindable var router = router
+        TabView(selection: $router.selectedTab) {
             Tab(value: .dashboard) {
                 DashboardTab()
             } label: {
@@ -36,26 +37,30 @@ public struct AppShell: View {
 // MARK: - Tab shells
 
 struct DashboardTab: View {
-    @State private var path: [AppRoute] = []
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var router = router
+        return NavigationStack(path: $router.dashboardPath) {
             DashboardScreen()
                 .navigationTitle(Text("dashboard", bundle: .module))
                 .toolbar {
                     ToolbarItem(placement: .automatic) {
                         NavigationLink(value: AppRoute.settings) {
                             Image(systemName: "gearshape")
+                                .accessibilityLabel(Text("settings", bundle: .module))
                         }
                     }
                     ToolbarItem(placement: .automatic) {
                         NavigationLink(value: AppRoute.calendar) {
                             Image(systemName: "calendar")
+                                .accessibilityLabel(Text("calendar", bundle: .module))
                         }
                     }
                     ToolbarItem(placement: .automatic) {
                         NavigationLink(value: AppRoute.analytics) {
                             Image(systemName: "chart.bar")
+                                .accessibilityLabel(Text("analyticsTitle", bundle: .module))
                         }
                     }
                 }
@@ -67,10 +72,11 @@ struct DashboardTab: View {
 }
 
 struct MealsTab: View {
-    @State private var path: [AppRoute] = []
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var router = router
+        return NavigationStack(path: $router.mealsPath) {
             MealsScreen()
                 .navigationDestination(for: AppRoute.self) { route in
                     routeView(route)
@@ -80,10 +86,11 @@ struct MealsTab: View {
 }
 
 struct WorkoutsTab: View {
-    @State private var path: [AppRoute] = []
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var router = router
+        return NavigationStack(path: $router.workoutsPath) {
             WorkoutsScreen()
                 .navigationDestination(for: AppRoute.self) { route in
                     routeView(route)
@@ -93,24 +100,12 @@ struct WorkoutsTab: View {
 }
 
 struct SleepTab: View {
-    @State private var path: [AppRoute] = []
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var router = router
+        return NavigationStack(path: $router.sleepPath) {
             SleepScreen()
-                .navigationDestination(for: AppRoute.self) { route in
-                    routeView(route)
-                }
-        }
-    }
-}
-
-struct CalendarTab: View {
-    @State private var path: [AppRoute] = []
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            CalendarScreen()
                 .navigationDestination(for: AppRoute.self) { route in
                     routeView(route)
                 }
@@ -149,8 +144,6 @@ func routeView(_ route: AppRoute) -> some View {
         SleepScreen()
     case .calendar:
         CalendarScreen()
-    case .calendarSchedule:
-        CalendarScreen()
     case .analytics:
         AnalyticsScreen()
     case .settings:
@@ -172,21 +165,85 @@ func routeView(_ route: AppRoute) -> some View {
     }
 }
 
-// MARK: - Placeholder
+// MARK: - First-run setup gate
 
-struct PlaceholderScreen: View {
-    let title: String
-    let icon: String
+/// Progress of first-run content generation. The shell stays covered by
+/// `SetupOverlay` until setup has fully succeeded (SET-1), so nobody sees an app
+/// with no plan.
+@MainActor @Observable
+public final class SetupProgress {
+    public enum Phase: Equatable { case idle, running, failed }
+    public var phase: Phase = .idle
+    public init() {}
+}
 
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: icon)
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
-            Text(title)
-                .font(.title2)
-                .foregroundStyle(.secondary)
+public struct SetupOverlay: View {
+    let progress: SetupProgress
+    let retry: () -> Void
+
+    public init(progress: SetupProgress, retry: @escaping () -> Void) {
+        self.progress = progress
+        self.retry = retry
+    }
+
+    public var body: some View {
+        if progress.phase != .idle {
+            VStack(spacing: 16) {
+                if progress.phase == .running {
+                    ProgressView()
+                    Text("settingUpPlan", bundle: .module)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.largeTitle)
+                        .foregroundStyle(.yellow)
+                    Text("setupFailedTitle", bundle: .module)
+                        .font(.headline)
+                    Text("setupFailedMessage", bundle: .module)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button(action: retry) { Text("retry", bundle: .module) }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.background)
+            .accessibilityIdentifier("setup.overlay")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Content regeneration (injected by the app)
+
+/// What Settings screens call when a change should rebuild generated content:
+/// a profile edit (SET-5) or a content-language switch (SET-4). The app builds
+/// it from the real stores; UI code never touches persistence directly.
+public struct ContentRegenerator: Sendable {
+    public var profileChanged: @MainActor @Sendable (UserProfile) async -> Bool
+    public var switchLanguage: @MainActor @Sendable (AppLanguage) async -> Bool
+
+    public init(
+        profileChanged: @escaping @MainActor @Sendable (UserProfile) async -> Bool,
+        switchLanguage: @escaping @MainActor @Sendable (AppLanguage) async -> Bool
+    ) {
+        self.profileChanged = profileChanged
+        self.switchLanguage = switchLanguage
+    }
+
+    public static let unavailable = ContentRegenerator(
+        profileChanged: { _ in false }, switchLanguage: { _ in false }
+    )
+}
+
+private struct ContentRegeneratorKey: EnvironmentKey {
+    static let defaultValue = ContentRegenerator.unavailable
+}
+
+public extension EnvironmentValues {
+    var contentRegenerator: ContentRegenerator {
+        get { self[ContentRegeneratorKey.self] }
+        set { self[ContentRegeneratorKey.self] = newValue }
     }
 }

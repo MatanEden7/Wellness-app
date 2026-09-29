@@ -11,6 +11,9 @@ struct EventSchedulingSheet: View {
 
     let existingEvent: ScheduledEvent?
     let preselectedDate: Date
+    /// The day the event was opened from, so "delete this occurrence" targets
+    /// that day rather than the series' first one.
+    let occurrenceDate: Date
 
     @State private var title = ""
     @State private var type: EventType = .workout
@@ -19,6 +22,9 @@ struct EventSchedulingSheet: View {
     @State private var recurrenceDays: Set<Int> = []
     @State private var notes = ""
     @State private var isSaving = false
+    @State private var customInterval = 2
+    @State private var showDeleteChoice = false
+    @State private var saveError: String?
 
     @State private var selectedMealTemplateId: String?
     @State private var selectedWorkoutTemplateId: String?
@@ -30,9 +36,10 @@ struct EventSchedulingSheet: View {
 
     private var isNew: Bool { existingEvent == nil }
 
-    init(event: ScheduledEvent? = nil, date: Date = .now) {
+    init(event: ScheduledEvent? = nil, date: Date = .now, occurrenceDate: Date? = nil) {
         self.existingEvent = event
         self.preselectedDate = date
+        self.occurrenceDate = occurrenceDate ?? event?.scheduledAt ?? date
     }
 
     var body: some View {
@@ -66,10 +73,17 @@ struct EventSchedulingSheet: View {
                     Text("daily", bundle: .module).tag(RecurrenceType.daily)
                     Text("weekly", bundle: .module).tag(RecurrenceType.weekly)
                     Text("monthly", bundle: .module).tag(RecurrenceType.monthly)
+                    Text("custom", bundle: .module).tag(RecurrenceType.custom)
                 }
 
                 if recurrenceType == .weekly {
                     weekdayPicker
+                }
+
+                if recurrenceType == .custom {
+                    Stepper(value: $customInterval, in: 1...365) {
+                        Text("everyNDays \(customInterval)", bundle: .module)
+                    }
                 }
             } header: {
                 Text("recurrence", bundle: .module)
@@ -83,12 +97,25 @@ struct EventSchedulingSheet: View {
             if let existing = existingEvent {
                 Section {
                     Button(role: .destructive) {
-                        Task {
-                            try? await calendarStore.deleteEvent(id: existing.id)
-                            dismiss()
+                        if existing.recurrenceType == .none {
+                            deleteEvent(existing, scope: .series)
+                        } else {
+                            showDeleteChoice = true
                         }
                     } label: {
                         Text("deleteEvent", bundle: .module)
+                    }
+                    .confirmationDialog(
+                        Text("deleteRecurringEventTitle", bundle: .module),
+                        isPresented: $showDeleteChoice, titleVisibility: .visible
+                    ) {
+                        Button(role: .destructive) {
+                            deleteEvent(existing, scope: .occurrence)
+                        } label: { Text("deleteThisOccurrence", bundle: .module) }
+                        Button(role: .destructive) {
+                            deleteEvent(existing, scope: .series)
+                        } label: { Text("deleteWholeSeries", bundle: .module) }
+                        Button(role: .cancel) {} label: { Text("cancel", bundle: .module) }
                     }
                 }
             }
@@ -102,8 +129,16 @@ struct EventSchedulingSheet: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: { Text("save", bundle: .module) }
-                    .disabled(title.isEmpty || isSaving)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
             }
+        }
+        .alert(
+            Text("saveFailedTitle", bundle: .module),
+            isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
+        ) {
+            Button { saveError = nil } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text(saveError ?? "")
         }
         .sheet(isPresented: $showFoodSelector) {
             NavigationStack {
@@ -134,11 +169,12 @@ struct EventSchedulingSheet: View {
                 scheduledAt = e.scheduledAt
                 recurrenceType = e.recurrenceType
                 recurrenceDays = Set(e.recurrenceDays)
+                customInterval = e.customInterval ?? 2
                 notes = e.description ?? ""
                 selectedMealTemplateId = e.type == .meal ? e.templateId : nil
                 selectedWorkoutTemplateId = e.type == .workout ? e.templateId : nil
             } else {
-                scheduledAt = preselectedDate
+                scheduledAt = Self.defaultStart(on: preselectedDate)
             }
         }
         .task {
@@ -444,28 +480,28 @@ struct EventSchedulingSheet: View {
 
     // MARK: - Weekday Picker
 
+    /// Weekdays are stored the way `Calendar` numbers them — 1 = Sunday … 7 =
+    /// Saturday — the same convention the schedule generator and
+    /// `RecurrenceMatcher` use (CAL-1). Symbols are indexed 0-based.
     private var weekdayPicker: some View {
-        let symbols = Calendar.current.veryShortWeekdaySymbols
+        let symbols = Calendar.wellnessGregorian.veryShortWeekdaySymbols
+        let names = Calendar.wellnessGregorian.weekdaySymbols
         return HStack(spacing: 6) {
-            ForEach(0..<7) { day in
+            ForEach(1...7, id: \.self) { weekday in
+                let on = recurrenceDays.contains(weekday)
                 Button {
-                    if recurrenceDays.contains(day) {
-                        recurrenceDays.remove(day)
-                    } else {
-                        recurrenceDays.insert(day)
-                    }
+                    if on { recurrenceDays.remove(weekday) } else { recurrenceDays.insert(weekday) }
                 } label: {
-                    Text(symbols[day])
+                    Text(symbols[weekday - 1])
                         .font(.caption2)
                         .frame(width: 36, height: 36)
-                        .background(
-                            recurrenceDays.contains(day)
-                            ? Color.accentColor : Color.secondary.opacity(0.2)
-                        )
-                        .foregroundStyle(recurrenceDays.contains(day) ? .white : .primary)
+                        .background(on ? Color.accentColor : Color.secondary.opacity(0.2))
+                        .foregroundStyle(on ? .white : .primary)
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(names[weekday - 1]))
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -640,6 +676,28 @@ struct EventSchedulingSheet: View {
 
     // MARK: - Actions
 
+    /// A tapped day is midnight, which would default a new event — and its
+    /// reminder — to 00:00. Keep the chosen day but take the next whole hour
+    /// (CAL-5).
+    static func defaultStart(on day: Date, now: Date = .now, calendar cal: Calendar = .wellnessGregorian) -> Date {
+        var time = cal.dateComponents([.hour], from: now)
+        time.hour = min((time.hour ?? 8) + 1, 23)
+        var c = cal.dateComponents([.year, .month, .day], from: day)
+        c.hour = time.hour; c.minute = 0
+        return cal.date(from: c) ?? day
+    }
+
+    private func deleteEvent(_ event: ScheduledEvent, scope: EventDeleteScope) {
+        Task {
+            do {
+                try await calendarStore.deleteEvent(id: event.id, scope: scope, on: occurrenceDate)
+                dismiss()
+            } catch {
+                saveError = error.localizedDescription
+            }
+        }
+    }
+
     private func save() async {
         isSaving = true
         defer { isSaving = false }
@@ -651,40 +709,65 @@ struct EventSchedulingSheet: View {
         default:      templateId = existingEvent?.templateId
         }
 
-        if type == .workout, let tId = templateId, !workoutExercises.isEmpty {
-            let updatedExercises = workoutExercises.map { ex in
-                var copy = ex
-                copy.templateId = tId
-                return copy
+        do {
+            // Patch the existing template rather than rebuilding it, so
+            // favorites and the like survive; only write if something
+            // changed, and mark it user-owned then so a later regeneration
+            // doesn't delete the edit.
+            if type == .workout, let tId = templateId, !workoutExercises.isEmpty,
+               var template = workoutStore.templates.first(where: { $0.id == tId }) {
+                let updated = workoutExercises.map { ex -> TemplateExercise in
+                    var copy = ex
+                    copy.templateId = tId
+                    return copy
+                }
+                let current = template.exercises.sorted { $0.orderIndex < $1.orderIndex }
+                if updated != current {
+                    template.exercises = updated
+                    template.origin = .user
+                    try await workoutStore.updateTemplate(template)
+                }
             }
-            let existingTemplate = workoutStore.templates.first { $0.id == tId }
-            let template = WorkoutTemplate(
-                id: tId,
-                name: existingTemplate?.name ?? title,
-                notes: existingTemplate?.notes,
-                origin: existingTemplate?.origin ?? .user,
-                exercises: updatedExercises
-            )
-            try? await workoutStore.updateTemplate(template)
-        }
 
-        let event = ScheduledEvent(
-            id: existingEvent?.id ?? UUID().uuidString,
-            title: title,
-            description: notes.isEmpty ? nil : notes,
-            type: type,
-            scheduledAt: scheduledAt,
-            status: existingEvent?.status ?? .planned,
-            recurrenceType: recurrenceType,
-            recurrenceDays: Array(recurrenceDays).sorted(),
-            templateId: templateId
-        )
-        if isNew {
-            try? await calendarStore.addEvent(event)
-        } else {
-            try? await calendarStore.updateEvent(event)
+            // DATA-2: the foods UI edited `templateItems`, but nothing ever
+            // wrote them back. (Persisting item changes also needs
+            // `updateMealTemplate` to diff items — DATA-1, in the meal store.)
+            if type == .meal, let tId = templateId,
+               var template = mealStore.mealTemplates.first(where: { $0.id == tId }) {
+                let updated = templateItems.map { item -> MealTemplateItem in
+                    var copy = item
+                    copy.templateId = tId
+                    return copy
+                }
+                if updated != template.items {
+                    template.items = updated
+                    template.origin = .user
+                    try await mealStore.updateMealTemplate(template)
+                }
+            }
+
+            // Start from the existing event so fields this form doesn't edit
+            // (completedAt, recurrenceEndDate) aren't silently dropped (CAL-6).
+            var event = existingEvent ?? ScheduledEvent(
+                id: UUID().uuidString, title: title, type: type, scheduledAt: scheduledAt
+            )
+            event.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            event.description = notes.isEmpty ? nil : notes
+            event.type = type
+            event.scheduledAt = scheduledAt
+            event.recurrenceType = recurrenceType
+            event.recurrenceDays = recurrenceType == .weekly ? Array(recurrenceDays).sorted() : []
+            event.customInterval = recurrenceType == .custom ? customInterval : nil
+            event.templateId = templateId
+            if isNew {
+                try await calendarStore.addEvent(event)
+            } else {
+                try await calendarStore.updateEvent(event)
+            }
+            dismiss()
+        } catch {
+            saveError = error.localizedDescription
         }
-        dismiss()
     }
 }
 

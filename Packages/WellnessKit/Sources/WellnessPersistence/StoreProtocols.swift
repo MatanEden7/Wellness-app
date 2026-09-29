@@ -101,6 +101,15 @@ public protocol ScheduledEventStore: Sendable {
     func deleteAllScheduledEvents() async throws
 }
 
+/// Per-occurrence state for events (completed / skipped), one record per
+/// (eventId, LocalDate).
+public protocol EventOccurrenceStore: Sendable {
+    func allEventOccurrences() async throws -> [EventOccurrence]
+    func upsertEventOccurrence(_ occurrence: EventOccurrence) async throws
+    func deleteEventOccurrence(eventId: String, date: LocalDate) async throws
+    func deleteEventOccurrences(forEvent eventId: String) async throws
+}
+
 public protocol UserProfileStore: Sendable {
     func profile() async throws -> UserProfile?
     func saveProfile(_ profile: UserProfile) async throws

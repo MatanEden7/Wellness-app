@@ -10,10 +10,14 @@ import UserNotifications
 @main
 struct WellnessApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
 
     private let container: ModelContainer
     private let stores: AppStores
     private let setupCoordinator: SetupCoordinator
+    private let regenerator: ContentRegenerator
+    @State private var router = AppRouter()
+    @State private var setupProgress: SetupProgress
     #if DEBUG
     private let demoSeeder: DemoSeeder
     #endif
@@ -25,18 +29,25 @@ struct WellnessApp: App {
         #endif
         let container = try! WellnessContainer.create()
         self.container = container
-        self.stores = AppStores(container: container)
+        let stores = AppStores(container: container)
+        self.stores = stores
 
-        let dataStore = SwiftDataStore(modelContainer: container)
+        // One store instance (one context) for the feature stores, setup and
+        // the demo seeder, so their reads and writes can't go stale against
+        // each other (DATA-10).
+        let dataStore = stores.dataStore
+        let progress = SetupProgress()
+        _setupProgress = State(initialValue: progress)
         self.setupCoordinator = SetupCoordinator(
             food: dataStore,
             exercise: dataStore,
             workoutTemplate: dataStore,
             mealTemplate: dataStore,
             event: dataStore,
-            prefs: Preferences(),
-            stores: stores
+            stores: stores,
+            progress: progress
         )
+        self.regenerator = Self.makeRegenerator(stores: stores)
         #if DEBUG
         self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
         #endif
@@ -44,34 +55,103 @@ struct WellnessApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(stores.profile)
-                .environment(stores.meals)
-                .environment(stores.workouts)
-                .environment(stores.sleep)
-                .environment(stores.calendar)
-                .environment(stores.analytics)
+            ZStack {
+                RootView()
+                    .environment(stores.profile)
+                    .environment(stores.meals)
+                    .environment(stores.workouts)
+                    .environment(stores.sleep)
+                    .environment(stores.calendar)
+                    .environment(stores.analytics)
+                    .environment(router)
+                    .environment(\.contentRegenerator, regenerator)
+                    #if DEBUG
+                    .environment(demoSeeder)
+                    #endif
+                SetupOverlay(progress: setupProgress) {
+                    Task { await setupCoordinator.seedIfNeeded() }
+                }
+            }
+            .task {
                 #if DEBUG
-                .environment(demoSeeder)
+                await UITestSupport.applyPostLaunchState(container: container)
                 #endif
-                .task {
-                    #if DEBUG
-                    await UITestSupport.applyPostLaunchState(container: container)
-                    #endif
-                    await stores.loadAll()
-                    #if DEBUG
-                    if UITestSupport.shouldDemoSeed {
-                        await demoSeeder.seedDemoData()
-                    }
-                    #endif
+                await stores.loadAll()
+                #if DEBUG
+                if UITestSupport.shouldDemoSeed {
+                    await demoSeeder.seedDemoData()
+                } else {
+                    await launchSetupAndNotifications()
                 }
-                .onChange(of: stores.profile.hasProfile) { _, hasProfile in
-                    if hasProfile {
-                        Task { await setupCoordinator.seedIfNeeded() }
-                    }
+                #else
+                await launchSetupAndNotifications()
+                #endif
+                NotificationActionHandler.shared.attach(stores: stores, router: router)
+            }
+            .onChange(of: stores.profile.hasProfile) { _, hasProfile in
+                #if DEBUG
+                if UITestSupport.shouldDemoSeed { return }
+                #endif
+                if hasProfile {
+                    Task { await setupCoordinator.seedIfNeeded() }
                 }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                // Pending requests can only be trusted as fresh if they're
+                // rebuilt whenever the app comes forward (NTF-6).
+                guard phase == .active else { return }
+                Task {
+                    await stores.calendar.load()
+                    await stores.calendar.rescheduleNotifications()
+                }
+            }
         }
         .modelContainer(container)
+    }
+
+    /// Settings screens ask this to rebuild generated content after a profile
+    /// edit (SET-5) or a content-language switch (SET-4).
+    private static func makeRegenerator(stores: AppStores) -> ContentRegenerator {
+        let ds = stores.dataStore
+        return ContentRegenerator(
+            profileChanged: { profile in
+                do {
+                    let regen = ContentRegenerationService(
+                        food: ds, mealTemplate: ds, workoutTemplate: ds, exercise: ds, event: ds
+                    )
+                    try await regen.regenerate(profile: profile, language: SetupFlags.resolvedContentLanguage())
+                    await stores.loadAll()
+                    await stores.calendar.rescheduleNotifications()
+                    return true
+                } catch {
+                    Log.setup.error("regenerate failed: \(error.localizedDescription, privacy: .public)")
+                    return false
+                }
+            },
+            switchLanguage: { language in
+                SetupFlags.applyLanguage(language)
+                do {
+                    let service = ContentLanguageService(
+                        food: ds, exercise: ds, mealTemplate: ds,
+                        workoutTemplate: ds, event: ds, profile: ds
+                    )
+                    _ = try await service.switchTo(language)
+                    NotificationScheduler().registerCategories(language: language)
+                    await stores.loadAll()
+                    await stores.calendar.rescheduleNotifications()
+                    return true
+                } catch {
+                    Log.setup.error("language switch failed: \(error.localizedDescription, privacy: .public)")
+                    return false
+                }
+            }
+        )
+    }
+
+    /// Finishes an interrupted setup (killed mid-seed) and rebuilds reminders.
+    private func launchSetupAndNotifications() async {
+        await setupCoordinator.seedIfNeeded()
+        await stores.calendar.rescheduleNotifications()
     }
 }
 
@@ -95,11 +175,12 @@ final class DemoSeeder {
     func seedDemoData() async {
         isSeeding = true
         defer { isSeeding = false }
+        await appStores.calendar.cancelAllNotifications()
         do {
             try await store.deleteAllData()
-            print("[DEMO] All data cleared")
+            Log.app.debug("demo: all data cleared")
         } catch {
-            print("[DEMO] Clear FAILED: \(error)")
+            Log.app.error("demo clear failed: \(error.localizedDescription, privacy: .public)")
         }
         let service = DemoSeedService(
             food: store, meal: store, mealTemplate: store,
@@ -110,11 +191,13 @@ final class DemoSeeder {
         )
         do {
             try await service.seed(language: Self.seedLanguage)
-            print("[DEMO] Seed completed successfully")
+            SetupFlags.markSetupComplete()
+            Log.app.debug("demo: seed completed")
         } catch {
-            print("[DEMO] Seed FAILED: \(error)")
+            Log.app.error("demo seed failed: \(error.localizedDescription, privacy: .public)")
         }
         await appStores.loadAll()
+        await appStores.calendar.rescheduleNotifications()
     }
 }
 #endif
@@ -127,9 +210,12 @@ struct AppStores {
     let sleep: SleepFeatureStore
     let calendar: CalendarFeatureStore
     let analytics: AnalyticsFeatureStore
+    /// The single store instance behind every feature store.
+    let dataStore: SwiftDataStore
 
     init(container: ModelContainer) {
         let store = SwiftDataStore(modelContainer: container)
+        dataStore = store
 
         profile = ProfileFeatureStore(store: store)
         meals = MealFeatureStore(store: store, foodStore: store, templateStore: store)
@@ -139,7 +225,8 @@ struct AppStores {
         sleep = SleepFeatureStore(store: store)
         calendar = CalendarFeatureStore(
             store: store,
-            scheduler: NotificationScheduler()
+            occurrenceStore: store,
+            coordinator: NotificationCoordinator()
         )
         analytics = AnalyticsFeatureStore(
             mealStore: store, sessionStore: store,

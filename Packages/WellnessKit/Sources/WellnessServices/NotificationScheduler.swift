@@ -28,43 +28,35 @@ public struct NotificationScheduler: @unchecked Sendable {
     public static let sleepCategoryId = "sleep_category"
     public static let sleepStopCategoryId = "sleep_stop_category"
 
-    public func registerCategories() {
-        let meal = UNNotificationCategory(
-            identifier: Self.mealCategoryId,
-            actions: [
-                UNNotificationAction(identifier: "meal_approve", title: "Approve", options: .foreground),
-                UNNotificationAction(identifier: "meal_remove", title: "Remove", options: [.destructive, .foreground]),
-                UNNotificationAction(identifier: "meal_snooze", title: "Snooze 10m", options: .foreground),
-            ],
-            intentIdentifiers: [],
-            options: .customDismissAction
-        )
-        let workout = UNNotificationCategory(
-            identifier: Self.workoutCategoryId,
-            actions: [
-                UNNotificationAction(identifier: "workout_start", title: "Start Workout", options: .foreground),
-                UNNotificationAction(identifier: "workout_snooze", title: "Snooze 10m", options: .foreground),
-            ],
-            intentIdentifiers: [],
-            options: .customDismissAction
-        )
-        let sleep = UNNotificationCategory(
-            identifier: Self.sleepCategoryId,
-            actions: [
-                UNNotificationAction(identifier: "sleep_start", title: "Start Sleep", options: .foreground),
-                UNNotificationAction(identifier: "sleep_snooze", title: "Snooze 30m", options: .foreground),
-            ],
-            intentIdentifiers: [],
-            options: .customDismissAction
-        )
-        let sleepStop = UNNotificationCategory(
-            identifier: Self.sleepStopCategoryId,
-            actions: [
-                UNNotificationAction(identifier: "sleep_stop", title: "Stop Sleep", options: .foreground),
-            ],
-            intentIdentifiers: [],
-            options: .customDismissAction
-        )
+    public func registerCategories(language: AppLanguage = .english) {
+        // Lock-screen previews would otherwise spell out health activity (SEC-4).
+        let hidden = text("Wellness reminder", "תזכורת בריאות", language: language)
+        func category(_ id: String, _ actions: [UNNotificationAction]) -> UNNotificationCategory {
+            UNNotificationCategory(
+                identifier: id, actions: actions, intentIdentifiers: [],
+                hiddenPreviewsBodyPlaceholder: hidden,
+                options: .customDismissAction
+            )
+        }
+        func action(_ id: String, _ en: String, _ he: String, _ options: UNNotificationActionOptions = .foreground) -> UNNotificationAction {
+            UNNotificationAction(identifier: id, title: text(en, he, language: language), options: options)
+        }
+        let meal = category(Self.mealCategoryId, [
+            action("meal_approve", "Approve", "אשר"),
+            action("meal_remove", "Remove", "הסר", [.destructive, .foreground]),
+            action("meal_snooze", "Snooze 10m", "נודניק 10 דק׳"),
+        ])
+        let workout = category(Self.workoutCategoryId, [
+            action("workout_start", "Start Workout", "התחל אימון"),
+            action("workout_snooze", "Snooze 10m", "נודניק 10 דק׳"),
+        ])
+        let sleep = category(Self.sleepCategoryId, [
+            action("sleep_start", "Start Sleep", "התחל שינה"),
+            action("sleep_snooze", "Snooze 30m", "נודניק 30 דק׳"),
+        ])
+        let sleepStop = category(Self.sleepStopCategoryId, [
+            action("sleep_stop", "Stop Sleep", "עצור שינה"),
+        ])
         center.setNotificationCategories([meal, workout, sleep, sleepStop])
     }
 
@@ -74,41 +66,155 @@ public struct NotificationScheduler: @unchecked Sendable {
         try await center.requestAuthorization(options: [.alert, .badge, .sound])
     }
 
-    // MARK: - Schedule
+    // MARK: - Schedule (single occurrence, non-recurring events)
+
+    /// Fire time can land in the past even though the event itself hasn't
+    /// happened yet — the lead time is larger than the remaining time to the
+    /// event (NTF-8). Previously this silently dropped the reminder; now it
+    /// falls back to firing at the event's own time instead of not firing at
+    /// all. Only actually-past events are skipped.
+    static func effectiveFireDate(scheduledAt: Date, leadTimeMinutes: Int, now: Date) -> Date? {
+        let requested = scheduledAt.addingTimeInterval(-Double(leadTimeMinutes * 60))
+        if requested > now { return requested }
+        if scheduledAt > now { return scheduledAt }
+        return nil
+    }
+
+    /// Quiet hours are meant to silence the moment the notification would
+    /// actually appear, not the moment the underlying event is scheduled for
+    /// (NTF-8 also flagged checking `scheduledAt` instead of the fire date).
+    /// Rather than dropping a quiet-hours notification outright, defer it to
+    /// the end of the quiet window on the same relative day.
+    static func adjustForQuietHours(_ fireDate: Date, prefs: NotificationPrefs, cal: Calendar = .current) -> Date {
+        guard prefs.isQuietTime(fireDate) else { return fireDate }
+        var comps = cal.dateComponents([.year, .month, .day], from: fireDate)
+        comps.hour = prefs.quietHoursEndHour
+        comps.minute = prefs.quietHoursEndMinute
+        comps.second = 0
+        guard var end = cal.date(from: comps) else { return fireDate }
+        if end <= fireDate {
+            end = cal.date(byAdding: .day, value: 1, to: end) ?? end
+        }
+        return end
+    }
 
     public func scheduleEvent(
         _ event: ScheduledEvent,
         leadTimeMinutes: Int = 0,
-        soundEnabled: Bool = true
+        soundEnabled: Bool = true,
+        language: AppLanguage,
+        now: Date = .now
     ) async throws {
-        let fireDate = event.scheduledAt.addingTimeInterval(-Double(leadTimeMinutes * 60))
-        guard fireDate > .now else { return }
+        guard let fireDate = Self.effectiveFireDate(
+            scheduledAt: event.scheduledAt, leadTimeMinutes: leadTimeMinutes, now: now
+        ) else { return }
 
+        try await schedule(
+            identifier: Self.occurrenceIdentifier(eventId: event.id, date: LocalDate(event.scheduledAt)),
+            fireDate: fireDate,
+            title: notificationTitle(for: event.type, eventTitle: event.title, language: language),
+            body: notificationBody(for: event.type, eventTitle: event.title, language: language),
+            categoryId: categoryId(for: event.type),
+            soundEnabled: soundEnabled,
+            userInfo: [
+                "eventId": event.id,
+                "eventType": event.type.rawValue,
+                "templateId": event.templateId ?? "",
+                "eventTitle": event.title,
+            ]
+        )
+    }
+
+    // MARK: - Schedule (one specific occurrence of a recurring event)
+
+    /// Every request this pipeline owns starts with this prefix, so a
+    /// reschedule can cancel exactly those and leave snooze and rest-timer
+    /// requests alone (FIX-1).
+    public static let occurrencePrefix = "occ_"
+    public static let snoozePrefix = "snooze_"
+
+    /// Identifier for one occurrence of an event, so it can be cancelled or
+    /// rescheduled independently of the series.
+    public static func occurrenceIdentifier(eventId: String, date: LocalDate) -> String {
+        "\(occurrencePrefix)\(eventId)_\(date)"
+    }
+
+    public func scheduleOccurrence(
+        _ event: ScheduledEvent,
+        occurrenceDate: LocalDate,
+        fireDate: Date,
+        soundEnabled: Bool = true,
+        language: AppLanguage
+    ) async throws {
+        try await schedule(
+            identifier: Self.occurrenceIdentifier(eventId: event.id, date: occurrenceDate),
+            fireDate: fireDate,
+            title: notificationTitle(for: event.type, eventTitle: event.title, language: language),
+            body: notificationBody(for: event.type, eventTitle: event.title, language: language),
+            categoryId: categoryId(for: event.type),
+            soundEnabled: soundEnabled,
+            userInfo: [
+                "eventId": event.id,
+                "eventType": event.type.rawValue,
+                "templateId": event.templateId ?? "",
+                "eventTitle": event.title,
+            ]
+        )
+    }
+
+    private func schedule(
+        identifier: String,
+        fireDate: Date,
+        title: String,
+        body: String,
+        categoryId: String,
+        soundEnabled: Bool,
+        userInfo: [String: Any]
+    ) async throws {
         let content = UNMutableNotificationContent()
-        content.title = notificationTitle(for: event)
-        content.body = notificationBody(for: event)
-        content.categoryIdentifier = categoryId(for: event.type)
+        content.title = title
+        content.body = body
+        content.categoryIdentifier = categoryId
         content.sound = soundEnabled ? .default : nil
         content.interruptionLevel = .timeSensitive
-        content.userInfo = [
-            "eventId": event.id,
-            "eventType": event.type.rawValue,
-            "templateId": event.templateId ?? "",
-        ]
+        content.userInfo = userInfo
 
         let comps = Calendar.current.dateComponents(
             [.year, .month, .day, .hour, .minute, .second], from: fireDate
         )
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
 
-        let request = UNNotificationRequest(
-            identifier: event.id, content: content, trigger: trigger
-        )
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
         try await center.add(request)
     }
 
     public func cancelEvent(_ eventId: String) {
         center.removePendingNotificationRequests(withIdentifiers: [eventId])
+    }
+
+    /// Cancels only the requests this pipeline owns — occurrence requests plus
+    /// any legacy request whose identifier is a bare event id — never snooze or
+    /// rest-timer requests (FIX-1).
+    public func cancelEventRequests(legacyEventIds: Set<String> = []) async {
+        let pending = await center.pendingNotificationRequests()
+        let ids = pending.map(\.identifier).filter {
+            $0.hasPrefix(Self.occurrencePrefix) || legacyEventIds.contains($0)
+        }
+        guard !ids.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    /// Cancels every pending request for one event (occurrences, legacy id and
+    /// snoozes) — used when an event is deleted.
+    public func cancelAllRequests(forEvent eventId: String) async {
+        let pending = await center.pendingNotificationRequests()
+        let ids = pending.filter {
+            $0.identifier == eventId
+                || $0.identifier.hasPrefix("\(Self.occurrencePrefix)\(eventId)_")
+                || $0.identifier.hasPrefix("\(Self.snoozePrefix)\(eventId)_")
+        }.map(\.identifier)
+        guard !ids.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
     public func cancelAll() {
@@ -158,14 +264,52 @@ public struct NotificationScheduler: @unchecked Sendable {
         try await center.add(request)
     }
 
+    // MARK: - Snooze (NTF-5)
+
+    /// A snooze used to show an immediate "Snoozed" banner and schedule
+    /// nothing further, so the reminder effectively vanished. This schedules a
+    /// real delayed request, carrying the original event's category/userInfo
+    /// forward so its actions (approve/start/stop/snooze again) keep working.
+    public func scheduleSnooze(
+        eventId: String,
+        eventType: EventType,
+        eventTitle: String,
+        templateId: String?,
+        delayMinutes: Int,
+        soundEnabled: Bool = true,
+        language: AppLanguage
+    ) async throws {
+        let content = UNMutableNotificationContent()
+        content.title = notificationTitle(for: eventType, eventTitle: eventTitle, language: language)
+        content.body = notificationBody(for: eventType, eventTitle: eventTitle, language: language)
+        content.categoryIdentifier = categoryId(for: eventType)
+        content.sound = soundEnabled ? .default : nil
+        content.interruptionLevel = .timeSensitive
+        content.userInfo = [
+            "eventId": eventId,
+            "eventType": eventType.rawValue,
+            "templateId": templateId ?? "",
+            "eventTitle": eventTitle,
+        ]
+
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: max(60, Double(delayMinutes * 60)), repeats: false
+        )
+        let request = UNNotificationRequest(
+            identifier: "\(Self.snoozePrefix)\(eventId)_\(UUID().uuidString)", content: content, trigger: trigger
+        )
+        try await center.add(request)
+    }
+
     // MARK: - Payload parsing
 
-    public static func parsePayload(_ userInfo: [AnyHashable: Any]) -> (type: EventType, eventId: String, templateId: String?)? {
+    public static func parsePayload(_ userInfo: [AnyHashable: Any]) -> (type: EventType, eventId: String, templateId: String?, title: String?)? {
         guard let typeRaw = userInfo["eventType"] as? String,
               let type = EventType(rawValue: typeRaw),
               let eventId = userInfo["eventId"] as? String else { return nil }
         let templateId = userInfo["templateId"] as? String
-        return (type, eventId, templateId?.isEmpty == true ? nil : templateId)
+        let title = userInfo["eventTitle"] as? String
+        return (type, eventId, templateId?.isEmpty == true ? nil : templateId, title?.isEmpty == true ? nil : title)
     }
 
     // MARK: - Helpers
@@ -182,19 +326,32 @@ public struct NotificationScheduler: @unchecked Sendable {
         Self.categoryId(for: type)
     }
 
-    private func notificationTitle(for event: ScheduledEvent) -> String {
-        switch event.type {
-        case .meal: "🍽️ \(event.title)"
-        case .workout: "💪 Workout Time"
-        case .sleep: "😴 Time for Sleep"
+    /// The services layer can't reach the WellnessUI String Catalog (WellnessUI
+    /// depends on WellnessServices, not the reverse), so bilingual notification
+    /// copy is threaded explicitly the same way `CalendarScheduleGenerator` and
+    /// `ContentLanguageService` already do it, rather than left English-only
+    /// (NTF-9).
+    private func text(_ english: String, _ hebrew: String, language: AppLanguage) -> String {
+        language == .hebrew ? hebrew : english
+    }
+
+    private func notificationTitle(for type: EventType, eventTitle: String, language: AppLanguage) -> String {
+        switch type {
+        case .meal: "🍽️ \(eventTitle)"
+        case .workout: text("💪 Workout Time", "💪 זמן להתאמן", language: language)
+        case .sleep: text("😴 Time for Sleep", "😴 זמן לישון", language: language)
         }
     }
 
-    private func notificationBody(for event: ScheduledEvent) -> String {
-        switch event.type {
-        case .meal: "Time for \(event.title)"
-        case .workout: "Time for \(event.title)"
-        case .sleep: "Start winding down for a good night's sleep"
+    private func notificationBody(for type: EventType, eventTitle: String, language: AppLanguage) -> String {
+        switch type {
+        case .meal: text("Time for \(eventTitle)", "הגיע הזמן ל\(eventTitle)", language: language)
+        case .workout: text("Time for \(eventTitle)", "הגיע הזמן ל\(eventTitle)", language: language)
+        case .sleep: text(
+            "Start winding down for a good night's sleep",
+            "זה הזמן להתחיל להירגע לקראת שינה טובה",
+            language: language
+        )
         }
     }
 }

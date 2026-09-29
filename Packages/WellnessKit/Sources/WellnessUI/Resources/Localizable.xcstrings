@@ -21117,6 +21117,397 @@
           }
         }
       }
+    },
+    "markDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סמן כבוצע"
+          }
+        }
+      }
+    },
+    "markNotDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as not done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סמן כלא בוצע"
+          }
+        }
+      }
+    },
+    "saveFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השמירה נכשלה"
+          }
+        }
+      }
+    },
+    "deleteRecurringEventTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete recurring event"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת אירוע חוזר"
+          }
+        }
+      }
+    },
+    "deleteThisOccurrence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day only"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום הזה בלבד"
+          }
+        }
+      }
+    },
+    "deleteWholeSeries": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole series"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל הסדרה"
+          }
+        }
+      }
+    },
+    "a11yCalendarToday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום"
+          }
+        }
+      }
+    },
+    "a11yCalendarEventCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld events"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld אירועים"
+          }
+        }
+      }
+    },
+    "everyNDays %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %lld days"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל %lld ימים"
+          }
+        }
+      }
+    },
+    "lb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lb"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ליב׳"
+          }
+        }
+      }
+    },
+    "onboardingSexOther": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other / prefer not to say"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחר / מעדיף לא לומר"
+          }
+        }
+      }
+    },
+    "weightOutOfRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a weight between 30 and 300 kg (66–661 lb)."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזינו משקל בין 30 ל-300 ק״ג (66–661 ליב׳)."
+          }
+        }
+      }
+    },
+    "fatLossUnderEighteenNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat loss isn't offered under 18. Your plan focuses on maintenance and staying active while you grow."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירידה במשקל לא מוצעת מתחת לגיל 18. התוכנית שלך מתמקדת בשמירה על המשקל ובפעילות בזמן הגדילה."
+          }
+        }
+      }
+    },
+    "fatLossUnderweightNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fat loss isn't offered at your current weight. If you have concerns about eating or weight, please talk to a doctor or dietitian."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירידה במשקל לא מוצעת במשקל הנוכחי שלך. אם יש לך חששות לגבי אכילה או משקל, מומלץ לפנות לרופא או לדיאטן."
+          }
+        }
+      }
+    },
+    "setupFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't finish setting up your plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הצלחנו לסיים להגדיר את התוכנית שלך"
+          }
+        }
+      }
+    },
+    "setupFailedMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was lost. Check that your device has free storage and try again."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שום דבר לא אבד. ודאו שיש מקום פנוי במכשיר ונסו שוב."
+          }
+        }
+      }
+    },
+    "timeframe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeframe"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טווח זמן"
+          }
+        }
+      }
+    },
+    "customNutritionGoals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set my own goals"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קביעת יעדים אישיים"
+          }
+        }
+      }
+    },
+    "nutritionGoalsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave a field blank to use the value calculated from your profile. Calories 800–20,000, macros 10–600 g."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאירו שדה ריק כדי להשתמש בערך שחושב מהפרופיל. קלוריות 800–20,000, מקרו 10–600 גרם."
+          }
+        }
+      }
+    },
+    "languageSwitchConfirmTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch content language?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להחליף את שפת התוכן?"
+          }
+        }
+      }
+    },
+    "languageSwitchConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלפה"
+          }
+        }
+      }
+    },
+    "languageSwitchConfirmMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generated meals, workouts and calendar titles will be re-created in the new language. Anything you created or renamed stays as it is."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ארוחות, אימונים וכותרות יומן שנוצרו ייווצרו מחדש בשפה החדשה. מה שיצרתם או שינית שם נשאר כפי שהוא."
+          }
+        }
+      }
+    },
+    "languageChangedNextLaunch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan is now in the new language. The rest of the app switches the next time you open it."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית שלך עכשיו בשפה החדשה. שאר האפליקציה תתחלף בפעם הבאה שתפתחו אותה."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

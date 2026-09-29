@@ -206,6 +206,22 @@ public final class InMemoryScheduledEventStore: ScheduledEventStore, @unchecked 
     public func deleteAllScheduledEvents() async throws { events.removeAll() }
 }
 
+public final class InMemoryEventOccurrenceStore: EventOccurrenceStore, @unchecked Sendable {
+    private var rows: [String: EventOccurrence] = [:]
+    public init() {}
+
+    public func allEventOccurrences() async throws -> [EventOccurrence] { Array(rows.values) }
+    public func upsertEventOccurrence(_ occurrence: EventOccurrence) async throws {
+        rows[occurrence.id] = occurrence
+    }
+    public func deleteEventOccurrence(eventId: String, date: LocalDate) async throws {
+        rows[EventOccurrence.key(eventId: eventId, date: date)] = nil
+    }
+    public func deleteEventOccurrences(forEvent eventId: String) async throws {
+        rows = rows.filter { $0.value.eventId != eventId }
+    }
+}
+
 public final class InMemoryUserProfileStore: UserProfileStore, @unchecked Sendable {
     private var stored: UserProfile?
     public init(_ profile: UserProfile? = nil) { self.stored = profile }

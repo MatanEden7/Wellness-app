@@ -1,6 +1,13 @@
 import Foundation
 import WellnessModels
 
+public struct EffectiveTargets: Sendable, Equatable {
+    public var kcal: Double
+    public var protein: Double
+    public var carbs: Double
+    public var fat: Double
+}
+
 public final class Preferences: @unchecked Sendable {
     private let defaults: UserDefaults
 
@@ -26,31 +33,67 @@ public final class Preferences: @unchecked Sendable {
 
     // MARK: - Nutrition goals
 
-    private static let calorieGoalKey = "calorie_goal"
-    private static let proteinGoalKey = "protein_goal"
-    private static let carbsGoalKey = "carbs_goal"
-    private static let fatGoalKey = "fat_goal"
     private static let sleepGoalHoursKey = "sleep_goal_hours"
 
-    public var calorieGoal: Double? {
-        get { defaults.object(forKey: Self.calorieGoalKey) as? Double }
-        set { setOptionalDouble(newValue, forKey: Self.calorieGoalKey) }
+    /// Targets are derived from the profile (`profile.calorieTarget`, …) and are
+    /// NOT persisted here — a stored copy drifted from the profile (ARC-5,
+    /// ALN-2). Only an explicit user override is stored; nil means "use the
+    /// derived target".
+    public static let calorieOverrideRange: ClosedRange<Double> = 800...20_000
+    public static let macroOverrideRange: ClosedRange<Double> = 10...600
+
+    private static let calorieOverrideKey = "calorie_goal_override"
+    private static let proteinOverrideKey = "protein_goal_override"
+    private static let carbsOverrideKey = "carbs_goal_override"
+    private static let fatOverrideKey = "fat_goal_override"
+
+    public var calorieOverride: Double? {
+        get { defaults.object(forKey: Self.calorieOverrideKey) as? Double }
+        set { setOptionalDouble(newValue.map { $0.clamped(to: Self.calorieOverrideRange) }, forKey: Self.calorieOverrideKey) }
     }
 
-    public var proteinGoal: Double? {
-        get { defaults.object(forKey: Self.proteinGoalKey) as? Double }
-        set { setOptionalDouble(newValue, forKey: Self.proteinGoalKey) }
+    public var proteinOverride: Double? {
+        get { defaults.object(forKey: Self.proteinOverrideKey) as? Double }
+        set { setOptionalDouble(newValue.map { $0.clamped(to: Self.macroOverrideRange) }, forKey: Self.proteinOverrideKey) }
     }
 
-    public var carbsGoal: Double? {
-        get { defaults.object(forKey: Self.carbsGoalKey) as? Double }
-        set { setOptionalDouble(newValue, forKey: Self.carbsGoalKey) }
+    public var carbsOverride: Double? {
+        get { defaults.object(forKey: Self.carbsOverrideKey) as? Double }
+        set { setOptionalDouble(newValue.map { $0.clamped(to: Self.macroOverrideRange) }, forKey: Self.carbsOverrideKey) }
     }
 
-    public var fatGoal: Double? {
-        get { defaults.object(forKey: Self.fatGoalKey) as? Double }
-        set { setOptionalDouble(newValue, forKey: Self.fatGoalKey) }
+    public var fatOverride: Double? {
+        get { defaults.object(forKey: Self.fatOverrideKey) as? Double }
+        set { setOptionalDouble(newValue.map { $0.clamped(to: Self.macroOverrideRange) }, forKey: Self.fatOverrideKey) }
     }
+
+    /// The targets the app should use: an explicit override where the user set
+    /// one, otherwise what the profile derives.
+    public func effectiveTargets(for profile: UserProfile) -> EffectiveTargets {
+        EffectiveTargets(
+            kcal: calorieOverride ?? profile.calorieTarget,
+            protein: proteinOverride ?? profile.proteinTargetG,
+            carbs: carbsOverride ?? profile.carbsTargetG,
+            fat: fatOverride ?? profile.fatTargetG
+        )
+    }
+
+    public func clearGoalOverrides() {
+        for key in [Self.calorieOverrideKey, Self.proteinOverrideKey, Self.carbsOverrideKey, Self.fatOverrideKey] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// Removed duplicates of the derived targets. Kept as inert stubs so the
+    /// remaining writer (DemoSeedService) still compiles; they store nothing.
+    @available(*, deprecated, message: "Targets are derived from the profile; use *Override for user-set goals.")
+    public var calorieGoal: Double? { get { nil } set { } }
+    @available(*, deprecated, message: "Targets are derived from the profile; use *Override for user-set goals.")
+    public var proteinGoal: Double? { get { nil } set { } }
+    @available(*, deprecated, message: "Targets are derived from the profile; use *Override for user-set goals.")
+    public var carbsGoal: Double? { get { nil } set { } }
+    @available(*, deprecated, message: "Targets are derived from the profile; use *Override for user-set goals.")
+    public var fatGoal: Double? { get { nil } set { } }
 
     public static let defaultSleepGoalHours: Double = 8.0
 
@@ -190,5 +233,11 @@ public final class Preferences: @unchecked Sendable {
     where E.RawValue == String {
         if let value { defaults.set(value.rawValue, forKey: key) }
         else { defaults.removeObject(forKey: key) }
+    }
+}
+
+private extension Double {
+    func clamped(to range: ClosedRange<Double>) -> Double {
+        min(max(self, range.lowerBound), range.upperBound)
     }
 }

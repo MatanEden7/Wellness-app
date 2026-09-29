@@ -528,6 +528,45 @@ import WellnessModels
     }
 }
 
+// MARK: - Event occurrence (per-occurrence state, keyed by eventId + LocalDate)
+
+@Model final class SDEventOccurrence: SyncTracked {
+    /// `eventId|yyyy-MM-dd` — one row per (event, civil day).
+    @Attribute(.unique) var uid: String
+
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
+    var eventId: String = ""
+    var year: Int = 1970
+    var month: Int = 1
+    var day: Int = 1
+    var statusValue: String = OccurrenceStatus.completed.rawValue
+    var linkedLogId: String?
+
+    init(_ m: EventOccurrence) {
+        uid = m.id; eventId = m.eventId
+        year = m.date.year; month = m.date.month; day = m.date.day
+        statusValue = m.status.rawValue; linkedLogId = m.linkedLogId
+    }
+
+    var asModel: EventOccurrence {
+        EventOccurrence(
+            eventId: eventId, date: LocalDate(year: year, month: month, day: day),
+            status: OccurrenceStatus(rawValue: statusValue) ?? .completed,
+            linkedLogId: linkedLogId
+        )
+    }
+
+    func apply(_ m: EventOccurrence) {
+        uid = m.id; eventId = m.eventId
+        year = m.date.year; month = m.date.month; day = m.date.day
+        statusValue = m.status.rawValue; linkedLogId = m.linkedLogId
+    }
+}
+
 // MARK: - User Profile
 
 @Model final class SDUserProfile: SyncTracked {

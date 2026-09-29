@@ -5,7 +5,16 @@ import WellnessDomain
 import WellnessPersistence
 import WellnessServices
 import WellnessStores
+import WellnessUI
 
+/// First-run content generation: catalog rows, templates, and (optionally) the
+/// calendar schedule.
+///
+/// "Set up" means the `SetupFlags` version flag is written, and that happens only
+/// after every step has succeeded — not "the foods table isn't empty", which a
+/// crash mid-seed or a profile reset would leave wrong forever (SET-1). Every
+/// step is idempotent (catalog rows are upserted by stable id; generated
+/// templates are replaced), so a retry after a failure or a kill converges.
 @MainActor
 struct SetupCoordinator {
     let food: any FoodStore
@@ -13,94 +22,59 @@ struct SetupCoordinator {
     let workoutTemplate: any WorkoutTemplateStore
     let mealTemplate: any MealTemplateStore
     let event: any ScheduledEventStore
-    let prefs: Preferences
     let stores: AppStores
+    let progress: SetupProgress
+    var defaults: UserDefaults = .standard
 
-    func seedIfNeeded() async {
-        guard stores.profile.hasProfile else { return }
-        let existingFoods = (try? await food.allFoods()) ?? []
-        if !existingFoods.isEmpty { return }
+    /// Runs setup if there is a profile and setup hasn't completed. Returns true
+    /// when the app is set up afterwards.
+    @discardableResult
+    func seedIfNeeded() async -> Bool {
+        guard stores.profile.hasProfile else { return false }
+        if SetupFlags.isSetupComplete(defaults) { return true }
+        // One run at a time: onChange(hasProfile) and the launch check can both
+        // fire, and the debug demo seeder must not race this (SET-10).
+        guard progress.phase != .running else { return false }
+        guard let profile = stores.profile.profile else { return false }
 
-        guard let profile = stores.profile.profile else { return }
-        let language: AppLanguage
-        let storedLang = prefs.contentLanguage
-        let deviceHe = Locale.preferredLanguages.first?.hasPrefix("he") == true
-        print("[SEED] storedLang=\(storedLang.rawValue) deviceHe=\(deviceHe) preferredLangs=\(Locale.preferredLanguages.prefix(3))")
-        if storedLang != .english {
-            language = storedLang
-        } else if deviceHe {
-            language = .hebrew
-        } else {
-            language = .english
-        }
-        print("[SEED] Using language: \(language.rawValue)")
+        progress.phase = .running
+        let language = SetupFlags.resolvedContentLanguage(defaults)
+        Log.setup.info("setup starting, language \(language.rawValue, privacy: .public)")
 
-        for starter in Catalog.foods {
-            try? await food.insertFood(starter.toFoodItem(language: language))
-        }
-        for starter in Catalog.exercises {
-            try? await exercise.insertExercise(starter.toExercise(language: language))
-        }
-
-        prefs.calorieGoal = profile.calorieTarget
-        prefs.proteinGoal = profile.proteinTargetG
-        prefs.carbsGoal = profile.carbsTargetG
-        prefs.fatGoal = profile.fatTargetG
-
-        let allFoods = (try? await food.allFoods()) ?? []
-        let allExercises = (try? await exercise.allExercises()) ?? []
-
-        let workoutGen = WorkoutTemplateGenerator(profile: profile, language: language)
-        let workoutResults = workoutGen.generateTemplates(
-            allExercises: allExercises, makeId: { UUID().uuidString }
-        )
-        for (template, exercises) in workoutResults {
-            var t = template
-            t.exercises = exercises
-            try? await workoutTemplate.insertWorkoutTemplate(t)
-            for ex in exercises {
-                try? await workoutTemplate.insertTemplateExercise(ex)
+        do {
+            for starter in Catalog.foods {
+                try await food.insertFood(starter.toFoodItem(language: language))
             }
-        }
-
-        let catalogNameById = Dictionary(
-            uniqueKeysWithValues: Catalog.foods.map { ($0.id, $0.name) }
-        )
-        let mealGen = MealTemplateGenerator(profile: profile, language: language)
-        let mealResults = mealGen.generateTemplates(
-            availableFoods: allFoods, catalogNameById: catalogNameById,
-            makeId: { UUID().uuidString }
-        )
-        for result in mealResults {
-            var t = result.template
-            t.items = result.items
-            try? await mealTemplate.insertMealTemplate(t)
-            for item in result.items {
-                try? await mealTemplate.insertMealTemplateItem(item)
+            for starter in Catalog.exercises {
+                try await exercise.insertExercise(starter.toExercise(language: language))
             }
-        }
 
-        let wRefs = workoutResults.map {
-            CalendarScheduleGenerator.WorkoutTemplateRef(
-                id: $0.0.id, name: $0.0.name, origin: $0.0.origin
+            let regen = ContentRegenerationService(
+                food: food, mealTemplate: mealTemplate,
+                workoutTemplate: workoutTemplate, exercise: exercise, event: event
             )
-        }
-        let mRefs = mealResults.map {
-            CalendarScheduleGenerator.MealTemplateRef(
-                id: $0.template.id, name: $0.template.name, origin: $0.template.origin
-            )
-        }
-        let calGen = CalendarScheduleGenerator(profile: profile, language: language)
-        let events = calGen.buildSchedule(
-            workoutTemplates: wRefs, mealTemplates: mRefs,
-            makeId: { UUID().uuidString }
-        )
-        for ev in events {
-            try? await event.insertScheduledEvent(ev)
-        }
+            let result = try await regen.regenerateDetailed(profile: profile, language: language)
 
-        await stores.meals.load()
-        await stores.workouts.load()
-        await stores.calendar.load()
+            if SetupFlags.wantsSchedule(defaults), !result.scheduleRebuilt {
+                let existing = try await event.allScheduledEvents()
+                let gen = CalendarScheduleGenerator(profile: profile, language: language)
+                let events = gen.buildSchedule(
+                    workoutTemplates: result.workouts, mealTemplates: result.meals,
+                    includeSleep: !existing.contains { $0.type == .sleep },
+                    makeId: { UUID().uuidString }
+                )
+                for ev in events { try await event.insertScheduledEvent(ev) }
+            }
+
+            SetupFlags.markSetupComplete(defaults)
+            await stores.loadAll()
+            await stores.calendar.rescheduleNotifications()
+            progress.phase = .idle
+            return true
+        } catch {
+            Log.setup.error("setup failed: \(error.localizedDescription, privacy: .public)")
+            progress.phase = .failed
+            return false
+        }
     }
 }

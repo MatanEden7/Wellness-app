@@ -2,6 +2,7 @@ import SwiftUI
 import WellnessModels
 import WellnessStores
 import WellnessDomain
+import WellnessServices
 
 public struct OnboardingScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
@@ -24,6 +25,9 @@ public struct OnboardingScreen: View {
     @State private var injuries: Set<BodyPart> = []
     @State private var generateSchedule = true
     @State private var isSaving = false
+    @State private var weightValid = true
+    @State private var saveError: String?
+    @AppStorage("start_path") private var startPathRaw = ""
 
     private let totalSteps = 7
 
@@ -49,24 +53,39 @@ public struct OnboardingScreen: View {
             .animation(.default, value: step)
 
             HStack {
-                if step > 0 {
-                    Button { step -= 1 } label: { Text("back", bundle: .module) }
-                        .buttonStyle(.bordered)
-                }
+                // Step 0 goes back to the start-path chooser, which promises the
+                // choice isn't irreversible (SET-8).
+                Button {
+                    if step > 0 { step -= 1 } else { startPathRaw = "" }
+                } label: { Text("back", bundle: .module) }
+                    .buttonStyle(.bordered)
                 Spacer()
                 if step < totalSteps - 1 {
                     Button { step += 1 } label: { Text("next", bundle: .module) }
                         .buttonStyle(.borderedProminent)
+                        .disabled(step == 1 && !weightValid)
                 } else {
                     Button { Task { await save() } } label: { Text("onboardingComplete", bundle: .module) }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isSaving)
+                        .disabled(isSaving || !weightValid)
                 }
             }
             .padding()
         }
         .navigationTitle(Text("welcome", bundle: .module))
         .interactiveDismissDisabled()
+        .onChange(of: fatLossRestriction == nil) { _, allowed in
+            // The goal can't stay on a choice the person is no longer offered.
+            if !allowed && goal == "fat_loss" { goal = "maintenance" }
+        }
+        .alert(
+            Text("saveFailedTitle", bundle: .module),
+            isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
+        ) {
+            Button { saveError = nil } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text(saveError ?? "")
+        }
     }
 
     // MARK: - Step 0: Language
@@ -94,6 +113,7 @@ public struct OnboardingScreen: View {
                 Picker(String(localized: "onboardingSex", bundle: .module), selection: $sex) {
                     Text("onboardingMale", bundle: .module).tag("male")
                     Text("onboardingFemale", bundle: .module).tag("female")
+                    Text("onboardingSexOther", bundle: .module).tag("other")
                 }
                 Stepper(value: $ageYears, in: 13...100) {
                     HStack {
@@ -109,18 +129,7 @@ public struct OnboardingScreen: View {
                         Text("\(heightCm) \(String(localized: "heightUnit", bundle: .module))").foregroundStyle(.secondary)
                     }
                 }
-                HStack {
-                    Text("weight", bundle: .module)
-                    Spacer()
-                    TextField(String(localized: "kg", bundle: .module), value: $weightKg, format: .number)
-                        .frame(width: 80)
-                        .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                    Text("kg", bundle: .module)
-                        .foregroundStyle(.secondary)
-                }
+                WeightInput(weightKg: $weightKg, isValid: $weightValid)
             } header: {
                 Text("aboutYou", bundle: .module)
             }
@@ -133,7 +142,9 @@ public struct OnboardingScreen: View {
         Form {
             Section {
                 Picker(String(localized: "onboardingGoalLabel", bundle: .module), selection: $goal) {
-                    Text("onboardingGoalFatLoss", bundle: .module).tag("fat_loss")
+                    if fatLossRestriction == nil {
+                        Text("onboardingGoalFatLoss", bundle: .module).tag("fat_loss")
+                    }
                     Text("onboardingGoalMuscleBuild", bundle: .module).tag("muscle_gain")
                     Text("onboardingGoalMaintenance", bundle: .module).tag("maintenance")
                     Text("muscleRehab", bundle: .module).tag("mobility_rehab")
@@ -141,6 +152,10 @@ public struct OnboardingScreen: View {
                 .pickerStyle(.inline)
             } header: {
                 Text("yourGoal", bundle: .module)
+            } footer: {
+                if let restriction = fatLossRestriction {
+                    Text(restriction == .underEighteen ? "fatLossUnderEighteenNote" : "fatLossUnderweightNote", bundle: .module)
+                }
             }
             Section {
                 Picker(String(localized: "activity", bundle: .module), selection: $activityLevel) {
@@ -193,6 +208,18 @@ public struct OnboardingScreen: View {
             } header: {
                 Text("onboardingEquipment", bundle: .module)
             }
+        }
+    }
+
+    private var fatLossRestriction: GoalEligibility.Restriction? {
+        GoalEligibility.fatLossRestriction(ageYears: ageYears, weightKg: weightKg, heightCm: heightCm)
+    }
+
+    private func sexLabel(_ sex: String) -> String {
+        switch sex {
+        case "male": String(localized: "onboardingMale", bundle: .module)
+        case "female": String(localized: "onboardingFemale", bundle: .module)
+        default: String(localized: "onboardingSexOther", bundle: .module)
         }
     }
 
@@ -300,7 +327,7 @@ public struct OnboardingScreen: View {
         )
         return Form {
             Section {
-                LabeledContent(String(localized: "onboardingSummarySex", bundle: .module), value: sex == "male" ? String(localized: "onboardingMale", bundle: .module) : String(localized: "onboardingFemale", bundle: .module))
+                LabeledContent(String(localized: "onboardingSummarySex", bundle: .module), value: sexLabel(sex))
                 LabeledContent(String(localized: "onboardingSummaryAge", bundle: .module), value: "\(ageYears)")
                 LabeledContent(String(localized: "onboardingSummaryHeight", bundle: .module), value: "\(heightCm) \(String(localized: "heightUnit", bundle: .module))")
                 LabeledContent(String(localized: "onboardingSummaryWeight", bundle: .module), value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", weightKg))
@@ -337,7 +364,8 @@ public struct OnboardingScreen: View {
     private func save() async {
         isSaving = true
         defer { isSaving = false }
-        UserDefaults.standard.set(language.rawValue, forKey: "content_language")
+        SetupFlags.applyLanguage(language)
+        UserDefaults.standard.set(generateSchedule, forKey: SetupFlags.wantsScheduleKey)
         let profile = SetupEngine.createUserProfile(
             sex: sex,
             ageYears: ageYears,
@@ -353,7 +381,17 @@ public struct OnboardingScreen: View {
             exclusions: Array(exclusions),
             injuries: injuries.map(\.profileId)
         )
-        try? await profileStore.save(profile)
-        dismiss()
+        // Ask before the plan exists: reminders are scheduled as soon as setup
+        // finishes, and requests added without permission are dropped (NTF-3).
+        #if canImport(UserNotifications)
+        _ = try? await NotificationScheduler().requestPermission()
+        #endif
+        do {
+            try await profileStore.save(profile)
+            dismiss()
+        } catch {
+            Log.setup.error("profile save failed: \(error.localizedDescription, privacy: .public)")
+            saveError = error.localizedDescription
+        }
     }
 }

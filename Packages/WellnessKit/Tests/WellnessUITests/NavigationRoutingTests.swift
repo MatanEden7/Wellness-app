@@ -25,7 +25,6 @@ struct NavigationRoutingTests {
             .workoutTemplateEdit(id: "test"),
             .sleep,
             .calendar,
-            .calendarSchedule,
             .analytics,
             .settings,
             .settingsProfile,
@@ -66,12 +65,11 @@ struct NavigationRoutingTests {
     @Test("All AppTab cases are exhaustive")
     func allTabCases() {
         let tabs = AppTab.allCases
-        #expect(tabs.count == 5)
+        #expect(tabs.count == 4)   // the calendar is reached from the dashboard, not a tab
         #expect(tabs.contains(.dashboard))
         #expect(tabs.contains(.meals))
         #expect(tabs.contains(.workouts))
         #expect(tabs.contains(.sleep))
-        #expect(tabs.contains(.calendar))
     }
 
     @Test("AppTab icons are SF Symbol names")

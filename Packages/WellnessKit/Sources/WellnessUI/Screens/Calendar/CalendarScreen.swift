@@ -4,25 +4,48 @@ import WellnessStores
 
 public struct CalendarScreen: View {
     @Environment(CalendarFeatureStore.self) private var calendarStore
-    @State private var selectedDate = Date()
+    @State private var selectedDate = Calendar.wellnessGregorian.startOfDay(for: Date())
     @State private var displayedMonth = Date()
+    @State private var mode: CalendarViewMode = .month
     @State private var showNewEvent = false
     @State private var editingEvent: ScheduledEvent?
+    @State private var pendingDelete: ScheduledEvent?
+
+    private let calendar = Calendar.wellnessGregorian
 
     public init() {}
 
     public var body: some View {
+        @Bindable var store = calendarStore
         VStack(spacing: 0) {
-            MonthCalendarView(
-                displayedMonth: $displayedMonth,
-                selectedDate: $selectedDate,
-                calendarStore: calendarStore
-            )
-            .padding(.horizontal, 8)
+            Picker(String(localized: "calendar", bundle: .module), selection: $mode) {
+                Text("month", bundle: .module).tag(CalendarViewMode.month)
+                Text("week", bundle: .module).tag(CalendarViewMode.week)
+                Text("day", bundle: .module).tag(CalendarViewMode.day)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.top, 8)
+
+            switch mode {
+            case .month:
+                MonthCalendarView(
+                    displayedMonth: $displayedMonth,
+                    selectedDate: $selectedDate,
+                    calendarStore: calendarStore
+                )
+                .padding(.horizontal, 8)
+            case .week:
+                WeekStripView(selectedDate: $selectedDate, calendarStore: calendarStore)
+                    .padding(.horizontal, 8)
+            case .day:
+                DayHeaderView(selectedDate: $selectedDate)
+                    .padding(.horizontal, 8)
+            }
 
             Divider()
 
-            let dayEvents = MonthCalendarView.deduplicated(calendarStore.eventsForDate(selectedDate))
+            let dayEvents = calendarStore.eventsForDate(selectedDate)
 
             List {
                 if dayEvents.isEmpty {
@@ -37,13 +60,19 @@ public struct CalendarScreen: View {
                             editingEvent = event
                         } label: {
                             EventRow(event: event) {
-                                Task { try? await calendarStore.completeEvent(event.id) }
+                                Task {
+                                    if event.status == .completed {
+                                        try? await calendarStore.reopenEvent(event.id, on: selectedDate)
+                                    } else {
+                                        try? await calendarStore.completeEvent(event.id, on: selectedDate)
+                                    }
+                                }
                             }
                         }
                         .tint(.primary)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
-                                Task { try? await calendarStore.deleteEvent(id: event.id) }
+                                requestDelete(event)
                             } label: {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
@@ -58,6 +87,7 @@ public struct CalendarScreen: View {
             ToolbarItem(placement: .automatic) {
                 Button { showNewEvent = true } label: {
                     Image(systemName: "calendar.badge.plus")
+                        .accessibilityLabel(Text("addEvent", bundle: .module))
                 }
             }
         }
@@ -68,112 +98,89 @@ public struct CalendarScreen: View {
         }
         .sheet(item: $editingEvent) { event in
             NavigationStack {
-                EventSchedulingSheet(event: event)
+                EventSchedulingSheet(event: event, occurrenceDate: selectedDate)
             }
+        }
+        .confirmationDialog(
+            Text("deleteRecurringEventTitle", bundle: .module),
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDelete
+        ) { event in
+            Button(role: .destructive) {
+                delete(event, scope: .occurrence)
+            } label: { Text("deleteThisOccurrence", bundle: .module) }
+            Button(role: .destructive) {
+                delete(event, scope: .series)
+            } label: { Text("deleteWholeSeries", bundle: .module) }
+            Button(role: .cancel) {} label: { Text("cancel", bundle: .module) }
+        }
+        .alert(
+            Text("saveFailedTitle", bundle: .module),
+            isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })
+        ) {
+            Button { store.errorMessage = nil } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text(store.errorMessage ?? "")
         }
         .refreshable { await calendarStore.load() }
     }
+
+    /// A one-off event is deleted straight away; a recurring one asks whether
+    /// this day or the whole series should go (CAL-3).
+    private func requestDelete(_ event: ScheduledEvent) {
+        if event.recurrenceType == .none {
+            delete(event, scope: .series)
+        } else {
+            pendingDelete = event
+        }
+    }
+
+    private func delete(_ event: ScheduledEvent, scope: EventDeleteScope) {
+        pendingDelete = nil
+        Task { try? await calendarStore.deleteEvent(id: event.id, scope: scope, on: selectedDate) }
+    }
 }
 
-// MARK: - Month Calendar with Event Dots
+// MARK: - Shared helpers
 
-private struct MonthCalendarView: View {
-    @Binding var displayedMonth: Date
-    @Binding var selectedDate: Date
-    let calendarStore: CalendarFeatureStore
+private enum CalendarColors {
+    static func color(for type: EventType) -> Color {
+        switch type {
+        case .meal: .orange
+        case .workout: .blue
+        case .sleep: .purple
+        }
+    }
 
-    private let calendar = Calendar.current
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+    /// Friday and Saturday are the weekend (weekday 6 and 7).
+    static func isWeekend(_ weekday: Int) -> Bool { weekday == 6 || weekday == 7 }
+}
+
+/// One day's button in the month grid and week strip: the number, event dots,
+/// a today outline versus a selected fill, and a single spoken summary for
+/// VoiceOver (A11Y-1).
+private struct DayCell: View {
+    let date: LocalDate
+    let isSelected: Bool
+    let isToday: Bool
+    let dimmed: Bool
+    let events: [ScheduledEvent]
+    let action: () -> Void
+
+    private let calendar = Calendar.wellnessGregorian
 
     var body: some View {
-        VStack(spacing: 8) {
-            monthHeader
-            weekdayHeader
-            dayGrid
-        }
-        .padding(.vertical, 8)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 50)
-                .onEnded { value in
-                    if value.translation.width < -50 {
-                        changeMonth(by: 1)
-                    } else if value.translation.width > 50 {
-                        changeMonth(by: -1)
-                    }
-                }
-        )
-    }
-
-    private var monthHeader: some View {
-        HStack {
-            Button { changeMonth(by: -1) } label: {
-                Image(systemName: "chevron.backward")
-                    .font(.body.bold())
-            }
-
-            Spacer()
-
-            Text(displayedMonth.formatted(.dateTime.month(.wide).year()))
-                .font(.headline)
-
-            Spacer()
-
-            Button { changeMonth(by: 1) } label: {
-                Image(systemName: "chevron.forward")
-                    .font(.body.bold())
-            }
-        }
-        .padding(.horizontal, 8)
-    }
-
-    private var weekdayHeader: some View {
-        let symbols = calendar.veryShortWeekdaySymbols
-        let first = calendar.firstWeekday - 1
-        let ordered = Array(symbols[first...]) + Array(symbols[..<first])
-
-        return HStack(spacing: 0) {
-            ForEach(ordered, id: \.self) { symbol in
-                Text(symbol)
-                    .font(.caption2.bold())
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    private var dayGrid: some View {
-        let days = daysInMonth()
-
-        return LazyVGrid(columns: columns, spacing: 4) {
-            ForEach(days, id: \.self) { date in
-                if let date {
-                    dayCell(date)
-                } else {
-                    Color.clear
-                        .frame(height: 44)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func dayCell(_ date: Date) -> some View {
-        let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
-        let isToday = calendar.isDateInToday(date)
-        let dayEvents = eventsOn(date)
-        let eventTypes = Set(dayEvents.map(\.type))
-
-        Button {
-            selectedDate = date
-        } label: {
+        let weekday = date.weekday(calendar: calendar)
+        Button(action: action) {
             VStack(spacing: 2) {
-                Text("\(calendar.component(.day, from: date))")
+                Text("\(date.day)")
                     .font(.subheadline)
                     .fontWeight(isToday ? .bold : .regular)
                     .foregroundStyle(
                         isSelected ? .white :
                         isToday ? Color.accentColor :
-                        isInCurrentMonth(date) ? .primary : .secondary.opacity(0.5)
+                        dimmed ? .secondary.opacity(0.5) : .primary
                     )
                     .frame(width: 32, height: 32)
                     .background {
@@ -184,80 +191,166 @@ private struct MonthCalendarView: View {
                         }
                     }
 
-                if !dayEvents.isEmpty {
-                    let sorted = dayEvents.sorted { $0.type.rawValue < $1.type.rawValue }
+                if events.isEmpty {
+                    Spacer().frame(height: 4)
+                } else {
+                    let sorted = events.sorted { $0.type.rawValue < $1.type.rawValue }
                     HStack(spacing: 0.5) {
                         ForEach(Array(sorted.prefix(6).enumerated()), id: \.offset) { _, event in
                             RoundedRectangle(cornerRadius: 0.5)
-                                .fill(colorFor(event.type))
+                                .fill(CalendarColors.color(for: event.type))
                                 .frame(height: 3)
                         }
                     }
                     .frame(width: 24, height: 4)
-                } else {
-                    Spacer().frame(height: 4)
                 }
             }
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(CalendarColors.isWeekend(weekday) ? Color.secondary.opacity(0.08) : Color.clear)
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
-        .frame(height: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    // MARK: Helpers
-
-    private func daysInMonth() -> [Date?] {
-        let comps = calendar.dateComponents([.year, .month], from: displayedMonth)
-        guard let firstOfMonth = calendar.date(from: comps),
-              let range = calendar.range(of: .day, in: .month, for: firstOfMonth) else {
-            return []
+    private var accessibilityText: Text {
+        var text = Text(date.startOfDay(calendar: calendar).formatted(.dateTime.weekday(.wide).day().month(.wide)))
+        if isToday { text = text + Text(", ") + Text("a11yCalendarToday", bundle: .module) }
+        if !events.isEmpty {
+            text = text + Text(", ") + Text("a11yCalendarEventCount \(events.count)", bundle: .module)
         }
-
-        let firstWeekday = calendar.component(.weekday, from: firstOfMonth)
-        let offset = (firstWeekday - calendar.firstWeekday + 7) % 7
-
-        var days: [Date?] = Array(repeating: nil, count: offset)
-
-        for day in range {
-            var dc = comps
-            dc.day = day
-            days.append(calendar.date(from: dc))
-        }
-
-        while days.count % 7 != 0 {
-            days.append(nil)
-        }
-
-        return days
+        return text
     }
+}
 
-    private func eventsOn(_ date: Date) -> [ScheduledEvent] {
-        Self.deduplicated(calendarStore.eventsForDate(date))
-    }
+private struct WeekdayHeader: View {
+    private let calendar = Calendar.wellnessGregorian
 
-    static func deduplicated(_ events: [ScheduledEvent]) -> [ScheduledEvent] {
-        var seen: [String: ScheduledEvent] = [:]
-
-        for event in events {
-            let key = "\(event.type.rawValue)|\(event.title)"
-            if let existing = seen[key] {
-                if event.status == .completed && existing.status != .completed {
-                    seen[key] = event
-                }
-            } else {
-                seen[key] = event
+    var body: some View {
+        let symbols = calendar.veryShortWeekdaySymbols   // Sunday first
+        HStack(spacing: 0) {
+            ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
+                Text(symbol)
+                    .font(.caption2.bold())
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .background(CalendarColors.isWeekend(index + 1) ? Color.secondary.opacity(0.08) : Color.clear)
             }
         }
-        let cal = Calendar.current
-        return seen.values.sorted {
-            let t0 = cal.dateComponents([.hour, .minute], from: $0.scheduledAt)
-            let t1 = cal.dateComponents([.hour, .minute], from: $1.scheduledAt)
-            return (t0.hour!, t0.minute!) < (t1.hour!, t1.minute!)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Horizontal swipe to step, mirrored for right-to-left layouts (RTL-1).
+private struct StepSwipe: ViewModifier {
+    @Environment(\.layoutDirection) private var layoutDirection
+    let step: (Int) -> Void
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 50).onEnded { value in
+                let dx = value.translation.width
+                guard abs(dx) > 50 else { return }
+                // Dragging toward the leading edge goes forward in time.
+                let towardLeading = layoutDirection == .rightToLeft ? dx > 0 : dx < 0
+                step(towardLeading ? 1 : -1)
+            }
+        )
+    }
+}
+
+private extension View {
+    func stepSwipe(_ step: @escaping (Int) -> Void) -> some View { modifier(StepSwipe(step: step)) }
+}
+
+// MARK: - Month
+
+private struct MonthCalendarView: View {
+    @Binding var displayedMonth: Date
+    @Binding var selectedDate: Date
+    let calendarStore: CalendarFeatureStore
+
+    private let calendar = Calendar.wellnessGregorian
+
+    var body: some View {
+        // Computed once per render, not once per cell (PERF-3).
+        let map = calendarStore.monthMap(for: displayedMonth)
+        let days = daysInMonth()
+        let today = LocalDate(Date(), calendar: calendar)
+        let selected = LocalDate(selectedDate, calendar: calendar)
+        let shown = LocalDate(displayedMonth, calendar: calendar)
+
+        VStack(spacing: 8) {
+            monthHeader
+            WeekdayHeader()
+            // Rows of 7, keyed by position: the padding cells are all `nil`, so
+            // the values themselves are not unique ids (CAL-8).
+            VStack(spacing: 4) {
+                ForEach(Array(stride(from: 0, to: days.count, by: 7)), id: \.self) { start in
+                    HStack(spacing: 0) {
+                        ForEach(0..<7, id: \.self) { col in
+                            if let date = days[start + col] {
+                                DayCell(
+                                    date: date,
+                                    isSelected: date == selected,
+                                    isToday: date == today,
+                                    dimmed: date.month != shown.month,
+                                    events: map[date] ?? []
+                                ) {
+                                    selectedDate = date.startOfDay(calendar: calendar)
+                                }
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity).frame(height: 44)
+                            }
+                        }
+                    }
+                }
+            }
         }
+        .padding(.vertical, 8)
+        .stepSwipe { changeMonth(by: $0) }
     }
 
-    private func isInCurrentMonth(_ date: Date) -> Bool {
-        calendar.isDate(date, equalTo: displayedMonth, toGranularity: .month)
+    private var monthHeader: some View {
+        HStack {
+            Button { changeMonth(by: -1) } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.body.bold())
+                    .accessibilityLabel(Text("previousMonth", bundle: .module))
+            }
+
+            Spacer()
+
+            Text(displayedMonth.formatted(.dateTime.month(.wide).year()))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer()
+
+            Button { changeMonth(by: 1) } label: {
+                Image(systemName: "chevron.forward")
+                    .font(.body.bold())
+                    .accessibilityLabel(Text("nextMonth", bundle: .module))
+            }
+        }
+        .padding(.horizontal, 8)
+    }
+
+    private func daysInMonth() -> [LocalDate?] {
+        let shown = LocalDate(displayedMonth, calendar: calendar)
+        let first = LocalDate(year: shown.year, month: shown.month, day: 1)
+        guard let range = calendar.range(of: .day, in: .month, for: first.startOfDay(calendar: calendar)) else {
+            return []
+        }
+        // Sunday-first: weekday 1 (Sunday) has no leading padding.
+        let offset = first.weekday(calendar: calendar) - 1
+        var days: [LocalDate?] = Array(repeating: nil, count: offset)
+        for d in range { days.append(LocalDate(year: first.year, month: first.month, day: d)) }
+        while days.count % 7 != 0 { days.append(nil) }
+        return days
     }
 
     private func changeMonth(by value: Int) {
@@ -267,12 +360,114 @@ private struct MonthCalendarView: View {
             }
         }
     }
+}
 
-    private func colorFor(_ type: EventType) -> Color {
-        switch type {
-        case .meal: .orange
-        case .workout: .blue
-        case .sleep: .purple
+// MARK: - Week
+
+private struct WeekStripView: View {
+    @Binding var selectedDate: Date
+    let calendarStore: CalendarFeatureStore
+
+    private let calendar = Calendar.wellnessGregorian
+
+    var body: some View {
+        let today = LocalDate(Date(), calendar: calendar)
+        let selected = LocalDate(selectedDate, calendar: calendar)
+        let week = weekDays(containing: selected)
+
+        VStack(spacing: 8) {
+            HStack {
+                Button { shift(days: -7) } label: {
+                    Image(systemName: "chevron.backward")
+                        .font(.body.bold())
+                        .accessibilityLabel(Text("previous", bundle: .module))
+                }
+                Spacer()
+                Text(headline(week))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { shift(days: 7) } label: {
+                    Image(systemName: "chevron.forward")
+                        .font(.body.bold())
+                        .accessibilityLabel(Text("next", bundle: .module))
+                }
+            }
+            .padding(.horizontal, 8)
+
+            WeekdayHeader()
+
+            HStack(spacing: 0) {
+                ForEach(week, id: \.self) { date in
+                    DayCell(
+                        date: date,
+                        isSelected: date == selected,
+                        isToday: date == today,
+                        dimmed: false,
+                        events: calendarStore.eventsForDate(date.startOfDay(calendar: calendar))
+                    ) {
+                        selectedDate = date.startOfDay(calendar: calendar)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 8)
+        .stepSwipe { shift(days: 7 * $0) }
+    }
+
+    private func weekDays(containing day: LocalDate) -> [LocalDate] {
+        let start = day.adding(days: -(day.weekday(calendar: calendar) - 1), calendar: calendar)
+        return (0..<7).map { start.adding(days: $0, calendar: calendar) }
+    }
+
+    private func headline(_ week: [LocalDate]) -> String {
+        guard let first = week.first, let last = week.last else { return "" }
+        let f = first.startOfDay(calendar: calendar).formatted(.dateTime.day().month(.abbreviated))
+        let l = last.startOfDay(calendar: calendar).formatted(.dateTime.day().month(.abbreviated))
+        return "\(f) – \(l)"
+    }
+
+    private func shift(days: Int) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            selectedDate = LocalDate(selectedDate, calendar: calendar)
+                .adding(days: days, calendar: calendar).startOfDay(calendar: calendar)
+        }
+    }
+}
+
+// MARK: - Day
+
+private struct DayHeaderView: View {
+    @Binding var selectedDate: Date
+    private let calendar = Calendar.wellnessGregorian
+
+    var body: some View {
+        HStack {
+            Button { shift(-1) } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.body.bold())
+                    .accessibilityLabel(Text("previous", bundle: .module))
+            }
+            Spacer()
+            Text(selectedDate.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button { shift(1) } label: {
+                Image(systemName: "chevron.forward")
+                    .font(.body.bold())
+                    .accessibilityLabel(Text("next", bundle: .module))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 12)
+        .stepSwipe { shift($0) }
+    }
+
+    private func shift(_ days: Int) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            selectedDate = LocalDate(selectedDate, calendar: calendar)
+                .adding(days: days, calendar: calendar).startOfDay(calendar: calendar)
         }
     }
 }
@@ -281,7 +476,7 @@ private struct MonthCalendarView: View {
 
 struct EventRow: View {
     let event: ScheduledEvent
-    let onComplete: () -> Void
+    let onToggleComplete: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -302,16 +497,12 @@ struct EventRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if event.status != .completed {
-                Button(action: onComplete) {
-                    Image(systemName: "checkmark.circle")
-                        .foregroundStyle(.green)
-                }
-                .buttonStyle(.plain)
-            } else {
-                Image(systemName: "checkmark.circle.fill")
+            Button(action: onToggleComplete) {
+                Image(systemName: event.status == .completed ? "checkmark.circle.fill" : "checkmark.circle")
                     .foregroundStyle(.green)
+                    .accessibilityLabel(Text(event.status == .completed ? "markNotDone" : "markDone", bundle: .module))
             }
+            .buttonStyle(.plain)
         }
     }
 
@@ -323,11 +514,5 @@ struct EventRow: View {
         }
     }
 
-    private var eventColor: Color {
-        switch event.type {
-        case .meal: .orange
-        case .workout: .blue
-        case .sleep: .purple
-        }
-    }
+    private var eventColor: Color { CalendarColors.color(for: event.type) }
 }

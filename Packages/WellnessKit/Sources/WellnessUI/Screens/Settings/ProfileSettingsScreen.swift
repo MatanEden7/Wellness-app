@@ -2,9 +2,12 @@ import SwiftUI
 import WellnessModels
 import WellnessStores
 import WellnessDomain
+import WellnessServices
 
 public struct ProfileSettingsScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(CalendarFeatureStore.self) private var calendarStore
+    @Environment(\.contentRegenerator) private var regenerator
     @Environment(\.dismiss) private var dismiss
 
     @State private var sex = "male"
@@ -19,6 +22,13 @@ public struct ProfileSettingsScreen: View {
     @State private var mealCount = "3"
     @State private var isSaving = false
     @State private var showDeleteConfirm = false
+    @State private var weightValid = true
+    @State private var saveError: String?
+    @State private var useCustomGoals = false
+    @State private var kcalText = ""
+    @State private var proteinText = ""
+    @State private var carbsText = ""
+    @State private var fatText = ""
 
     public init() {}
 
@@ -28,6 +38,7 @@ public struct ProfileSettingsScreen: View {
                 Picker(String(localized: "onboardingSex", bundle: .module), selection: $sex) {
                     Text("onboardingMale", bundle: .module).tag("male")
                     Text("onboardingFemale", bundle: .module).tag("female")
+                    Text("onboardingSexOther", bundle: .module).tag("other")
                 }
                 Stepper(value: $ageYears, in: 13...100) {
                     HStack {
@@ -43,24 +54,16 @@ public struct ProfileSettingsScreen: View {
                         Text("\(heightCm) \(String(localized: "heightUnit", bundle: .module))").foregroundStyle(.secondary)
                     }
                 }
-                HStack {
-                    Text("weight", bundle: .module)
-                    Spacer()
-                    TextField(String(localized: "kg", bundle: .module), value: $weightKg, format: .number)
-                        .frame(width: 80)
-                        .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                    Text("kg", bundle: .module).foregroundStyle(.secondary)
-                }
+                WeightInput(weightKg: $weightKg, isValid: $weightValid)
             } header: {
                 Text("physical", bundle: .module)
             }
 
             Section {
                 Picker(String(localized: "onboardingGoalLabel", bundle: .module), selection: $goal) {
-                    Text("onboardingGoalFatLoss", bundle: .module).tag("fat_loss")
+                    if fatLossRestriction == nil || goal == "fat_loss" && !goalChangedByUser {
+                        Text("onboardingGoalFatLoss", bundle: .module).tag("fat_loss")
+                    }
                     Text("onboardingGoalMuscleBuild", bundle: .module).tag("muscle_gain")
                     Text("onboardingGoalMaintenance", bundle: .module).tag("maintenance")
                     Text("muscleRehab", bundle: .module).tag("mobility_rehab")
@@ -86,6 +89,10 @@ public struct ProfileSettingsScreen: View {
                 }
             } header: {
                 Text("goalsAndTraining", bundle: .module)
+            } footer: {
+                if let restriction = fatLossRestriction {
+                    Text(restriction == .underEighteen ? "fatLossUnderEighteenNote" : "fatLossUnderweightNote", bundle: .module)
+                }
             }
 
             Section {
@@ -122,6 +129,8 @@ public struct ProfileSettingsScreen: View {
                 Text("computedTargetsPreview", bundle: .module)
             }
 
+            goalOverrideSection(derived: targets)
+
             Section {
                 Button(role: .destructive) {
                     showDeleteConfirm = true
@@ -131,17 +140,37 @@ public struct ProfileSettingsScreen: View {
             }
         }
         .navigationTitle(Text("profile", bundle: .module))
+        .onChange(of: fatLossRestriction == nil) { _, allowed in
+            if !allowed && goal == "fat_loss" { goal = "maintenance" }
+        }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: { Text("save", bundle: .module) }
-                    .disabled(isSaving)
+                    .disabled(isSaving || !weightValid || !goalOverridesValid)
             }
+        }
+        .alert(
+            Text("saveFailedTitle", bundle: .module),
+            isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
+        ) {
+            Button { saveError = nil } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text(saveError ?? "")
         }
         .confirmationDialog(Text("deleteProfileQuestion", bundle: .module), isPresented: $showDeleteConfirm) {
             Button(role: .destructive) {
                 Task {
-                    try? await profileStore.delete()
-                    dismiss()
+                    do {
+                        try await profileStore.delete()
+                        // The warning promises a reset: setup must run again
+                        // for the next profile, and overrides belong to this one.
+                        SetupFlags.resetSetup()
+                        Preferences().clearGoalOverrides()
+                        await calendarStore.cancelAllNotifications()
+                        dismiss()
+                    } catch {
+                        saveError = error.localizedDescription
+                    }
                 }
             } label: {
                 Text("delete", bundle: .module)
@@ -162,7 +191,79 @@ public struct ProfileSettingsScreen: View {
                 dietType = p.dietType
                 mealCount = p.mealCountPerDay
             }
+            let prefs = Preferences()
+            useCustomGoals = [prefs.calorieOverride, prefs.proteinOverride, prefs.carbsOverride, prefs.fatOverride].contains { $0 != nil }
+            kcalText = prefs.calorieOverride.map { String(Int($0)) } ?? ""
+            proteinText = prefs.proteinOverride.map { String(Int($0)) } ?? ""
+            carbsText = prefs.carbsOverride.map { String(Int($0)) } ?? ""
+            fatText = prefs.fatOverride.map { String(Int($0)) } ?? ""
         }
+    }
+
+    /// The goal can't stay on fat loss once the person no longer qualifies.
+    private var goalChangedByUser: Bool { goal != profileStore.profile?.goal }
+
+    private var fatLossRestriction: GoalEligibility.Restriction? {
+        GoalEligibility.fatLossRestriction(ageYears: ageYears, weightKg: weightKg, heightCm: heightCm)
+    }
+
+    // MARK: Nutrition goal overrides (GAP-2)
+
+    private var goalOverridesValid: Bool {
+        // A blank field means "use the derived value"; a filled one must be in range.
+        !useCustomGoals || (
+            GoalOverride.isBlankOrValid(kcalText, in: Preferences.calorieOverrideRange)
+            && GoalOverride.isBlankOrValid(proteinText, in: Preferences.macroOverrideRange)
+            && GoalOverride.isBlankOrValid(carbsText, in: Preferences.macroOverrideRange)
+            && GoalOverride.isBlankOrValid(fatText, in: Preferences.macroOverrideRange)
+        )
+    }
+
+    @ViewBuilder
+    private func goalOverrideSection(derived targets: NutritionTargets) -> some View {
+        Section {
+            Toggle(String(localized: "customNutritionGoals", bundle: .module), isOn: $useCustomGoals)
+            if useCustomGoals {
+                goalField("calorieTarget", text: $kcalText, range: Preferences.calorieOverrideRange, placeholder: Int(targets.calorieTarget))
+                goalField("protein", text: $proteinText, range: Preferences.macroOverrideRange, placeholder: Int(targets.proteinG))
+                goalField("carbs", text: $carbsText, range: Preferences.macroOverrideRange, placeholder: Int(targets.carbsG))
+                goalField("fat", text: $fatText, range: Preferences.macroOverrideRange, placeholder: Int(targets.fatG))
+            }
+        } header: {
+            Text("nutritionGoals", bundle: .module)
+        } footer: {
+            Text("nutritionGoalsFooter", bundle: .module)
+        }
+    }
+
+    private func goalField(_ label: LocalizedStringKey, text: Binding<String>, range: ClosedRange<Double>, placeholder: Int) -> some View {
+        let invalid = !text.wrappedValue.isEmpty && GoalOverride.parse(text.wrappedValue, in: range) == nil
+        return VStack(alignment: .trailing, spacing: 2) {
+            HStack {
+                Text(label, bundle: .module)
+                Spacer()
+                TextField(String(placeholder), text: text)
+                    .frame(width: 90)
+                    .multilineTextAlignment(.trailing)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+            }
+            if invalid {
+                Text("\(Int(range.lowerBound))–\(Int(range.upperBound))")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private func generationInputsChanged(_ old: UserProfile, _ new: UserProfile) -> Bool {
+        old.sex != new.sex || old.ageYears != new.ageYears || old.heightCm != new.heightCm
+            || old.weightKg != new.weightKg || old.goal != new.goal
+            || old.activityLevel != new.activityLevel
+            || old.trainingDaysPerWeek != new.trainingDaysPerWeek
+            || old.trainingExperience != new.trainingExperience
+            || old.dietType != new.dietType || old.mealCountPerDay != new.mealCountPerDay
     }
 
     private func save() async {
@@ -177,7 +278,43 @@ public struct ProfileSettingsScreen: View {
             mealCountPerDay: mealCount, exclusions: existing.exclusions,
             injuries: existing.injuries
         )
-        try? await profileStore.save(profile)
+        do {
+            try await profileStore.save(profile)
+        } catch {
+            Log.setup.error("profile save failed: \(error.localizedDescription, privacy: .public)")
+            saveError = error.localizedDescription
+            return
+        }
+
+        let prefs = Preferences()
+        if useCustomGoals {
+            prefs.calorieOverride = GoalOverride.parse(kcalText, in: Preferences.calorieOverrideRange)
+            prefs.proteinOverride = GoalOverride.parse(proteinText, in: Preferences.macroOverrideRange)
+            prefs.carbsOverride = GoalOverride.parse(carbsText, in: Preferences.macroOverrideRange)
+            prefs.fatOverride = GoalOverride.parse(fatText, in: Preferences.macroOverrideRange)
+        } else {
+            prefs.clearGoalOverrides()
+        }
+
+        // Changing training days, diet or meals per day must change the plan,
+        // not just the numbers (SET-5).
+        if generationInputsChanged(existing, profile) {
+            if !(await regenerator.profileChanged(profile)) {
+                Log.setup.error("plan regeneration after profile edit did not complete")
+            }
+        }
         dismiss()
+    }
+}
+
+/// Parses a nutrition-goal override; nil when it isn't a number in `range`.
+enum GoalOverride {
+    static func isBlankOrValid(_ text: String, in range: ClosedRange<Double>) -> Bool {
+        text.trimmingCharacters(in: .whitespaces).isEmpty || parse(text, in: range) != nil
+    }
+
+    static func parse(_ text: String, in range: ClosedRange<Double>) -> Double? {
+        guard let v = Double(text.trimmingCharacters(in: .whitespaces)), v.isFinite, range.contains(v) else { return nil }
+        return v
     }
 }

@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @unchecked Sendable {
     ) -> Bool {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        scheduler.registerCategories()
+        scheduler.registerCategories(language: Preferences().contentLanguage)
         clearLegacyNotificationsOnce()
         return true
     }
@@ -42,75 +42,45 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     ) async {
         let userInfo = response.notification.request.content.userInfo
         guard let payload = NotificationScheduler.parsePayload(userInfo) else { return }
+        let eventId = payload.eventId
+        let templateId = payload.templateId
+        let title = payload.title
+        let type = payload.type
 
         switch response.actionIdentifier {
         case "meal_approve":
             await MainActor.run {
-                NotificationCenter.default.post(
-                    name: .notificationMealApprove,
-                    object: nil,
-                    userInfo: ["eventId": payload.eventId, "templateId": payload.templateId as Any]
-                )
+                NotificationActionHandler.shared.mealApprove(eventId: eventId, templateId: templateId, title: title)
             }
+        case "meal_remove":
+            await MainActor.run { NotificationActionHandler.shared.mealRemove(eventId: eventId) }
         case "meal_snooze", "workout_snooze", "sleep_snooze":
-            let minutes = payload.type == .sleep ? 30 : 10
+            // A real delayed request that keeps the category and userInfo, so
+            // the reminder comes back with its actions (NTF-5).
+            let minutes = type == .sleep ? 30 : 10
             let prefs = prefsStore.load()
-            try? await scheduler.showImmediate(
-                title: snoozedTitle(for: payload.type),
-                body: "Snoozed for \(minutes) minutes",
-                type: payload.type,
-                soundEnabled: prefs.soundEnabled
-            )
+            do {
+                try await scheduler.scheduleSnooze(
+                    eventId: eventId, eventType: type,
+                    eventTitle: title ?? "", templateId: templateId,
+                    delayMinutes: minutes, soundEnabled: prefs.soundEnabled,
+                    language: Preferences().contentLanguage
+                )
+            } catch {
+                Log.notifications.error("snooze failed: \(error.localizedDescription, privacy: .public)")
+            }
         case "workout_start":
             await MainActor.run {
-                NotificationCenter.default.post(
-                    name: .notificationWorkoutStart,
-                    object: nil,
-                    userInfo: ["eventId": payload.eventId, "templateId": payload.templateId as Any]
-                )
+                NotificationActionHandler.shared.workoutStart(eventId: eventId, templateId: templateId)
             }
         case "sleep_start":
-            await MainActor.run {
-                NotificationCenter.default.post(
-                    name: .notificationSleepStart,
-                    object: nil,
-                    userInfo: ["eventId": payload.eventId]
-                )
-            }
+            await MainActor.run { NotificationActionHandler.shared.sleepStart(eventId: eventId) }
         case "sleep_stop":
-            await MainActor.run {
-                NotificationCenter.default.post(
-                    name: .notificationSleepStop,
-                    object: nil,
-                    userInfo: ["eventId": payload.eventId]
-                )
-            }
+            await MainActor.run { NotificationActionHandler.shared.sleepStop() }
         case UNNotificationDefaultActionIdentifier:
-            await MainActor.run {
-                NotificationCenter.default.post(
-                    name: .notificationTapped,
-                    object: nil,
-                    userInfo: ["eventType": payload.type.rawValue, "eventId": payload.eventId]
-                )
-            }
+            await MainActor.run { NotificationActionHandler.shared.tapped(type: type) }
         default:
             break
         }
     }
-
-    private nonisolated func snoozedTitle(for type: EventType) -> String {
-        switch type {
-        case .meal: "🍽️ Meal Reminder"
-        case .workout: "💪 Workout Reminder"
-        case .sleep: "😴 Sleep Reminder"
-        }
-    }
-}
-
-extension Notification.Name {
-    static let notificationMealApprove = Notification.Name("notificationMealApprove")
-    static let notificationWorkoutStart = Notification.Name("notificationWorkoutStart")
-    static let notificationSleepStart = Notification.Name("notificationSleepStart")
-    static let notificationSleepStop = Notification.Name("notificationSleepStop")
-    static let notificationTapped = Notification.Name("notificationTapped")
 }

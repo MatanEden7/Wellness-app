@@ -36,7 +36,7 @@ public struct ContentLanguageService: Sendable {
         self.profile = profile
         self.regen = ContentRegenerationService(
             food: food, mealTemplate: mealTemplate,
-            workoutTemplate: workoutTemplate, exercise: exercise
+            workoutTemplate: workoutTemplate, exercise: exercise, event: event
         )
     }
 
@@ -64,6 +64,9 @@ public struct ContentLanguageService: Sendable {
 
         for var f in try await food.allFoods() where f.isStarter {
             guard let starter = catalogFoods[f.id] else { continue }
+            // Only relabel rows still carrying a catalog name. A name that
+            // matches neither variant was renamed by the user; leave it (SET-6).
+            guard f.name == starter.name || f.name == starter.nameHe else { continue }
             let newName = language == .hebrew ? starter.nameHe : starter.name
             if f.name == newName { continue }
             f.name = newName
@@ -74,6 +77,7 @@ public struct ContentLanguageService: Sendable {
 
         for var e in try await exercise.allExercises() {
             guard let starter = catalogExercises[e.id] else { continue }
+            guard e.name == starter.name || e.name == starter.nameHe else { continue }
             let newName = language == .hebrew ? starter.nameHe : starter.name
             let newMuscle = language == .hebrew ? starter.primaryMuscleHe : starter.primaryMuscle
             let newNotes = language == .hebrew ? starter.notesHe : starter.notes
@@ -100,7 +104,9 @@ public struct ContentLanguageService: Sendable {
         var changed = 0
         for var ev in try await event.allScheduledEvents() {
             let pinned: String? = ev.templateId.flatMap { meals[$0] ?? workouts[$0] }
-            let next = pinned ?? labels[ev.title]
+            // Sleep is keyed on its type, not its title; the remaining
+            // untemplated labels are only touched while still a stock label.
+            let next = pinned ?? (ev.type == .sleep ? labels["Sleep"] : labels[ev.title])
             guard let next, next != ev.title else { continue }
             ev.title = next
             try await event.updateScheduledEvent(ev)

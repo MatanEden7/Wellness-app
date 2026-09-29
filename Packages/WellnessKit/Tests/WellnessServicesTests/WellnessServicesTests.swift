@@ -12,9 +12,13 @@ import WellnessDomain
     let defaults = UserDefaults(suiteName: "test-prefs-\(UUID())")!
     let prefs = Preferences(defaults: defaults)
 
-    #expect(prefs.calorieGoal == nil)
-    prefs.calorieGoal = 2500
-    #expect(prefs.calorieGoal == 2500)
+    #expect(prefs.calorieOverride == nil)
+    prefs.calorieOverride = 2500
+    #expect(prefs.calorieOverride == 2500)
+    prefs.calorieOverride = 50   // clamped into the 800...20,000 range
+    #expect(prefs.calorieOverride == 800)
+    prefs.calorieOverride = nil
+    #expect(prefs.calorieOverride == nil)
 
     #expect(prefs.sleepGoalHours == 8.0)
     prefs.sleepGoalHours = 7.5
@@ -36,7 +40,7 @@ import WellnessDomain
 @Test func preferencesBackupEncoding() {
     let defaults = UserDefaults(suiteName: "test-prefs-\(UUID())")!
     let prefs = Preferences(defaults: defaults)
-    prefs.calorieGoal = 2800
+    prefs.calorieOverride = 2800
     prefs.globalTimeframe = .week
     prefs.defaultRestTimeSeconds = 120
 
@@ -44,7 +48,7 @@ import WellnessDomain
     let restored = Preferences(defaults: UserDefaults(suiteName: "test-prefs-\(UUID())")!)
     restored.restoreAll(from: encoded)
 
-    #expect(restored.calorieGoal == 2800)
+    #expect(restored.calorieOverride == 2800)
     #expect(restored.globalTimeframe == .week)
     #expect(restored.defaultRestTimeSeconds == 120)
 }

@@ -8,7 +8,7 @@ public enum WellnessContainer {
         SDExercise.self, SDWorkoutTemplate.self, SDTemplateExercise.self,
         SDWorkoutSession.self, SDSetEntry.self,
         SDSleepEntry.self, SDBodyWeightEntry.self,
-        SDScheduledEvent.self, SDUserProfile.self,
+        SDScheduledEvent.self, SDEventOccurrence.self, SDUserProfile.self,
     ])
 
     /// The user's own store. Unchanged, always present.

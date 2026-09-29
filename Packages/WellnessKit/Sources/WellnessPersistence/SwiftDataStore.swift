@@ -67,6 +67,7 @@ public actor SwiftDataStore {
         try purge(SDFoodItem.self);          try purge(SDExercise.self)
         try purge(SDSleepEntry.self);        try purge(SDBodyWeightEntry.self)
         try purge(SDScheduledEvent.self);    try purge(SDUserProfile.self)
+        try purge(SDEventOccurrence.self)
         try modelContext.save()
     }
 }
@@ -85,6 +86,7 @@ extension SDSetEntry: UIDKeyed {}
 extension SDSleepEntry: UIDKeyed {}
 extension SDBodyWeightEntry: UIDKeyed {}
 extension SDScheduledEvent: UIDKeyed {}
+extension SDEventOccurrence: UIDKeyed {}
 
 // MARK: - FoodStore
 
@@ -565,6 +567,33 @@ extension SwiftDataStore: ScheduledEventStore {
     /// here would suppress the very rows the import then writes back.
     public func deleteAllScheduledEvents() throws {
         try modelContext.delete(model: SDScheduledEvent.self)
+        try modelContext.delete(model: SDEventOccurrence.self)
+        try modelContext.save()
+    }
+}
+
+// MARK: - EventOccurrenceStore
+
+extension SwiftDataStore: EventOccurrenceStore {
+    public func allEventOccurrences() throws -> [EventOccurrence] {
+        try fetchLive(SDEventOccurrence.self).map(\.asModel)
+    }
+
+    public func upsertEventOccurrence(_ occurrence: EventOccurrence) throws {
+        try upsert(occurrence.id, { SDEventOccurrence(occurrence) }, { $0.apply(occurrence) })
+        try modelContext.save()
+    }
+
+    public func deleteEventOccurrence(eventId: String, date: LocalDate) throws {
+        let uid = EventOccurrence.key(eventId: eventId, date: date)
+        guard let sd = try find(SDEventOccurrence.self, uid: uid) else { return }
+        sd.markDeleted()
+        try modelContext.save()
+    }
+
+    public func deleteEventOccurrences(forEvent eventId: String) throws {
+        let pred = #Predicate<SDEventOccurrence> { $0.eventId == eventId }
+        for sd in try fetchLive(FetchDescriptor(predicate: pred)) { sd.markDeleted() }
         try modelContext.save()
     }
 }
@@ -591,6 +620,7 @@ extension SwiftDataStore {
         try modelContext.delete(model: SDSleepEntry.self)
         try modelContext.delete(model: SDBodyWeightEntry.self)
         try modelContext.delete(model: SDScheduledEvent.self)
+        try modelContext.delete(model: SDEventOccurrence.self)
         try modelContext.delete(model: SDUserProfile.self)
         try modelContext.save()
     }

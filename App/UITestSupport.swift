@@ -3,6 +3,7 @@ import SwiftData
 import WellnessModels
 import WellnessPersistence
 import WellnessServices
+import UserNotifications
 
 /// Launch-argument hooks so UI tests can put the app in a known state.
 ///
@@ -64,7 +65,10 @@ enum UITestSupport {
             for key in ["start_path", "content_language", "calorie_goal",
                         "protein_goal", "carbs_goal", "fat_goal",
                         "schedule_preferences", "did_generate_schedule",
-                        "did_generate_templates", "global_timeframe_mode"] {
+                        "did_generate_templates", "global_timeframe_mode",
+                        SetupFlags.versionKey, SetupFlags.wantsScheduleKey,
+                        "calorie_goal_override", "protein_goal_override",
+                        "carbs_goal_override", "fat_goal_override"] {
                 defaults.removeObject(forKey: key)
             }
         }
@@ -87,6 +91,8 @@ enum UITestSupport {
         let store = SwiftDataStore(modelContainer: container)
 
         if shouldResetState {
+            // Reminders for wiped events must not keep firing (NTF-7).
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
             try? await store.deleteAllData()
         }
 
@@ -98,6 +104,9 @@ enum UITestSupport {
     /// (which is what sends RootView to the app shell), a food, and a logged
     /// meal referencing it.
     private static func seedMinimal(into store: SwiftDataStore) async {
+        // A minimal seed stands in for a finished setup; without this the
+        // coordinator would generate the full plan under the test.
+        SetupFlags.markSetupComplete()
         let profile = UserProfile(
             sex: "male", ageYears: 30, heightCm: 180, weightKg: 80,
             goal: "maintenance", activityLevel: "moderate", trainingDaysPerWeek: 3

@@ -34,16 +34,23 @@ public struct CalendarScheduleGenerator: Sendable {
         }
     }
 
+    /// - Parameter includeSleep: Pass `false` when rebuilding the schedule after
+    ///   a content regeneration (Improvement #7/SET-5/SET-6 flows) — the sleep
+    ///   reminder isn't tied to a template and already exists, so regenerating
+    ///   it here would insert a duplicate every time the user's profile changes.
     public func buildSchedule(
         workoutTemplates: [WorkoutTemplateRef],
         mealTemplates: [MealTemplateRef],
         now: Date = .now,
+        includeSleep: Bool = true,
         makeId: () -> String
     ) -> [ScheduledEvent] {
         var events: [ScheduledEvent] = []
         events.append(contentsOf: buildWorkoutEvents(workoutTemplates, now: now, makeId: makeId))
         events.append(contentsOf: buildMealEvents(mealTemplates, now: now, makeId: makeId))
-        events.append(buildSleepEvent(now: now, makeId: makeId))
+        if includeSleep {
+            events.append(buildSleepEvent(now: now, makeId: makeId))
+        }
         return events
     }
 
@@ -51,6 +58,15 @@ public struct CalendarScheduleGenerator: Sendable {
 
     private static let workoutHour = 7
 
+    // CAL-10 (not fixed here): `WorkoutTemplateGenerator` marks both the main
+    // rotation and any per-injury physiotherapy templates as `origin: .generated`
+    // with nothing else distinguishing them, so `generated` below mixes them and
+    // physio sessions get cycled into the main weekly rotation slots instead of
+    // being scheduled on rest days as their own notes intend. Fixing this needs
+    // `WorkoutTemplateGenerator`/`TemplateOrigin` (both out of this agent's
+    // scope) to tag rehab templates distinctly — matching on the generated
+    // title text would violate "never key a lookup on a stored, translated
+    // name," so it isn't done here.
     private func buildWorkoutEvents(
         _ templates: [WorkoutTemplateRef],
         now: Date,
@@ -99,8 +115,15 @@ public struct CalendarScheduleGenerator: Sendable {
         let generated = mealTemplates.filter { $0.origin == .generated }
         let pool = generated.isEmpty ? mealTemplates : generated
 
+        // Paired by position, not by slot identity (CAL-9): if the meal
+        // generator skips a slot upstream, `pool` is shorter than `times` and
+        // every later slot shifts. Indexing straight into `pool` (no modulo
+        // wraparound) at least stops an exhausted pool from wrapping back to
+        // reuse an early template for a much later slot — full alignment needs
+        // MealTemplateGenerator to tag each output with its intended slot so
+        // this can match by identity instead of position (out of scope here).
         for (i, slot) in times.enumerated() {
-            let template = pool.isEmpty ? nil : pool[i % pool.count]
+            let template = i < pool.count ? pool[i] : nil
             var c = cal.dateComponents([.year, .month, .day], from: today)
             c.hour = slot.hour; c.minute = slot.minute
 

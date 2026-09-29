@@ -4,8 +4,10 @@ import UserNotifications
 #endif
 import WellnessModels
 import WellnessServices
+import WellnessStores
 
 public struct NotificationSettingsScreen: View {
+    @Environment(CalendarFeatureStore.self) private var calendarStore
     @State private var prefs: NotificationPrefs
     @State private var permissionGranted = false
     @State private var permissionChecked = false
@@ -52,19 +54,19 @@ public struct NotificationSettingsScreen: View {
 
             Section {
                 Stepper(
-                    String(localized: "mealReminders", bundle: .module) + ": \(prefs.mealLeadTime) min",
+                    String(localized: "mealReminders", bundle: .module) + ": \(prefs.mealLeadTime) " + String(localized: "minutesShort", bundle: .module),
                     value: $prefs.mealLeadTime,
                     in: 0...60,
                     step: 5
                 )
                 Stepper(
-                    String(localized: "workoutReminders", bundle: .module) + ": \(prefs.workoutLeadTime) min",
+                    String(localized: "workoutReminders", bundle: .module) + ": \(prefs.workoutLeadTime) " + String(localized: "minutesShort", bundle: .module),
                     value: $prefs.workoutLeadTime,
                     in: 0...60,
                     step: 5
                 )
                 Stepper(
-                    String(localized: "sleepReminders", bundle: .module) + ": \(prefs.sleepLeadTime) min",
+                    String(localized: "sleepReminders", bundle: .module) + ": \(prefs.sleepLeadTime) " + String(localized: "minutesShort", bundle: .module),
                     value: $prefs.sleepLeadTime,
                     in: 0...60,
                     step: 5
@@ -113,6 +115,28 @@ public struct NotificationSettingsScreen: View {
                 Text("quietHoursDesc", bundle: .module)
             }
 
+            if prefs.sleepEnabled {
+                Section {
+                    let reminder = Binding<Date>(
+                        get: {
+                            Calendar.wellnessGregorian.date(
+                                bySettingHour: prefs.sleepReminderHour,
+                                minute: prefs.sleepReminderMinute,
+                                second: 0, of: .now
+                            ) ?? .now
+                        },
+                        set: { date in
+                            let cal = Calendar.wellnessGregorian
+                            prefs.sleepReminderHour = cal.component(.hour, from: date)
+                            prefs.sleepReminderMinute = cal.component(.minute, from: date)
+                        }
+                    )
+                    DatePicker(String(localized: "reminderTime", bundle: .module), selection: reminder, displayedComponents: .hourAndMinute)
+                } header: {
+                    Text("sleepReminder", bundle: .module)
+                }
+            }
+
             Section {
                 Toggle(String(localized: "timerSound", bundle: .module), isOn: $prefs.soundEnabled)
             } header: {
@@ -124,6 +148,14 @@ public struct NotificationSettingsScreen: View {
         .navigationTitle(Text("notifications", bundle: .module))
         .onChange(of: prefs) { _, newPrefs in
             prefsStore.save(newPrefs)
+        }
+        // A changed preference must reach requests already pending — turning
+        // meal reminders off used to leave them firing (NTF-6). Debounced so
+        // dragging a stepper reschedules once.
+        .task(id: prefs) {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            await calendarStore.rescheduleNotifications()
         }
         .task {
             await checkPermission()
@@ -138,6 +170,7 @@ public struct NotificationSettingsScreen: View {
 
         if settings.authorizationStatus == .notDetermined {
             permissionGranted = (try? await scheduler.requestPermission()) ?? false
+            await calendarStore.rescheduleNotifications()
         }
         #else
         permissionGranted = true
