@@ -21,15 +21,19 @@ public enum SyncDependencyOrder {
         applyTiers.firstIndex { $0.contains(entity) } ?? applyTiers.count
     }
 
-    /// Orders records for application: parents before children.
+    /// Orders records for application: creates/updates first, parents before
+    /// children; then tombstones, children before parents, so a parent's delete
+    /// never lands ahead of its child's (§2.6, SYNC-3). Partitioning by
+    /// tombstone first keeps the comparator a strict weak order.
     public static func applyOrder(_ records: [SyncRecord]) -> [SyncRecord] {
         records.enumerated().sorted { a, b in
-            let ta = tierIndex(of: a.element.entity)
-            let tb = tierIndex(of: b.element.entity)
-            if ta != tb { return ta < tb }
-            // Creates and updates before tombstones within a tier.
             if a.element.isTombstone != b.element.isTombstone {
                 return !a.element.isTombstone
+            }
+            let ta = tierIndex(of: a.element.entity)
+            let tb = tierIndex(of: b.element.entity)
+            if ta != tb {
+                return a.element.isTombstone ? ta > tb : ta < tb
             }
             return a.offset < b.offset   // stable
         }.map(\.element)

@@ -9,11 +9,21 @@ import WellnessTrainer
 /// what is missing is a server to redeem them against, which is why the footer
 /// says so rather than the screen pretending otherwise.
 public struct InviteScreen: View {
-    @State private var preset: LinkPreset = .coach
-    @State private var code: String = InviteCode.generate()
+    @State private var preset: LinkPreset
+    /// Loaded from the store, not minted here: a fresh `InviteScreen` per visit
+    /// used to mean a fresh invite per visit, burning the 10/hour creation
+    /// limit (§5) on nothing but navigation.
+    @State private var invite: Invite
+    private let store: InviteStore
 
-    public init() {}
+    public init(store: InviteStore = InviteStore()) {
+        self.store = store
+        let initial = LinkPreset.coach
+        _preset = State(initialValue: initial)
+        _invite = State(initialValue: store.current(for: initial, now: .now))
+    }
 
+    private var code: String { invite.code }
     private var inviteURL: String { "https://wellness.app/i/\(code)" }
 
     public var body: some View {
@@ -70,7 +80,7 @@ public struct InviteScreen: View {
                 .padding(.vertical, 8)
 
                 Button {
-                    code = InviteCode.generate()
+                    invite = store.regenerate(for: preset, now: .now)
                 } label: {
                     Label(String(localized: "inviteRegenerate", bundle: .module),
                           systemImage: "arrow.clockwise")
@@ -81,6 +91,9 @@ public struct InviteScreen: View {
             } footer: {
                 Text("inviteNotRedeemableYet", bundle: .module)
             }
+        }
+        .onChange(of: preset) { _, newPreset in
+            invite = store.current(for: newPreset, now: .now)
         }
         .navigationTitle(Text("trainerInvite", bundle: .module))
     }

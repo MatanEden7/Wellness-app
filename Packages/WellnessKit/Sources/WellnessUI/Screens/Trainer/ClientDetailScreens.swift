@@ -9,16 +9,24 @@ public struct ClientPlanScreen: View {
 
     public init(dataset: ClientDataset) { self.dataset = dataset }
 
-    private var weeklyWorkouts: [ScheduledEvent] {
-        // One representative per weekday, since the plan repeats weekly.
+    /// One representative per weekday, since the plan repeats weekly. Every
+    /// recurrence day counts (Mon/Wed/Fri is three, not one), and an event with
+    /// no recurrence days counts on its own weekday instead of vanishing (TR-7).
+    private var weeklyWorkouts: [(event: ScheduledEvent, weekday: Int)] {
         var seen = Set<Int>()
-        return dataset.events
+        var result: [(ScheduledEvent, Int)] = []
+        let sorted = dataset.events
             .filter { $0.type == .workout }
             .sorted { $0.scheduledAt < $1.scheduledAt }
-            .filter { event in
-                guard let day = event.recurrenceDays.first else { return false }
-                return seen.insert(day).inserted
+        for event in sorted {
+            let days = event.recurrenceDays.isEmpty
+                ? [dataset.tzCalendar.component(.weekday, from: event.scheduledAt) - 1]
+                : event.recurrenceDays
+            for day in days where seen.insert(day).inserted {
+                result.append((event, day))
             }
+        }
+        return result.sorted { $0.1 < $1.1 }.map { (event: $0.0, weekday: $0.1) }
     }
 
     private var dailyMeals: [ScheduledEvent] {
@@ -32,7 +40,8 @@ public struct ClientPlanScreen: View {
     public var body: some View {
         List {
             Section {
-                ForEach(weeklyWorkouts, id: \.id) { event in
+                ForEach(weeklyWorkouts, id: \.weekday) { entry in
+                    let event = entry.event
                     LabeledContent {
                         Text(event.scheduledAt, format: .dateTime.hour().minute())
                             .foregroundStyle(.secondary)
@@ -40,7 +49,7 @@ public struct ClientPlanScreen: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(event.title)
-                                Text(weekdayName(event.recurrenceDays.first))
+                                Text(weekdayName(entry.weekday))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -141,7 +150,8 @@ public struct ClientWorkoutScreen: View {
                             Text("\(set.reps) \(String(localized: "reps", bundle: .module))")
                             Spacer()
                             if let w = set.weight {
-                                Text(String(format: "%.1f kg", w))
+                                Text(String(format: "%.1f", w) + " "
+                                     + String(localized: "kg", bundle: .module))
                                     .font(.body.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
@@ -175,7 +185,7 @@ public struct ClientMealScreen: View {
                     Text(meal.loggedAt ?? meal.createdAt,
                          format: .dateTime.weekday(.wide).day().month().hour().minute())
                 }
-                if meal.note == "offPlan" {
+                if meal.isOffPlanSample {
                     Label {
                         Text("mealOffPlanBadge", bundle: .module)
                             .font(.subheadline)
@@ -211,17 +221,21 @@ public struct ClientMealScreen: View {
                 LabeledContent(String(localized: "calories", bundle: .module),
                                value: "\(Int(totals.kcal)) \(String(localized: "kcal", bundle: .module))")
                 LabeledContent(String(localized: "protein", bundle: .module),
-                               value: String(format: "%.0f g", totals.protein))
+                               value: gramsText(totals.protein))
                 LabeledContent(String(localized: "carbs", bundle: .module),
-                               value: String(format: "%.0f g", totals.carbs))
+                               value: gramsText(totals.carbs))
                 LabeledContent(String(localized: "fat", bundle: .module),
-                               value: String(format: "%.0f g", totals.fat))
+                               value: gramsText(totals.fat))
             } header: {
                 Text("mealTotals", bundle: .module)
             }
         }
         .accessibilityIdentifier("meal.detail")
         .navigationTitle(meal.name)
+    }
+
+    private func gramsText(_ value: Double) -> String {
+        String(format: "%.0f", value) + " " + String(localized: "grams", bundle: .module)
     }
 
     /// Renders the portion in the unit the food is actually priced in — a
@@ -231,9 +245,11 @@ public struct ClientMealScreen: View {
             return String(format: "%.1f", item.amount)
         }
         switch food.unit.lowercased() {
-        case "100g": return String(format: "%.0f g", item.amount * 100)
-        case "ml":   return String(format: "%.0f ml", item.amount)
-        case "g":    return String(format: "%.0f g", item.amount)
+        case "100g": return gramsText(item.amount * 100)
+        case "ml":
+            return String(format: "%.0f", item.amount) + " "
+                + String(localized: "servingUnitMl", bundle: .module)
+        case "g":    return gramsText(item.amount)
         default:
             let n = item.amount
             return n == n.rounded()

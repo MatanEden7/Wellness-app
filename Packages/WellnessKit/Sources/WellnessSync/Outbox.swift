@@ -7,12 +7,20 @@ public struct OutboxEntry: Sendable, Hashable, Codable {
     public var attempts: Int
     public var nextAttemptAt: Date
     public var lastError: String?
+    /// Bumped on every enqueue of this key. A counter, not a timestamp: a
+    /// backward clock step must never make a newer edit look older than what
+    /// was pushed (SYNC-5).
+    public var generation: Int
 
-    public init(record: SyncRecord, attempts: Int = 0, nextAttemptAt: Date = .distantPast) {
+    public init(
+        record: SyncRecord, attempts: Int = 0, nextAttemptAt: Date = .distantPast,
+        generation: Int = 0
+    ) {
         self.key = record.key
         self.record = record
         self.attempts = attempts
         self.nextAttemptAt = nextAttemptAt
+        self.generation = generation
     }
 }
 
@@ -26,6 +34,8 @@ public struct Outbox: Sendable, Codable {
     private(set) var entries: [RecordKey: OutboxEntry]
     /// Insertion order, so dependency ordering has something stable to sort.
     private(set) var order: [RecordKey]
+    /// Monotonic within this outbox, independent of wall-clock time.
+    private var nextGeneration: Int = 0
 
     public init() {
         entries = [:]
@@ -38,14 +48,16 @@ public struct Outbox: Sendable, Codable {
     /// Records a local write. Re-recording the same row replaces its payload and
     /// keeps its original queue position.
     public mutating func enqueue(_ record: SyncRecord) {
+        nextGeneration += 1
         if entries[record.key] != nil {
             entries[record.key]!.record = record
             // Retry state resets: this is new content, not the old failure.
             entries[record.key]!.attempts = 0
             entries[record.key]!.nextAttemptAt = .distantPast
             entries[record.key]!.lastError = nil
+            entries[record.key]!.generation = nextGeneration
         } else {
-            entries[record.key] = OutboxEntry(record: record)
+            entries[record.key] = OutboxEntry(record: record, generation: nextGeneration)
             order.append(record.key)
         }
     }
@@ -60,13 +72,13 @@ public struct Outbox: Sendable, Codable {
         return ordered.prefix(limit).compactMap { byKey[$0.key] }
     }
 
-    /// Confirms a push. Removing by key means a row edited *again* while the
-    /// push was in flight is not dropped — its newer payload is a different
-    /// entry state and stays queued.
-    public mutating func acknowledge(_ key: RecordKey, serverSeq: Int, pushedUpdatedAt: Date) {
+    /// Confirms a push of the generation that was actually sent (read it from
+    /// the entry `due()` returned). A row edited *again* while the push was in
+    /// flight carries a higher generation and stays queued — even across a
+    /// backward clock step.
+    public mutating func acknowledge(_ key: RecordKey, serverSeq: Int, pushedGeneration: Int) {
         guard let entry = entries[key] else { return }
-        // Only clear it if what we pushed is still what is queued.
-        guard entry.record.updatedAt <= pushedUpdatedAt else { return }
+        guard entry.generation <= pushedGeneration else { return }
         entries.removeValue(forKey: key)
         order.removeAll { $0 == key }
     }

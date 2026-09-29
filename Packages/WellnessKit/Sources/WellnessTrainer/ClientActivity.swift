@@ -74,27 +74,69 @@ public struct ClientActivity: Sendable {
         items.filter { $0.status == .upcoming }.sorted { $0.date < $1.date }
     }
 
-    /// Adherence counts only assigned work. Off-plan activity deliberately does
-    /// NOT inflate it: a client inventing their own training is not the same as
-    /// following the plan, however commendable.
-    public var adherence: Adherence {
+    /// Kinds a coach *assigns* and can therefore be missed. A weigh-in is a
+    /// measurement the trainee takes, never a pass/fail task, so it is not
+    /// adherence (§8) — counting it inflated the rate, since a weigh-in is
+    /// never "missed".
+    static let adherenceKinds: Set<ActivityKind> = [.workout, .meal, .sleep]
+
+    /// Assigned work only, and only the kinds in `adherenceKinds`. Off-plan
+    /// activity deliberately does NOT inflate it: a client inventing their own
+    /// training is not the same as following the plan, however commendable.
+    public func adherence(now: Date = .now, timeZone: TimeZone = .current) -> Adherence {
         let assigned = items.filter {
-            $0.status == .completed || $0.status == .missed
+            Self.adherenceKinds.contains($0.kind)
+                && ($0.status == .completed || $0.status == .missed)
         }
         return Adherence(
             assigned: assigned.count,
             completed: assigned.filter { $0.status == .completed }.count,
-            daysSinceLastLog: daysSinceLastLog
+            daysSinceLastLog: daysSinceLastLog(now: now, timeZone: timeZone)
         )
     }
 
-    /// Counted from anything the trainee actually did, on-plan or not — someone
-    /// training off-plan every day has not disengaged.
-    public var daysSinceLastLog: Int {
+    /// Calendar days (in the trainee's time zone) since anything was logged,
+    /// on-plan or not — someone training off-plan every day has not
+    /// disengaged. Measured against the caller's `now`, in whole calendar days
+    /// rather than 24-hour periods, so it cannot flip with the time of day.
+    public func daysSinceLastLog(now: Date = .now, timeZone: TimeZone = .current) -> Int {
         let logged = items.filter { $0.status == .completed || $0.status == .offPlan }
         guard let latest = logged.map(\.date).max() else { return .max }
-        return max(0, Calendar(identifier: .gregorian)
-            .dateComponents([.day], from: latest, to: .now).day ?? 0)
+        return max(0, AdherenceCalendar.daysBetween(latest, now, timeZone: timeZone))
+    }
+
+    /// §8: adherence split per kind (workouts / meals / sleep) over the two
+    /// standard windows, never one blended lifetime number.
+    public func adherenceByKind(
+        now: Date = .now, timeZone: TimeZone = .current
+    ) -> [KindAdherence] {
+        [ActivityKind.workout, .meal, .sleep].map { kind in
+            KindAdherence(
+                kind: kind,
+                sevenDay: windowedAdherence(kind: kind, days: 7, now: now, timeZone: timeZone),
+                twentyEightDay: windowedAdherence(kind: kind, days: 28, now: now, timeZone: timeZone)
+            )
+        }
+    }
+
+    private func windowedAdherence(
+        kind: ActivityKind, days: Int, now: Date, timeZone: TimeZone
+    ) -> Adherence {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let today = cal.startOfDay(for: now)
+        let start = cal.date(byAdding: .day, value: -(days - 1), to: today)!
+        let end = cal.date(byAdding: .day, value: 1, to: today)!
+        // Half-open [start, end): a midnight item belongs to the day it starts.
+        let scoped = items.filter {
+            $0.kind == kind && $0.date >= start && $0.date < end
+                && ($0.status == .completed || $0.status == .missed)
+        }
+        return Adherence(
+            assigned: scoped.count,
+            completed: scoped.filter { $0.status == .completed }.count,
+            daysSinceLastLog: daysSinceLastLog(now: now, timeZone: timeZone)
+        )
     }
 
     /// Missed items grouped by what kind they were, so a coach can see at a
@@ -105,5 +147,16 @@ public struct ClientActivity: Sendable {
 
     public func items(on day: Date, timeZone: TimeZone = .current) -> [ClientActivityItem] {
         items.filter { AdherenceCalendar.sameDay($0.date, day, timeZone: timeZone) }
+    }
+}
+
+/// One kind's adherence over the two windows §8 specifies.
+public struct KindAdherence: Sendable, Hashable {
+    public let kind: ActivityKind
+    public let sevenDay: Adherence
+    public let twentyEightDay: Adherence
+
+    public init(kind: ActivityKind, sevenDay: Adherence, twentyEightDay: Adherence) {
+        self.kind = kind; self.sevenDay = sevenDay; self.twentyEightDay = twentyEightDay
     }
 }

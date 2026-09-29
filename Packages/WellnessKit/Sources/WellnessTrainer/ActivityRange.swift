@@ -65,7 +65,7 @@ public enum ActivityRange: Hashable, Sendable {
     }
 
     public func contains(_ date: Date, now: Date = .now, calendar: Calendar = .autoupdatingCurrent) -> Bool {
-        interval(now: now, calendar: calendar).contains(date)
+        interval(now: now, calendar: calendar).containsHalfOpen(date)
     }
 }
 
@@ -82,23 +82,28 @@ public extension ClientActivity {
         to range: ActivityRange, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
     ) -> ClientActivity {
         let interval = range.interval(now: now, calendar: calendar)
-        return ClientActivity(items: items.filter { interval.contains($0.date) })
+        return ClientActivity(items: items.filter { interval.containsHalfOpen($0.date) })
     }
 
-    /// Adherence over a window. Distinct from `adherence`, which covers
+    /// Adherence over a window. Distinct from `adherence()`, which covers
     /// everything — a coach filtering to last week must see last week's number,
-    /// or the list and the metric contradict each other.
+    /// or the list and the metric contradict each other. Weigh-ins are not
+    /// adherence (§8). Day counting follows `calendar`'s time zone — pass the
+    /// trainee's calendar, not the trainer's.
     func adherence(
         in range: ActivityRange, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
     ) -> Adherence {
         let scoped = filtered(to: range, now: now, calendar: calendar)
-        let assigned = scoped.items.filter { $0.status == .completed || $0.status == .missed }
+        let assigned = scoped.items.filter {
+            Self.adherenceKinds.contains($0.kind)
+                && ($0.status == .completed || $0.status == .missed)
+        }
         return Adherence(
             assigned: assigned.count,
             completed: assigned.filter { $0.status == .completed }.count,
             // Staleness is a property of the client, not of the window: a client
             // silent for nine days is still silent when you filter to today.
-            daysSinceLastLog: daysSinceLastLog
+            daysSinceLastLog: daysSinceLastLog(now: now, timeZone: calendar.timeZone)
         )
     }
 }

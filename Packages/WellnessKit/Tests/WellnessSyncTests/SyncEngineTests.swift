@@ -218,23 +218,34 @@ func orphanTombstoneKept() {
 
 // MARK: - Cursor (the sequence-vs-commit bug)
 
-@Test("cursor rewinds to the snapshot boundary rather than trusting the watermark")
-func cursorRewindsToSnapshot() {
-    // The bug: seq 100 committed after seq 101. A watermark-only cursor at 101
-    // would never return record 100.
-    let cursor = SyncCursor(highWatermark: 101, snapshotXmin: 100)
-    #expect(cursor.effectiveFloor < 100)
+@Test("the floor is the watermark alone — xmin is a different number space")
+func cursorFloorIsWatermarkOnly() {
+    // snapshotXmin is a Postgres txid and highWatermark an unrelated counter;
+    // the old `min(watermark, xmin - 1)` was meaningless at real magnitudes.
+    #expect(SyncCursor(highWatermark: 101, snapshotXmin: 100).effectiveFloor == 101)
+    // Wildly different magnitudes must not move the floor either way.
+    #expect(SyncCursor(highWatermark: 5_000_000, snapshotXmin: 12).effectiveFloor == 5_000_000)
+    #expect(SyncCursor(highWatermark: 7, snapshotXmin: 9_000_000_000).effectiveFloor == 7)
 }
 
-@Test("a slow transaction committing out of order is still delivered")
+@Test("a slow transaction committing out of order stays tracked by id")
 func outOfOrderCommitIsDelivered() {
-    // Page one saw seq 101 while transaction 100 was still in flight.
+    // Page one saw seq 101 while transaction 100 was still in flight. The
+    // catch-up is by key (pendingKeys), not by rewinding into the xmin space.
     var cursor = SyncCursor.start
     cursor = cursor.advanced(toSeq: 101, snapshotXmin: 100, appliedKeys: ["meals:101"])
-
-    // Next pull must reach back below 100 so the late commit is picked up.
-    #expect(cursor.effectiveFloor <= 99)
     #expect(cursor.highWatermark == 101)
+    #expect(cursor.effectiveFloor == 101)
+    #expect(cursor.pendingKeys.contains("meals:101"))
+}
+
+@Test("pendingKeys accumulate across pages instead of being replaced")
+func pendingKeysAreUnioned() {
+    var cursor = SyncCursor.start
+    cursor = cursor.advanced(toSeq: 10, snapshotXmin: 5, appliedKeys: ["meals:1"])
+    cursor = cursor.advanced(toSeq: 20, snapshotXmin: 15, appliedKeys: ["meals:2"])
+    cursor = cursor.advanced(toSeq: 30, snapshotXmin: 25, appliedKeys: [])
+    #expect(cursor.pendingKeys == ["meals:1", "meals:2"])
 }
 
 @Test("the snapshot boundary never moves backwards")
@@ -247,11 +258,11 @@ func snapshotNeverRewinds() {
 }
 
 @Test("an interrupted pull resumes without gaps or repeats")
-func interruptedPullResumes() {
+func interruptedPullResumes() throws {
     var cursor = SyncCursor.start
     cursor = cursor.advanced(toSeq: 10, snapshotXmin: 11, appliedKeys: ["meals:10"])
-    let resumed = cursor
-    // Resuming from the persisted cursor lands on the same floor — no gap.
+    let resumed = try JSONDecoder().decode(SyncCursor.self, from: try JSONEncoder().encode(cursor))
+    #expect(resumed == cursor)
     #expect(resumed.effectiveFloor == cursor.effectiveFloor)
     #expect(resumed.highWatermark == 10)
 }
@@ -284,7 +295,8 @@ func acknowledgeRemoves() {
     var outbox = Outbox()
     let r = rec(updated: 10)
     outbox.enqueue(r)
-    outbox.acknowledge(r.key, serverSeq: 1, pushedUpdatedAt: r.updatedAt)
+    let generation = try! #require(outbox.due().first).generation
+    outbox.acknowledge(r.key, serverSeq: 1, pushedGeneration: generation)
     #expect(outbox.isEmpty)
 }
 
@@ -293,13 +305,30 @@ func acknowledgeDoesNotDropNewerEdit() {
     var outbox = Outbox()
     let pushed = rec(updated: 10, payload: "sent")
     outbox.enqueue(pushed)
+    let pushedGeneration = try! #require(outbox.due().first).generation
     // User edits again before the ack lands.
     outbox.enqueue(rec(updated: 50, payload: "newer"))
 
-    outbox.acknowledge(pushed.key, serverSeq: 1, pushedUpdatedAt: pushed.updatedAt)
+    outbox.acknowledge(pushed.key, serverSeq: 1, pushedGeneration: pushedGeneration)
 
     #expect(outbox.count == 1)
     #expect(outbox.due().first?.record.payload == Data("newer".utf8))
+}
+
+@Test("a backward clock step does not make the ack drop a newer edit (SYNC-5)")
+func acknowledgeSurvivesBackwardClockStep() {
+    var outbox = Outbox()
+    outbox.enqueue(rec(updated: 100, payload: "sent"))
+    let pushedGeneration = try! #require(outbox.due().first).generation
+    // The clock stepped back before the second edit: its updatedAt is EARLIER
+    // than what was pushed. A date comparison would have dropped it.
+    outbox.enqueue(rec(updated: 10, payload: "newer-after-clock-step"))
+
+    outbox.acknowledge(RecordKey(entity: .meals, id: "r1"), serverSeq: 1,
+                       pushedGeneration: pushedGeneration)
+
+    #expect(outbox.count == 1)
+    #expect(outbox.due().first?.record.payload == Data("newer-after-clock-step".utf8))
 }
 
 @Test("failures back off exponentially and stop being due")
@@ -372,4 +401,131 @@ func recordRoundTrips() throws {
     )
     #expect(decoded == original)
     #expect(decoded.origin == .coach)
+}
+
+// MARK: - Regression: timestamps, tiebreak, tombstone order
+
+@Test("a device's own echo does not lose last-write-wins to sub-microsecond noise (SYNC-2)")
+func ownEchoDoesNotEndlesslyRepush() {
+    // Postgres keeps microseconds. Locally the same edit carries ~200ns more.
+    let echoed = Date(timeIntervalSince1970: 1_700_000_000.123456)
+    let local = SyncRecord(
+        entity: .meals, id: "m1", ownerId: "u1",
+        updatedAt: echoed.addingTimeInterval(0.0000002),
+        occurredOn: at(0), payload: Data("p".utf8)
+    )
+    let incoming = SyncRecord(
+        entity: .meals, id: "m1", ownerId: "u1", updatedAt: echoed,
+        serverSeq: 42, occurredOn: at(0), payload: Data("p".utf8)
+    )
+    #expect(local.updatedAt == incoming.updatedAt)
+    // Tie -> the server-acknowledged copy wins; the device stops re-pushing.
+    #expect(MergeResolver.resolve(incoming: incoming, local: local).outcome
+            == .acceptIncoming(incoming))
+}
+
+@Test("all envelope dates are normalised to microseconds")
+func envelopeDatesAreMicrosecondPrecision() {
+    let noisy = Date(timeIntervalSince1970: 1_700_000_000.1234562)
+    let r = SyncRecord(entity: .meals, id: "m", ownerId: "u", updatedAt: noisy,
+                       deletedAt: noisy, occurredOn: noisy, payload: Data())
+    let expected = Date(timeIntervalSince1970: 1_700_000_000.123456)
+    #expect(r.updatedAt == expected)
+    #expect(r.deletedAt == expected)
+    #expect(r.occurredOn == expected)
+}
+
+@Test("a parent tombstone never applies before its child's tombstone (SYNC-3)")
+func childTombstoneAppliesBeforeParentTombstone() {
+    let batch = [
+        rec(.meals, "m1", updated: 10, deleted: 10),
+        rec(.mealItems, "i1", updated: 10, deleted: 10),
+    ]
+    let ordered = SyncDependencyOrder.applyOrder(batch).map(\.entity)
+    #expect(ordered.firstIndex(of: .mealItems)! < ordered.firstIndex(of: .meals)!)
+}
+
+@Test("creates still apply parent-first when tombstones share the batch")
+func createsStayParentFirstAmongTombstones() {
+    let batch = [
+        rec(.mealItems, "i-new", updated: 10),
+        rec(.meals, "m-new", updated: 10),
+        rec(.meals, "m-old", updated: 10, deleted: 10),
+        rec(.mealItems, "i-old", updated: 10, deleted: 10),
+    ]
+    let ordered = SyncDependencyOrder.applyOrder(batch)
+    let idx = { (id: String) in ordered.firstIndex { $0.id == id }! }
+    #expect(idx("m-new") < idx("i-new"))
+    #expect(idx("i-old") < idx("m-old"))
+}
+
+@Test("the tiebreak is antisymmetric when only non-payload fields differ (SYNC-4)")
+func tiebreakSeesEveryField() {
+    let alive = rec(updated: 100, payload: "same")
+    func variant(deleted: TimeInterval? = nil, origin: RecordOrigin = .selfAuthored,
+                 owner: String = "u1", occurred: TimeInterval = 0) -> SyncRecord {
+        SyncRecord(entity: alive.entity, id: alive.id, ownerId: owner,
+                   updatedAt: alive.updatedAt, deletedAt: deleted.map(at),
+                   origin: origin, occurredOn: at(occurred), payload: alive.payload)
+    }
+    for other in [variant(deleted: 50), variant(origin: .coach),
+                  variant(owner: "u2"), variant(occurred: 9)] {
+        #expect(MergeResolver.wins(alive, over: other) != MergeResolver.wins(other, over: alive))
+    }
+}
+
+// MARK: - Server-stamped time (SYN-C)
+
+@Test("a fast device clock is corrected by the learned skew, not trusted")
+func skewedClockIsCorrectedToServerTime() {
+    // The device believes it is a day ahead of the server.
+    let serverNow = at(1_000)
+    let deviceNow = serverNow.addingTimeInterval(86_400)
+    var clock = SyncClock()
+    clock.observe(serverTime: serverNow, deviceTime: deviceNow)
+
+    let local = clock.localRecord(
+        entity: .meals, id: "m1", ownerId: "u1", deviceNow: deviceNow,
+        occurredOn: at(0), payload: Data("mine".utf8)
+    )
+    #expect(local.updatedAt == serverNow)              // server time
+    #expect(local.clientUpdatedAt == deviceNow)        // raw reading kept as context
+
+    // A genuinely newer edit from another device now beats it, which the
+    // uncorrected clock (a day in the future) would have prevented forever.
+    let theirs = rec(updated: 1_500, seq: 8, payload: "theirs")
+    #expect(MergeResolver.resolve(incoming: theirs, local: local).outcome
+            == .acceptIncoming(theirs))
+}
+
+@Test("the server's stamp replaces the provisional one on acknowledgement")
+func serverStampIsAuthoritative() {
+    let deviceNow = at(50_000)                          // wildly wrong clock
+    let local = SyncRecord(entity: .meals, id: "m1", ownerId: "u1",
+                           updatedAt: deviceNow, occurredOn: at(0), payload: Data("p".utf8))
+    let acked = local.acknowledged(by: ServerStamp(serverSeq: 9, updatedAt: at(100)))
+    #expect(acked.updatedAt == at(100))
+    #expect(acked.serverSeq == 9)
+    #expect(acked.clientUpdatedAt == deviceNow)
+}
+
+@Test("clientUpdatedAt never outranks updatedAt or serverSeq")
+func clientClockOnlyBreaksFullTies() {
+    func r(client: TimeInterval, seq: Int) -> SyncRecord {
+        SyncRecord(entity: .meals, id: "m1", ownerId: "u1", updatedAt: at(100),
+                   serverSeq: seq, occurredOn: at(0), payload: Data("p".utf8),
+                   clientUpdatedAt: at(client))
+    }
+    // Higher seq wins even though its device clock reads far earlier.
+    #expect(MergeResolver.wins(r(client: 1, seq: 9), over: r(client: 99_999, seq: 3)))
+    // Same stamp and seq: the device reading breaks the tie, antisymmetrically.
+    let a = r(client: 5, seq: 4), b = r(client: 6, seq: 4)
+    #expect(MergeResolver.wins(a, over: b) != MergeResolver.wins(b, over: a))
+}
+
+@Test("records persisted without clientUpdatedAt still decode")
+func legacyRecordDecodes() throws {
+    let json = #"{"entity":"meals","id":"m1","ownerId":"u1","updatedAt":700000000,"origin":"self","occurredOn":700000000,"payload":"cA=="}"#
+    let r = try JSONDecoder().decode(SyncRecord.self, from: Data(json.utf8))
+    #expect(r.clientUpdatedAt == r.updatedAt)
 }

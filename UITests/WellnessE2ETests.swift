@@ -124,6 +124,13 @@ final class WellnessE2ETests: XCTestCase {
         return element
     }
 
+    /// Selects all text in a field and deletes it.
+    private func clearCurrentText(_ field: XCUIElement) {
+        guard let current = field.value as? String, !current.isEmpty else { return }
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+    }
+
     /// Taps the system back button.
     ///
     /// Not `navigationBars.buttons.element(boundBy: 0)`: index 0 is whatever
@@ -175,9 +182,10 @@ final class WellnessE2ETests: XCTestCase {
         waitFor(el(app, "startPath.solo"), "solo option missing")
         el(app, "startPath.solo").tap()
 
-        // Onboarding step one asks for a language; the Next button is the
-        // structural marker that the flow started.
-        let progressed = app.buttons.element(boundBy: 0).waitForExistence(timeout: 10)
+        // Onboarding is the only screen with a step progress bar. Not
+        // `buttons.element(boundBy: 0)`: the chooser has buttons too, so that
+        // exists before the tap and the assertion could never fail.
+        let progressed = app.progressIndicators.firstMatch.waitForExistence(timeout: 10)
         XCTAssertTrue(progressed, "solo path did not reach onboarding")
         XCTAssertFalse(el(app, "startPath.solo").exists,
                        "still on the chooser after picking solo")
@@ -197,10 +205,26 @@ final class WellnessE2ETests: XCTestCase {
         XCTAssertFalse(el(app, "join.continue").isEnabled,
                        "continue enabled on a 3-character code")
 
-        // A full code enables it, including confusable folding (O -> 0, I -> 1).
+        // A full code enables it.
         field.typeText("123")
         XCTAssertTrue(el(app, "join.continue").isEnabled,
                       "continue still disabled on a valid 6-character code")
+
+        // Confusable folding is actually exercised: "OIL123" contains no valid
+        // digit where O, I and L sit, and only validates because they fold to
+        // 0, 1 and 1. Typing "ABC123" again would prove nothing.
+        field.tap()
+        clearCurrentText(field)
+        field.typeText("OIL123")
+        XCTAssertTrue(el(app, "join.continue").isEnabled,
+                      "confusable characters (O, I, L) were not folded")
+
+        // And a code that is the right length but cannot fold into the alphabet
+        // stays rejected, so the enabled state above is not simply "6 chars".
+        clearCurrentText(field)
+        field.typeText("ABC12!")
+        XCTAssertFalse(el(app, "join.continue").isEnabled,
+                       "an out-of-alphabet character was accepted")
     }
 
     // MARK: - 4. Trainer mode: roster through to a logged meal
@@ -215,7 +239,7 @@ final class WellnessE2ETests: XCTestCase {
         // at 90%+ and eats off-plan, and those meals must be shown separately
         // from the plan rather than folded into it.
         el(app, "roster.client.sample-2").tap()
-        waitFor(scrollToPrefix(app, "client.row.meal.offPlan"),
+        waitFor(scrollToPrefix(app, "client.row.meal.offPlan.sample-2-off-"),
                 "Maya's off-plan meals are not surfaced")
         goBack(app)
         waitForRoster(app)
@@ -234,16 +258,23 @@ final class WellnessE2ETests: XCTestCase {
         goBack(app)
 
         // A logged workout, with its exercises, sets, reps and weights.
-        let workoutRow = scrollToPrefix(app, "client.row.workout.completed")
+        // Rows carry `client.row.<kind>.<status>.<item id>`, so the id of the
+        // first found row addresses exactly one of them.
+        let workoutRow = scrollToPrefix(app, "client.row.workout.completed.")
         waitFor(workoutRow, "no completed workout row to open")
+        let workoutId = workoutRow.identifier
+        XCTAssertTrue(workoutId.hasPrefix("client.row.workout.completed.sample-4-w-"),
+                      "row identifier is not unique to its item: \(workoutId)")
         workoutRow.tap()
         waitFor(el(app, "workout.detail"), "workout detail did not open")
         XCTAssertGreaterThan(app.staticTexts.count, 5, "workout detail looks empty")
         goBack(app)
 
         // A logged meal, with its foods and macro totals.
-        let mealRow = scrollToPrefix(app, "client.row.meal.")
+        let mealRow = scrollToPrefix(app, "client.row.meal.completed.")
         waitFor(mealRow, "no meal row to open")
+        XCTAssertTrue(mealRow.identifier.hasPrefix("client.row.meal.completed.sample-4-m-"),
+                      "row identifier is not unique to its item: \(mealRow.identifier)")
         mealRow.tap()
         waitFor(el(app, "meal.detail"), "meal detail did not open")
         XCTAssertGreaterThan(app.staticTexts.count, 5, "meal detail looks empty")
@@ -283,8 +314,17 @@ final class WellnessE2ETests: XCTestCase {
         // And no future work is listed under a past-facing window. A period
         // filter that quietly keeps upcoming rows is not a period filter — the
         // fix for that regressed once already, so it is pinned here too.
+        //
+        // The list is lazy, so a bare `.exists` on a row below the fold is false
+        // whether or not the row is there. Scroll the whole list first, and
+        // prove the scroll worked by reaching a row that must exist.
+        XCTAssertTrue(scrollToPrefix(app, "client.row.").exists,
+                      "the month list rendered no rows at all")
+        for _ in 0..<40 { app.swipeUp() }   // upcoming is the last section
         XCTAssertFalse(firstElement(app, startingWith: "client.row.workout.upcoming").exists,
                        "upcoming work shown under a past-facing period")
+        XCTAssertFalse(firstElement(app, startingWith: "client.row.meal.upcoming").exists,
+                       "upcoming meals shown under a past-facing period")
     }
 
     // MARK: - 6. Invite generation

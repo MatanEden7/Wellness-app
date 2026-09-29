@@ -73,6 +73,13 @@ public struct TrainerRosterScreen: View {
             }
         }
         .accessibilityIdentifier("roster.list")
+        // Value-based, so a client's full dataset is generated only when a row
+        // is actually opened — not once per row while the roster renders.
+        .navigationDestination(for: RosterEntry.self) { entry in
+            TrainerClientScreen(
+                entry: entry, dataset: SampleRoster.dataset(for: entry.traineeId)
+            )
+        }
         .navigationTitle(Text("trainerRosterTitle", bundle: .module))
         .toolbar {
             if let onBack {
@@ -98,9 +105,7 @@ public struct TrainerRosterScreen: View {
     }
 
     private func row(for entry: RosterEntry) -> some View {
-        NavigationLink {
-            TrainerClientScreen(entry: entry)
-        } label: {
+        NavigationLink(value: entry) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Image(systemName: entry.verdict.symbol)
@@ -163,14 +168,28 @@ public struct TrainerClientScreen: View {
 
     /// Everything on this screen below the verdict is scoped to the window —
     /// the lists and the numbers together, so they can never disagree.
-    private var activity: ClientActivity { fullActivity.filtered(to: range) }
-    private var adherence: Adherence { fullActivity.adherence(in: range) }
+    private var activity: ClientActivity {
+        fullActivity.filtered(to: range, calendar: dataset.tzCalendar)
+    }
+    private var adherence: Adherence {
+        fullActivity.adherence(in: range, calendar: dataset.tzCalendar)
+    }
+    /// More than one calendar day. A custom range within a single day is one
+    /// column per chart, the same as `.day` (TR-13).
+    private var spansMultipleDays: Bool {
+        let interval = range.interval(calendar: dataset.tzCalendar)
+        let days = dataset.tzCalendar.dateComponents(
+            [.day], from: interval.start, to: interval.end).day ?? 1
+        return days > 1
+    }
 
-    public init(entry: RosterEntry, dataset: ClientDataset? = nil) {
+    /// The dataset is required, not defaulted: a default that fell back to
+    /// `SampleRoster` would show a fixture client's data under a real client's
+    /// name (TR-1). Whoever pushes this screen says where the data came from.
+    public init(entry: RosterEntry, dataset: ClientDataset) {
         self.entry = entry
-        let ds = dataset ?? SampleRoster.dataset(for: entry.traineeId)
-        self.dataset = ds
-        self.fullActivity = ds.activity()
+        self.dataset = dataset
+        self.fullActivity = dataset.activity()
     }
 
     public var body: some View {
@@ -229,7 +248,7 @@ public struct TrainerClientScreen: View {
             // More than a day gets the analytics view. One day is a single
             // column per chart — a table pretending to be a graph — so the day
             // range keeps the plain list.
-            if rangeKind != .day {
+            if spansMultipleDays {
                 Section {
                     ClientChartsView(dataset: dataset, range: range)
                         .accessibilityIdentifier("client.charts")
@@ -313,8 +332,8 @@ public struct TrainerClientScreen: View {
     /// Spells out the actual dates, because "last week" is ambiguous enough
     /// that a coach comparing two clients needs to know what it covered.
     private var rangeSummary: String {
-        let interval = range.interval()
-        let end = Calendar.current.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+        let interval = range.interval(calendar: dataset.tzCalendar)
+        let end = dataset.tzCalendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
         let fmt = Date.FormatStyle.dateTime.day().month(.abbreviated)
         return "\(interval.start.formatted(fmt)) – \(end.formatted(fmt))"
     }
@@ -332,7 +351,9 @@ public struct TrainerClientScreen: View {
         // The identifier goes on each NavigationLink itself. On a wrapping
         // Group it is discarded, the same way an identifier set inside a
         // NavigationLink's label is — only the link element keeps it.
-        let id = "client.row.\(item.kind.rawValue).\(item.status.rawValue)"
+        // The item id makes each row's identifier unique, so a test (or
+        // VoiceOver rotor) can address one row rather than "the first workout".
+        let id = "client.row.\(item.kind.rawValue).\(item.status.rawValue).\(item.id)"
         if let session = dataset.workouts.first(where: { $0.id == item.id }) {
             NavigationLink {
                 ClientWorkoutScreen(session: session, exerciseNames: dataset.exerciseNames)
@@ -435,11 +456,16 @@ extension RosterVerdict {
 }
 
 extension Adherence {
-    var percentText: String { "\(Int((rate * 100).rounded()))%" }
+    /// "—" when nothing was assigned: an empty window is not 100% adherence.
+    var percentText: String {
+        assigned == 0
+            ? String(localized: "adherenceNoData", bundle: .module)
+            : "\(Int((rate * 100).rounded()))%"
+    }
 }
 
 extension GoalResponse {
     var deltaText: String {
-        String(format: "%+.1f kg", delta)
+        String(format: "%+.1f", delta) + " " + String(localized: "kg", bundle: .module)
     }
 }

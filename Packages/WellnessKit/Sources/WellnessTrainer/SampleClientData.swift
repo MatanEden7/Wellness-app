@@ -22,6 +22,57 @@ public struct ClientDataset: Sendable {
     public let exerciseNames: [String: String]
     public let foodNames: [String: String]
     public let foodMacros: [String: StarterFood]
+
+    /// The client's own nightly sleep goal in hours, when known. Charts draw
+    /// their goal line from this and fall back to 8.0 only when it is nil.
+    public let sleepGoalHours: Double?
+    /// The trainee's time zone — every day boundary in this dataset is theirs,
+    /// never the trainer's device zone (§8, §6.2).
+    public let timeZone: TimeZone
+
+    public static let defaultSleepGoalHours = 8.0
+    public var effectiveSleepGoalHours: Double { sleepGoalHours ?? Self.defaultSleepGoalHours }
+
+    public init(
+        traineeId: String, displayName: String, events: [ScheduledEvent],
+        workouts: [WorkoutSession], meals: [Meal], sleep: [SleepEntry],
+        weights: [BodyWeightEntry], exerciseNames: [String: String],
+        foodNames: [String: String], foodMacros: [String: StarterFood],
+        sleepGoalHours: Double? = nil, timeZone: TimeZone = .current
+    ) {
+        self.traineeId = traineeId; self.displayName = displayName
+        self.events = events; self.workouts = workouts; self.meals = meals
+        self.sleep = sleep; self.weights = weights
+        self.exerciseNames = exerciseNames; self.foodNames = foodNames
+        self.foodMacros = foodMacros
+        self.sleepGoalHours = sleepGoalHours; self.timeZone = timeZone
+    }
+}
+
+/// A civil calendar date (year-month-day) in a given time zone.
+///
+/// Day-keyed data must not be a device-midnight `Date`: the same day is a
+/// different instant in a trainer's and a trainee's zone (SYN-B). WellnessModels
+/// is gaining a shared `LocalDate`; until it lands this private stand-in keeps
+/// trainer code off midnight-`Date` keys. Swap for `LocalDate` after merge.
+public struct DayKey: Hashable, Comparable, Sendable {
+    public let year: Int, month: Int, day: Int
+
+    public init(year: Int, month: Int, day: Int) {
+        self.year = year; self.month = month; self.day = day
+    }
+
+    public init(_ date: Date, timeZone: TimeZone) {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        self.init(year: c.year!, month: c.month!, day: c.day!)
+    }
+
+    /// `yyyymmdd`, the same encoding `Meal.date` uses.
+    public var intValue: Int { year * 10_000 + month * 100 + day }
+
+    public static func < (a: DayKey, b: DayKey) -> Bool { a.intValue < b.intValue }
 }
 
 /// How a client behaves, which is what makes the four roster verdicts real
@@ -40,6 +91,8 @@ public struct ClientPersona: Sendable {
     /// Extra unplanned meals per week.
     public let offPlanMealsPerWeek: Int
     public let seed: UInt64
+    /// The client's sleep goal in hours; nil = unknown (charts default to 8.0).
+    public var sleepGoalHours: Double? = nil
 }
 
 /// Tiny deterministic PRNG. Foundation's `random` is seeded per process, which
@@ -53,6 +106,20 @@ struct SeededRNG: RandomNumberGenerator {
         state ^= state << 17
         return state
     }
+}
+
+/// The one place that knows how a generated off-plan meal is marked.
+///
+/// `Meal` has no dedicated flag (WellnessModels is out of scope for trainer
+/// code), so sample data borrows the free-text `note`. Every read goes through
+/// `Meal.isOffPlanSample`; nothing else compares the raw string.
+public enum SampleMealFlag {
+    public static let offPlanNote = "offPlan"
+}
+
+public extension Meal {
+    /// Whether trainer sample data marked this meal as eaten off-plan.
+    var isOffPlanSample: Bool { note == SampleMealFlag.offPlanNote }
 }
 
 public enum SampleClientData {
@@ -70,7 +137,8 @@ public enum SampleClientData {
         ClientPersona(id: "sample-2", name: "Maya L.", mealsPerDay: 4,
                       workoutWeekdays: [0, 2, 4], startWeightKg: 68.6,
                       weeklyWeightChange: -0.02, compliance: 0.93,
-                      stoppedLoggingDaysAgo: nil, offPlanMealsPerWeek: 4, seed: 22),
+                      stoppedLoggingDaysAgo: nil, offPlanMealsPerWeek: 4, seed: 22,
+                      sleepGoalHours: 7.5),
         // Not doing the work, but does play football on his own.
         ClientPersona(id: "sample-3", name: "Ron A.", mealsPerDay: 3,
                       workoutWeekdays: [1, 3, 5], startWeightKg: 95.0,
@@ -83,11 +151,15 @@ public enum SampleClientData {
         ClientPersona(id: "sample-5", name: "Amit B.", mealsPerDay: 3,
                       workoutWeekdays: [1, 3, 5], startWeightKg: 71.2,
                       weeklyWeightChange: -0.28, compliance: 0.92,
-                      stoppedLoggingDaysAgo: nil, offPlanMealsPerWeek: 1, seed: 55),
+                      stoppedLoggingDaysAgo: nil, offPlanMealsPerWeek: 1, seed: 55,
+                      sleepGoalHours: 8.5),
     ]
 
-    public static func persona(for id: String) -> ClientPersona {
-        personas.first { $0.id == id } ?? personas[0]
+    /// nil for any id that is not a sample persona. There is deliberately no
+    /// fallback persona: a real client's id used to resolve to `personas[0]`,
+    /// showing Yossi K.'s fake data under the real client's name (TR-1).
+    public static func persona(for id: String) -> ClientPersona? {
+        personas.first { $0.id == id }
     }
 
     // MARK: - Generation
@@ -97,12 +169,20 @@ public enum SampleClientData {
     /// time — the same convention the catalog seeding follows — so this is a
     /// generation-time choice, not a display-time one.
     public static func dataset(
-        for traineeId: String, now: Date = .now, language: AppLanguage = .hebrew
+        for traineeId: String, now: Date = .now, language: AppLanguage = .hebrew,
+        timeZone: TimeZone = .current
     ) -> ClientDataset {
-        let persona = persona(for: traineeId)
+        // Fixture generator only: an unknown id is a programming error, never a
+        // request to invent data for a real client.
+        guard let persona = persona(for: traineeId) else {
+            preconditionFailure(
+                "SampleClientData.dataset(for:) called with '\(traineeId)', which is not a "
+                + "sample persona. A real client's data must come from the mirror, never a fixture."
+            )
+        }
         var rng = SeededRNG(seed: persona.seed)
         var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = .current
+        cal.timeZone = timeZone
 
         let exercises = Catalog.exercises
         let foods = Catalog.foods
@@ -146,18 +226,22 @@ public enum SampleClientData {
                 splitIndex += 1
                 let at = cal.date(bySettingHour: 7, minute: 0, second: 0, of: day)!
 
+                // Per item, not per day: tonight's dinner is still ahead at 08:00
+                // even though today is not a "future" day (TR-4).
                 events.append(ScheduledEvent(
                     id: "\(persona.id)-wev-\(dayNumber)", title: split.name,
                     type: .workout, scheduledAt: at,
-                    status: isFuture ? .planned : .completed,
+                    status: at > now ? .planned : .completed,
                     recurrenceType: .weekly, recurrenceDays: [weekday]
                 ))
 
                 if !isFuture && loggingActive && chance(persona.compliance, &rng) {
-                    workouts.append(session(
+                    let done = session(
                         id: "\(persona.id)-w-\(dayNumber)",
                         split: split, at: at, weekIndex: dayNumber / 7, rng: &rng
-                    ))
+                    )
+                    // Only once it has finished.
+                    if (done.endedAt ?? at) <= now { workouts.append(done) }
                 }
             }
 
@@ -167,16 +251,17 @@ public enum SampleClientData {
                 events.append(ScheduledEvent(
                     id: "\(persona.id)-mev-\(dayNumber)-\(slot)", title: name.label,
                     type: .meal, scheduledAt: at,
-                    status: isFuture ? .planned : .completed,
+                    status: at > now ? .planned : .completed,
                     recurrenceType: .daily
                 ))
 
                 if !isFuture && loggingActive && chance(persona.compliance, &rng) {
-                    meals.append(meal(
+                    let eaten = meal(
                         id: "\(persona.id)-m-\(dayNumber)-\(slot)",
                         name: name.label, at: at, cal: cal,
                         foods: foods, slot: name.type, language: language, rng: &rng
-                    ))
+                    )
+                    if at <= now { meals.append(eaten) }
                 }
             }
 
@@ -189,8 +274,8 @@ public enum SampleClientData {
                     name: language == .hebrew ? "חטיף לילה" : "Late-night snack",
                     at: at, cal: cal, foods: foods, slot: .offPlan, language: language, rng: &rng
                 )
-                extra.note = "offPlan"
-                meals.append(extra)
+                extra.note = SampleMealFlag.offPlanNote
+                if at <= now { meals.append(extra) }
             }
 
             // --- Sleep every night ---
@@ -199,21 +284,24 @@ public enum SampleClientData {
                 id: "\(persona.id)-sev-\(dayNumber)",
                 title: language == .hebrew ? "שינה" : "Sleep",
                 type: .sleep, scheduledAt: bed,
-                status: isFuture ? .planned : .completed,
+                status: bed > now ? .planned : .completed,
                 recurrenceType: .daily
             ))
             if !isFuture && loggingActive && chance(persona.compliance, &rng) {
                 let hours = 6.2 + Double(next(&rng, 0, 18)) / 10.0
-                sleep.append(SleepEntry(
+                let entry = SleepEntry(
                     id: "\(persona.id)-s-\(dayNumber)",
                     startedAt: bed,
                     endedAt: bed.addingTimeInterval(hours * 3600),
                     quality: Int(next(&rng, 3, 5))
-                ))
+                )
+                // A night is logged once it has ended, not at 23:30 the same day.
+                if (entry.endedAt ?? bed) <= now { sleep.append(entry) }
             }
 
             // --- Weekly weigh-in ---
-            if weekday == 0 && !isFuture && loggingActive {
+            let weighAt = cal.date(bySettingHour: 7, minute: 30, second: 0, of: day)!
+            if weekday == 0 && !isFuture && loggingActive && weighAt <= now {
                 let weeksIn = Double(dayNumber) / 7.0
                 let drift = Double(next(&rng, 0, 6)) / 10.0 - 0.3
                 weights.append(BodyWeightEntry(
@@ -232,7 +320,8 @@ public enum SampleClientData {
             traineeId: persona.id, displayName: persona.name,
             events: events, workouts: workouts, meals: meals,
             sleep: sleep, weights: weights,
-            exerciseNames: exerciseNames, foodNames: foodNames, foodMacros: foodMacros
+            exerciseNames: exerciseNames, foodNames: foodNames, foodMacros: foodMacros,
+            sleepGoalHours: persona.sleepGoalHours, timeZone: timeZone
         )
     }
 
@@ -422,8 +511,24 @@ public enum SampleClientData {
 
 public extension ClientDataset {
 
-    var mealsPerDay: Int { SampleClientData.persona(for: traineeId).mealsPerDay }
-    var workoutsPerWeek: Int { SampleClientData.persona(for: traineeId).workoutWeekdays.count }
+    /// Derived from the plan itself, not looked up by id — a lookup could only
+    /// ever be answered for sample personas (TR-1).
+    var mealsPerDay: Int {
+        Set(events.filter { $0.type == .meal }.map(\.title)).count
+    }
+
+    /// Distinct weekdays carrying a workout. Every recurrence day counts, and
+    /// an event with none counts by its own weekday (TR-7).
+    var workoutsPerWeek: Int {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let days = events.filter { $0.type == .workout }.flatMap { event -> [Int] in
+            event.recurrenceDays.isEmpty
+                ? [cal.component(.weekday, from: event.scheduledAt) - 1]
+                : event.recurrenceDays
+        }
+        return Set(days).count
+    }
 
     func totals(for meal: Meal) -> (kcal: Double, protein: Double, carbs: Double, fat: Double) {
         meal.items.reduce(into: (0.0, 0.0, 0.0, 0.0)) {
@@ -442,11 +547,14 @@ public extension ClientDataset {
     }
     private var sleepTitle: String { isHebrew ? "שינה" : "Sleep" }
     private var weighInTitle: String { isHebrew ? "שקילה" : "Weigh-in" }
+    // The dataset speaks one frozen language (see `isHebrew`), so units follow it.
+    private var hoursAbbreviation: String { isHebrew ? "שע׳" : "h" }
+    private var kgUnit: String { isHebrew ? "ק\"ג" : "kg" }
 
     func activity(now: Date = .now) -> ClientActivity {
         var items: [ClientActivityItem] = []
         let loggedWorkoutDays = Set(workouts.map { dayKey($0.startedAt) })
-        let loggedMealKeys = Set(meals.map { "\(dayKey($0.createdAt))|\($0.name)" })
+        let loggedMealKeys = Set(meals.map { "\(dayKey($0.loggedAt ?? $0.createdAt))|\($0.name)" })
         let loggedSleepDays = Set(sleep.map { dayKey($0.startedAt) })
 
         for session in workouts {
@@ -465,7 +573,7 @@ public extension ClientDataset {
 
         for meal in meals {
             let t = totals(for: meal)
-            let isOffPlan = meal.note == "offPlan"
+            let isOffPlan = meal.isOffPlanSample
             items.append(ClientActivityItem(
                 id: meal.id, date: meal.loggedAt ?? meal.createdAt, kind: .meal,
                 title: meal.name,
@@ -482,7 +590,7 @@ public extension ClientDataset {
             items.append(ClientActivityItem(
                 id: entry.id, date: entry.startedAt, kind: .sleep,
                 title: sleepTitle, status: .completed,
-                detail: String(format: "%.1fh", h)
+                detail: String(format: "%.1f", h) + " " + hoursAbbreviation
             ))
         }
 
@@ -490,28 +598,39 @@ public extension ClientDataset {
             items.append(ClientActivityItem(
                 id: w.id, date: w.recordedAt, kind: .bodyWeight,
                 title: weighInTitle, status: .completed,
-                detail: isHebrew
-                    ? String(format: "%.1f ק\"ג", w.kg)
-                    : String(format: "%.1f kg", w.kg)
+                detail: String(format: "%.1f", w.kg) + " " + kgUnit
             ))
         }
 
-        // Anything scheduled in the past with nothing logged against it is a miss.
-        for event in events where event.scheduledAt <= now {
+        // Anything scheduled in the past with nothing logged against it is a
+        // miss — unless it is still in progress. A night's sleep or a workout is
+        // only logged once it has ended, so it is upcoming, not missed, until
+        // its window closes (TR-4).
+        func inProgressWindow(_ type: EventType) -> TimeInterval {
+            switch type {
+            case .sleep:   12 * 3600
+            case .workout: 2 * 3600
+            default:       0
+            }
+        }
+        func isFulfilled(_ event: ScheduledEvent) -> Bool {
             let key = dayKey(event.scheduledAt)
-            let fulfilled: Bool
             switch event.type {
-            case .workout: fulfilled = loggedWorkoutDays.contains(key)
-            case .meal:    fulfilled = loggedMealKeys.contains("\(key)|\(event.title)")
-            case .sleep:   fulfilled = loggedSleepDays.contains(key)
-            default:       fulfilled = true
+            case .workout: return loggedWorkoutDays.contains(key)
+            case .meal:    return loggedMealKeys.contains("\(key)|\(event.title)")
+            case .sleep:   return loggedSleepDays.contains(key)
+            default:       return true
             }
-            if !fulfilled {
-                items.append(ClientActivityItem(
-                    id: event.id, date: event.scheduledAt,
-                    kind: kind(for: event.type), title: event.title, status: .missed
-                ))
-            }
+        }
+
+        for event in events where event.scheduledAt <= now {
+            if isFulfilled(event) { continue }
+            let pending = event.scheduledAt.addingTimeInterval(inProgressWindow(event.type)) > now
+            items.append(ClientActivityItem(
+                id: event.id, date: event.scheduledAt,
+                kind: kind(for: event.type), title: event.title,
+                status: pending ? .upcoming : .missed
+            ))
         }
 
         for event in events where event.scheduledAt > now {
@@ -533,15 +652,14 @@ public extension ClientDataset {
         }
     }
 
+    /// Civil day in the trainee's zone (SYN-B), not the trainer device's.
     private func dayKey(_ date: Date) -> Int {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-        return c.year! * 10000 + c.month! * 100 + c.day!
+        DayKey(date, timeZone: timeZone).intValue
     }
 
     /// Roster summary computed from the generated history, so the verdict a
     /// coach sees is the one the data actually supports.
     func rosterEntry(now: Date = .now) -> RosterEntry {
-        let persona = SampleClientData.persona(for: traineeId)
         let a = activity(now: now)
         // Least-squares slope over the recent weigh-ins, not last-minus-first.
         // Two endpoints let a single noisy morning weight flip a client's
@@ -563,7 +681,7 @@ public extension ClientDataset {
         }()
         return RosterEntry(
             traineeId: traineeId, displayName: displayName,
-            adherence: a.adherence,
+            adherence: a.adherence(now: now, timeZone: timeZone),
             response: GoalResponse(delta: delta, desiredDirection: -1, noiseThreshold: 0.5),
             weeksCoached: SampleClientData.weeksOfHistory
         )

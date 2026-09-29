@@ -43,6 +43,25 @@ public struct ActivityDailyPoint: Identifiable, Sendable, Hashable {
     public let volumeKg: Double
     public let sleepHours: Double?
     public let weightKg: Double?
+    /// The days of this bucket that fall inside the requested window. A
+    /// week/month bucket at either edge of the window is only partly covered,
+    /// and drawing it like a full one shows a false dip (TR-6).
+    public let coveredStart: Date
+    public let coveredEndExclusive: Date
+    public let isPartial: Bool
+
+    public init(
+        bucketStart: Date, completed: Int, missed: Int, planKcal: Double,
+        offPlanKcal: Double, volumeKg: Double, sleepHours: Double?, weightKg: Double?,
+        coveredStart: Date? = nil, coveredEndExclusive: Date? = nil, isPartial: Bool = false
+    ) {
+        self.bucketStart = bucketStart; self.completed = completed; self.missed = missed
+        self.planKcal = planKcal; self.offPlanKcal = offPlanKcal; self.volumeKg = volumeKg
+        self.sleepHours = sleepHours; self.weightKg = weightKg
+        self.coveredStart = coveredStart ?? bucketStart
+        self.coveredEndExclusive = coveredEndExclusive ?? bucketStart
+        self.isPartial = isPartial
+    }
 
     public var assigned: Int { completed + missed }
     public var adherenceRate: Double {
@@ -61,10 +80,9 @@ public extension ClientDataset {
     func series(
         in range: ActivityRange,
         now: Date = .now,
-        calendar: Calendar = .autoupdatingCurrent
+        calendar: Calendar? = nil
     ) -> [ActivityDailyPoint] {
-        var cal = calendar
-        cal.timeZone = calendar.timeZone
+        let cal = calendar ?? tzCalendar
         let interval = range.interval(now: now, calendar: cal)
         let spanDays = cal.dateComponents([.day], from: interval.start, to: interval.end).day ?? 1
         let granularity = SeriesGranularity.forSpan(days: spanDays)
@@ -93,7 +111,7 @@ public extension ClientDataset {
             cursor = next
         }
         func add(_ date: Date, _ change: (inout Accumulator) -> Void) {
-            guard interval.contains(date) else { return }
+            guard interval.containsHalfOpen(date) else { return }
             let key = bucket(date)
             var acc = buckets[key] ?? Accumulator()
             change(&acc)
@@ -116,13 +134,11 @@ public extension ClientDataset {
 
         for meal in meals {
             let kcal = totals(for: meal).kcal
-            let isOffPlan = meal.note == "offPlan"
+            let isOffPlan = meal.isOffPlanSample
             let at = meal.loggedAt ?? meal.createdAt
             // The day this meal falls on, so a bucket can average per day rather
             // than per meal — four meals on one day is one day of eating.
-            let dayKey = cal.component(.year, from: at) * 1000 + cal.ordinality(
-                of: .day, in: .year, for: at
-            )!
+            let dayKey = DayKey(at, timeZone: cal.timeZone).intValue
             add(at) {
                 if isOffPlan { $0.offPlanKcal += kcal } else { $0.planKcal += kcal }
                 $0.mealDayKeys.insert(dayKey)
@@ -141,6 +157,9 @@ public extension ClientDataset {
 
         return buckets.keys.sorted().map { key in
             let a = buckets[key]!
+            let bucketEnd = cal.date(byAdding: granularity.component, value: 1, to: key) ?? key
+            let coveredStart = max(key, interval.start)
+            let coveredEnd = min(bucketEnd, interval.end)
             return ActivityDailyPoint(
                 bucketStart: key,
                 completed: a.completed,
@@ -152,15 +171,18 @@ public extension ClientDataset {
                 offPlanKcal: a.mealDays > 0 ? a.offPlanKcal / Double(a.mealDays) : a.offPlanKcal,
                 volumeKg: a.volumeKg,
                 sleepHours: a.sleepNights > 0 ? a.sleepHours / Double(a.sleepNights) : nil,
-                weightKg: a.weightCount > 0 ? a.weightSum / Double(a.weightCount) : nil
+                weightKg: a.weightCount > 0 ? a.weightSum / Double(a.weightCount) : nil,
+                coveredStart: coveredStart, coveredEndExclusive: coveredEnd,
+                isPartial: coveredStart > key || coveredEnd < bucketEnd
             )
         }
     }
 
     /// Granularity chosen for a range — the chart labels its own buckets with it.
     func granularity(
-        for range: ActivityRange, now: Date = .now, calendar: Calendar = .autoupdatingCurrent
+        for range: ActivityRange, now: Date = .now, calendar: Calendar? = nil
     ) -> SeriesGranularity {
+        let calendar = calendar ?? tzCalendar
         let interval = range.interval(now: now, calendar: calendar)
         let days = calendar.dateComponents([.day], from: interval.start, to: interval.end).day ?? 1
         return .forSpan(days: days)
@@ -168,17 +190,32 @@ public extension ClientDataset {
 }
 
 public extension Array where Element == ActivityDailyPoint {
-    /// The column nearest a position on the x-axis.
+    /// The column whose bar is under a position on the x-axis.
     ///
-    /// Chart selection reports a point on the axis, not a bucket start, so a
-    /// tap between two columns has to snap to one. Nearest-by-time rather than
-    /// last-before, so the half of a column to the right of its start still
-    /// selects it.
+    /// A bar spans `[bucketStart, next bucketStart)`, so the column is the last
+    /// one starting at or before the position. Snapping to the *nearest start*
+    /// put the boundary at each bar's midpoint, so touching the right half of a
+    /// bar selected its neighbour (TR-5). Positions outside the series clamp to
+    /// the nearest end.
     func nearest(to date: Date) -> ActivityDailyPoint? {
-        self.min {
-            abs($0.bucketStart.timeIntervalSince(date))
-                < abs($1.bucketStart.timeIntervalSince(date))
-        }
+        let sorted = self.sorted { $0.bucketStart < $1.bucketStart }
+        guard let first = sorted.first else { return nil }
+        return sorted.last { $0.bucketStart <= date } ?? first
+    }
+}
+
+extension DateInterval {
+    /// Half-open `[start, end)`. `DateInterval.contains` is end-inclusive, which
+    /// put an item at exactly midnight into an extra bucket (TR-8).
+    func containsHalfOpen(_ date: Date) -> Bool { date >= start && date < end }
+}
+
+extension ClientDataset {
+    /// A Gregorian calendar in the trainee's zone.
+    public var tzCalendar: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        return cal
     }
 }
 

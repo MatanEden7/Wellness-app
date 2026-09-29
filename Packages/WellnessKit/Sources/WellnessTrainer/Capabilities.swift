@@ -84,9 +84,14 @@ public struct GrantedCapabilities: Sendable, Hashable, Codable {
 
     /// Rehydrates a previously frozen grant — e.g. from the server. The stored
     /// set wins over the preset's current definition, deliberately.
+    ///
+    /// Validated against `CapabilityInvariant` (§3.5): a set that reads
+    /// workouts without templates, or writes what it cannot read, breaks a
+    /// screen rather than degrading it. Such a set is repaired by dropping the
+    /// offending grants — never widened, and never a crash for bad wire input.
     public init(preset: LinkPreset, capabilities: Set<Capability>, visibleFrom: Date? = nil) {
         self.preset = preset
-        self.capabilities = capabilities
+        self.capabilities = CapabilityInvariant.repaired(capabilities)
         self.visibleFrom = visibleFrom
     }
 
@@ -132,6 +137,29 @@ public enum CapabilityInvariant {
             caps.contains(write) ? caps.contains(read) : true
         }
     }
+
+    /// The largest subset of `caps` that satisfies the invariant.
+    public static func repaired(_ caps: Set<Capability>) -> Set<Capability> {
+        var result = caps
+        if result.contains(.readWorkouts), !result.contains(.readTemplates) {
+            result.remove(.readWorkouts)
+        }
+        // Removing a read can strand a write, so settle to a fixed point.
+        var changed = true
+        while changed {
+            changed = false
+            for (write, read) in writeReadPairs where result.contains(write) && !result.contains(read) {
+                result.remove(write); changed = true
+            }
+        }
+        return result
+    }
+
+    private static let writeReadPairs: [(Capability, Capability)] = [
+        (.writeMeals, .readMeals), (.writeWorkouts, .readWorkouts),
+        (.writeCalendar, .readCalendar), (.writeTemplates, .readTemplates),
+        (.writeTargets, .readTargets), (.writeProfile, .readProfile),
+    ]
 
     public static func holds(for caps: Set<Capability>) -> Bool {
         workoutsImplyTemplates(caps) && writesImplyReads(caps)

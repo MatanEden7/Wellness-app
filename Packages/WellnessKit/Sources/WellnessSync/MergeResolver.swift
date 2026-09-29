@@ -100,8 +100,9 @@ public enum MergeResolver {
         default: break
         }
         // Still tied: fall back to a stable, arbitrary but *identical
-        // everywhere* discriminator.
-        return a.payload.base64EncodedString() > b.payload.base64EncodedString()
+        // everywhere* discriminator over every field that can differ, so the
+        // result is antisymmetric for any two distinct records.
+        return a.tiebreakKey > b.tiebreakKey
     }
 
     /// Resolves a whole batch, preserving dependency order so a child is never
