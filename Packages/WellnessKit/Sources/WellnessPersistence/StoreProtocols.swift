@@ -29,7 +29,10 @@ public protocol MealTemplateStore: Sendable {
     func allMealTemplates() async throws -> [MealTemplate]
     func mealTemplate(byId id: String) async throws -> MealTemplate?
     func insertMealTemplate(_ template: MealTemplate) async throws
+    /// Content edit: name/description only. `origin`, `isFavorite` and
+    /// `createdAt` are preserved — use `setMealTemplateFavorite` to star one.
     func updateMealTemplate(_ template: MealTemplate) async throws
+    func setMealTemplateFavorite(id: String, isFavorite: Bool) async throws
     func deleteMealTemplate(id: String) async throws
     func mealTemplateItems(byTemplateId id: String) async throws -> [MealTemplateItem]
     func insertMealTemplateItem(_ item: MealTemplateItem) async throws
@@ -49,7 +52,10 @@ public protocol WorkoutTemplateStore: Sendable {
     func allWorkoutTemplates() async throws -> [WorkoutTemplate]
     func workoutTemplate(byId id: String) async throws -> WorkoutTemplate?
     func insertWorkoutTemplate(_ template: WorkoutTemplate) async throws
+    /// Content edit: name/notes only. `origin`, `customRest` and `isFavorite`
+    /// are preserved — use `setWorkoutTemplateFavorite` to star one.
     func updateWorkoutTemplate(_ template: WorkoutTemplate) async throws
+    func setWorkoutTemplateFavorite(id: String, isFavorite: Bool) async throws
     func deleteWorkoutTemplate(id: String) async throws
     func templateExercises(byTemplateId id: String) async throws -> [TemplateExercise]
     func insertTemplateExercise(_ exercise: TemplateExercise) async throws
@@ -85,6 +91,7 @@ public protocol BodyWeightStore: Sendable {
     func allBodyWeightEntries() async throws -> [BodyWeightEntry]
     func recentBodyWeightEntries(limit: Int) async throws -> [BodyWeightEntry]
     func bodyWeightEntry(byId id: String) async throws -> BodyWeightEntry?
+    func bodyWeightEntriesInRange(start: Date, end: Date) async throws -> [BodyWeightEntry]
     func insertBodyWeightEntry(_ entry: BodyWeightEntry) async throws
     func updateBodyWeightEntry(_ entry: BodyWeightEntry) async throws
     func deleteBodyWeightEntry(id: String) async throws

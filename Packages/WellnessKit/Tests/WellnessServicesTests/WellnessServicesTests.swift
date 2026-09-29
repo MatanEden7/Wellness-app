@@ -31,10 +31,7 @@ import WellnessDomain
 
     #expect(prefs.globalTimeframe == .day)
     prefs.globalTimeframe = .week
-    #expect(prefs.effectiveMealsTimeframe == .week)
-
-    prefs.mealsTimeframeOverride = .day
-    #expect(prefs.effectiveMealsTimeframe == .day)
+    #expect(prefs.globalTimeframe == .week)
 }
 
 @Test func preferencesBackupEncoding() {

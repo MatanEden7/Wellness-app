@@ -2,7 +2,17 @@ import Foundation
 import WellnessModels
 import WellnessPersistence
 
+public enum BackupError: Error, Equatable, Sendable {
+    /// Not a backup file at all (wrong JSON shape, or not JSON).
+    case invalidFormat
+    /// Written by a newer app than this one.
+    case unsupportedVersion(String)
+}
+
 public struct BackupService: Sendable {
+    public static let currentVersion = "1.5.0"
+    public static let supportedMajorVersion = 1
+
     private let food: any FoodStore
     private let meal: any MealStore
     private let mealTemplate: any MealTemplateStore
@@ -79,20 +89,60 @@ public struct BackupService: Sendable {
         }
 
         let envelope: [String: Any] = [
-            "version": "1.4.0",
-            "exportedAt": ISO8601DateFormatter().string(from: .now),
+            "version": Self.currentVersion,
+            "exportedAt": isoString(.now),
             "data": data,
         ]
 
         return try JSONSerialization.data(withJSONObject: envelope, options: [.sortedKeys, .prettyPrinted])
     }
 
+    /// Writes the export to a temp file readable only while the device is
+    /// unlocked (`.completeFileProtection`). The caller must delete it once the
+    /// share sheet is dismissed (`removeExportFile`). The file is plaintext JSON
+    /// of health data: the UI tells the user it is not encrypted (SEC-2).
+    public func exportToTemporaryFile(
+        directory: URL = FileManager.default.temporaryDirectory,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) async throws -> URL {
+        let data = try await exportToJSON()
+        let c = calendar.dateComponents([.year, .month, .day], from: now)
+        let stamp = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+        let url = directory.appending(path: "wellness-backup-\(stamp).json")
+        #if os(iOS)
+        try data.write(to: url, options: [.atomic, .completeFileProtection])
+        #else
+        try data.write(to: url, options: [.atomic])
+        #endif
+        return url
+    }
+
+    public static func removeExportFile(_ url: URL) {
+        try? FileManager.default.removeItem(at: url)
+    }
+
     // MARK: - Import
 
+    /// Decodes everything first, then writes. Any decode or format failure aborts
+    /// before the first write, so a bad file can no longer leave a half-restored
+    /// database (BAK-3); a non-backup file throws instead of crashing (BAK-1).
     public func importFromJSON(_ jsonData: Data) async throws {
-        let root = try JSONSerialization.jsonObject(with: jsonData) as! [String: Any]
-        let data = root["data"] as! [String: Any]
+        guard let root = (try? JSONSerialization.jsonObject(with: jsonData)) as? [String: Any],
+              let data = root["data"] as? [String: Any]
+        else { throw BackupError.invalidFormat }
 
+        // Files without a version predate versioning; treat them as version 1.
+        let version = root["version"] as? String ?? "\(Self.supportedMajorVersion).0.0"
+        let major = Int(version.split(separator: ".").first ?? "") ?? Self.supportedMajorVersion
+        guard major <= Self.supportedMajorVersion else { throw BackupError.unsupportedVersion(version) }
+
+        // --- decode (no side effects) ---
+        var decodedProfile: UserProfile?
+        if let profileJson = data["profile"] as? String {
+            guard let profileData = profileJson.data(using: .utf8) else { throw BackupError.invalidFormat }
+            decodedProfile = try JSONDecoder().decode(UserProfile.self, from: profileData)
+        }
         let foods = readArray(data, "foods", decodeFoodItem)
         let meals = readArray(data, "meals", decodeMeal)
         let mealItems = readArray(data, "mealItems", decodeMealItem)
@@ -105,8 +155,10 @@ public struct BackupService: Sendable {
         let setEntries = readArray(data, "setEntries", decodeSetEntry)
         let sleepEntries = readArray(data, "sleepEntries", decodeSleepEntry)
         let bodyWeightEntries = readArray(data, "bodyWeightEntries", decodeBodyWeightEntry)
+        let hasEventList = data["scheduledEvents"] != nil
         let events = readArray(data, "scheduledEvents", decodeScheduledEvent)
 
+        // --- write ---
         for f in foods { try await food.insertFood(f) }
         for m in meals { try await meal.insertMeal(m) }
         for mi in mealItems { try await meal.insertMealItem(mi) }
@@ -120,14 +172,19 @@ public struct BackupService: Sendable {
         for s in sleepEntries { try await sleep.insertSleepEntry(s) }
         for b in bodyWeightEntries { try await bodyWeight.insertBodyWeightEntry(b) }
 
-        try await event.deleteAllScheduledEvents()
-        for e in events { try await event.insertScheduledEvent(e) }
-
-        if let profileJson = data["profile"] as? String,
-           let profileData = profileJson.data(using: .utf8) {
-            let p = try JSONDecoder().decode(UserProfile.self, from: profileData)
-            try await profile.saveProfile(p)
+        // The calendar is replaced only when the backup actually carries one
+        // (BAK-2: a pre-1.2.0 export used to wipe it). Events missing from the
+        // backup are soft-deleted rather than hard-deleted, so tombstones and the
+        // "previously deleted" count survive (SYNC-6).
+        if hasEventList {
+            let keep = Set(events.map(\.id))
+            for existing in try await event.allScheduledEvents() where !keep.contains(existing.id) {
+                try await event.deleteScheduledEvent(id: existing.id)
+            }
+            for e in events { try await event.insertScheduledEvent(e) }
         }
+
+        if let p = decodedProfile { try await profile.saveProfile(p) }
 
         if let prefs, let prefDict = data["preferences"] as? [String: Any] {
             prefs.restoreAll(from: prefDict)
@@ -189,7 +246,16 @@ public struct BackupService: Sendable {
 
 // MARK: - Encode helpers
 
-private nonisolated(unsafe) let iso = ISO8601DateFormatter()
+// Exports carry fractional seconds so a round trip doesn't truncate timestamps
+// (BAK-6); older exports have none, so decoding accepts both.
+private nonisolated(unsafe) let isoFractional: ISO8601DateFormatter = {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return f
+}()
+private nonisolated(unsafe) let isoPlain = ISO8601DateFormatter()
+
+private func isoString(_ d: Date) -> String { isoFractional.string(from: d) }
 
 private func encode(_ f: FoodItem) -> [String: Any] {
     var d: [String: Any] = [
@@ -199,8 +265,8 @@ private func encode(_ f: FoodItem) -> [String: Any] {
         "isStarter": f.isStarter,
         "tags": f.tags.map(\.rawValue).sorted(),
         "category": f.category.rawValue,
-        "createdAt": iso.string(from: f.createdAt),
-        "updatedAt": iso.string(from: f.updatedAt),
+        "createdAt": isoString(f.createdAt),
+        "updatedAt": isoString(f.updatedAt),
     ]
     if let b = f.brand { d["brand"] = b }
     return d
@@ -209,11 +275,11 @@ private func encode(_ f: FoodItem) -> [String: Any] {
 private func encodeMeal(_ m: Meal) -> [String: Any] {
     var d: [String: Any] = [
         "id": m.id, "date": m.date, "name": m.name,
-        "createdAt": iso.string(from: m.createdAt),
-        "updatedAt": iso.string(from: m.updatedAt),
+        "createdAt": isoString(m.createdAt),
+        "updatedAt": isoString(m.updatedAt),
     ]
     if let n = m.note { d["note"] = n }
-    if let l = m.loggedAt { d["loggedAt"] = iso.string(from: l) }
+    if let l = m.loggedAt { d["loggedAt"] = isoString(l) }
     if let s = m.sourceEventId { d["sourceEventId"] = s }
     return d
 }
@@ -227,8 +293,9 @@ private func encode(_ mi: MealItem) -> [String: Any] {
 private func encodeMealTemplate(_ t: MealTemplate) -> [String: Any] {
     var d: [String: Any] = [
         "id": t.id, "name": t.name, "origin": t.origin.rawValue,
-        "createdAt": iso.string(from: t.createdAt),
-        "updatedAt": iso.string(from: t.updatedAt),
+        "isFavorite": t.isFavorite,
+        "createdAt": isoString(t.createdAt),
+        "updatedAt": isoString(t.updatedAt),
     ]
     if let desc = t.description { d["description"] = desc }
     return d
@@ -252,7 +319,8 @@ private func encode(_ e: Exercise) -> [String: Any] {
 }
 
 private func encodeWorkoutTemplate(_ t: WorkoutTemplate) -> [String: Any] {
-    var d: [String: Any] = ["id": t.id, "name": t.name, "origin": t.origin.rawValue, "customRest": t.customRest]
+    var d: [String: Any] = ["id": t.id, "name": t.name, "origin": t.origin.rawValue,
+                             "customRest": t.customRest, "isFavorite": t.isFavorite]
     if let n = t.notes { d["notes"] = n }
     return d
 }
@@ -269,9 +337,9 @@ private func encode(_ te: TemplateExercise) -> [String: Any] {
 }
 
 private func encodeSession(_ s: WorkoutSession) -> [String: Any] {
-    var d: [String: Any] = ["id": s.id, "startedAt": iso.string(from: s.startedAt)]
+    var d: [String: Any] = ["id": s.id, "startedAt": isoString(s.startedAt)]
     if let t = s.templateId { d["templateId"] = t }
-    if let e = s.endedAt { d["endedAt"] = iso.string(from: e) }
+    if let e = s.endedAt { d["endedAt"] = isoString(e) }
     if let n = s.note { d["note"] = n }
     if let s = s.sourceEventId { d["sourceEventId"] = s }
     return d
@@ -288,8 +356,8 @@ private func encode(_ se: SetEntry) -> [String: Any] {
 }
 
 private func encode(_ s: SleepEntry) -> [String: Any] {
-    var d: [String: Any] = ["id": s.id, "startedAt": iso.string(from: s.startedAt)]
-    if let e = s.endedAt { d["endedAt"] = iso.string(from: e) }
+    var d: [String: Any] = ["id": s.id, "startedAt": isoString(s.startedAt)]
+    if let e = s.endedAt { d["endedAt"] = isoString(e) }
     if let q = s.quality { d["quality"] = q }
     if let n = s.note { d["note"] = n }
     if let s = s.sourceEventId { d["sourceEventId"] = s }
@@ -297,7 +365,7 @@ private func encode(_ s: SleepEntry) -> [String: Any] {
 }
 
 private func encode(_ b: BodyWeightEntry) -> [String: Any] {
-    var d: [String: Any] = ["id": b.id, "recordedAt": iso.string(from: b.recordedAt), "kg": b.kg]
+    var d: [String: Any] = ["id": b.id, "recordedAt": isoString(b.recordedAt), "kg": b.kg]
     if let n = b.note { d["note"] = n }
     return d
 }
@@ -305,14 +373,14 @@ private func encode(_ b: BodyWeightEntry) -> [String: Any] {
 private func encode(_ e: ScheduledEvent) -> [String: Any] {
     var d: [String: Any] = [
         "id": e.id, "title": e.title, "type": e.type.rawValue,
-        "scheduledAt": iso.string(from: e.scheduledAt),
+        "scheduledAt": isoString(e.scheduledAt),
         "status": e.status.rawValue, "recurrenceType": e.recurrenceType.rawValue,
     ]
     if let desc = e.description { d["description"] = desc }
-    if let c = e.completedAt { d["completedAt"] = iso.string(from: c) }
+    if let c = e.completedAt { d["completedAt"] = isoString(c) }
     if !e.recurrenceDays.isEmpty { d["recurrenceDays"] = e.recurrenceDays }
     if let ci = e.customInterval { d["customInterval"] = ci }
-    if let re = e.recurrenceEndDate { d["recurrenceEndDate"] = iso.string(from: re) }
+    if let re = e.recurrenceEndDate { d["recurrenceEndDate"] = isoString(re) }
     if let t = e.templateId { d["templateId"] = t }
     return d
 }
@@ -325,7 +393,14 @@ private func readArray<T>(_ data: [String: Any], _ key: String, _ decode: ([Stri
 }
 
 private func date(_ d: [String: Any], _ key: String) -> Date? {
-    (d[key] as? String).flatMap(iso.date(from:))
+    (d[key] as? String).flatMap { isoFractional.date(from: $0) ?? isoPlain.date(from: $0) }
+}
+
+/// JSONSerialization hands booleans back as NSNumber, so `as? Bool` also accepts
+/// a stray 0/1; accept only real booleans, defaulting to false (BAK-6).
+private func flag(_ d: [String: Any], _ key: String) -> Bool {
+    guard let n = d[key] as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return false }
+    return n.boolValue
 }
 
 private func decodeFoodItem(_ d: [String: Any]) -> FoodItem? {
@@ -337,7 +412,7 @@ private func decodeFoodItem(_ d: [String: Any]) -> FoodItem? {
         proteinPerUnit: d["proteinPerUnit"] as? Double ?? 0,
         carbsPerUnit: d["carbsPerUnit"] as? Double ?? 0,
         fatPerUnit: d["fatPerUnit"] as? Double ?? 0,
-        isStarter: d["isStarter"] as? Bool ?? false,
+        isStarter: flag(d, "isStarter"),
         tags: Set((d["tags"] as? [String] ?? []).compactMap(FoodTag.init(rawValue:))),
         category: (d["category"] as? String).flatMap(FoodCategory.init(rawValue:)) ?? .other,
         createdAt: date(d, "createdAt") ?? .now,
@@ -376,6 +451,7 @@ private func decodeMealTemplate(_ d: [String: Any]) -> MealTemplate? {
         id: id, name: d["name"] as? String ?? "",
         description: d["description"] as? String,
         origin: (d["origin"] as? String).flatMap(TemplateOrigin.init(rawValue:)) ?? .user,
+        isFavorite: flag(d, "isFavorite"),
         createdAt: date(d, "createdAt") ?? .now,
         updatedAt: date(d, "updatedAt") ?? .now
     )
@@ -412,7 +488,8 @@ private func decodeWorkoutTemplate(_ d: [String: Any]) -> WorkoutTemplate? {
         id: id, name: d["name"] as? String ?? "",
         notes: d["notes"] as? String,
         origin: (d["origin"] as? String).flatMap(TemplateOrigin.init(rawValue:)) ?? .user,
-        customRest: d["customRest"] as? Bool ?? false
+        customRest: flag(d, "customRest"),
+        isFavorite: flag(d, "isFavorite")
     )
 }
 
@@ -426,7 +503,7 @@ private func decodeTemplateExercise(_ d: [String: Any]) -> TemplateExercise? {
         defaultReps: d["defaultReps"] as? Int,
         defaultWeight: d["defaultWeight"] as? Double,
         defaultRestSeconds: d["defaultRestSeconds"] as? Int,
-        isRest: d["isRest"] as? Bool ?? false
+        isRest: flag(d, "isRest")
     )
 }
 

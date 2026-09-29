@@ -31,6 +31,7 @@ public struct AppShell: View {
             }
         }
         .tabViewStyle(.tabBarOnly)
+        .modifier(AppearanceModifier())
     }
 }
 

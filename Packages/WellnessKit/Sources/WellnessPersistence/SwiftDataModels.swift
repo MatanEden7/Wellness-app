@@ -65,6 +65,8 @@ import WellnessModels
 @Model final class SDMeal: SyncTracked {
     @Attribute(.unique) var uid: String
 
+    #Index<SDMeal>([\.date], [\.loggedAt])
+
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
     var syncUpdatedAt: Date = Date.distantPast
@@ -97,10 +99,22 @@ import WellnessModels
         createdAt = m.createdAt; updatedAt = m.updatedAt
         loggedAt = m.loggedAt; sourceEventId = m.sourceEventId
     }
+
+    /// Content-only update: preserves `createdAt` and `sourceEventId`, which a
+    /// caller editing name/note/date/items has no business overwriting (DATA-3).
+    /// `date`/`name`/`note`/`loggedAt` remain editable — a caller correcting when
+    /// a meal was actually logged still goes through this.
+    func applyEdit(_ m: Meal, now: Date) {
+        date = m.date; name = m.name; note = m.note
+        loggedAt = m.loggedAt
+        updatedAt = now
+    }
 }
 
 @Model final class SDMealItem: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    #Index<SDMealItem>([\.mealId])
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -172,10 +186,19 @@ import WellnessModels
         originValue = m.origin.rawValue; isFavorite = m.isFavorite
         createdAt = m.createdAt; updatedAt = m.updatedAt
     }
+
+    /// Content-only update: preserves `origin`, `isFavorite` and `createdAt`.
+    /// Favorites change only through `setFavorite` (DATA-3).
+    func applyEdit(_ m: MealTemplate, now: Date) {
+        name = m.name; descriptionText = m.description
+        updatedAt = now
+    }
 }
 
 @Model final class SDMealTemplateItem: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    #Index<SDMealTemplateItem>([\.templateId])
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -295,10 +318,18 @@ import WellnessModels
         originValue = m.origin.rawValue; customRest = m.customRest
         isFavorite = m.isFavorite
     }
+
+    /// Content-only update: preserves `origin`, `customRest` and `isFavorite`.
+    /// Favorites change only through `setFavorite` (DATA-3).
+    func applyEdit(_ m: WorkoutTemplate) {
+        name = m.name; notes = m.notes
+    }
 }
 
 @Model final class SDTemplateExercise: SyncTracked {
     @Attribute(.unique) var uid: String
+
+    #Index<SDTemplateExercise>([\.templateId])
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -375,6 +406,8 @@ import WellnessModels
 @Model final class SDSetEntry: SyncTracked {
     @Attribute(.unique) var uid: String
 
+    #Index<SDSetEntry>([\.sessionId])
+
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
     var syncUpdatedAt: Date = Date.distantPast
@@ -413,6 +446,8 @@ import WellnessModels
 @Model final class SDSleepEntry: SyncTracked {
     @Attribute(.unique) var uid: String
 
+    #Index<SDSleepEntry>([\.startedAt])
+
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
     var syncUpdatedAt: Date = Date.distantPast
@@ -439,6 +474,12 @@ import WellnessModels
     func apply(_ m: SleepEntry) {
         uid = m.id; startedAt = m.startedAt; endedAt = m.endedAt
         quality = m.quality; note = m.note; sourceEventId = m.sourceEventId
+    }
+
+    /// Content-only update: preserves `sourceEventId` (DATA-3).
+    func applyEdit(_ m: SleepEntry) {
+        startedAt = m.startedAt; endedAt = m.endedAt
+        quality = m.quality; note = m.note
     }
 }
 

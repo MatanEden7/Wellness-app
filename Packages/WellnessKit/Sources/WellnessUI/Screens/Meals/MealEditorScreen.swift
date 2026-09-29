@@ -15,6 +15,13 @@ public struct MealEditorScreen: View {
     @State private var items: [MealItem] = []
     @State private var showFoodSelector = false
     @State private var isSaving = false
+    @State private var saveFailed = false
+    /// The stored meal when editing: the edit starts from this, so `createdAt`,
+    /// `sourceEventId` and friends survive (DATA-3).
+    @State private var loadedMeal: Meal?
+    @State private var didLoad = false
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var isNew: Bool { editingMealId == nil }
 
@@ -67,7 +74,7 @@ public struct MealEditorScreen: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: { Text("save", bundle: .module) }
-                    .disabled(name.isEmpty || isSaving)
+                    .disabled(trimmedName.isEmpty || isSaving)
             }
         }
         .sheet(isPresented: $showFoodSelector) {
@@ -77,20 +84,43 @@ public struct MealEditorScreen: View {
                 }
             }
         }
+        .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
+        }
         .task {
             await mealStore.loadFoods()
+            // Only once: re-running on every appear would wipe unsaved edits.
+            guard !didLoad else { return }
+            didLoad = true
             if let id = editingMealId, let meal = await mealStore.meal(byId: id) {
+                loadedMeal = meal
                 name = meal.name
                 note = meal.note ?? ""
-                date = MealFeatureStore.date(from: meal.date)
+                // `meal.date` is day-only (midnight); `loggedAt` carries the time
+                // of day the picker must show and keep.
+                date = meal.loggedAt ?? MealFeatureStore.date(from: meal.date)
                 items = meal.items
             } else if name.isEmpty {
                 name = defaultMealName()
+                date = newMealDate()
             }
         }
     }
 
+    /// A new meal is filed under the day selected on the Meals screen (not always
+    /// today), at the current time of day (DATA-6).
+    private func newMealDate() -> Date {
+        let cal = Calendar.current
+        let day = MealFeatureStore.date(from: mealStore.selectedDate)
+        if cal.isDateInToday(day) { return .now }
+        let time = cal.dateComponents([.hour, .minute], from: .now)
+        return cal.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day) ?? day
+    }
+
     private func save() async {
+        guard !isSaving else { return }        // double-tap guard (DATA-12)
         isSaving = true
         defer { isSaving = false }
         let dateInt = MealFeatureStore.dateInt(from: date)
@@ -100,17 +130,24 @@ public struct MealEditorScreen: View {
             copy.mealId = mealId
             return copy
         }
-        let meal = Meal(
-            id: mealId, date: dateInt, name: name,
-            note: note.isEmpty ? nil : note,
-            loggedAt: .now, items: updatedItems
-        )
-        if isNew {
-            try? await mealStore.addMeal(meal)
-        } else {
-            try? await mealStore.updateMeal(meal)
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        var meal = loadedMeal ?? Meal(id: mealId, date: dateInt, name: trimmedName)
+        meal.date = dateInt
+        meal.name = trimmedName
+        meal.note = trimmedNote.isEmpty ? nil : trimmedNote
+        meal.loggedAt = date
+        meal.updatedAt = .now
+        meal.items = updatedItems
+        do {
+            if isNew {
+                try await mealStore.addMeal(meal)
+            } else {
+                try await mealStore.updateMeal(meal)
+            }
+            dismiss()
+        } catch {
+            saveFailed = true          // stay open; nothing was silently dropped (DATA-11)
         }
-        dismiss()
     }
 
     private func defaultMealName() -> String {
@@ -135,13 +172,14 @@ struct MealItemRow: View {
                 Text(food?.name ?? String(localized: "unknownFood", bundle: .module))
                     .font(.body)
                 if let food {
-                    Text(FoodNutritionMath.formatAmountLine(food, storedQuantity: item.amount))
+                    Text(FoodNutritionMath.formatAmountLine(
+                        food, storedQuantity: item.amount, language: currentUnitLanguage()))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer()
-            Text("\(Int(item.kcal)) \(String(localized: "kcal", bundle: .module))")
+            Text("\(FoodNutritionMath.roundedInt(item.kcal)) \(String(localized: "kcal", bundle: .module))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

@@ -31,6 +31,18 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue.rawValue, forKey: Self.contentLanguageKey) }
     }
 
+    // MARK: - Appearance (GAP-3)
+
+    public static let appearanceModeKey = "appearance_mode"
+    public static let accentColorHexKey = "accentColorHex"
+
+    public enum AppearanceMode: String, Codable, Sendable, CaseIterable { case system, light, dark }
+
+    public var appearanceMode: AppearanceMode {
+        get { readEnum(Self.appearanceModeKey) ?? .system }
+        set { defaults.set(newValue.rawValue, forKey: Self.appearanceModeKey) }
+    }
+
     // MARK: - Nutrition goals
 
     private static let sleepGoalHoursKey = "sleep_goal_hours"
@@ -107,10 +119,10 @@ public final class Preferences: @unchecked Sendable {
 
     // MARK: - Timeframe
 
-    private static let globalTimeframeKey = "global_timeframe_mode"
-    private static let mealsTimeframeKey = "meals_timeframe_mode"
-    private static let workoutsTimeframeKey = "workouts_timeframe_mode"
-    private static let sleepTimeframeKey = "sleep_timeframe_mode"
+    // One global Day/Week mode, read by Dashboard, Meals and Sleep (GAP-6). The
+    // per-section overrides and `effective*Timeframe` were never read by any
+    // screen and have been removed.
+    public static let globalTimeframeKey = "global_timeframe_mode"
 
     public enum TimeframeMode: String, Codable, Sendable { case day, week }
 
@@ -118,25 +130,6 @@ public final class Preferences: @unchecked Sendable {
         get { readEnum(Self.globalTimeframeKey) ?? .day }
         set { defaults.set(newValue.rawValue, forKey: Self.globalTimeframeKey) }
     }
-
-    public var mealsTimeframeOverride: TimeframeMode? {
-        get { readEnum(Self.mealsTimeframeKey) }
-        set { writeOptionalEnum(newValue, forKey: Self.mealsTimeframeKey) }
-    }
-
-    public var workoutsTimeframeOverride: TimeframeMode? {
-        get { readEnum(Self.workoutsTimeframeKey) }
-        set { writeOptionalEnum(newValue, forKey: Self.workoutsTimeframeKey) }
-    }
-
-    public var sleepTimeframeOverride: TimeframeMode? {
-        get { readEnum(Self.sleepTimeframeKey) }
-        set { writeOptionalEnum(newValue, forKey: Self.sleepTimeframeKey) }
-    }
-
-    public var effectiveMealsTimeframe: TimeframeMode { mealsTimeframeOverride ?? globalTimeframe }
-    public var effectiveWorkoutsTimeframe: TimeframeMode { workoutsTimeframeOverride ?? globalTimeframe }
-    public var effectiveSleepTimeframe: TimeframeMode { sleepTimeframeOverride ?? globalTimeframe }
 
     // MARK: - Workout metric
 
@@ -178,31 +171,52 @@ public final class Preferences: @unchecked Sendable {
 
     // MARK: - Backup encoding (for export/import round-trip)
 
-    private static let preferenceKeysOwnedElsewhere: Set<String> = [
-        "scheduled_events", "user_profile",
+    private enum Kind { case bool, int, double, string }
+
+    /// The complete list of keys this app owns, each with its exact type.
+    ///
+    /// An allowlist, not `dictionaryRepresentation()`: that merges in global
+    /// domain keys (`AppleLanguages`, `AppleLocale`, `AppleKeyboards`, ...), and
+    /// restoring those pinned them into the app domain (BAK-5). Reading each key
+    /// with its declared type also avoids `is Bool` matching an NSNumber 0/1
+    /// (BAK-6).
+    private static let backupKeys: [(key: String, kind: Kind)] = [
+        (contentLanguageKey, .string),
+        (calorieGoalKey, .double), (proteinGoalKey, .double),
+        (carbsGoalKey, .double), (fatGoalKey, .double),
+        (sleepGoalHoursKey, .double),
+        (globalTimeframeKey, .string),
+        (workoutMetricKey, .string),
+        (defaultRestTimeKey, .int),
+        (restTimerSoundKey, .bool), (restTimerVolumeKey, .double),
+        (appearanceModeKey, .string), (accentColorHexKey, .string),
     ]
+
+    /// Keys `restoreAll` will accept; anything else in a backup is ignored.
+    private static let restorableKeys = Set(backupKeys.map(\.key))
 
     public func encodeAll() -> [String: Any] {
         var out: [String: Any] = [:]
-        let dict = defaults.dictionaryRepresentation()
-        for (key, value) in dict {
-            if Self.preferenceKeysOwnedElsewhere.contains(key) { continue }
-            let tag: String
-            switch value {
-            case is Bool:   tag = "b"
-            case is Int:    tag = "i"
-            case is Double: tag = "d"
-            case is String: tag = "s"
-            case is [String]: tag = "l"
-            default: continue
+        for (key, kind) in Self.backupKeys {
+            guard defaults.object(forKey: key) != nil else { continue }
+            switch kind {
+            case .bool:   out[key] = ["t": "b", "v": defaults.bool(forKey: key)]
+            case .int:    out[key] = ["t": "i", "v": defaults.integer(forKey: key)]
+            case .double: out[key] = ["t": "d", "v": defaults.double(forKey: key)]
+            case .string:
+                if let v = defaults.string(forKey: key) { out[key] = ["t": "s", "v": v] }
             }
-            out[key] = ["t": tag, "v": value]
         }
         return out
     }
 
+    /// Removes every key this app owns ("Delete Everything").
+    public func removeAll() {
+        for (key, _) in Self.backupKeys { defaults.removeObject(forKey: key) }
+    }
+
     public func restoreAll(from encoded: [String: Any]) {
-        for (key, wrapper) in encoded {
+        for (key, wrapper) in encoded where Self.restorableKeys.contains(key) {
             guard let dict = wrapper as? [String: Any],
                   let tag = dict["t"] as? String,
                   let value = dict["v"] else { continue }

@@ -3,6 +3,11 @@ import SwiftUI
 public struct AboutScreen: View {
     public init() {}
 
+    /// Real marketing version from the app bundle (was hardcoded "Version 1.0").
+    static var shortVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+    }
+
     public var body: some View {
         Form {
             Section {
@@ -14,7 +19,7 @@ public struct AboutScreen: View {
                             .foregroundStyle(.pink)
                         Text("wellnessX", bundle: .module)
                             .font(.title.bold())
-                        Text("version1", bundle: .module)
+                        Text(String(format: String(localized: "versionValue", bundle: .module), Self.shortVersion))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

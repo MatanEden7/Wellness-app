@@ -86,13 +86,14 @@ struct FoodSelectorSheet: View {
                         .keyboardType(.decimalPad)
                         #endif
                         .frame(width: 100)
-                    Text(FoodNutritionMath.displayUnitLabel(food))
+                    Text(FoodNutritionMath.localizedUnit(
+                        language: currentUnitLanguage(), unit: FoodNutritionMath.displayUnitLabel(food)))
                         .foregroundStyle(.secondary)
                 }
 
                 HStack(spacing: 12) {
                     ForEach(quickAmounts(for: food), id: \.self) { q in
-                        Button("\(Int(q))") { amount = q }
+                        Button("\(FoodNutritionMath.roundedInt(q))") { amount = q }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                     }
@@ -101,10 +102,10 @@ struct FoodSelectorSheet: View {
                 Text("amount", bundle: .module)
             }
             Section {
-                LabeledContent(String(localized: "calories", bundle: .module), value: "\(Int(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
-                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(Int(macros.protein)))
-                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(Int(macros.carbs)))
-                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(Int(macros.fat)))
+                LabeledContent(String(localized: "calories", bundle: .module), value: "\(FoodNutritionMath.roundedInt(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
+                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(macros.protein.rounded()))
+                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(macros.carbs.rounded()))
+                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(macros.fat.rounded()))
             } header: {
                 Text("nutrition", bundle: .module)
             }
@@ -124,6 +125,8 @@ struct FoodSelectorSheet: View {
                     Text("addToMeal", bundle: .module)
                 }
                 .frame(maxWidth: .infinity)
+                // A 0 (or negative / non-finite) amount must not add an item (UI-11).
+                .disabled(!(amount.isFinite && amount > 0))
             }
         }
         .navigationBarBackButtonHidden(true)
@@ -176,20 +179,36 @@ struct FoodSelectorSheet: View {
 struct FoodRow: View {
     let food: FoodItem
 
+    /// Nutrition shown for a sensible reference amount (100 g / 100 ml / 1 piece),
+    /// not the raw per-unit numbers: per-ml foods store ~0.4 kcal/ml, which the old
+    /// `Int()` truncation displayed as "0 kcal/ml" (UI-3).
+    private var reference: (macros: NutritionMacros, label: String) {
+        let stored: Double = switch food.servingKind {
+        case .per100g: 1
+        case .perGram, .perMl: 100
+        case .perOz, .perCount: 1
+        }
+        return (
+            FoodNutritionMath.computeMacros(food, storedQuantity: stored),
+            FoodNutritionMath.formatAmountLine(food, storedQuantity: stored, language: currentUnitLanguage())
+        )
+    }
+
     var body: some View {
+        let ref = reference
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(food.name)
                     .font(.body)
                 Spacer()
-                Text("\(Int(food.kcalPerUnit)) \(String(localized: "kcal", bundle: .module))/\(food.unit)")
+                Text("\(FoodNutritionMath.roundedInt(ref.macros.kcal)) \(String(localized: "kcal", bundle: .module))/\(ref.label)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                MacroLabel(value: food.proteinPerUnit, label: "macroP", color: .blue)
-                MacroLabel(value: food.carbsPerUnit, label: "macroC", color: .orange)
-                MacroLabel(value: food.fatPerUnit, label: "macroF", color: .yellow)
+                MacroLabel(value: ref.macros.protein, label: "macroP", color: .blue)
+                MacroLabel(value: ref.macros.carbs, label: "macroC", color: .orange)
+                MacroLabel(value: ref.macros.fat, label: "macroF", color: .yellow)
             }
             .font(.caption2)
         }

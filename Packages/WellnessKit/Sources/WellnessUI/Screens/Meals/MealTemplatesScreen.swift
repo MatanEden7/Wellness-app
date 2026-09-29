@@ -24,14 +24,14 @@ public struct MealTemplatesScreen: View {
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         Button(role: .destructive) {
-                            Task { try? await mealStore.deleteMealTemplate(id: template.id) }
+                            Task { await mealStore.attempt { try await mealStore.deleteMealTemplate(id: template.id) } }
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
                         Button {
-                            Task { try? await mealStore.toggleFavorite(id: template.id) }
+                            Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
                         } label: {
                             Label(
                                 String(localized: template.isFavorite ? "removeFromFavorites" : "addToFavorites", bundle: .module),
@@ -47,7 +47,7 @@ public struct MealTemplatesScreen: View {
                             Label(String(localized: "useNow", bundle: .module), systemImage: "fork.knife")
                         }
                         Button {
-                            Task { try? await mealStore.toggleFavorite(id: template.id) }
+                            Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
                         } label: {
                             Label(
                                 String(localized: template.isFavorite ? "removeFromFavorites" : "addToFavorites", bundle: .module),
@@ -55,7 +55,7 @@ public struct MealTemplatesScreen: View {
                             )
                         }
                         Button(role: .destructive) {
-                            Task { try? await mealStore.deleteMealTemplate(id: template.id) }
+                            Task { await mealStore.attempt { try await mealStore.deleteMealTemplate(id: template.id) } }
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
@@ -78,13 +78,20 @@ public struct MealTemplatesScreen: View {
             await mealStore.loadTemplates()
             await mealStore.loadFoods()
         }
+        .alert(Text("somethingWentWrong", bundle: .module),
+               isPresented: Binding(get: { mealStore.didFail },
+                                    set: { if !$0 { mealStore.didFail = false } })) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
+        }
     }
 
     private func useTemplate(_ template: MealTemplate) {
         let meal = mealStore.mealFromTemplate(template)
         Task {
-            try? await mealStore.addMeal(meal)
-            dismiss()
+            await mealStore.attempt("log meal") { try await mealStore.addMeal(meal) }
+            if !mealStore.didFail { dismiss() }
         }
     }
 }
@@ -109,7 +116,7 @@ private struct MealTemplateListRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            Text("\(template.items.count) \(String(localized: "items", bundle: .module))")
+            Text(countLabel(template.items.count, one: "itemsCountOne", other: "itemsCountOther"))
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

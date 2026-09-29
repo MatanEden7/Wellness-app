@@ -5,6 +5,9 @@ import WellnessStores
 public struct SleepScreen: View {
     @Environment(SleepFeatureStore.self) private var sleepStore
 
+    @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
+    @AppStorage("sleep_goal_hours") private var goalHours = 8.0
+    @State private var showWeightSheet = false
     @State private var showAddSheet = false
     @State private var editingEntry: SleepEntry?
 
@@ -13,20 +16,46 @@ public struct SleepScreen: View {
     public var body: some View {
         List {
             Section {
-                SleepSummaryCard(
-                    lastNight: sleepStore.lastNightHours,
-                    weekAvg: sleepStore.weekAvgHours
-                )
+                if timeframeRaw == "week" {
+                    // Global Day/Week mode (GAP-6).
+                    SleepSummaryCard(
+                        primary: sleepStore.weekTotalHours,
+                        primaryLabel: "sleepWeekTotal",
+                        secondary: sleepStore.weekNightAverageHours,
+                        secondaryLabel: "sleepAvgPerNight",
+                        goalHours: goalHours,
+                        progressValue: sleepStore.weekNightAverageHours
+                    )
+                } else {
+                    SleepSummaryCard(
+                        primary: sleepStore.lastNightHours,
+                        primaryLabel: "lastNightLabel",
+                        secondary: sleepStore.weekAvgHours,
+                        secondaryLabel: "sleepAvgSevenNights",
+                        goalHours: goalHours,
+                        progressValue: sleepStore.lastNightHours
+                    )
+                }
+            }
+
+            Section {
+                Stepper(value: $goalHours, in: 4...12, step: 0.5) {
+                    HStack {
+                        Text("sleepGoal", bundle: .module)
+                        Spacer()
+                        Text(hoursLabel(goalHours)).foregroundStyle(.secondary)
+                    }
+                }
             }
 
             Section {
                 if let active = sleepStore.activeSleep {
                     ActiveSleepRow(entry: active) {
-                        Task { try? await sleepStore.stopSleep(active.id) }
+                        Task { await attempt { try await sleepStore.stopSleep(active.id) } }
                     }
                 } else {
                     Button {
-                        Task { _ = try? await sleepStore.startSleep() }
+                        Task { await attempt { _ = try await sleepStore.startSleep() } }
                     } label: {
                         Label(String(localized: "startSleepTimer", bundle: .module), systemImage: "moon.zzz.fill")
                     }
@@ -50,7 +79,7 @@ public struct SleepScreen: View {
                         .tint(.primary)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
-                                Task { try? await sleepStore.deleteSleep(id: entry.id) }
+                                Task { await attempt { try await sleepStore.deleteSleep(id: entry.id) } }
                             } label: {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
@@ -64,10 +93,27 @@ public struct SleepScreen: View {
         .navigationTitle(Text("sleep", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
+                Button { showWeightSheet = true } label: {
+                    Image(systemName: "scalemass")
+                }
+                .accessibilityLabel(Text("analyticsLogWeight", bundle: .module))
+            }
+            ToolbarItem(placement: .automatic) {
                 Button { showAddSheet = true } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel(Text("logSleep", bundle: .module))
             }
+        }
+        .sheet(isPresented: $showWeightSheet) {
+            BodyWeightSheet()
+        }
+        .alert(Text("somethingWentWrong", bundle: .module),
+               isPresented: Binding(get: { sleepStore.didFail },
+                                    set: { if !$0 { sleepStore.didFail = false } })) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
         }
         .sheet(isPresented: $showAddSheet) {
             NavigationStack {
@@ -81,37 +127,66 @@ public struct SleepScreen: View {
         }
         .refreshable { await sleepStore.load() }
     }
+
+    private func attempt(_ op: () async throws -> Void) async {
+        do { try await op() } catch { sleepStore.didFail = true }
+    }
+}
+
+/// "7.5h" with the localized short-hours suffix (L10N-1).
+func hoursLabel(_ hours: Double) -> String {
+    String(format: "%.1f", hours) + String(localized: "hoursShort", bundle: .module)
 }
 
 struct SleepSummaryCard: View {
-    let lastNight: Double?
-    let weekAvg: Double?
+    let primary: Double?
+    let primaryLabel: LocalizedStringKey
+    let secondary: Double?
+    let secondaryLabel: LocalizedStringKey
+    let goalHours: Double
+    /// The value compared with the goal (last night, or the week's nightly average).
+    let progressValue: Double?
 
     var body: some View {
-        HStack(spacing: 24) {
-            VStack(spacing: 4) {
-                Image(systemName: "moon.fill")
-                    .foregroundStyle(.indigo)
-                Text(lastNight.map { String(format: "%.1fh", $0) } ?? "—")
-                    .font(.title2.bold())
-                Text("lastNightLabel", bundle: .module)
+        VStack(spacing: 12) {
+            HStack(spacing: 24) {
+                VStack(spacing: 4) {
+                    Image(systemName: "moon.fill")
+                        .foregroundStyle(.indigo)
+                    Text(primary.map(hoursLabel) ?? "—")
+                        .font(.title2.bold())
+                    Text(primaryLabel, bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+
+                Divider()
+
+                VStack(spacing: 4) {
+                    Image(systemName: "chart.bar.fill")
+                        .foregroundStyle(.indigo)
+                    Text(secondary.map(hoursLabel) ?? "—")
+                        .font(.title2.bold())
+                    Text(secondaryLabel, bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+
+            if let value = progressValue, goalHours > 0 {
+                VStack(spacing: 4) {
+                    ProgressView(value: min(1, max(0, value / goalHours)))
+                        .tint(value >= goalHours ? .green : .indigo)
+                    HStack(spacing: 4) {
+                        Text("sleepGoal", bundle: .module)
+                        Text("\(hoursLabel(value)) / \(hoursLabel(goalHours))")
+                    }
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                }
             }
-            .frame(maxWidth: .infinity)
-
-            Divider()
-
-            VStack(spacing: 4) {
-                Image(systemName: "chart.bar.fill")
-                    .foregroundStyle(.indigo)
-                Text(weekAvg.map { String(format: "%.1fh", $0) } ?? "—")
-                    .font(.title2.bold())
-                Text("sleepAvgSevenNights", bundle: .module)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
         }
         .padding(.vertical, 8)
     }
@@ -150,7 +225,7 @@ struct SleepEntryRow: View {
                 Text(entry.startedAt.formatted(date: .abbreviated, time: .omitted))
                     .font(.subheadline)
                 if let hours = entry.durationInHours {
-                    Text(String(format: "%.1fh", hours))
+                    Text(hoursLabel(hours))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

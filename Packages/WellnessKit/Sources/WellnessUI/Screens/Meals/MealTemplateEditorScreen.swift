@@ -14,6 +14,13 @@ public struct MealTemplateEditorScreen: View {
     @State private var items: [MealTemplateItem] = []
     @State private var showFoodSelector = false
     @State private var isSaving = false
+    @State private var saveFailed = false
+    /// The stored template when editing; the edit starts from it so `origin`,
+    /// `isFavorite` and `createdAt` survive (DATA-3).
+    @State private var loadedTemplate: MealTemplate?
+    @State private var didLoad = false
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var isNew: Bool { editingTemplateId == nil }
 
@@ -52,10 +59,10 @@ public struct MealTemplateEditorScreen: View {
 
             let macros = computeTotals()
             Section {
-                LabeledContent(String(localized: "calories", bundle: .module), value: "\(Int(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
-                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(Int(macros.protein)))
-                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(Int(macros.carbs)))
-                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(Int(macros.fat)))
+                LabeledContent(String(localized: "calories", bundle: .module), value: "\(FoodNutritionMath.roundedInt(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
+                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(macros.protein.rounded()))
+                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(macros.carbs.rounded()))
+                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(macros.fat.rounded()))
             } header: {
                 Text("totalNutrition", bundle: .module)
             }
@@ -66,8 +73,13 @@ public struct MealTemplateEditorScreen: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: { Text("save", bundle: .module) }
-                    .disabled(name.isEmpty || isSaving)
+                    .disabled(trimmedName.isEmpty || isSaving)
             }
+        }
+        .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
         }
         .sheet(isPresented: $showFoodSelector) {
             NavigationStack {
@@ -84,8 +96,12 @@ public struct MealTemplateEditorScreen: View {
         }
         .task {
             await mealStore.loadFoods()
+            guard !didLoad else { return }
+            if mealStore.mealTemplates.isEmpty { await mealStore.loadTemplates() }
+            didLoad = true
             if let id = editingTemplateId,
                let template = mealStore.mealTemplates.first(where: { $0.id == id }) {
+                loadedTemplate = template
                 name = template.name
                 descriptionText = template.description ?? ""
                 items = template.items
@@ -100,7 +116,8 @@ public struct MealTemplateEditorScreen: View {
             Text(food?.name ?? String(localized: "unknownFood", bundle: .module))
             Spacer()
             if let food {
-                Text(FoodNutritionMath.formatAmountLine(food, storedQuantity: item.amount))
+                Text(FoodNutritionMath.formatAmountLine(
+                    food, storedQuantity: item.amount, language: currentUnitLanguage()))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -122,6 +139,7 @@ public struct MealTemplateEditorScreen: View {
     }
 
     private func save() async {
+        guard !isSaving else { return }        // double-tap guard (DATA-12)
         isSaving = true
         defer { isSaving = false }
         let templateId = editingTemplateId ?? UUID().uuidString
@@ -130,18 +148,21 @@ public struct MealTemplateEditorScreen: View {
             copy.templateId = templateId
             return copy
         }
-        let template = MealTemplate(
-            id: templateId,
-            name: name,
-            description: descriptionText.isEmpty ? nil : descriptionText,
-            origin: .user,
-            items: updatedItems
-        )
-        if isNew {
-            try? await mealStore.insertMealTemplate(template)
-        } else {
-            try? await mealStore.updateMealTemplate(template)
+        let trimmedDescription = descriptionText.trimmingCharacters(in: .whitespacesAndNewlines)
+        var template = loadedTemplate ?? MealTemplate(id: templateId, name: trimmedName, origin: .user)
+        template.name = trimmedName
+        template.description = trimmedDescription.isEmpty ? nil : trimmedDescription
+        template.updatedAt = .now
+        template.items = updatedItems
+        do {
+            if isNew {
+                try await mealStore.insertMealTemplate(template)
+            } else {
+                try await mealStore.updateMealTemplate(template)
+            }
+            dismiss()
+        } catch {
+            saveFailed = true
         }
-        dismiss()
     }
 }

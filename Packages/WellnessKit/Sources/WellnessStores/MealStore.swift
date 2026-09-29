@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import os
 import WellnessModels
 import WellnessPersistence
 import WellnessDomain
@@ -8,28 +9,47 @@ import WellnessDomain
 @MainActor @Observable
 public final class MealFeatureStore {
     public private(set) var todayMeals: [Meal] = []
-    public private(set) var selectedDate: Int
+    /// The day being viewed. Tracks the live "today" until the user picks another
+    /// day, so an app left suspended overnight doesn't keep filing meals under
+    /// yesterday (DATA-6).
+    public var selectedDate: Int { explicitDate ?? Self.dateInt(from: now()) }
+    /// Meals of the 7 days ending on `selectedDate`; filled by `loadWeek()`.
+    public private(set) var weekMeals: [Meal] = []
     public private(set) var isLoading = false
+    /// True after a failed load/save; screens show a localized alert and reset it
+    /// (ARC-7). The technical detail goes to os.Logger.
+    public var didFail = false
     public private(set) var foods: [FoodItem] = []
     public private(set) var mealTemplates: [MealTemplate] = []
 
     private let store: any MealStore
     private let foodStore: any FoodStore
     private let templateStore: any MealTemplateStore
+    private let now: @Sendable () -> Date
+    private var explicitDate: Int?
+    private static let log = Logger(subsystem: "com.matan.wellnessx", category: "meals")
 
     public init(
         store: any MealStore,
         foodStore: any FoodStore,
-        templateStore: any MealTemplateStore
+        templateStore: any MealTemplateStore,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.foodStore = foodStore
         self.templateStore = templateStore
-        let now = Date()
-        let cal = Calendar.current
-        self.selectedDate = cal.component(.year, from: now) * 10000
-            + cal.component(.month, from: now) * 100
-            + cal.component(.day, from: now)
+        self.now = now
+    }
+
+    /// Runs a throwing action; a failure is logged and raises `didFail` instead of
+    /// being swallowed by `try?` (ARC-7).
+    public func attempt(_ what: String = "action", _ op: () async throws -> Void) async {
+        do { try await op() } catch { report(error, what) }
+    }
+
+    private func report(_ error: Error, _ what: String) {
+        Self.log.error("\(what, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        didFail = true
     }
 
     public func load() async {
@@ -37,13 +57,33 @@ public final class MealFeatureStore {
         defer { isLoading = false }
         do {
             todayMeals = try await store.meals(byDate: selectedDate)
-        } catch {}
+        } catch {
+            report(error, "load meals")
+        }
     }
 
     public func selectDate(_ date: Int) async {
-        selectedDate = date
+        explicitDate = date == Self.dateInt(from: now()) ? nil : date
         await load()
+        await loadWeek()
     }
+
+    /// The 7 days ending on the selected day (GAP-6 week mode).
+    public func loadWeek() async {
+        let cal = Calendar.current
+        let end = cal.date(byAdding: .day, value: 1, to: Self.date(from: selectedDate)) ?? .now
+        let start = cal.date(byAdding: .day, value: -7, to: end) ?? end
+        weekMeals = await mealsInRange(start: start, end: end)
+    }
+
+    /// Kcal per day over the week window (days with no meals count as 0).
+    public var weekAverageKcal: Double {
+        weekMeals.reduce(0) { $0 + $1.totalKcal } / 7
+    }
+    public var weekTotalKcal: Double { weekMeals.reduce(0) { $0 + $1.totalKcal } }
+    public var weekTotalProtein: Double { weekMeals.reduce(0) { $0 + $1.totalProtein } }
+    public var weekTotalCarbs: Double { weekMeals.reduce(0) { $0 + $1.totalCarbs } }
+    public var weekTotalFat: Double { weekMeals.reduce(0) { $0 + $1.totalFat } }
 
     public static func dateInt(from date: Date) -> Int {
         let cal = Calendar.current
@@ -86,12 +126,24 @@ public final class MealFeatureStore {
     }
 
     public func deleteMeal(id: String) async throws {
+        let snapshot = todayMeals
         withAnimation { todayMeals.removeAll { $0.id == id } }
-        try await store.deleteMeal(id: id)
+        do {
+            try await store.deleteMeal(id: id)
+        } catch {
+            todayMeals = snapshot   // the row is still stored; put it back (DATA-11)
+            report(error, "delete meal")
+            throw error
+        }
     }
 
     public func meal(byId id: String) async -> Meal? {
-        try? await store.allMeals().first { $0.id == id }
+        do {
+            return try await store.allMeals().first { $0.id == id }
+        } catch {
+            report(error, "load meal")
+            return nil
+        }
     }
 
     public func addMealItem(_ item: MealItem) async throws {
@@ -112,7 +164,11 @@ public final class MealFeatureStore {
     // MARK: - Foods
 
     public func loadFoods() async {
-        foods = (try? await foodStore.allFoods()) ?? []
+        do {
+            foods = try await foodStore.allFoods()
+        } catch {
+            report(error, "load foods")
+        }
     }
 
     public func insertFood(_ food: FoodItem) async throws {
@@ -137,7 +193,11 @@ public final class MealFeatureStore {
     // MARK: - Meal Templates
 
     public func loadTemplates() async {
-        mealTemplates = (try? await templateStore.allMealTemplates()) ?? []
+        do {
+            mealTemplates = try await templateStore.allMealTemplates()
+        } catch {
+            report(error, "load templates")
+        }
     }
 
     public func insertMealTemplate(_ template: MealTemplate) async throws {
@@ -150,6 +210,20 @@ public final class MealFeatureStore {
 
     public func updateMealTemplate(_ template: MealTemplate) async throws {
         try await templateStore.updateMealTemplate(template)
+        // Header edits don't touch items; diff them like `updateMeal` does (DATA-1).
+        let existing = try await templateStore.mealTemplateItems(byTemplateId: template.id)
+        let existingIds = Set(existing.map(\.id))
+        let newIds = Set(template.items.map(\.id))
+        for old in existing where !newIds.contains(old.id) {
+            try await templateStore.deleteMealTemplateItem(id: old.id)
+        }
+        for item in template.items {
+            if existingIds.contains(item.id) {
+                try await templateStore.updateMealTemplateItem(item)
+            } else {
+                try await templateStore.insertMealTemplateItem(item)
+            }
+        }
         await loadTemplates()
     }
 
@@ -158,7 +232,8 @@ public final class MealFeatureStore {
         try await templateStore.deleteMealTemplate(id: id)
     }
 
-    public func mealFromTemplate(_ template: MealTemplate) -> Meal {
+    /// `sourceEventId` links the log to the planned event it fulfils (DATA-7).
+    public func mealFromTemplate(_ template: MealTemplate, sourceEventId: String? = nil) -> Meal {
         let mealId = UUID().uuidString
         let items = template.items.compactMap { tItem -> MealItem? in
             guard let food = food(byId: tItem.foodId) else { return nil }
@@ -171,14 +246,21 @@ public final class MealFeatureStore {
         }
         return Meal(
             id: mealId, date: selectedDate, name: template.name,
-            items: items
+            loggedAt: now(), sourceEventId: sourceEventId, items: items
         )
     }
 
     public func toggleFavorite(id: String) async throws {
         guard let idx = mealTemplates.firstIndex(where: { $0.id == id }) else { return }
-        withAnimation { mealTemplates[idx].isFavorite.toggle() }
-        try await templateStore.updateMealTemplate(mealTemplates[idx])
+        let newValue = !mealTemplates[idx].isFavorite
+        withAnimation { mealTemplates[idx].isFavorite = newValue }
+        do {
+            try await templateStore.setMealTemplateFavorite(id: id, isFavorite: newValue)
+        } catch {
+            withAnimation { mealTemplates[idx].isFavorite = !newValue }
+            report(error, "toggle favorite")
+            throw error
+        }
     }
 
     public var favoriteMealTemplates: [MealTemplate] {
@@ -188,7 +270,12 @@ public final class MealFeatureStore {
     // MARK: - Range queries
 
     public func mealsInRange(start: Date, end: Date) async -> [Meal] {
-        (try? await store.mealsInRange(start: start, end: end)) ?? []
+        do {
+            return try await store.mealsInRange(start: start, end: end)
+        } catch {
+            report(error, "load meal range")
+            return []
+        }
     }
 
     // MARK: - Computed

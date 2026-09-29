@@ -18,6 +18,12 @@ struct FoodEditorSheet: View {
     @State private var category: FoodCategory = .other
     @State private var tags: Set<FoodTag> = []
     @State private var isSaving = false
+    @State private var saveFailed = false
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var valuesAreValid: Bool {
+        [kcalPerUnit, proteinPerUnit, carbsPerUnit, fatPerUnit].allSatisfy { $0.isFinite && $0 >= 0 }
+    }
 
     private var isNew: Bool { existingFood == nil }
 
@@ -76,8 +82,12 @@ struct FoodEditorSheet: View {
                 Section {
                     Button(role: .destructive) {
                         Task {
-                            try? await mealStore.deleteFood(id: existing.id)
-                            dismiss()
+                            do {
+                                try await mealStore.deleteFood(id: existing.id)
+                                dismiss()
+                            } catch {
+                                saveFailed = true
+                            }
                         }
                     } label: {
                         Text("deleteFood", bundle: .module)
@@ -94,8 +104,13 @@ struct FoodEditorSheet: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: { Text("save", bundle: .module) }
-                    .disabled(name.isEmpty || isSaving)
+                    .disabled(trimmedName.isEmpty || !valuesAreValid || isSaving)
             }
+        }
+        .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
         }
         .onAppear {
             if let f = existingFood {
@@ -139,12 +154,14 @@ struct FoodEditorSheet: View {
     }
 
     private func save() async {
+        guard !isSaving else { return }        // double-tap guard (DATA-12)
         isSaving = true
         defer { isSaving = false }
+        let trimmedBrand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
         let food = FoodItem(
             id: existingFood?.id ?? UUID().uuidString,
-            name: name,
-            brand: brand.isEmpty ? nil : brand,
+            name: trimmedName,
+            brand: trimmedBrand.isEmpty ? nil : trimmedBrand,
             unit: unit.rawValue,
             kcalPerUnit: kcalPerUnit,
             proteinPerUnit: proteinPerUnit,
@@ -156,11 +173,15 @@ struct FoodEditorSheet: View {
             createdAt: existingFood?.createdAt ?? .now,
             updatedAt: .now
         )
-        if isNew {
-            try? await mealStore.insertFood(food)
-        } else {
-            try? await mealStore.updateFood(food)
+        do {
+            if isNew {
+                try await mealStore.insertFood(food)
+            } else {
+                try await mealStore.updateFood(food)
+            }
+            dismiss()
+        } catch {
+            saveFailed = true
         }
-        dismiss()
     }
 }

@@ -8,15 +8,34 @@ struct AddSleepSheet: View {
 
     let existingEntry: SleepEntry?
 
-    @State private var bedtime: Date = Calendar.current.date(
-        bySettingHour: 23, minute: 0, second: 0, of: .now
-    ) ?? .now
-    @State private var wakeTime: Date = Calendar.current.date(
-        bySettingHour: 7, minute: 0, second: 0, of: .now
-    ) ?? .now
+    // Defaults describe "last night": bed 23:00 yesterday, wake 07:00 today. (Both
+    // on today used to put wake before bed: Save disabled, duration 0.0: UI-2.)
+    @State private var bedtime: Date = AddSleepSheet.defaultBedtime()
+    @State private var wakeTime: Date = AddSleepSheet.defaultWakeTime()
     @State private var quality: Int = 3
     @State private var note = ""
     @State private var isSaving = false
+    @State private var saveFailed = false
+
+    static let maxDuration: TimeInterval = 24 * 3600
+
+    static func defaultWakeTime(now: Date = .now, calendar cal: Calendar = .current) -> Date {
+        // Never in the future (before 07:00 the default wake is "now").
+        min(cal.date(bySettingHour: 7, minute: 0, second: 0, of: now) ?? now, now)
+    }
+
+    static func defaultBedtime(now: Date = .now, calendar cal: Calendar = .current) -> Date {
+        let yesterday = cal.date(byAdding: .day, value: -1, to: now) ?? now
+        return cal.date(bySettingHour: 23, minute: 0, second: 0, of: yesterday) ?? yesterday
+    }
+
+    /// Wake after bed, at most 24 h of sleep, nothing in the future (UI-11).
+    static func isValid(bed: Date, wake: Date, now: Date = .now) -> Bool {
+        let duration = wake.timeIntervalSince(bed)
+        return duration > 0 && duration <= maxDuration && wake <= now
+    }
+
+    private var isValid: Bool { Self.isValid(bed: bedtime, wake: wakeTime) }
 
     private var isNew: Bool { existingEntry == nil }
 
@@ -27,8 +46,13 @@ struct AddSleepSheet: View {
     var body: some View {
         Form {
             Section {
-                DatePicker(String(localized: "bedtime", bundle: .module), selection: $bedtime)
-                DatePicker(String(localized: "wakeTime", bundle: .module), selection: $wakeTime)
+                DatePicker(String(localized: "bedtime", bundle: .module), selection: $bedtime, in: ...Date.now)
+                DatePicker(String(localized: "wakeTime", bundle: .module), selection: $wakeTime, in: ...Date.now)
+                if !isValid {
+                    Text("sleepInvalidRange", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
             }
 
             Section {
@@ -73,8 +97,13 @@ struct AddSleepSheet: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button { Task { await save() } } label: { Text("save", bundle: .module) }
-                    .disabled(isSaving || wakeTime <= bedtime)
+                    .disabled(isSaving || !isValid)
             }
+        }
+        .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
         }
         .onAppear {
             if let e = existingEntry {
@@ -87,20 +116,25 @@ struct AddSleepSheet: View {
     }
 
     private func save() async {
+        guard !isSaving, isValid else { return }   // double-tap guard (DATA-12)
         isSaving = true
         defer { isSaving = false }
-        let entry = SleepEntry(
-            id: existingEntry?.id ?? UUID().uuidString,
-            startedAt: bedtime,
-            endedAt: wakeTime,
-            quality: quality,
-            note: note.isEmpty ? nil : note
-        )
-        if isNew {
-            try? await sleepStore.insertSleep(entry)
-        } else {
-            try? await sleepStore.updateSleep(entry)
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Editing starts from the stored entry so `sourceEventId` isn't dropped (DATA-3).
+        var entry = existingEntry ?? SleepEntry(id: UUID().uuidString, startedAt: bedtime)
+        entry.startedAt = bedtime
+        entry.endedAt = wakeTime
+        entry.quality = quality
+        entry.note = trimmedNote.isEmpty ? nil : trimmedNote
+        do {
+            if isNew {
+                try await sleepStore.insertSleep(entry)
+            } else {
+                try await sleepStore.updateSleep(entry)
+            }
+            dismiss()
+        } catch {
+            saveFailed = true
         }
-        dismiss()
     }
 }

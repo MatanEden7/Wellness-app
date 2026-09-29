@@ -80,9 +80,13 @@ public enum FoodNutritionMath: Sendable {
         computeMacros(food, storedQuantity: storedQuantity(food, displayQuantity: displayQuantity))
     }
 
-    public static func formatAmountLine(_ food: FoodItem, storedQuantity: Double) -> String {
+    /// `language` localizes the unit token ("g" -> "ג", "slice" -> "פרוסה"); it
+    /// defaults to English so existing callers keep their output (UI-4).
+    public static func formatAmountLine(
+        _ food: FoodItem, storedQuantity: Double, language: AppLanguage = .english
+    ) -> String {
         let display = displayQuantity(food, storedQuantity: storedQuantity)
-        let unit = displayUnitLabel(food)
+        let unit = localizedUnit(language: language, unit: displayUnitLabel(food))
         return "\(formatNumber(display)) \(unit)"
     }
 
@@ -109,9 +113,20 @@ public enum FoodNutritionMath: Sendable {
     }
 
     private static func formatNumber(_ value: Double) -> String {
-        if value == value.rounded(.towardZero) && value == Double(Int(value)) {
+        // `Int(value)` traps on NaN, +/-inf and anything beyond Int's range, so a
+        // parsed "1e309" must never reach it (DOM-9).
+        guard value.isFinite else { return "0" }
+        if value.magnitude < 1e15, value == value.rounded(.towardZero) {
             return String(Int(value))
         }
         return String(format: "%.1f", value)
+    }
+
+    /// Nearest-integer display for kcal/grams. Rounds (not truncates) so a
+    /// per-ml food at 0.6 kcal reads "1", and never traps on non-finite input
+    /// (UI-3, UI-9).
+    public static func roundedInt(_ value: Double) -> Int {
+        guard value.isFinite else { return 0 }
+        return Int(max(-1e15, min(1e15, value)).rounded())
     }
 }

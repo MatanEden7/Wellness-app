@@ -282,13 +282,20 @@ func destroyRemovesSidecars() throws {
     defer { try? fm.removeItem(at: dir) }
     let base = dir.appending(path: "Viewing.store")
 
-    for p in [base, base.appendingPathExtension("shm"), base.appendingPathExtension("wal")] {
+    // The REAL SQLite sidecar names: `Viewing.store-shm` / `Viewing.store-wal`.
+    // (The old test made `Viewing.store.shm`, which the production code also
+    // deleted — so it passed while the real sidecars survived: DATA-8/TST-2.)
+    let sidecars = [
+        dir.appending(path: "Viewing.store-shm"),
+        dir.appending(path: "Viewing.store-wal"),
+    ]
+    for p in [base] + sidecars {
         fm.createFile(atPath: p.path, contents: Data("x".utf8))
     }
 
     try WellnessContainer.destroyViewingStore(at: base)
 
-    for p in [base, base.appendingPathExtension("shm"), base.appendingPathExtension("wal")] {
+    for p in [base] + sidecars {
         #expect(!fm.fileExists(atPath: p.path), "\(p.lastPathComponent) survived")
     }
 }

@@ -1,7 +1,41 @@
+import Foundation
+import SwiftData
+import WellnessModels
+import WellnessPersistence
+
+/// Platform-independent body-weight logging, so the rule (20-400 kg) is
+/// unit-testable on macOS; `LogBodyWeightIntent` is a thin iOS wrapper (GAP-1).
+public enum BodyWeightLogging {
+    public static let validRangeKg: ClosedRange<Double> = 20...400
+
+    public enum LoggingError: Error, Equatable, Sendable { case outOfRange }
+
+    public static func record(weightKg: Double, store: any BodyWeightStore, now: Date = .now) async throws {
+        guard weightKg.isFinite, validRangeKg.contains(weightKg) else { throw LoggingError.outOfRange }
+        try await store.insertBodyWeightEntry(
+            BodyWeightEntry(id: UUID().uuidString, recordedAt: now, kg: weightKg))
+    }
+}
+
 #if os(iOS)
 import AppIntents
-import Foundation
-import WellnessModels
+
+/// Where App Intents get their store. The app may point this at its own
+/// container (glue in App/WellnessApp.swift); otherwise the default opens the
+/// user's store once.
+public enum WellnessIntentEnvironment {
+    nonisolated(unsafe) public static var makeBodyWeightStore: @Sendable () throws -> any BodyWeightStore = {
+        SwiftDataStore(modelContainer: try WellnessContainer.create())
+    }
+}
+
+public enum BodyWeightIntentError: Error, CustomLocalizedStringResourceConvertible {
+    case outOfRange
+
+    public var localizedStringResource: LocalizedStringResource {
+        "Enter a weight between 20 and 400 kg"
+    }
+}
 
 public struct LogMealIntent: AppIntent {
     nonisolated(unsafe) public static var title: LocalizedStringResource = "Log a Meal"
@@ -48,8 +82,14 @@ public struct LogBodyWeightIntent: AppIntent {
 
     public init() {}
 
-    public func perform() async throws -> some IntentResult {
-        .result()
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        do {
+            try await BodyWeightLogging.record(
+                weightKg: weightKg, store: WellnessIntentEnvironment.makeBodyWeightStore())
+        } catch BodyWeightLogging.LoggingError.outOfRange {
+            throw BodyWeightIntentError.outOfRange
+        }
+        return .result(dialog: "Logged \(weightKg.formatted()) kg")
     }
 }
 

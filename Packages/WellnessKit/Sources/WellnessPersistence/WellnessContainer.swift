@@ -2,14 +2,18 @@ import Foundation
 import SwiftData
 
 public enum WellnessContainer {
-    public static let schema = Schema([
+    /// Every persisted model. Add new models here; `schema` and
+    /// `WellnessSchemaV1` both read this list.
+    static let modelTypes: [any PersistentModel.Type] = [
         SDFoodItem.self, SDMeal.self, SDMealItem.self,
         SDMealTemplate.self, SDMealTemplateItem.self,
         SDExercise.self, SDWorkoutTemplate.self, SDTemplateExercise.self,
         SDWorkoutSession.self, SDSetEntry.self,
         SDSleepEntry.self, SDBodyWeightEntry.self,
         SDScheduledEvent.self, SDEventOccurrence.self, SDUserProfile.self,
-    ])
+    ]
+
+    public static let schema = Schema(modelTypes)
 
     /// The user's own store. Unchanged, always present.
     public static func create(inMemory: Bool = false) throws -> ModelContainer {
@@ -17,7 +21,8 @@ public enum WellnessContainer {
             schema: schema,
             isStoredInMemoryOnly: inMemory
         )
-        return try ModelContainer(for: schema, configurations: [config])
+        return try ModelContainer(
+            for: schema, migrationPlan: WellnessMigrationPlan.self, configurations: [config])
     }
 
     // MARK: - Viewing store (D38)
@@ -44,7 +49,12 @@ public enum WellnessContainer {
         let config: ModelConfiguration = inMemory
             ? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             : ModelConfiguration(schema: schema, url: viewingStoreURL)
-        return try ModelContainer(for: schema, configurations: [config])
+        return try ModelContainer(
+            for: schema, migrationPlan: WellnessMigrationPlan.self, configurations: [config])
+    }
+
+    static func sidecar(of base: URL, _ suffix: String) -> URL {
+        base.deletingLastPathComponent().appending(path: base.lastPathComponent + suffix)
     }
 
     /// Destroys the viewing store's files. Called when switching clients and
@@ -55,11 +65,10 @@ public enum WellnessContainer {
         fileManager: FileManager = .default
     ) throws {
         let base = base ?? viewingStoreURL
-        // SwiftData writes -shm and -wal sidecars; leaving them behind would
-        // resurrect part of the previous client's data on next open.
-        for path in [base,
-                     base.appendingPathExtension("shm"),
-                     base.appendingPathExtension("wal")] {
+        // SQLite's sidecars are `<name>-shm` / `<name>-wal` (a dash appended to the
+        // full file name, NOT a path extension); leaving them behind would
+        // resurrect part of the previous client's data on next open (DATA-8).
+        for path in [base, sidecar(of: base, "-shm"), sidecar(of: base, "-wal")] {
             do {
                 try fileManager.removeItem(at: path)
             } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
@@ -89,4 +98,20 @@ public enum ActiveContext: Hashable, Sendable {
         if case let .trainee(id) = self { return id }
         return nil
     }
+}
+
+// MARK: - Schema versioning (DATA-9)
+
+/// V1 is the schema as first versioned. It reads its model list from
+/// `WellnessContainer.schema`, so a model added there is picked up here; a
+/// change to an existing model's shape needs a V2 plus a stage in
+/// `WellnessMigrationPlan`, not an edit of V1.
+enum WellnessSchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+    static var models: [any PersistentModel.Type] { WellnessContainer.modelTypes }
+}
+
+enum WellnessMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [WellnessSchemaV1.self] }
+    static var stages: [MigrationStage] { [] }
 }

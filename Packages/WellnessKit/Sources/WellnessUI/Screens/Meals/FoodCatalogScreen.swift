@@ -35,7 +35,7 @@ public struct FoodCatalogScreen: View {
                 .swipeActions(edge: .trailing) {
                     if !food.isStarter {
                         Button(role: .destructive) {
-                            Task { try? await mealStore.deleteFood(id: food.id) }
+                            Task { await mealStore.attempt { try await mealStore.deleteFood(id: food.id) } }
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
@@ -65,6 +65,13 @@ public struct FoodCatalogScreen: View {
             }
         }
         .task { await mealStore.loadFoods() }
+        .alert(Text("somethingWentWrong", bundle: .module),
+               isPresented: Binding(get: { mealStore.didFail },
+                                    set: { if !$0 { mealStore.didFail = false } })) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
+        }
     }
 
     private var filteredFoods: [FoodItem] {

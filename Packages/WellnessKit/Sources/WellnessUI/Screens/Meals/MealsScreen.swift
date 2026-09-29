@@ -7,7 +7,9 @@ public struct MealsScreen: View {
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
 
+    @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @State private var selectedDate: Date = .now
+    @State private var loggingEventIds: Set<String> = []
 
     public init() {}
 
@@ -42,12 +44,30 @@ public struct MealsScreen: View {
             }
 
             Section {
-                NutritionSummaryRow(
-                    kcal: mealStore.totalKcal,
-                    protein: mealStore.totalProtein,
-                    carbs: mealStore.totalCarbs,
-                    fat: mealStore.totalFat
-                )
+                if timeframeRaw == "week" {
+                    // Global Day/Week mode (GAP-6): the 7 days ending on the picked day.
+                    VStack(spacing: 4) {
+                        Text("mealsWeekSummary", bundle: .module)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        NutritionSummaryRow(
+                            kcal: mealStore.weekAverageKcal,
+                            protein: mealStore.weekTotalProtein / 7,
+                            carbs: mealStore.weekTotalCarbs / 7,
+                            fat: mealStore.weekTotalFat / 7
+                        )
+                        Text("perDayAverage", bundle: .module)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                } else {
+                    NutritionSummaryRow(
+                        kcal: mealStore.totalKcal,
+                        protein: mealStore.totalProtein,
+                        carbs: mealStore.totalCarbs,
+                        fat: mealStore.totalFat
+                    )
+                }
             }
 
             // MARK: - Favorites
@@ -71,7 +91,7 @@ public struct MealsScreen: View {
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
-                                Task { try? await mealStore.toggleFavorite(id: template.id) }
+                                Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
                             } label: {
                                 Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
                             }
@@ -82,13 +102,13 @@ public struct MealsScreen: View {
                                 Task {
                                     await mealStore.loadFoods()
                                     let meal = mealStore.mealFromTemplate(template)
-                                    try? await mealStore.addMeal(meal)
+                                    do { try await mealStore.addMeal(meal) } catch { mealStore.didFail = true }
                                 }
                             } label: {
                                 Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
                             }
                             Button(role: .destructive) {
-                                Task { try? await mealStore.toggleFavorite(id: template.id) }
+                                Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
                             } label: {
                                 Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
                             }
@@ -113,14 +133,13 @@ public struct MealsScreen: View {
                                 if let tId = event.templateId,
                                    let template = mealStore.mealTemplates.first(where: { $0.id == tId }) {
                                     Button {
-                                        Task {
-                                            await mealStore.loadFoods()
-                                            let meal = mealStore.mealFromTemplate(template)
-                                            try? await mealStore.addMeal(meal)
-                                        }
+                                        Task { await logPlanned(event, template: template) }
                                     } label: {
                                         Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
                                     }
+                                    // Already logged (a meal links to this event) or a
+                                    // tap is in flight: don't allow a second log (DATA-7).
+                                    .disabled(isLogged(event) || loggingEventIds.contains(event.id))
                                 }
                             }
                     }
@@ -149,7 +168,7 @@ public struct MealsScreen: View {
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
-                                Task { try? await mealStore.deleteMeal(id: meal.id) }
+                                Task { await mealStore.attempt { try await mealStore.deleteMeal(id: meal.id) } }
                             } label: {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
@@ -189,14 +208,44 @@ public struct MealsScreen: View {
             }
         }
         .task {
-            await mealStore.load()
-            await mealStore.loadTemplates()
-            await calendarStore.load()
+            await reload()
         }
         .refreshable {
-            await mealStore.load()
-            await mealStore.loadTemplates()
-            await calendarStore.load()
+            await reload()
+        }
+        .onChange(of: timeframeRaw) { _, _ in Task { await mealStore.loadWeek() } }
+        .alert(Text("somethingWentWrong", bundle: .module),
+               isPresented: Binding(get: { mealStore.didFail },
+                                    set: { if !$0 { mealStore.didFail = false } })) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("saveFailed", bundle: .module)
+        }
+    }
+
+    private func reload() async {
+        await mealStore.load()
+        await mealStore.loadWeek()
+        await mealStore.loadTemplates()
+        await calendarStore.load()
+    }
+
+    private func isLogged(_ event: ScheduledEvent) -> Bool {
+        mealStore.todayMeals.contains { $0.sourceEventId == event.id }
+    }
+
+    /// Logs the planned meal, links it to its event (`sourceEventId`) and marks the
+    /// event completed, so it can't be logged repeatedly (DATA-7).
+    private func logPlanned(_ event: ScheduledEvent, template: MealTemplate) async {
+        guard loggingEventIds.insert(event.id).inserted else { return }
+        defer { loggingEventIds.remove(event.id) }
+        await mealStore.loadFoods()
+        let meal = mealStore.mealFromTemplate(template, sourceEventId: event.id)
+        do {
+            try await mealStore.addMeal(meal)
+            try await calendarStore.completeEvent(event.id)
+        } catch {
+            mealStore.didFail = true
         }
     }
 }
@@ -216,7 +265,7 @@ struct MealFavoriteRow: View {
                     .font(.headline)
             }
             HStack {
-                Text("\(template.items.count) \(String(localized: "foods", bundle: .module))")
+                Text(countLabel(template.items.count, one: "foodsCountOne", other: "foodsCountOther"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if template.origin == .generated {
@@ -278,7 +327,7 @@ struct MealRow: View {
                 Text(meal.name)
                     .font(.headline)
                 Spacer()
-                Text("\(Int(meal.totalKcal)) \(String(localized: "kcal", bundle: .module))")
+                Text("\(FoodNutritionMath.roundedInt(meal.totalKcal)) \(String(localized: "kcal", bundle: .module))")
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
@@ -300,7 +349,7 @@ struct NutritionSummaryRow: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("\(Int(kcal))")
+            Text("\(FoodNutritionMath.roundedInt(kcal))")
                 .font(.title.bold())
             Text("kcal", bundle: .module)
                 .font(.caption)
@@ -328,11 +377,24 @@ struct MacroLabel: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
             HStack(spacing: 0) {
-                Text("\(Int(value))")
+                Text("\(FoodNutritionMath.roundedInt(value))")
                 Text(String(localized: "grams", bundle: .module))
             }
             Text(label, bundle: .module)
         }
         .foregroundStyle(.secondary)
     }
+}
+
+// MARK: - Shared helpers
+
+/// "1 food" / "N foods": singular vs plural via two catalog keys (L10N-2).
+func countLabel(_ count: Int, one: String.LocalizationValue, other: String.LocalizationValue) -> String {
+    if count == 1 { return String(localized: one, bundle: .module) }
+    return String(format: String(localized: other, bundle: .module), count)
+}
+
+/// Language used for unit tokens ("g", "slice") — follows the UI language (UI-4).
+func currentUnitLanguage() -> AppLanguage {
+    Bundle.main.preferredLocalizations.first?.hasPrefix("he") == true ? .hebrew : .english
 }

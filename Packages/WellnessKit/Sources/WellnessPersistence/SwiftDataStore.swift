@@ -19,7 +19,7 @@ public actor SwiftDataStore {
         rows.filter { ($0 as? any SyncTracked)?.syncDeletedAt == nil }
     }
 
-    private func find<T: PersistentModel>(_ type: T.Type, uid: String) throws -> T? {
+    private func find<T: PersistentModel & UIDKeyed>(_ type: T.Type, uid: String) throws -> T? {
         try findIncludingTombstoned(type, uid: uid).flatMap {
             ($0 as? any SyncTracked)?.syncDeletedAt == nil ? $0 : nil
         }
@@ -28,15 +28,18 @@ public actor SwiftDataStore {
     /// Includes tombstones. Only for insert, which must revive a tombstoned row
     /// rather than create a duplicate — `uid` is `@Attribute(.unique)`, and
     /// re-inserting a deleted id is exactly what backup restore does (D32).
-    private func findIncludingTombstoned<T: PersistentModel>(
-        _ type: T.Type, uid: String
+    private func findIncludingTombstoned<T: PersistentModel & UIDKeyed>(
+        _ type: T.Type, uid target: String
     ) throws -> T? {
-        let all = try modelContext.fetch(FetchDescriptor<T>())
-        return all.first { ($0 as? any UIDKeyed)?.uid == uid }
+        // Predicate + fetchLimit 1 rather than scanning the whole table: backup
+        // import upserts every row, which made this O(N^2) (BAK-6).
+        var d = FetchDescriptor<T>(predicate: #Predicate<T> { $0.uid == target })
+        d.fetchLimit = 1
+        return try modelContext.fetch(d).first
     }
 
     /// Insert, or revive-and-overwrite if the id exists as a tombstone.
-    private func upsert<T: PersistentModel & SyncTracked>(
+    private func upsert<T: PersistentModel & SyncTracked & UIDKeyed>(
         _ uid: String, _ make: () -> T, _ apply: (T) -> Void
     ) throws {
         if let existing = try findIncludingTombstoned(T.self, uid: uid) {
@@ -72,7 +75,7 @@ public actor SwiftDataStore {
     }
 }
 
-private protocol UIDKeyed { var uid: String { get } }
+protocol UIDKeyed { var uid: String { get } }
 extension SDFoodItem: UIDKeyed {}
 extension SDMeal: UIDKeyed {}
 extension SDMealItem: UIDKeyed {}
@@ -133,20 +136,24 @@ extension SwiftDataStore: FoodStore {
 extension SwiftDataStore: MealStore {
     public func allMeals() throws -> [Meal] {
         let meals = try fetchLive(SDMeal.self)
-        return try meals.map { try mealWithItems($0) }
+        return try mealsWithItems(meals)
     }
 
     public func meals(byDate date: Int) throws -> [Meal] {
         let pred = #Predicate<SDMeal> { $0.date == date }
         let meals = try fetchLive(FetchDescriptor(predicate: pred))
-        return try meals.map { try mealWithItems($0) }
+        return try mealsWithItems(meals)
     }
 
     public func recentMeals(limit: Int) throws -> [Meal] {
-        var d = FetchDescriptor<SDMeal>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        // Tombstones are excluded in the predicate, before the limit applies —
+        // filtering afterwards returned fewer than `limit` rows (DATA-5).
+        var d = FetchDescriptor<SDMeal>(
+            predicate: #Predicate { $0.syncDeletedAt == nil },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         d.fetchLimit = limit
         let meals = try fetchLive(d)
-        return try meals.map { try mealWithItems($0) }
+        return try mealsWithItems(meals)
     }
 
     public func insertMeal(_ meal: Meal) throws {
@@ -157,7 +164,7 @@ extension SwiftDataStore: MealStore {
 
     public func updateMeal(_ meal: Meal) throws {
         guard let sd = try find(SDMeal.self, uid: meal.id) else { return }
-        sd.apply(meal)
+        sd.applyEdit(meal, now: .now)
         sd.markUpdated()
         try modelContext.save()
     }
@@ -194,15 +201,32 @@ extension SwiftDataStore: MealStore {
         try modelContext.save()
     }
 
+    /// Meals are filed by their own `date` (yyyymmdd, the day the meal belongs
+    /// to), never by `createdAt`: logging yesterday's dinner today, or editing an
+    /// old meal, must not move it into today's totals (DATA-4). `end` is
+    /// exclusive when it falls exactly on a day boundary, otherwise its day is
+    /// included.
     public func mealsInRange(start: Date, end: Date) throws -> [Meal] {
-        let pred = #Predicate<SDMeal> { $0.createdAt >= start && $0.createdAt < end }
+        let range = MealDayRange(start: start, end: end)
+        let startInt = range.startInt, endInt = range.endInt
+        let endIsBoundary = range.endIsBoundary
+        let pred = #Predicate<SDMeal> {
+            $0.syncDeletedAt == nil && $0.date >= startInt
+                && (endIsBoundary ? $0.date < endInt : $0.date <= endInt)
+        }
         let meals = try fetchLive(FetchDescriptor(predicate: pred))
-        return try meals.map { try mealWithItems($0) }
+        return try mealsWithItems(meals)
     }
 
-    private func mealWithItems(_ sd: SDMeal) throws -> Meal {
-        let items = try mealItems(byMealId: sd.uid)
-        return sd.asModel(items: items)
+    /// One items query for all meals, grouped in memory — not one fetch per meal
+    /// (PERF-1: the Analytics Year view used to issue ~1,000 fetches).
+    private func mealsWithItems(_ meals: [SDMeal]) throws -> [Meal] {
+        guard !meals.isEmpty else { return [] }
+        let ids = meals.map(\.uid)
+        let pred = #Predicate<SDMealItem> { ids.contains($0.mealId) }
+        let grouped = Dictionary(grouping: try fetchLive(FetchDescriptor(predicate: pred)).map(\.asModel),
+                                 by: \.mealId)
+        return meals.map { $0.asModel(items: grouped[$0.uid] ?? []) }
     }
 }
 
@@ -211,7 +235,10 @@ extension SwiftDataStore: MealStore {
 extension SwiftDataStore: MealTemplateStore {
     public func allMealTemplates() throws -> [MealTemplate] {
         let templates = try fetchLive(SDMealTemplate.self)
-        return try templates.map { try templateWithItems($0) }
+        guard !templates.isEmpty else { return [] }
+        let items = try fetchLive(SDMealTemplateItem.self).map(\.asModel)
+        let grouped = Dictionary(grouping: items, by: \.templateId)
+        return templates.map { $0.asModel(items: grouped[$0.uid] ?? []) }
     }
 
     public func mealTemplate(byId id: String) throws -> MealTemplate? {
@@ -227,7 +254,14 @@ extension SwiftDataStore: MealTemplateStore {
 
     public func updateMealTemplate(_ template: MealTemplate) throws {
         guard let sd = try find(SDMealTemplate.self, uid: template.id) else { return }
-        sd.apply(template)
+        sd.applyEdit(template, now: .now)
+        sd.markUpdated()
+        try modelContext.save()
+    }
+
+    public func setMealTemplateFavorite(id: String, isFavorite: Bool) throws {
+        guard let sd = try find(SDMealTemplate.self, uid: id) else { return }
+        sd.isFavorite = isFavorite
         sd.markUpdated()
         try modelContext.save()
     }
@@ -305,7 +339,11 @@ extension SwiftDataStore: ExerciseStore {
 extension SwiftDataStore: WorkoutTemplateStore {
     public func allWorkoutTemplates() throws -> [WorkoutTemplate] {
         let templates = try fetchLive(SDWorkoutTemplate.self)
-        return try templates.map { try workoutTemplateWithExercises($0) }
+        guard !templates.isEmpty else { return [] }
+        let exercises = try fetchLive(SDTemplateExercise.self).map(\.asModel)
+            .sorted { $0.orderIndex < $1.orderIndex }
+        let grouped = Dictionary(grouping: exercises, by: \.templateId)
+        return templates.map { $0.asModel(exercises: grouped[$0.uid] ?? []) }
     }
 
     public func workoutTemplate(byId id: String) throws -> WorkoutTemplate? {
@@ -321,7 +359,14 @@ extension SwiftDataStore: WorkoutTemplateStore {
 
     public func updateWorkoutTemplate(_ template: WorkoutTemplate) throws {
         guard let sd = try find(SDWorkoutTemplate.self, uid: template.id) else { return }
-        sd.apply(template)
+        sd.applyEdit(template)
+        sd.markUpdated()
+        try modelContext.save()
+    }
+
+    public func setWorkoutTemplateFavorite(id: String, isFavorite: Bool) throws {
+        guard let sd = try find(SDWorkoutTemplate.self, uid: id) else { return }
+        sd.isFavorite = isFavorite
         sd.markUpdated()
         try modelContext.save()
     }
@@ -371,19 +416,21 @@ extension SwiftDataStore: WorkoutTemplateStore {
 extension SwiftDataStore: WorkoutSessionStore {
     public func allWorkoutSessions() throws -> [WorkoutSession] {
         let sessions = try fetchLive(SDWorkoutSession.self)
-        return try sessions.map { try sessionWithSets($0) }
+        return try sessionsWithSets(sessions)
     }
 
     public func recentWorkoutSessions(limit: Int) throws -> [WorkoutSession] {
-        var d = FetchDescriptor<SDWorkoutSession>(sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        var d = FetchDescriptor<SDWorkoutSession>(
+            predicate: #Predicate { $0.syncDeletedAt == nil },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
         d.fetchLimit = limit
         let sessions = try fetchLive(d)
-        return try sessions.map { try sessionWithSets($0) }
+        return try sessionsWithSets(sessions)
     }
 
     public func workoutSession(byId id: String) throws -> WorkoutSession? {
         guard let sd = try find(SDWorkoutSession.self, uid: id) else { return nil }
-        return try sessionWithSets(sd)
+        return try sessionsWithSets([sd]).first
     }
 
     public func insertWorkoutSession(_ session: WorkoutSession) throws {
@@ -436,12 +483,17 @@ extension SwiftDataStore: WorkoutSessionStore {
     public func workoutSessionsInRange(start: Date, end: Date) throws -> [WorkoutSession] {
         let pred = #Predicate<SDWorkoutSession> { $0.startedAt >= start && $0.startedAt < end }
         let sessions = try fetchLive(FetchDescriptor(predicate: pred))
-        return try sessions.map { try sessionWithSets($0) }
+        return try sessionsWithSets(sessions)
     }
 
-    private func sessionWithSets(_ sd: SDWorkoutSession) throws -> WorkoutSession {
-        let sets = try setEntries(bySessionId: sd.uid)
-        return sd.asModel(sets: sets)
+    private func sessionsWithSets(_ sessions: [SDWorkoutSession]) throws -> [WorkoutSession] {
+        guard !sessions.isEmpty else { return [] }
+        let ids = sessions.map(\.uid)
+        let pred = #Predicate<SDSetEntry> { ids.contains($0.sessionId) }
+        let sets = try fetchLive(FetchDescriptor(predicate: pred)).map(\.asModel)
+            .sorted { $0.orderIndex < $1.orderIndex }
+        let grouped = Dictionary(grouping: sets, by: \.sessionId)
+        return sessions.map { $0.asModel(sets: grouped[$0.uid] ?? []) }
     }
 }
 
@@ -453,7 +505,9 @@ extension SwiftDataStore: SleepStore {
     }
 
     public func recentSleepEntries(limit: Int) throws -> [SleepEntry] {
-        var d = FetchDescriptor<SDSleepEntry>(sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        var d = FetchDescriptor<SDSleepEntry>(
+            predicate: #Predicate { $0.syncDeletedAt == nil },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
         d.fetchLimit = limit
         return try fetchLive(d).map(\.asModel)
     }
@@ -469,7 +523,7 @@ extension SwiftDataStore: SleepStore {
 
     public func updateSleepEntry(_ entry: SleepEntry) throws {
         guard let sd = try find(SDSleepEntry.self, uid: entry.id) else { return }
-        sd.apply(entry)
+        sd.applyEdit(entry)
         sd.markUpdated()
         try modelContext.save()
     }
@@ -494,9 +548,19 @@ extension SwiftDataStore: BodyWeightStore {
     }
 
     public func recentBodyWeightEntries(limit: Int) throws -> [BodyWeightEntry] {
-        var d = FetchDescriptor<SDBodyWeightEntry>(sortBy: [SortDescriptor(\.recordedAt, order: .reverse)])
+        var d = FetchDescriptor<SDBodyWeightEntry>(
+            predicate: #Predicate { $0.syncDeletedAt == nil },
+            sortBy: [SortDescriptor(\.recordedAt, order: .reverse)])
         d.fetchLimit = limit
         return try fetchLive(d).map(\.asModel)
+    }
+
+    public func bodyWeightEntriesInRange(start: Date, end: Date) throws -> [BodyWeightEntry] {
+        let pred = #Predicate<SDBodyWeightEntry> {
+            $0.syncDeletedAt == nil && $0.recordedAt >= start && $0.recordedAt < end
+        }
+        return try modelContext.fetch(FetchDescriptor(
+            predicate: pred, sortBy: [SortDescriptor(\.recordedAt)])).map(\.asModel)
     }
 
     public func bodyWeightEntry(byId id: String) throws -> BodyWeightEntry? {

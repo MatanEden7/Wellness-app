@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import WellnessModels
 import WellnessPersistence
 
@@ -8,11 +9,16 @@ public final class SleepFeatureStore {
     public private(set) var recentEntries: [SleepEntry] = []
     public private(set) var activeSleep: SleepEntry?
     public private(set) var isLoading = false
+    /// True after a failed load/save; the screen shows an alert and resets it (ARC-7).
+    public var didFail = false
 
     private let store: any SleepStore
+    private let now: @Sendable () -> Date
+    private static let log = Logger(subsystem: "com.matan.wellnessx", category: "sleep")
 
-    public init(store: any SleepStore) {
+    public init(store: any SleepStore, now: @escaping @Sendable () -> Date = { Date() }) {
         self.store = store
+        self.now = now
     }
 
     public func load() async {
@@ -21,11 +27,14 @@ public final class SleepFeatureStore {
         do {
             recentEntries = try await store.recentSleepEntries(limit: 30)
             activeSleep = recentEntries.first { $0.endedAt == nil }
-        } catch {}
+        } catch {
+            Self.log.error("load sleep failed: \(String(describing: error), privacy: .public)")
+            didFail = true
+        }
     }
 
     public func startSleep() async throws -> SleepEntry {
-        let entry = SleepEntry(id: UUID().uuidString, startedAt: .now)
+        let entry = SleepEntry(id: UUID().uuidString, startedAt: now())
         try await store.insertSleepEntry(entry)
         activeSleep = entry
         await load()
@@ -34,7 +43,7 @@ public final class SleepFeatureStore {
 
     public func stopSleep(_ id: String) async throws {
         guard var entry = try await store.sleepEntry(byId: id) else { return }
-        entry.endedAt = .now
+        entry.endedAt = now()
         try await store.updateSleepEntry(entry)
         activeSleep = nil
         await load()
@@ -70,7 +79,25 @@ public final class SleepFeatureStore {
         return total / Double(completed.count)
     }
 
+    /// Completed nights that started within the 7 days before `now` (GAP-6 week mode).
+    public var weekNights: [SleepEntry] {
+        let cutoff = now().addingTimeInterval(-7 * 86_400)
+        return recentEntries.filter { $0.endedAt != nil && $0.startedAt >= cutoff }
+    }
+    public var weekTotalHours: Double {
+        weekNights.compactMap(\.durationInHours).reduce(0, +)
+    }
+    public var weekNightAverageHours: Double? {
+        weekNights.isEmpty ? nil : weekTotalHours / Double(weekNights.count)
+    }
+
     public func entriesInRange(start: Date, end: Date) async -> [SleepEntry] {
-        (try? await store.sleepEntriesInRange(start: start, end: end)) ?? []
+        do {
+            return try await store.sleepEntriesInRange(start: start, end: end)
+        } catch {
+            Self.log.error("load sleep range failed: \(String(describing: error), privacy: .public)")
+            didFail = true
+            return []
+        }
     }
 }
