@@ -316,7 +316,7 @@ sheet, dialog and Cupertino-tier bar calls `GlassSurface`.
     everywhere. A surface outside the group still looks correct and costs a full-screen
     read — the only symptom is raster time, which no test catches.
 
-**`docs/PLATFORM_UI_ARCHITECTURE.md` §4 said content must never be glass** ("the design
+**`docs/archive/PLATFORM_UI_ARCHITECTURE.md` §4 said content must never be glass** ("the design
 would collapse into soup"). The owner was shown that paragraph, chose the wider scope,
 and the reversal is now written into the doc with its mitigations rather than left as a
 silent contradiction between doc and code.
@@ -615,7 +615,7 @@ online and clear whatever was tagged **me**, leaving anything too complicated.
 important data according to dates... to know that I'm using the same weight for
 a while... and in the top graph put all the goals reached together", clean and
 simple in an iPhone idiom. Architecture written up first in
-`docs/ANALYTICS_PLAN.md`, then built to it.
+`docs/archive/ANALYTICS_PLAN.md`, then built to it.
 
 - `features/analytics/domain/` is pure Dart — ranges/bucketing, series maths,
   goal scoring, e1RM + plateau detection, insight rules. No Flutter, no DB,
@@ -916,7 +916,7 @@ else open needs the user (see docs/STATUS.md).
   failure under investigation).
 - Restructured project docs: `CLAUDE.md` moved to repo root (was empty, in the wrong
   place); `REPO_GUIDE.md`, `ISSUES.md`, `RELEASE.md`, `TESTING.md`,
-  `WELLNESS_APP_SPEC.md` moved into `docs/`; `PRODUCT_PLAN.md` renamed
+  `docs/archive/WELLNESS_APP_SPEC.md` moved into `docs/`; `PRODUCT_PLAN.md` renamed
   `docs/ROADMAP.md`; `OPTIMIZATION_PROGRESS.md` folded into new `docs/CHANGELOG.md`;
   `PROFILE_AND_SETTINGS_PLAN.md` retired (fully superseded by the profile screen
   built this session). Added `.claude/commands/` with 10 project slash commands.

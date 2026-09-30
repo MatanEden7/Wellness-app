@@ -3,8 +3,8 @@ Full-detail status. Tables only, minimal prose, in this order:
 **0. Latest update** — what was done most recently, bulleted, before anything else.
 Note whether it's verified (tests run) or not.
 
-**1. Health** — `Check | Result` — unit tests, device suite (if run recently), `flutter
-analyze`, any notable on-device verification.
+**1. Health** — `Check | Result` — `swift test`, the app build and its warning count,
+the XCUITest E2E suite (if run recently), CI status, any notable on-device verification.
 
 **2. Remaining — issues** — from `docs/ISSUES.md`, filtered to Open/Partly-fixed only:
 `# | Issue | Severity | Owner | Est.`

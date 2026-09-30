@@ -737,7 +737,7 @@ Checked and fine:
 
 What the spec, the settings, the docs and the data model say is supported, versus what the Swift app actually does.
 Sources:
-- `docs/WELLNESS_APP_SPEC.md` (§ Features);
+- `docs/archive/WELLNESS_APP_SPEC.md` (§ Features);
 - every `Preferences`/`NotificationPreferences` property, checked for readers;
 - `AppRoute`/`AppShell`;
 - CHANGELOG/ROADMAP "shipped" claims.

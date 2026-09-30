@@ -15,13 +15,20 @@ this file, so a change to how I work elsewhere doesn't get silently overridden h
 | `docs/CHANGELOG.md` | What shipped, most recent first | a feature or fix completes |
 | `docs/STATUS.md` | Current snapshot: health, what's open, what's waiting on the user | overall project status changes — not every commit |
 | `docs/SESSION.md` | Log of work sessions: current / last / next task | after every completed session |
+| `docs/DEBUG.md` | Full-repo audit (bugs, architecture, gaps) with a resolution status per finding | a finding is fixed, deferred, or newly found in an audit pass |
 
 Reference-only, not part of the auto-tracked set above — read them, but they don't
-get a standing "update when" trigger: `docs/WELLNESS_APP_SPEC.md` (original design
-spec), `docs/RELEASE.md` (release checklist), `docs/TESTING.md` (test-suite
-reference), `docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform —
-a **different product** for the `trainer-platform` branch; deliberately outside
-`docs/ROADMAP.md`'s local-first scope discipline).
+get a standing "update when" trigger: `docs/RELEASE.md` (release checklist, walked by
+`/release`), `docs/TESTING.md` (test-suite and CI reference),
+`docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform — a **different
+product** for the `trainer-platform` branch; deliberately outside `docs/ROADMAP.md`'s
+local-first scope discipline).
+
+`docs/archive/` holds superseded documents — the original Flutter spec
+(`WELLNESS_APP_SPEC.md`), the Flutter-hybrid UI plan (`PLATFORM_UI_ARCHITECTURE.md`),
+the analytics plan (`ANALYTICS_PLAN.md`), the completed Swift migration plan
+(`SWIFT_MIGRATION_PLAN.md`), and the Flutter-era testing and release docs. Historical
+context only; never treat them as describing the current code.
 
 `docs/ROADMAP.md` items and `docs/ISSUES.md` rows both use an **Owner** convention:
 unmarked = mine to implement, **me** = needs the user specifically (a decision, a

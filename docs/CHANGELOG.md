@@ -277,7 +277,7 @@ glass had nothing behind it to blur; bar insets now go on the scrolled content.
   Transparency forces Off and drives the native bars opaque through a new
   `setChromeStyle` bridge method, so chrome and content never disagree. This also
   wires `CapabilitiesApi` into Dart for the first time — it had zero readers.
-- `docs/PLATFORM_UI_ARCHITECTURE.md` §4 said content must never be glass. That rule
+- `docs/archive/PLATFORM_UI_ARCHITECTURE.md` §4 said content must never be glass. That rule
   is now explicitly reversed, with the reasoning and the mitigations recorded there.
 
 **Coverage.** `glass_surface_test.dart` (12); `theme_contrast_test.dart` extended to
@@ -977,7 +977,7 @@ stayed green through the whole bug.
 
 A dated view of everything logged, at `/analytics` (dashboard header, not the
 bottom bar — five destinations already wrap their labels at 393pt). Planned in
-`docs/ANALYTICS_PLAN.md`.
+`docs/archive/ANALYTICS_PLAN.md`.
 
 - **Goals-together hero chart.** One bar per bucket, split into equal segments
   for calories / protein / training / sleep. A full-height bar means the whole
