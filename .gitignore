@@ -23,3 +23,22 @@ Packages/WellnessKit/.build/
 
 # SPM build output outside the ignored .build
 Packages/WellnessKit/build/
+
+# Retired Flutter platform folders (history lives on the `flutter` branch)
+/ios/
+/android/
+/macos/
+/lib/
+.idea/
+.fvm/
+.tool-versions
+**/Pods/
+**/Flutter/ephemeral/
+
+# Logs and release artifacts
+*.log
+*.xcarchive
+*.ipa
+
+# Claude Code worktrees
+.claude/worktrees/
