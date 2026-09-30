@@ -144,15 +144,8 @@ public struct CalendarScreen: View {
 
 // MARK: - Shared helpers
 
+/// Event colours come from the theme (`WellnessTheme.color(for:)`).
 private enum CalendarColors {
-    static func color(for type: EventType) -> Color {
-        switch type {
-        case .meal: .orange
-        case .workout: .blue
-        case .sleep: .purple
-        }
-    }
-
     /// Friday and Saturday are the weekend (weekday 6 and 7).
     static func isWeekend(_ weekday: Int) -> Bool { weekday == 6 || weekday == 7 }
 }
@@ -161,6 +154,7 @@ private enum CalendarColors {
 /// a today outline versus a selected fill, and a single spoken summary for
 /// VoiceOver (A11Y-1).
 private struct DayCell: View {
+    @Environment(\.wellnessTheme) private var theme
     let date: LocalDate
     let isSelected: Bool
     let isToday: Bool
@@ -198,7 +192,7 @@ private struct DayCell: View {
                     HStack(spacing: 0.5) {
                         ForEach(Array(sorted.prefix(6).enumerated()), id: \.offset) { _, event in
                             RoundedRectangle(cornerRadius: 0.5)
-                                .fill(CalendarColors.color(for: event.type))
+                                .fill(theme.color(for: event.type))
                                 .frame(height: 3)
                         }
                     }
@@ -475,6 +469,7 @@ private struct DayHeaderView: View {
 // MARK: - Event Row
 
 struct EventRow: View {
+    @Environment(\.wellnessTheme) private var theme
     let event: ScheduledEvent
     let onToggleComplete: () -> Void
 
@@ -514,5 +509,5 @@ struct EventRow: View {
         }
     }
 
-    private var eventColor: Color { CalendarColors.color(for: event.type) }
+    private var eventColor: Color { theme.color(for: event.type) }
 }

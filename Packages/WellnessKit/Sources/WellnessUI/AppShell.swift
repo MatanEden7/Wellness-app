@@ -65,8 +65,9 @@ struct DashboardTab: View {
                         }
                     }
                 }
+                .themedScreen()
                 .navigationDestination(for: AppRoute.self) { route in
-                    routeView(route)
+                    routeView(route).themedScreen()
                 }
         }
     }
@@ -79,8 +80,9 @@ struct MealsTab: View {
         @Bindable var router = router
         return NavigationStack(path: $router.mealsPath) {
             MealsScreen()
+                .themedScreen()
                 .navigationDestination(for: AppRoute.self) { route in
-                    routeView(route)
+                    routeView(route).themedScreen()
                 }
         }
     }
@@ -93,8 +95,9 @@ struct WorkoutsTab: View {
         @Bindable var router = router
         return NavigationStack(path: $router.workoutsPath) {
             WorkoutsScreen()
+                .themedScreen()
                 .navigationDestination(for: AppRoute.self) { route in
-                    routeView(route)
+                    routeView(route).themedScreen()
                 }
         }
     }
@@ -107,8 +110,9 @@ struct SleepTab: View {
         @Bindable var router = router
         return NavigationStack(path: $router.sleepPath) {
             SleepScreen()
+                .themedScreen()
                 .navigationDestination(for: AppRoute.self) { route in
-                    routeView(route)
+                    routeView(route).themedScreen()
                 }
         }
     }
@@ -159,6 +163,8 @@ func routeView(_ route: AppRoute) -> some View {
         LanguageSettingsScreen()
     case .settingsAppearance:
         AppearanceSettingsScreen()
+    case .settingsAdvancedTheme:
+        AdvancedThemeScreen()
     case .settingsAbout:
         AboutScreen()
     case .onboarding:

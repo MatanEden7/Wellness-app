@@ -133,6 +133,18 @@ at seed or generation time. Chrome (UI strings) follows the current language. Ch
 content language is an explicit regeneration that keeps user renames and favorites.
 Never key a lookup on a stored name: use catalog ids or the vocabulary enums.
 
+## Theming
+
+`WellnessModels/ThemeModels.swift` defines ten `ThemeToken`s (accent, background, surface,
+nutrition/workout/sleep/weight, protein/carbs/fat) and a light + dark `ThemePalette`.
+`ThemePresets.swift` holds the built-in palettes. `WellnessUI/Theme/WellnessTheme.swift`
+resolves them into dynamic `Color`s and puts the result in the environment
+(`\.wellnessTheme`) from `AppearanceModifier`.
+- Screens read colours from the environment theme, never hardcoded `.orange`/`.blue`.
+- `.themedScreen()` paints the background on tab roots and pushed routes.
+- A missing token falls back to the original colour, which is how Classic stays identical.
+- Semantic colours stay fixed on purpose: green = done, red = error, yellow = favourite.
+
 ## Localization
 
 One String Catalog, `WellnessUI/Resources/Localizable.xcstrings` (1,320 keys, en + he, with

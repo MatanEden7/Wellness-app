@@ -1,4 +1,6 @@
 import SwiftUI
+import WellnessModels
+import WellnessServices
 
 /// Applies the saved theme and accent colour to everything below it. Attached
 /// once at the app root (`AppShell`); reading `@AppStorage` here makes the change
@@ -6,11 +8,25 @@ import SwiftUI
 struct AppearanceModifier: ViewModifier {
     @AppStorage("appearance_mode") private var appearanceRaw = "system"
     @AppStorage("accentColorHex") private var accentColorHex = "007AFF"
+    @AppStorage(Preferences.themePresetKey) private var themePresetId = ThemePreset.classicId
+    @AppStorage(Preferences.themeCustomPaletteKey) private var customPaletteJSON = ""
+
+    private var theme: WellnessTheme {
+        let palette: ThemePalette
+        if themePresetId == ThemePreset.customId, let custom = ThemePalette.decoded(customPaletteJSON) {
+            palette = custom
+        } else {
+            palette = ThemePreset.preset(id: themePresetId)?.palette ?? .systemDefault
+        }
+        return WellnessTheme(palette: palette, quickAccentHex: accentColorHex)
+    }
 
     func body(content: Content) -> some View {
+        let theme = theme
         content
             .preferredColorScheme(AppearanceSettings.colorScheme(for: appearanceRaw))
-            .tint(Color(hex: accentColorHex))
+            .tint(theme.accent)
+            .environment(\.wellnessTheme, theme)
     }
 }
 
@@ -47,6 +63,22 @@ extension Color {
 public struct AppearanceSettingsScreen: View {
     @AppStorage("appearance_mode") private var appearanceRaw = "system"
     @AppStorage("accentColorHex") private var accentColorHex = "007AFF"
+    @AppStorage(Preferences.themePresetKey) private var themePresetId = ThemePreset.classicId
+    @AppStorage(Preferences.themeCustomPaletteKey) private var customPaletteJSON = ""
+
+    /// The quick accent only applies to Classic; every other theme brings its own.
+    private var themeHasOwnAccent: Bool {
+        let palette = themePresetId == ThemePreset.customId
+            ? ThemePalette.decoded(customPaletteJSON) ?? .systemDefault
+            : ThemePreset.preset(id: themePresetId)?.palette ?? .systemDefault
+        return palette.light[.accent] != nil || palette.dark[.accent] != nil
+    }
+
+    private var themeNameKey: String {
+        themePresetId == ThemePreset.customId
+            ? "themePresetCustom"
+            : ThemePreset.preset(id: themePresetId)?.nameKey ?? "themePresetClassic"
+    }
 
     private let accentOptions: [(String, Color)] = [
         ("007AFF", .blue),
@@ -80,6 +112,20 @@ public struct AppearanceSettingsScreen: View {
             }
 
             Section {
+                NavigationLink(value: AppRoute.settingsAdvancedTheme) {
+                    LabeledContent {
+                        Text(LocalizedStringKey(themeNameKey), bundle: .module)
+                    } label: {
+                        Label { Text("advancedTheme", bundle: .module) } icon: { Image(systemName: "paintpalette") }
+                    }
+                }
+                .accessibilityIdentifier("settings.advancedTheme")
+            } footer: {
+                Text("advancedThemeFooter", bundle: .module)
+            }
+
+            if !themeHasOwnAccent {
+            Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 16) {
                     ForEach(accentOptions, id: \.0) { hex, color in
                         Button {
@@ -104,6 +150,7 @@ public struct AppearanceSettingsScreen: View {
                 .padding(.vertical, 8)
             } header: {
                 Text("accentColor", bundle: .module)
+            }
             }
         }
         .navigationTitle(Text("appearance", bundle: .module))

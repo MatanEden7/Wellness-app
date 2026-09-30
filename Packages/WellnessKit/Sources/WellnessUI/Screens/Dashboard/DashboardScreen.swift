@@ -9,6 +9,7 @@ private enum DashboardTimeframe: String {
 }
 
 public struct DashboardScreen: View {
+    @Environment(\.wellnessTheme) private var theme
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(WorkoutFeatureStore.self) private var workoutStore
@@ -55,7 +56,7 @@ public struct DashboardScreen: View {
                         value: workoutCountText,
                         subtitle: String(localized: "sessions", bundle: .module),
                         icon: "dumbbell",
-                        color: .blue
+                        color: theme.workout
                     )
                     quickStatCard(
                         value: sleepAvgText,
@@ -63,7 +64,7 @@ public struct DashboardScreen: View {
                             ? String(localized: "avgHours", bundle: .module)
                             : String(localized: "yesterdaySleep", bundle: .module),
                         icon: "moon.zzz",
-                        color: .purple
+                        color: theme.sleep
                     )
                 }
 
@@ -167,13 +168,13 @@ public struct DashboardScreen: View {
             }
 
             VStack(spacing: 10) {
-                macroRow(String(localized: "protein", bundle: .module), current: protein, target: proteinTarget, color: .blue)
-                macroRow(String(localized: "carbs", bundle: .module), current: carbs, target: carbsTarget, color: .orange)
-                macroRow(String(localized: "fat", bundle: .module), current: fat, target: fatTarget, color: .yellow)
+                macroRow(String(localized: "protein", bundle: .module), current: protein, target: proteinTarget, color: theme.protein)
+                macroRow(String(localized: "carbs", bundle: .module), current: carbs, target: carbsTarget, color: theme.carbs)
+                macroRow(String(localized: "fat", bundle: .module), current: fat, target: fatTarget, color: theme.fat)
             }
         }
         .padding()
-        .background(.fill.tertiary)
+        .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
@@ -226,7 +227,7 @@ public struct DashboardScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.fill.tertiary)
+        .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
@@ -262,7 +263,7 @@ public struct DashboardScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
-        .background(.fill.tertiary)
+        .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
@@ -289,7 +290,7 @@ public struct DashboardScreen: View {
     private var activeSleepBanner: some View {
         HStack {
             Image(systemName: "moon.zzz.fill")
-                .foregroundStyle(.purple)
+                .foregroundStyle(theme.sleep)
             Text("sleepTrackingActive", bundle: .module)
                 .font(.subheadline.bold())
             Spacer()
@@ -298,7 +299,7 @@ public struct DashboardScreen: View {
                 .foregroundStyle(.secondary)
         }
         .padding()
-        .background(.purple.opacity(0.1))
+        .background(theme.sleep.opacity(0.1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }

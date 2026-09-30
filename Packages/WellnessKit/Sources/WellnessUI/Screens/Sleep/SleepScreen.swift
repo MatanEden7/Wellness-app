@@ -139,6 +139,7 @@ func hoursLabel(_ hours: Double) -> String {
 }
 
 struct SleepSummaryCard: View {
+    @Environment(\.wellnessTheme) private var theme
     let primary: Double?
     let primaryLabel: LocalizedStringKey
     let secondary: Double?
@@ -152,7 +153,7 @@ struct SleepSummaryCard: View {
             HStack(spacing: 24) {
                 VStack(spacing: 4) {
                     Image(systemName: "moon.fill")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(theme.sleep)
                     Text(primary.map(hoursLabel) ?? "—")
                         .font(.title2.bold())
                     Text(primaryLabel, bundle: .module)
@@ -165,7 +166,7 @@ struct SleepSummaryCard: View {
 
                 VStack(spacing: 4) {
                     Image(systemName: "chart.bar.fill")
-                        .foregroundStyle(.indigo)
+                        .foregroundStyle(theme.sleep)
                     Text(secondary.map(hoursLabel) ?? "—")
                         .font(.title2.bold())
                     Text(secondaryLabel, bundle: .module)

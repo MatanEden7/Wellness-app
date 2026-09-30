@@ -5,6 +5,23 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Advanced Theme (2026-09-30, branch 5.5)
+
+- Settings → Appearance → **Advanced Theme**: edit accent, background, cards, the nutrition,
+  workout, sleep and body-weight colours, and the protein/carbs/fat colours, separately for
+  light and dark. A live preview renders the mode being edited.
+- Built-in palettes:
+  - **Classic** (the original look, unchanged);
+  - **Bright & playful** for kids and teens: Ocean, Blossom, Lavender, Sunny;
+  - **Calm & classic** for adults: Forest, Graphite, Midnight Gold, Sand.
+- Editing any colour forks the selected palette into a **Custom** theme, so presets never
+  change. The theme choice is included in backups.
+- A readability check warns when text or buttons wouldn't stand out (WCAG contrast). A
+  test holds every built-in palette to it.
+- Category and macro colours now come from one place. Before this, carbs were orange on
+  some screens and green on others.
+
+
 ### Branch 5.5: full-repo audit fixed (2026-09-28 → 2026-09-30)
 
 A full audit (`docs/DEBUG.md`: about 140 findings plus architecture and gap reviews) and

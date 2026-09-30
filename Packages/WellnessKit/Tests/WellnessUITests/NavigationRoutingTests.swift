@@ -32,6 +32,7 @@ struct NavigationRoutingTests {
             .settingsBackup,
             .settingsLanguage,
             .settingsAppearance,
+            .settingsAdvancedTheme,
             .settingsAbout,
             .onboarding,
         ]

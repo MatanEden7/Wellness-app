@@ -24,6 +24,7 @@ public enum AppRoute: Hashable {
     case settingsBackup
     case settingsLanguage
     case settingsAppearance
+    case settingsAdvancedTheme
     case settingsAbout
     case onboarding
 }

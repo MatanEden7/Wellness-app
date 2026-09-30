@@ -177,6 +177,7 @@ struct FoodSelectorSheet: View {
 }
 
 struct FoodRow: View {
+    @Environment(\.wellnessTheme) private var theme
     let food: FoodItem
 
     /// Nutrition shown for a sensible reference amount (100 g / 100 ml / 1 piece),
@@ -206,9 +207,9 @@ struct FoodRow: View {
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                MacroLabel(value: ref.macros.protein, label: "macroP", color: .blue)
-                MacroLabel(value: ref.macros.carbs, label: "macroC", color: .orange)
-                MacroLabel(value: ref.macros.fat, label: "macroF", color: .yellow)
+                MacroLabel(value: ref.macros.protein, label: "macroP", color: theme.protein)
+                MacroLabel(value: ref.macros.carbs, label: "macroC", color: theme.carbs)
+                MacroLabel(value: ref.macros.fat, label: "macroF", color: theme.fat)
             }
             .font(.caption2)
         }

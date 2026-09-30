@@ -104,6 +104,7 @@ private func chartSummary(_ points: Int, _ average: String) -> String {
 // MARK: - Nutrition
 
 struct NutritionChartSection: View {
+    @Environment(\.wellnessTheme) private var theme
     let meals: [Meal]
     let range: AnalyticsRange
 
@@ -119,7 +120,7 @@ struct NutritionChartSection: View {
                                   unit: range.bucket.calendarComponent),
                         y: .value(String(localized: "calories", bundle: .module), item.value)
                     )
-                    .foregroundStyle(.orange.gradient)
+                    .foregroundStyle(theme.nutrition.gradient)
                 }
                 .chartYAxisLabel(String(localized: "kcal", bundle: .module))
                 .frame(height: 180)
@@ -130,10 +131,10 @@ struct NutritionChartSection: View {
 
             let totals = macroTotals
             HStack(spacing: 16) {
-                MacroStat(label: "analyticsAvgKcal", value: "\(FoodNutritionMath.roundedInt(totals.avgKcal))", color: .orange)
-                MacroStat(label: "analyticsAvgProtein", value: gramsValue(totals.avgProtein.rounded()), color: .blue)
-                MacroStat(label: "analyticsAvgCarbs", value: gramsValue(totals.avgCarbs.rounded()), color: .green)
-                MacroStat(label: "analyticsAvgFat", value: gramsValue(totals.avgFat.rounded()), color: .yellow)
+                MacroStat(label: "analyticsAvgKcal", value: "\(FoodNutritionMath.roundedInt(totals.avgKcal))", color: theme.nutrition)
+                MacroStat(label: "analyticsAvgProtein", value: gramsValue(totals.avgProtein.rounded()), color: theme.protein)
+                MacroStat(label: "analyticsAvgCarbs", value: gramsValue(totals.avgCarbs.rounded()), color: theme.carbs)
+                MacroStat(label: "analyticsAvgFat", value: gramsValue(totals.avgFat.rounded()), color: theme.fat)
             }
             .padding(.top, 4)
         }
@@ -182,6 +183,7 @@ struct NutritionChartSection: View {
 // MARK: - Training
 
 struct TrainingChartSection: View {
+    @Environment(\.wellnessTheme) private var theme
     let sessions: [WorkoutSession]
     let range: AnalyticsRange
 
@@ -203,7 +205,7 @@ struct TrainingChartSection: View {
                                   unit: range.bucket.calendarComponent),
                         y: .value(String(localized: "sets", bundle: .module), item.value)
                     )
-                    .foregroundStyle(.blue.gradient)
+                    .foregroundStyle(theme.workout.gradient)
                 }
                 .chartYAxisLabel(String(localized: "sets", bundle: .module))
                 .frame(height: 180)
@@ -213,9 +215,9 @@ struct TrainingChartSection: View {
             }
 
             HStack(spacing: 16) {
-                MacroStat(label: "analyticsSessions", value: "\(completed.count)", color: .blue)
+                MacroStat(label: "analyticsSessions", value: "\(completed.count)", color: theme.workout)
                 // Completed sessions only: an abandoned one isn't training done.
-                MacroStat(label: "analyticsTotalSets", value: "\(completed.flatMap(\.sets).count)", color: .cyan)
+                MacroStat(label: "analyticsTotalSets", value: "\(completed.flatMap(\.sets).count)", color: theme.workout.opacity(0.7))
             }
             .padding(.top, 4)
         }
@@ -234,6 +236,7 @@ struct TrainingChartSection: View {
 // MARK: - Sleep
 
 struct SleepChartSection: View {
+    @Environment(\.wellnessTheme) private var theme
     let entries: [SleepEntry]
     let range: AnalyticsRange
 
@@ -253,7 +256,7 @@ struct SleepChartSection: View {
                                   unit: range.bucket.calendarComponent),
                         y: .value(String(localized: "hours", bundle: .module), item.value)
                     )
-                    .foregroundStyle(item.quality >= 4 ? Color.indigo : item.quality >= 3 ? Color.purple.opacity(0.7) : Color.red.opacity(0.7))
+                    .foregroundStyle(item.quality >= 4 ? theme.sleep : item.quality >= 3 ? theme.sleep.opacity(0.6) : Color.red.opacity(0.7))
                 }
                 .chartYAxisLabel(String(localized: "hours", bundle: .module))
                 .frame(height: 180)
@@ -266,12 +269,12 @@ struct SleepChartSection: View {
                 MacroStat(
                     label: "analyticsAvgHours",
                     value: averageHours.map { String(format: "%.1f", $0) } ?? "—",
-                    color: .indigo
+                    color: theme.sleep
                 )
                 MacroStat(
                     label: "analyticsAvgQuality",
                     value: avgQ.isEmpty ? "—" : String(format: "%.1f/5", Double(avgQ.reduce(0, +)) / Double(avgQ.count)),
-                    color: .purple
+                    color: theme.sleep.opacity(0.7)
                 )
             }
             .padding(.top, 4)
@@ -305,6 +308,7 @@ struct SleepChartSection: View {
 // MARK: - Body Weight
 
 struct BodyWeightChartSection: View {
+    @Environment(\.wellnessTheme) private var theme
     let entries: [BodyWeightEntry]
     let onLog: () -> Void
 
@@ -322,12 +326,12 @@ struct BodyWeightChartSection: View {
                         x: .value(String(localized: "date", bundle: .module), entry.recordedAt, unit: .day),
                         y: .value(String(localized: "kg", bundle: .module), entry.kg)
                     )
-                    .foregroundStyle(.teal)
+                    .foregroundStyle(theme.weight)
                     PointMark(
                         x: .value(String(localized: "date", bundle: .module), entry.recordedAt, unit: .day),
                         y: .value(String(localized: "kg", bundle: .module), entry.kg)
                     )
-                    .foregroundStyle(.teal)
+                    .foregroundStyle(theme.weight)
                 }
                 .chartYAxisLabel(String(localized: "kg", bundle: .module))
                 .frame(height: 180)
@@ -339,7 +343,7 @@ struct BodyWeightChartSection: View {
 
             if let latest = entries.sorted(by: { $0.recordedAt > $1.recordedAt }).first {
                 HStack(spacing: 16) {
-                    MacroStat(label: "analyticsLatest", value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", latest.kg), color: .teal)
+                    MacroStat(label: "analyticsLatest", value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", latest.kg), color: theme.weight)
                 }
                 .padding(.top, 4)
             }
@@ -369,6 +373,7 @@ struct SleepChartPoint: Identifiable {
 }
 
 struct ChartCard<Content: View>: View {
+    @Environment(\.wellnessTheme) private var theme
     let title: LocalizedStringKey
     let icon: String
     @ViewBuilder let content: Content
@@ -384,7 +389,7 @@ struct ChartCard<Content: View>: View {
             content
         }
         .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .background(theme.surface(or: .regularMaterial), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 

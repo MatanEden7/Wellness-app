@@ -317,6 +317,7 @@ struct CompletedEventRow: View {
 }
 
 struct MealRow: View {
+    @Environment(\.wellnessTheme) private var theme
     let meal: Meal
 
     /// Sum of the item rows as displayed (UI-9).
@@ -332,9 +333,9 @@ struct MealRow: View {
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                MacroLabel(rounded: shown.protein, label: "protein", color: .blue)
-                MacroLabel(rounded: shown.carbs, label: "carbs", color: .orange)
-                MacroLabel(rounded: shown.fat, label: "fat", color: .yellow)
+                MacroLabel(rounded: shown.protein, label: "protein", color: theme.protein)
+                MacroLabel(rounded: shown.carbs, label: "carbs", color: theme.carbs)
+                MacroLabel(rounded: shown.fat, label: "fat", color: theme.fat)
             }
             .font(.caption)
         }
@@ -343,6 +344,7 @@ struct MealRow: View {
 }
 
 struct NutritionSummaryRow: View {
+    @Environment(\.wellnessTheme) private var theme
     let totals: DisplayedMacros
 
     /// A total already built from displayed rows (see `DisplayedMacros`).
@@ -361,9 +363,9 @@ struct NutritionSummaryRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 20) {
-                MacroLabel(rounded: totals.protein, label: "protein", color: .blue)
-                MacroLabel(rounded: totals.carbs, label: "carbs", color: .orange)
-                MacroLabel(rounded: totals.fat, label: "fat", color: .yellow)
+                MacroLabel(rounded: totals.protein, label: "protein", color: theme.protein)
+                MacroLabel(rounded: totals.carbs, label: "carbs", color: theme.carbs)
+                MacroLabel(rounded: totals.fat, label: "fat", color: theme.fat)
             }
             .font(.subheadline)
         }

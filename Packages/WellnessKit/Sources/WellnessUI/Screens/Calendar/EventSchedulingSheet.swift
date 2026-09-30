@@ -4,6 +4,7 @@ import WellnessStores
 import WellnessDomain
 
 struct EventSchedulingSheet: View {
+    @Environment(\.wellnessTheme) private var theme
     @Environment(CalendarFeatureStore.self) private var calendarStore
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(WorkoutFeatureStore.self) private var workoutStore
@@ -301,7 +302,7 @@ struct EventSchedulingSheet: View {
             } label: {
                 HStack {
                     Image(systemName: "figure.strengthtraining.traditional")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(theme.workout)
                     Text("\(exerciseCount) \(String(localized: "exercises", bundle: .module))")
                         .font(.subheadline)
                     Spacer()
@@ -626,10 +627,10 @@ struct EventSchedulingSheet: View {
                 }
 
                 HStack(spacing: 16) {
-                    macroColumn(label: "kcal", value: "\(FoodNutritionMath.roundedInt(macros.kcal))", color: .orange)
-                    macroColumn(label: "macroP", value: gramsValue(FoodNutritionMath.roundedInt(macros.protein)), color: .blue)
-                    macroColumn(label: "macroC", value: gramsValue(FoodNutritionMath.roundedInt(macros.carbs)), color: .green)
-                    macroColumn(label: "macroF", value: gramsValue(FoodNutritionMath.roundedInt(macros.fat)), color: .yellow)
+                    macroColumn(label: "kcal", value: "\(FoodNutritionMath.roundedInt(macros.kcal))", color: theme.nutrition)
+                    macroColumn(label: "macroP", value: gramsValue(FoodNutritionMath.roundedInt(macros.protein)), color: theme.protein)
+                    macroColumn(label: "macroC", value: gramsValue(FoodNutritionMath.roundedInt(macros.carbs)), color: theme.carbs)
+                    macroColumn(label: "macroF", value: gramsValue(FoodNutritionMath.roundedInt(macros.fat)), color: theme.fat)
                 }
             }
         }

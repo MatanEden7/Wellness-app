@@ -43,6 +43,29 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue.rawValue, forKey: Self.appearanceModeKey) }
     }
 
+    // MARK: - Advanced theme
+
+    /// `ThemePreset.id`, or `ThemePreset.customId` when the user edited colours.
+    public static let themePresetKey = "theme_preset_id"
+    /// JSON `ThemePalette`; only read when the preset is custom.
+    public static let themeCustomPaletteKey = "theme_custom_palette"
+
+    public var themePresetId: String {
+        get { defaults.string(forKey: Self.themePresetKey) ?? ThemePreset.classicId }
+        set { defaults.set(newValue, forKey: Self.themePresetKey) }
+    }
+
+    public var customThemePalette: ThemePalette? {
+        get { ThemePalette.decoded(defaults.string(forKey: Self.themeCustomPaletteKey)) }
+        set { defaults.set(newValue?.encoded(), forKey: Self.themeCustomPaletteKey) }
+    }
+
+    /// The palette in effect: the custom one when selected (and valid), else the preset.
+    public var activeThemePalette: ThemePalette {
+        if themePresetId == ThemePreset.customId, let custom = customThemePalette { return custom }
+        return ThemePreset.preset(id: themePresetId)?.palette ?? .systemDefault
+    }
+
     // MARK: - Nutrition goals
 
     private static let sleepGoalHoursKey = "sleep_goal_hours"
@@ -190,6 +213,7 @@ public final class Preferences: @unchecked Sendable {
         (defaultRestTimeKey, .int),
         (restTimerSoundKey, .bool), (restTimerVolumeKey, .double),
         (appearanceModeKey, .string), (accentColorHexKey, .string),
+        (themePresetKey, .string), (themeCustomPaletteKey, .string),
     ]
 
     /// Keys `restoreAll` will accept; anything else in a backup is ignored.
