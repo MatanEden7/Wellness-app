@@ -1,173 +1,205 @@
 # Wellness App — Repository Guide
 
-> Native SwiftUI / SwiftData iOS app. Zero third-party dependencies.
+> Native SwiftUI / SwiftData iOS app (iPhone). No third-party dependencies.
 
 ---
 
 ## Architecture Overview
 
-A **100% Swift** wellness tracking app: meals, workouts, sleep, calendar
-scheduling, analytics, widgets, and Live Activities. The Flutter codebase this
-replaced lives in git history on `rc` and `main`.
+A **100% Swift** wellness tracker: meals, workouts, sleep, body weight, calendar
+scheduling, analytics, widgets, Live Activities, and (on `trainer-platform` / `5.5`) a
+trainer/trainee coaching layer. The Flutter app this replaced lives on the `flutter`
+branch. Superseded Flutter-era docs are in `docs/archive/`.
 
-| Layer | Where | What |
+Nine modules in one local SPM package, `Packages/WellnessKit/Package.swift`. Dependencies
+point downward only:
+
+| Layer | Module | What |
 |---|---|---|
-| Models | `WellnessModels` | Value types, enums, IDs — Foundation only |
-| Domain | `WellnessDomain` | Pure logic: nutrition math, setup engine, generators, rest prescription |
-| Catalog | `WellnessCatalog` | Starter foods + exercises as JSON resources |
-| Persistence | `WellnessPersistence` | SwiftData `@Model` classes + store protocols |
-| Services | `WellnessServices` | Backup, notifications, preferences, widget snapshots, App Intents |
-| Stores | `WellnessStores` | `@Observable @MainActor` feature stores wrapping persistence |
-| UI | `WellnessUI` | SwiftUI screens, app shell, localization (915 keys × en/he) |
-
-All seven modules live in one SPM local package:
-`Packages/WellnessKit/Package.swift`.
+| Models | `WellnessModels` | Value types and enums: `LocalDate`, `EventOccurrence`, vocabulary enums (`MuscleGroup`, `ExerciseUnit`, `ActivityLevel`, `DietType`, each with `init(legacy:)`), `ActivityAttributes` (imports ActivityKit) |
+| Domain | `WellnessDomain` | Pure logic: `SetupEngine` targets and safety gates, workout/meal/calendar generators, `ProfileFit`, `MealPortionSolver`, `FoodNutritionMath`, `RestTimer`, `WorkoutHistory`, analytics helpers |
+| Catalog | `WellnessCatalog` | Starter foods (235) and exercises (115) as JSON resources, bilingual authoring data |
+| Persistence | `WellnessPersistence` | SwiftData `@Model`s, `SwiftDataStore` (`@ModelActor`), store protocols, in-memory doubles, `WellnessSchemaV1` + `WellnessMigrationPlan` |
+| Services | `WellnessServices` | `NotificationCoordinator`/`NotificationScheduler`, backup, preferences, setup flags, content language and regeneration, widget snapshot, App Intents, `Log` |
+| Stores | `WellnessStores` | `@MainActor @Observable` feature stores (meals, workouts, sleep, body weight, calendar, analytics, profile) |
+| Sync | `WellnessSync` | Sync envelope, merge resolver, dependency order, outbox, cursor, server-stamped clock (transport not built yet) |
+| Trainer | `WellnessTrainer` | Coaching domain: activity ranges and series, adherence, coach changes, invites, capabilities, sample roster |
+| UI | `WellnessUI` | SwiftUI screens, app shell and router, String Catalog (en + he) |
 
 ### Targets
 
 | Target | Bundle ID | What |
 |---|---|---|
 | WellnessApp | `com.matan.wellnessx123` | Main app (`App/`, `WellnessApp.xcodeproj`) |
-| WellnessWidgetsExtension | `com.matan.wellnessx123.widgets` | WidgetKit extension (`Widgets/`) |
+| WellnessWidgetsExtension | `com.matan.wellnessx123.widgets` | WidgetKit extension + Live Activities (`Widgets/`) |
+| WellnessAppUITests | — | XCUITest E2E suite (`UITests/`) |
 
-Both share the App Group `group.com.matan.wellnessx123` for widget data.
+Both app and widget carry the App Group `group.com.matan.wellnessx123`.
 
 ---
 
 ## Storage
 
-**SwiftData** with `@Model` classes in `WellnessPersistence`. The container is
-created by `WellnessContainer.create()` — one call in the app entry point.
-Tests use `ModelConfiguration(isStoredInMemoryOnly: true)`.
+**SwiftData**, one `@ModelActor` (`SwiftDataStore`) behind every store protocol, and one
+container from `WellnessContainer.create()` in `App/WellnessApp.swift`. A failure to open
+the store shows a recovery screen instead of crashing.
 
-### Data Models
+- **Schema:** `WellnessContainer.modelTypes` is the single model list. `WellnessSchemaV1`
+  reads it, and `WellnessMigrationPlan` holds future stages. New attributes must be
+  optional or have a literal default.
+- **Sync metadata and tombstones:** every row is `SyncTracked`. Deletes are soft
+  (`syncDeletedAt`). The tombstone filter sits *inside* fetch predicates, before
+  `fetchLimit`. `purgeTombstones` runs from the Backup screen.
+- **Updates are content-only:** `update*` never overwrites `createdAt`, `origin`,
+  `sourceEventId`, `isFavorite` or `customRest`. Favorites change only through
+  `set*TemplateFavorite`.
+- **Indexes** sit on FK and date columns (`mealId`, `templateId`, `sessionId`, meal `date`
+  and `loggedAt`, sleep `startedAt`). Joins are batched, not N+1.
+- **Viewing store** (trainer): a second container per viewed client, destroyed together
+  with its `-wal`/`-shm` sidecars on switch.
+
+### Data models
 
 | Model | Content |
 |---|---|
-| `SDFood` | Food catalog with nutrition per unit |
-| `SDMeal` / `SDMealItem` | Meal entries with denormalized nutrition |
-| `SDMealTemplate` / `SDMealTemplateItem` | Reusable meal recipes |
-| `SDExercise` | Exercise library (muscle, equipment) |
-| `SDWorkoutTemplate` / `SDTemplateExercise` | Workout routines |
-| `SDWorkoutSession` / `SDSetEntry` | Completed/in-progress workouts |
-| `SDSleepEntry` | Sleep tracking |
-| `SDBodyWeight` | Weigh-ins (upserted per calendar day) |
-| `SDScheduledEvent` | Calendar events |
-| `SDUserProfile` | Physical stats, goals, preferences |
+| `SDFoodItem` | Food catalog, nutrition per unit, allergen tags |
+| `SDMeal` / `SDMealItem` | Logged meals (`date`, `loggedAt`, optional `sourceEventId`) |
+| `SDMealTemplate` / `SDMealTemplateItem` | Reusable meals (generated or user) |
+| `SDExercise` | Exercise library |
+| `SDWorkoutTemplate` / `SDTemplateExercise` | Workout routines, rest rows |
+| `SDWorkoutSession` / `SDSetEntry` | Sessions and logged sets |
+| `SDSleepEntry` | Sleep |
+| `SDBodyWeightEntry` | Weigh-ins |
+| `SDScheduledEvent` | Calendar events and recurrence rules (the series) |
+| `SDEventOccurrence` | Per-day state of a recurring event: completed, skipped, linked log |
+| `SDUserProfile` | Physical stats, goals, derived targets |
 
-### Store Protocols
+### Calendar model
 
-Each domain area has a protocol (`FoodStore`, `MealStore`, etc.) that the
-`SwiftDataStore` actor conforms to. Feature stores in `WellnessStores` wrap
-these protocols, providing `@Observable` state for SwiftUI.
-
----
-
-## Nutrition Math
-
-All unit conversion and macro math is in `WellnessDomain`:
-
-- `FoodServingKind` — the enum (`per100g`, `perGram`, `perMl`, `perOz`, `perCount`)
-- `FoodServingKindParser` — maps a unit string to a kind
-- `FoodNutritionMath` — the single source of truth for display/stored quantity
-  conversion and macro computation
+A `ScheduledEvent` is a *series*. `RecurrenceMatcher` decides which `LocalDate`s it lands
+on, using one Gregorian calendar with Sunday = 1 (`Calendar.wellnessGregorian`).
+Completing or skipping one day writes an `EventOccurrence` keyed by (eventId,
+LocalDate). A day counts as "done" when a log (meal, session, sleep) is linked to that
+occurrence. The series row is never mutated for a single day.
 
 ---
 
-## Content Language
+## Notifications
 
-English + Hebrew. **Content is written in one language, once, and never
-re-resolved.** Chrome follows the current language; content does not.
+`NotificationCoordinator` is the only scheduler. It expands occurrences over 60 days
+within iOS's 64-request cap and reschedules wholesale on launch, on foreground, after
+calendar mutations, on preference changes, and from a `BGAppRefreshTask`.
 
-| Kind | Example | Language decided |
-|---|---|---|
-| Content (stored rows) | food/exercise names, template names | once, at seed or generation time |
-| Chrome (rendered labels) | buttons, enum labels, unit strings | every build, from current locale |
+| Identifier | Used for |
+|---|---|
+| `occ_<eventId>_<yyyy-mm-dd>` | event occurrences (the only ones a reschedule cancels) |
+| `snooze_<eventId>_…` | real delayed snoozes |
+| `rest_end` | the workout rest-over alert |
+
+Notification actions arrive in `App/AppDelegate` and are handled by
+`NotificationActionHandler` (`App/AppRouter.swift`). They are queued until the stores
+have loaded.
 
 ---
+
+## Setup & safety
+
+`SetupCoordinator` seeds the catalog and generates templates and a schedule. It writes
+`SetupFlags.setup_version` only after that succeeds; the shell stays covered until then,
+and a killed setup resumes on next launch. "Delete Everything" resets the flag.
+
+`SetupEngine` targets have these safety gates:
+- no calorie deficit under 18 or at BMI < 18.5;
+- "other" sex uses the midpoint constant;
+- macro floors are scaled so the macros never sum above the calorie target.
+
+User goal overrides live in `Preferences.*Override`, and the effective targets are the
+profile targets unless overridden.
+
+---
+
+## Nutrition math
+
+`FoodNutritionMath` + `FoodServingKind` (WellnessDomain) is the single source of truth for
+unit conversion, macro computation, and localized unit labels. Screens don't do unit
+math.
+
+---
+
+## Content language
+
+English + Hebrew (Hebrew is the default). **Content is written in one language, once**,
+at seed or generation time. Chrome (UI strings) follows the current language. Changing
+content language is an explicit regeneration that keeps user renames and favorites.
+Never key a lookup on a stored name: use catalog ids or the vocabulary enums.
 
 ## Localization
 
-915 keys × 2 languages (en, he) in a single String Catalog:
-`WellnessUI/Resources/Localizable.xcstrings`.
-
-Access via `L10n.tr("key")` or SwiftUI `Text("key")` within the WellnessUI module.
-
-Parity test in `WellnessUITests/LocalizationParityTests.swift` asserts:
-- Every key has both en and he
-- No empty values
-- Format specifiers match between languages
-- Key count is 915
+One String Catalog, `WellnessUI/Resources/Localizable.xcstrings` (1,320 keys, en + he, with
+Hebrew one/two/other plural variations for counts). The widget extension has its own
+small catalog (`Widgets/Localizable.xcstrings`). `App/Resources/Localizable.xcstrings`
+holds only the store-recovery screen, which runs before the package UI can load. Use `Text("key", bundle: .module)` / `String(localized:bundle:)`.
+`Tests/WellnessUITests` asserts en/he parity, format-specifier agreement, that referenced
+keys exist, and that there is no hardcoded English in screens.
 
 ---
 
-## Widgets & Live Activities
+## Widgets, Live Activities, Intents
 
-Nine widgets in `Widgets/`:
-
-| Widget | Family | Content |
-|---|---|---|
-| TodayWidget | small, medium | Calorie ring + macro chips |
-| NextUpWidget | medium | Next 3 calendar events |
-| WeekWidget | large | 7-day adherence grid |
-| StreakWidget | small | Workout streak count |
-| WorkoutLiveActivity | Dynamic Island + banner | Current exercise, set count, rest timer |
-| SleepLiveActivity | Dynamic Island + banner | Elapsed sleep time |
-| LockScreenWidgets | accessoryCircular/Rectangular/Inline | Calorie gauge, next event, streak |
-
-Data shared via `WidgetSnapshotStore` (UserDefaults in the app group).
-
----
-
-## App Intents
-
-Four Siri Shortcuts (`WellnessIntents.swift`): Log Meal, Start Workout, Start
-Sleep Timer, Log Body Weight. English + Hebrew phrases.
+- **Widgets** (`Widgets/`): Today, Next Up, Week, Streak and the lock-screen family. They read
+  a `WidgetSnapshot` that the app writes to the App Group (`WidgetSnapshotWriter`) on
+  launch, on foreground and after data changes, then reloads the timelines. Each widget
+  checks the snapshot is from today and deep-links through the app's URL scheme.
+- **Live Activities**: Workout (exercise, sets, rest end) and Sleep (elapsed). Started,
+  updated and ended by `LiveActivityController` from the session and sleep lifecycle;
+  stale ones are ended at launch.
+- **App Intents** (`WellnessServices/AppIntents`): Log Body Weight writes an entry. Log
+  Meal, Start Workout and Start Sleep open the app on the right screen through a pending
+  deep link. The `AppShortcutsProvider` (Siri phrases, en + he) has to live in the app
+  target (`App/AppShortcuts.swift`): the system ignores a provider declared in a package.
+- **Deep links**: `wellness://tab/<tab>`, `wellness://meals/new`, `wellness://calendar`,
+  parsed by `WellnessDeepLink` and routed by `AppRouter.open(url:)`.
+- **Background refresh**: `App/BackgroundRefresh.swift` (`com.matan.wellnessx123.refresh`)
+  tops up notifications and widgets roughly every 12 hours.
 
 ---
 
-## Key Files
+## Key files
 
 | Path | Purpose |
 |---|---|
-| `App/WellnessApp.swift` | `@main` entry point |
-| `App/RootView.swift` | SwiftData container setup |
-| `App/AppRouter.swift` | Navigation routing |
-| `App/Wellness.entitlements` | App Group entitlement |
-| `Packages/WellnessKit/` | All seven SPM modules |
-| `Widgets/` | WidgetKit extension (9 widgets) |
-| `parity/` | Migration evidence: golden corpus, test inventory |
-| `docs/` | Project tracking (see `CLAUDE.md`) |
+| `App/WellnessApp.swift` | `@main`, container (with recovery screen), `AppStores`, scene-phase hooks |
+| `App/RootView.swift` | Start path → onboarding → shell |
+| `App/SetupCoordinator.swift` | First-run seeding and generation |
+| `App/StoreRecoveryView.swift` | Shown if the SwiftData store can't be opened |
+| `App/AppShortcuts.swift` | Siri / Shortcuts phrases |
+| `App/AppDelegate.swift`, `App/AppRouter.swift` | Notification delegate and action handler |
+| `Packages/WellnessKit/Sources/WellnessUI/AppRoute.swift` | Tabs, routes, `AppRouter`, deep links |
+| `Widgets/` | WidgetKit extension |
+| `parity/golden/` | Golden corpus replayed by `ParityTests` |
+| `.github/workflows/swift.yml` | CI |
+| `docs/` | Project tracking (see `CLAUDE.md`); `docs/DEBUG.md` is the audit |
 
 ---
 
 ## Development
 
-### Build
+See `docs/TESTING.md` for suites and CI, and `docs/RELEASE.md` for shipping.
 
 ```bash
-# SPM tests (no simulator needed)
 cd Packages/WellnessKit && swift test
-
-# Xcode build
 xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
-  -destination 'platform=iOS Simulator,name=iPhone 17' build
-
-# Widget extension
-xcodebuild -project WellnessApp.xcodeproj -target WellnessWidgetsExtension \
-  -destination 'platform=iOS Simulator,name=iPhone 17' build
+  -destination 'generic/platform=iOS Simulator' build
 ```
 
-### Tech Stack
+### Tech stack
 
-- **Swift 6.2** with strict concurrency (`Sendable` throughout)
-- **SwiftUI** with Liquid Glass (iOS 26+)
-- **SwiftData** for persistence
-- **WidgetKit** + **ActivityKit** for widgets and Live Activities
-- **AppIntents** for Siri Shortcuts
-- Zero third-party packages
-- Team: `R6NSBVKVXV`, deployment target iOS 26.0
+- **Swift 6.2**, Swift 6 language mode, strict concurrency
+- **SwiftUI**, **SwiftData**, **WidgetKit** + **ActivityKit**, **AppIntents**, **BackgroundTasks**
+- iPhone only, portrait. **Deployment target iOS 18.0**, because the main test phone runs
+  iOS 18.7. iOS 26 APIs (Liquid Glass) are used behind availability checks.
+- Signing team `R6NSBVKVXV`. No third-party packages.
 
 ---
 
-**Last Updated**: August 2026
+**Last updated**: 2026-09-30
