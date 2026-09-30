@@ -146,12 +146,23 @@ public struct MealTemplateItem: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
+/// The intended slot of a generated meal template in the day (CAL-9). Language
+/// independent: the calendar pairs events to templates by this, never by
+/// position or by the (translated) template name.
+public enum MealSlot: String, Codable, CaseIterable, Sendable {
+    case breakfast, brunch, lunch, snack, dinner
+    /// Intermittent-fasting 16:8 eating window.
+    case firstMeal, secondMeal, finalMeal
+}
+
 public struct MealTemplate: Identifiable, Codable, Hashable, Sendable {
     public var id: String
     public var name: String
     public var description: String?
     public var origin: TemplateOrigin
     public var isFavorite: Bool
+    /// Set on generated templates; nil for user templates and older data.
+    public var slot: MealSlot?
     public var createdAt: Date
     public var updatedAt: Date
     public var items: [MealTemplateItem]
@@ -164,13 +175,15 @@ public struct MealTemplate: Identifiable, Codable, Hashable, Sendable {
         isFavorite: Bool = false,
         createdAt: Date = .now,
         updatedAt: Date = .now,
-        items: [MealTemplateItem] = []
+        items: [MealTemplateItem] = [],
+        slot: MealSlot? = nil
     ) {
         self.id = id
         self.name = name
         self.description = description
         self.origin = origin
         self.isFavorite = isFavorite
+        self.slot = slot
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.items = items

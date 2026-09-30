@@ -1,4 +1,5 @@
 import SwiftUI
+import WellnessDomain
 import WellnessModels
 import WellnessServices
 import WellnessStores
@@ -113,10 +114,13 @@ public struct DashboardScreen: View {
     private func calorieCard(profile: UserProfile) -> some View {
         let isWeek = timeframe == .week
         let days = 7.0
-        let kcal = rangeMeals.reduce(0) { $0 + $1.totalKcal }
-        let protein = rangeMeals.reduce(0) { $0 + $1.totalProtein }
-        let carbs = rangeMeals.reduce(0) { $0 + $1.totalCarbs }
-        let fat = rangeMeals.reduce(0) { $0 + $1.totalFat }
+        // Same rule as the Meals tab: the sum of the rounded meal rows (UI-9), so
+        // the two screens show the same day total.
+        let shown = DisplayedMacros(meals: rangeMeals)
+        let kcal = Double(shown.kcal)
+        let protein = Double(shown.protein)
+        let carbs = Double(shown.carbs)
+        let fat = Double(shown.fat)
         // Derived from the profile unless the user set an override (GAP-2).
         let targets = Preferences().effectiveTargets(for: profile)
         let kcalTarget = isWeek ? targets.kcal * days : targets.kcal

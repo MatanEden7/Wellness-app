@@ -1,14 +1,6 @@
 import Foundation
 import WellnessModels
 
-public enum L10n {
-    public static func tr(_ key: String, _ args: any CVarArg...) -> String {
-        let format = Bundle.module.localizedString(forKey: key, value: nil, table: nil)
-        if args.isEmpty { return format }
-        return String(format: format, arguments: args)
-    }
-}
-
 func muscleLabel(_ muscle: String) -> String {
     // Resolve through the language-independent enum so a muscle stored in Hebrew,
     // English, or as a lowercase key all get the localized label (WO-8 / DOM-2).

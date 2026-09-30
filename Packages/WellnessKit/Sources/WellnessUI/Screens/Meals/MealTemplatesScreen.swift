@@ -116,7 +116,7 @@ private struct MealTemplateListRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            Text(countLabel(template.items.count, one: "itemsCountOne", other: "itemsCountOther"))
+            Text("\(template.items.count) items", bundle: .module)
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

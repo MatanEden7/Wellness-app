@@ -18,9 +18,11 @@ public struct CalendarScheduleGenerator: Sendable {
         public let id: String
         public let name: String
         public let origin: TemplateOrigin
+        /// The slot the template was generated for (CAL-9); nil for user/legacy templates.
+        public let slot: MealSlot?
 
-        public init(id: String, name: String, origin: TemplateOrigin) {
-            self.id = id; self.name = name; self.origin = origin
+        public init(id: String, name: String, origin: TemplateOrigin, slot: MealSlot? = nil) {
+            self.id = id; self.name = name; self.origin = origin; self.slot = slot
         }
     }
 
@@ -28,9 +30,11 @@ public struct CalendarScheduleGenerator: Sendable {
         public let id: String
         public let name: String
         public let origin: TemplateOrigin
+        /// `.physio` for rehab templates (CAL-10); nil for training/legacy templates.
+        public let kind: WorkoutTemplateKind?
 
-        public init(id: String, name: String, origin: TemplateOrigin) {
-            self.id = id; self.name = name; self.origin = origin
+        public init(id: String, name: String, origin: TemplateOrigin, kind: WorkoutTemplateKind? = nil) {
+            self.id = id; self.name = name; self.origin = origin; self.kind = kind
         }
     }
 
@@ -58,36 +62,32 @@ public struct CalendarScheduleGenerator: Sendable {
 
     private static let workoutHour = 7
 
-    // CAL-10 (not fixed here): `WorkoutTemplateGenerator` marks both the main
-    // rotation and any per-injury physiotherapy templates as `origin: .generated`
-    // with nothing else distinguishing them, so `generated` below mixes them and
-    // physio sessions get cycled into the main weekly rotation slots instead of
-    // being scheduled on rest days as their own notes intend. Fixing this needs
-    // `WorkoutTemplateGenerator`/`TemplateOrigin` (both out of this agent's
-    // scope) to tag rehab templates distinctly — matching on the generated
-    // title text would violate "never key a lookup on a stored, translated
-    // name," so it isn't done here.
+    private static let physioHour = 18
+
+    /// Training templates fill the weekly rotation. Physio templates (CAL-10) are
+    /// scheduled separately as short sessions on the non-training days, so rehab
+    /// work never displaces a training slot. With no free day (7 training days)
+    /// they follow the first training days in the evening.
     private func buildWorkoutEvents(
         _ templates: [WorkoutTemplateRef],
         now: Date,
         makeId: () -> String
     ) -> [ScheduledEvent] {
-        let generated = templates.filter { $0.origin == .generated }
-        let main = generated.isEmpty ? templates : generated
-        guard !main.isEmpty else { return [] }
+        let physio = templates.filter { $0.kind == .physio }
+        let training = templates.filter { $0.kind != .physio }
+        let generated = training.filter { $0.origin == .generated }
+        let main = generated.isEmpty ? training : generated
 
         let cal = Calendar(identifier: .gregorian)
         let firstDay = cal.startOfDay(for: now)
         let scheduleDays = getScheduleDays()
         var events: [ScheduledEvent] = []
 
-        for (i, weekday) in scheduleDays.enumerated() {
-            let template = main[i % main.count]
+        func weekly(_ template: WorkoutTemplateRef, weekday: Int, hour: Int) -> ScheduledEvent {
             let firstOccurrence = Self.nextWeekdayOnOrAfter(firstDay, weekday, cal: cal)
             var components = cal.dateComponents([.year, .month, .day], from: firstOccurrence)
-            components.hour = Self.workoutHour
-
-            events.append(ScheduledEvent(
+            components.hour = hour
+            return ScheduledEvent(
                 id: makeId(),
                 title: template.name,
                 type: .workout,
@@ -95,7 +95,21 @@ public struct CalendarScheduleGenerator: Sendable {
                 recurrenceType: .weekly,
                 recurrenceDays: [weekday],
                 templateId: template.id
-            ))
+            )
+        }
+
+        if !main.isEmpty {
+            for (i, weekday) in scheduleDays.enumerated() {
+                events.append(weekly(main[i % main.count], weekday: weekday, hour: Self.workoutHour))
+            }
+        }
+
+        if !physio.isEmpty {
+            let restDays = Self.weekdayFillOrder.filter { !scheduleDays.contains($0) }
+            let days = restDays.isEmpty ? Array(scheduleDays.prefix(2)) : Array(restDays.prefix(3))
+            for (i, weekday) in days.enumerated() {
+                events.append(weekly(physio[i % physio.count], weekday: weekday, hour: Self.physioHour))
+            }
         }
         return events
     }
@@ -114,22 +128,29 @@ public struct CalendarScheduleGenerator: Sendable {
 
         let generated = mealTemplates.filter { $0.origin == .generated }
         let pool = generated.isEmpty ? mealTemplates : generated
+        // Templates carrying a slot pair by slot identity (CAL-9), so a slot the
+        // meal generator skipped keeps its own title instead of shifting every
+        // later one. Legacy templates without slots fall back to position, with
+        // no wraparound.
+        let bySlot = Dictionary(
+            pool.compactMap { t in t.slot.map { ($0, t) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let usesSlots = !bySlot.isEmpty
 
-        // Paired by position, not by slot identity (CAL-9): if the meal
-        // generator skips a slot upstream, `pool` is shorter than `times` and
-        // every later slot shifts. Indexing straight into `pool` (no modulo
-        // wraparound) at least stops an exhausted pool from wrapping back to
-        // reuse an early template for a much later slot — full alignment needs
-        // MealTemplateGenerator to tag each output with its intended slot so
-        // this can match by identity instead of position (out of scope here).
-        for (i, slot) in times.enumerated() {
-            let template = i < pool.count ? pool[i] : nil
+        for (i, entry) in times.enumerated() {
+            let template: MealTemplateRef?
+            if usesSlots {
+                template = bySlot[entry.slot]
+            } else {
+                template = i < pool.count ? pool[i] : nil
+            }
             var c = cal.dateComponents([.year, .month, .day], from: today)
-            c.hour = slot.hour; c.minute = slot.minute
+            c.hour = entry.hour; c.minute = entry.minute
 
             events.append(ScheduledEvent(
                 id: makeId(),
-                title: template?.name ?? slot.label,
+                title: template?.name ?? entry.slot.label(language),
                 type: .meal,
                 scheduledAt: cal.date(from: c)!,
                 recurrenceType: .daily,
@@ -160,39 +181,8 @@ public struct CalendarScheduleGenerator: Sendable {
 
     // MARK: - Helpers
 
-    private struct MealSlot {
-        let label: String
-        let hour: Int
-        let minute: Int
-    }
-
-    private func mealTimes() -> [MealSlot] {
-        switch profile.mealCountPerDay {
-        case "2":
-            return [
-                MealSlot(label: text("Lunch", "ארוחת צהריים"), hour: 12, minute: 30),
-                MealSlot(label: text("Dinner", "ארוחת ערב"), hour: 19, minute: 0),
-            ]
-        case "4":
-            return [
-                MealSlot(label: text("Breakfast", "ארוחת בוקר"), hour: 8, minute: 0),
-                MealSlot(label: text("Lunch", "ארוחת צהריים"), hour: 12, minute: 30),
-                MealSlot(label: text("Snack", "חטיף"), hour: 16, minute: 0),
-                MealSlot(label: text("Dinner", "ארוחת ערב"), hour: 19, minute: 30),
-            ]
-        case "intermittent_fasting_16_8":
-            return [
-                MealSlot(label: text("Lunch", "ארוחת צהריים"), hour: 12, minute: 0),
-                MealSlot(label: text("Snack", "חטיף"), hour: 16, minute: 0),
-                MealSlot(label: text("Dinner", "ארוחת ערב"), hour: 19, minute: 30),
-            ]
-        default:
-            return [
-                MealSlot(label: text("Breakfast", "ארוחת בוקר"), hour: 8, minute: 0),
-                MealSlot(label: text("Lunch", "ארוחת צהריים"), hour: 12, minute: 30),
-                MealSlot(label: text("Dinner", "ארוחת ערב"), hour: 19, minute: 0),
-            ]
-        }
+    private func mealTimes() -> [MealSlotPlan.Entry] {
+        MealSlotPlan.entries(forMealCount: profile.mealCountPerDay)
     }
 
     static func nextWeekdayOnOrAfter(_ from: Date, _ weekday: Int, cal: Calendar = .init(identifier: .gregorian)) -> Date {

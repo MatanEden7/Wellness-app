@@ -1278,5 +1278,365 @@
         "origin": "generated"
       }
     ]
+  },
+  {
+    "language": "en",
+    "profileKey": "mid_male_keto_gym5",
+    "templateCount": 3,
+    "templates": [
+      {
+        "description": "Eggs with avocado and sautéed greens",
+        "items": [
+          {
+            "amount": 1,
+            "foodId": "5"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "36"
+          },
+          {
+            "amount": 3.05,
+            "foodId": "53"
+          },
+          {
+            "amount": 0.95,
+            "foodId": "31"
+          },
+          {
+            "amount": 4,
+            "foodId": "40"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "Breakfast: Eggs, Avocado & Greens",
+        "origin": "generated"
+      },
+      {
+        "description": "Lean chicken with roasted vegetables and olive oil",
+        "items": [
+          {
+            "amount": 2,
+            "foodId": "1"
+          },
+          {
+            "amount": 4,
+            "foodId": "40"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "84"
+          },
+          {
+            "amount": 1,
+            "foodId": "36"
+          },
+          {
+            "amount": 1,
+            "foodId": "23"
+          }
+        ],
+        "name": "Lunch: Chicken & Roasted Vegetables",
+        "origin": "generated"
+      },
+      {
+        "description": "Oily fish with greens and olive oil",
+        "items": [
+          {
+            "amount": 1.75,
+            "foodId": "2"
+          },
+          {
+            "amount": 2,
+            "foodId": "40"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "157"
+          },
+          {
+            "amount": 0.9,
+            "foodId": "36"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "Dinner: Salmon & Greens",
+        "origin": "generated"
+      }
+    ]
+  },
+  {
+    "language": "he",
+    "profileKey": "mid_male_keto_gym5",
+    "templateCount": 3,
+    "templates": [
+      {
+        "description": "ביצים עם אבוקדו וירוקים מוקפצים",
+        "items": [
+          {
+            "amount": 1,
+            "foodId": "5"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "36"
+          },
+          {
+            "amount": 3.05,
+            "foodId": "53"
+          },
+          {
+            "amount": 0.95,
+            "foodId": "31"
+          },
+          {
+            "amount": 4,
+            "foodId": "40"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "ארוחת בוקר: ביצים, אבוקדו וירוקים",
+        "origin": "generated"
+      },
+      {
+        "description": "עוף רזה עם ירקות צלויים ושמן זית",
+        "items": [
+          {
+            "amount": 2,
+            "foodId": "1"
+          },
+          {
+            "amount": 4,
+            "foodId": "40"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "84"
+          },
+          {
+            "amount": 1,
+            "foodId": "36"
+          },
+          {
+            "amount": 1,
+            "foodId": "23"
+          }
+        ],
+        "name": "ארוחת צהריים: עוף וירקות צלויים",
+        "origin": "generated"
+      },
+      {
+        "description": "דג שמן עם ירוקים ושמן זית",
+        "items": [
+          {
+            "amount": 1.75,
+            "foodId": "2"
+          },
+          {
+            "amount": 2,
+            "foodId": "40"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "157"
+          },
+          {
+            "amount": 0.9,
+            "foodId": "36"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "ארוחת ערב: סלמון וירוקים",
+        "origin": "generated"
+      }
+    ]
+  },
+  {
+    "language": "en",
+    "profileKey": "mid_female_paleo_db3",
+    "templateCount": 3,
+    "templates": [
+      {
+        "description": "Eggs with avocado and sautéed greens",
+        "items": [
+          {
+            "amount": 1,
+            "foodId": "5"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "36"
+          },
+          {
+            "amount": 2.05,
+            "foodId": "53"
+          },
+          {
+            "amount": 4,
+            "foodId": "31"
+          },
+          {
+            "amount": 1,
+            "foodId": "40"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "Breakfast: Eggs, Avocado & Greens",
+        "origin": "generated"
+      },
+      {
+        "description": "Lean chicken with roasted vegetables and olive oil",
+        "items": [
+          {
+            "amount": 1.55,
+            "foodId": "1"
+          },
+          {
+            "amount": 1,
+            "foodId": "40"
+          },
+          {
+            "amount": 4,
+            "foodId": "84"
+          },
+          {
+            "amount": 0.35,
+            "foodId": "36"
+          },
+          {
+            "amount": 1,
+            "foodId": "23"
+          }
+        ],
+        "name": "Lunch: Chicken & Roasted Vegetables",
+        "origin": "generated"
+      },
+      {
+        "description": "Oily fish, roast sweet potato and greens",
+        "items": [
+          {
+            "amount": 0.8,
+            "foodId": "2"
+          },
+          {
+            "amount": 2.4,
+            "foodId": "19"
+          },
+          {
+            "amount": 1,
+            "foodId": "40"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "Dinner: Salmon & Sweet Potato",
+        "origin": "generated"
+      }
+    ]
+  },
+  {
+    "language": "he",
+    "profileKey": "mid_female_paleo_db3",
+    "templateCount": 3,
+    "templates": [
+      {
+        "description": "ביצים עם אבוקדו וירוקים מוקפצים",
+        "items": [
+          {
+            "amount": 1,
+            "foodId": "5"
+          },
+          {
+            "amount": 0.25,
+            "foodId": "36"
+          },
+          {
+            "amount": 2.05,
+            "foodId": "53"
+          },
+          {
+            "amount": 4,
+            "foodId": "31"
+          },
+          {
+            "amount": 1,
+            "foodId": "40"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "ארוחת בוקר: ביצים, אבוקדו וירוקים",
+        "origin": "generated"
+      },
+      {
+        "description": "עוף רזה עם ירקות צלויים ושמן זית",
+        "items": [
+          {
+            "amount": 1.55,
+            "foodId": "1"
+          },
+          {
+            "amount": 1,
+            "foodId": "40"
+          },
+          {
+            "amount": 4,
+            "foodId": "84"
+          },
+          {
+            "amount": 0.35,
+            "foodId": "36"
+          },
+          {
+            "amount": 1,
+            "foodId": "23"
+          }
+        ],
+        "name": "ארוחת צהריים: עוף וירקות צלויים",
+        "origin": "generated"
+      },
+      {
+        "description": "דג שמן, בטטה צלויה וירקות",
+        "items": [
+          {
+            "amount": 0.8,
+            "foodId": "2"
+          },
+          {
+            "amount": 2.4,
+            "foodId": "19"
+          },
+          {
+            "amount": 1,
+            "foodId": "40"
+          },
+          {
+            "amount": 1,
+            "foodId": "24"
+          }
+        ],
+        "name": "ארוחת ערב: סלמון ובטטה",
+        "origin": "generated"
+      }
+    ]
   }
 ]

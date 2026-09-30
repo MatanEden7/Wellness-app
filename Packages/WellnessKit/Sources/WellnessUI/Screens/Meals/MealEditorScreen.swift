@@ -39,12 +39,8 @@ public struct MealEditorScreen: View {
             }
 
             Section {
-                NutritionSummaryRow(
-                    kcal: items.reduce(0) { $0 + $1.kcal },
-                    protein: items.reduce(0) { $0 + $1.protein },
-                    carbs: items.reduce(0) { $0 + $1.carbs },
-                    fat: items.reduce(0) { $0 + $1.fat }
-                )
+                // Sum of the rounded item rows below (UI-9).
+                NutritionSummaryRow(totals: DisplayedMacros.sum(items.map(DisplayedMacros.init(_:))))
             }
 
             Section {

@@ -5,36 +5,15 @@ import Testing
 @Suite("Deep screen audit")
 struct DeepScreenAuditTests {
 
-    private var screensDir: URL {
-        get throws {
-            let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            return cwd
-                .appendingPathComponent("Sources")
-                .appendingPathComponent("WellnessUI")
-                .appendingPathComponent("Screens")
-        }
-    }
-
+    /// Located through `#filePath` (SourceAudit); a missing directory throws.
     private func allSwiftFiles() throws -> [(URL, String)] {
-        let dir = try screensDir
-        let fm = FileManager.default
-        guard let enumerator = fm.enumerator(at: dir, includingPropertiesForKeys: nil) else {
-            return []
-        }
-        var files: [(URL, String)] = []
-        for case let file as URL in enumerator where file.pathExtension == "swift" {
-            let content = try String(contentsOf: file, encoding: .utf8)
-            files.append((file, content))
-        }
-        return files
+        try SourceAudit.screenFiles().map { ($0.url, $0.text) }
     }
 
-    private func catalogKeys() throws -> Set<String> {
-        let url = try #require(Bundle.module.url(forResource: "Localizable", withExtension: "xcstrings"))
-        let data = try Data(contentsOf: url)
-        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        let strings = json["strings"] as! [String: Any]
-        return Set(strings.keys)
+    /// A screen the audit is about must exist: a missing file fails the test
+    /// instead of returning early (TST-7).
+    private func screenSource(_ name: String) throws -> String {
+        try SourceAudit.screen(named: name).text
     }
 
     @Test("Every screen file uses localized navigation titles")
@@ -102,9 +81,7 @@ struct DeepScreenAuditTests {
 
     @Test("Onboarding screen uses localized strings for all steps")
     func onboardingStepsLocalized() throws {
-        let files = try allSwiftFiles()
-        let onboarding = files.first { $0.0.lastPathComponent == "OnboardingScreen.swift" }
-        guard let (_, content) = onboarding else { return }
+        let content = try screenSource("OnboardingScreen.swift")
 
         let hardcodedEnglish = [
             "\"Welcome\"", "\"Next\"", "\"Get Started\"",
@@ -127,9 +104,7 @@ struct DeepScreenAuditTests {
 
     @Test("Settings screen uses localized strings for all rows")
     func settingsRowsLocalized() throws {
-        let files = try allSwiftFiles()
-        let settings = files.first { $0.0.lastPathComponent == "SettingsScreen.swift" }
-        guard let (_, content) = settings else { return }
+        let content = try screenSource("SettingsScreen.swift")
 
         let hardcodedLabels = [
             "\"Profile\"", "\"Notifications\"", "\"Appearance\"",
@@ -152,9 +127,7 @@ struct DeepScreenAuditTests {
 
     @Test("Dashboard screen uses localized macro labels")
     func dashboardMacrosLocalized() throws {
-        let files = try allSwiftFiles()
-        let dashboard = files.first { $0.0.lastPathComponent == "DashboardScreen.swift" }
-        guard let (_, content) = dashboard else { return }
+        let content = try screenSource("DashboardScreen.swift")
 
         #expect(!content.contains("macroRow(\"P\""), "Dashboard has hardcoded 'P' macro label")
         #expect(!content.contains("macroRow(\"C\""), "Dashboard has hardcoded 'C' macro label")
@@ -163,9 +136,7 @@ struct DeepScreenAuditTests {
 
     @Test("Analytics screen uses localized chart card titles")
     func analyticsChartTitlesLocalized() throws {
-        let files = try allSwiftFiles()
-        let analytics = files.first { $0.0.lastPathComponent == "AnalyticsScreen.swift" }
-        guard let (_, content) = analytics else { return }
+        let content = try screenSource("AnalyticsScreen.swift")
 
         let hardcodedTitles = [
             "ChartCard(title: \"Nutrition\"",
@@ -181,9 +152,7 @@ struct DeepScreenAuditTests {
 
     @Test("Sleep screen uses localized strings")
     func sleepScreenLocalized() throws {
-        let files = try allSwiftFiles()
-        let sleep = files.first { $0.0.lastPathComponent == "SleepScreen.swift" }
-        guard let (_, content) = sleep else { return }
+        let content = try screenSource("SleepScreen.swift")
 
         let hardcoded = [
             "\"Start Sleep Timer\"", "\"Last Night\"",
@@ -197,9 +166,7 @@ struct DeepScreenAuditTests {
 
     @Test("Workout session screen uses localized strings")
     func workoutSessionLocalized() throws {
-        let files = try allSwiftFiles()
-        let session = files.first { $0.0.lastPathComponent == "WorkoutSessionScreen.swift" }
-        guard let (_, content) = session else { return }
+        let content = try screenSource("WorkoutSessionScreen.swift")
 
         #expect(!content.contains("?? \"Exercise\""), "Workout session has hardcoded 'Exercise' fallback")
         #expect(!content.contains("?? \"Unknown\""), "Workout session has hardcoded 'Unknown' fallback")
@@ -207,9 +174,7 @@ struct DeepScreenAuditTests {
 
     @Test("Meal editor screen uses localized strings")
     func mealEditorLocalized() throws {
-        let files = try allSwiftFiles()
-        let editor = files.first { $0.0.lastPathComponent == "MealEditorScreen.swift" }
-        guard let (_, content) = editor else { return }
+        let content = try screenSource("MealEditorScreen.swift")
 
         #expect(!content.contains("?? \"Unknown Food\""), "Meal editor has hardcoded 'Unknown Food' fallback")
     }

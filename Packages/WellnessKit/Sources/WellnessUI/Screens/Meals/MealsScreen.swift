@@ -61,12 +61,9 @@ public struct MealsScreen: View {
                             .foregroundStyle(.tertiary)
                     }
                 } else {
-                    NutritionSummaryRow(
-                        kcal: mealStore.totalKcal,
-                        protein: mealStore.totalProtein,
-                        carbs: mealStore.totalCarbs,
-                        fat: mealStore.totalFat
-                    )
+                    // The sum of the meal rows listed below, not a re-rounding of the
+                    // unrounded total (UI-9).
+                    NutritionSummaryRow(totals: DisplayedMacros(meals: mealStore.todayMeals))
                 }
             }
 
@@ -266,7 +263,7 @@ struct MealFavoriteRow: View {
                     .font(.headline)
             }
             HStack {
-                Text(countLabel(template.items.count, one: "foodsCountOne", other: "foodsCountOther"))
+                Text("\(template.items.count) foods", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if template.origin == .generated {
@@ -322,19 +319,22 @@ struct CompletedEventRow: View {
 struct MealRow: View {
     let meal: Meal
 
+    /// Sum of the item rows as displayed (UI-9).
+    private var shown: DisplayedMacros { DisplayedMacros(meal) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(meal.name)
                     .font(.headline)
                 Spacer()
-                Text("\(FoodNutritionMath.roundedInt(meal.totalKcal)) \(String(localized: "kcal", bundle: .module))")
+                Text("\(shown.kcal) \(String(localized: "kcal", bundle: .module))")
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 12) {
-                MacroLabel(value: meal.totalProtein, label: "protein", color: .blue)
-                MacroLabel(value: meal.totalCarbs, label: "carbs", color: .orange)
-                MacroLabel(value: meal.totalFat, label: "fat", color: .yellow)
+                MacroLabel(rounded: shown.protein, label: "protein", color: .blue)
+                MacroLabel(rounded: shown.carbs, label: "carbs", color: .orange)
+                MacroLabel(rounded: shown.fat, label: "fat", color: .yellow)
             }
             .font(.caption)
         }
@@ -343,22 +343,27 @@ struct MealRow: View {
 }
 
 struct NutritionSummaryRow: View {
-    let kcal: Double
-    let protein: Double
-    let carbs: Double
-    let fat: Double
+    let totals: DisplayedMacros
+
+    /// A total already built from displayed rows (see `DisplayedMacros`).
+    init(totals: DisplayedMacros) { self.totals = totals }
+
+    /// A single figure (e.g. a per-day average): each value is rounded once.
+    init(kcal: Double, protein: Double, carbs: Double, fat: Double) {
+        totals = DisplayedMacros(NutritionMacros(kcal: kcal, protein: protein, carbs: carbs, fat: fat))
+    }
 
     var body: some View {
         VStack(spacing: 8) {
-            Text("\(FoodNutritionMath.roundedInt(kcal))")
+            Text("\(totals.kcal)")
                 .font(.title.bold())
             Text("kcal", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 20) {
-                MacroLabel(value: protein, label: "protein", color: .blue)
-                MacroLabel(value: carbs, label: "carbs", color: .orange)
-                MacroLabel(value: fat, label: "fat", color: .yellow)
+                MacroLabel(rounded: totals.protein, label: "protein", color: .blue)
+                MacroLabel(rounded: totals.carbs, label: "carbs", color: .orange)
+                MacroLabel(rounded: totals.fat, label: "fat", color: .yellow)
             }
             .font(.subheadline)
         }
@@ -368,9 +373,17 @@ struct NutritionSummaryRow: View {
 }
 
 struct MacroLabel: View {
-    let value: Double
+    let rounded: Int
     let label: LocalizedStringKey
     let color: Color
+
+    init(rounded: Int, label: LocalizedStringKey, color: Color) {
+        self.rounded = rounded; self.label = label; self.color = color
+    }
+
+    init(value: Double, label: LocalizedStringKey, color: Color) {
+        self.init(rounded: FoodNutritionMath.roundedInt(value), label: label, color: color)
+    }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -378,7 +391,7 @@ struct MacroLabel: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
             HStack(spacing: 0) {
-                Text("\(FoodNutritionMath.roundedInt(value))")
+                Text("\(rounded)")
                 Text(String(localized: "grams", bundle: .module))
             }
             Text(label, bundle: .module)
@@ -388,12 +401,6 @@ struct MacroLabel: View {
 }
 
 // MARK: - Shared helpers
-
-/// "1 food" / "N foods": singular vs plural via two catalog keys (L10N-2).
-func countLabel(_ count: Int, one: String.LocalizationValue, other: String.LocalizationValue) -> String {
-    if count == 1 { return String(localized: one, bundle: .module) }
-    return String(format: String(localized: other, bundle: .module), count)
-}
 
 /// Language used for unit tokens ("g", "slice") — follows the UI language (UI-4).
 func currentUnitLanguage() -> AppLanguage {

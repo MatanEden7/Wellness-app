@@ -81,13 +81,16 @@ private func generate(
     #expect(ProfileFit.foodFits(food("3", "Yogurt", tags: [.dairy, .animalProduct]), p))
 }
 
-@Test func ketoAndPaleoDropJunkFoodButKeepRecipeStaples() {
+@Test func ketoAndPaleoDropJunkFoodAndTheirExcludedStaples() {
     for diet in ["keto", "paleo"] {
         let p = profile(diet: diet)
         #expect(!ProfileFit.foodFits(food("1", "Candy", category: .snacksAndSweets), p))
         #expect(!ProfileFit.foodFits(food("2", "Burger", category: .fastFood), p))
-        #expect(ProfileFit.foodFits(food("3", "Rice", category: .grains), p), "grains stay: every recipe's carb slot needs them")
     }
+    // Recipes cover the missing carb slot (MealRecipe.carbSwap), so grains can go (DOM-1).
+    #expect(!ProfileFit.foodFits(food("3", "Rice", category: .grains), profile(diet: "keto")), "keto: grains category is carb-dense")
+    #expect(!ProfileFit.foodFits(food("3", "Rice", tags: [.grain, .highCarb], category: .grains), profile(diet: "paleo")))
+    #expect(ProfileFit.foodFits(food("4", "Sweet potato", tags: [.highCarb], category: .grains), profile(diet: "paleo")), "paleo keeps starchy tubers")
 }
 
 @Test func omnivoreAndUnknownDietsFilterNothing() {

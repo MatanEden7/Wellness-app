@@ -77,7 +77,8 @@ private func withTargets(_ p: UserProfile) -> UserProfile {
     var out = p
     let t = SetupEngine.calculateTargets(
         sex: p.sex, weightKg: p.weightKg, heightCm: p.heightCm,
-        ageYears: p.ageYears, goal: p.goal, activityLevel: p.activityLevel
+        ageYears: p.ageYears, goal: p.goal, activityLevel: p.activityLevel,
+        dietType: p.dietType
     )
     out.bmr = t.bmr; out.tdee = t.tdee; out.calorieTarget = t.calorieTarget
     out.proteinTargetG = t.proteinG; out.fatTargetG = t.fatG; out.carbsTargetG = t.carbsG
@@ -169,7 +170,7 @@ private func normalized(_ value: Any) throws -> Any {
 
 @Test func goldenWorkoutGenerationReplays() throws {
     let golden = try loadGolden("workout_generation")
-    #expect(golden.count == 8)
+    #expect(golden.count == 10)
     for entry in golden {
         let key = entry["profileKey"] as! String
         let profile = try decodeProfile(entry["profile"] as! [String: Any])
@@ -185,7 +186,7 @@ private func normalized(_ value: Any) throws -> Any {
         ($0["profileKey"] as! String, try decodeProfile($0["profile"] as! [String: Any]))
     })
     let golden = try loadGolden("meal_generation")
-    #expect(golden.count == 16)
+    #expect(golden.count == 20)
     for entry in golden {
         let key = entry["profileKey"] as! String
         let lang: AppLanguage = (entry["language"] as! String) == "he" ? .hebrew : .english
@@ -212,6 +213,39 @@ private func normalized(_ value: Any) throws -> Any {
             }
         }
     }
+}
+
+@Test func goldenKetoAndPaleoProfilesAreActuallyFiltered() throws {
+    // DOM-1 remainder: keto has no carb-dense foods and stays under ~50 g carbs a
+    // day; paleo has no grains, legumes or dairy. Both still get a full day.
+    let wg = try loadGolden("workout_generation")
+    let profiles = try Dictionary(uniqueKeysWithValues: wg.map {
+        ($0["profileKey"] as! String, try decodeProfile($0["profile"] as! [String: Any]))
+    })
+    let foodsById = Dictionary(uniqueKeysWithValues: Catalog.foods.map { ($0.id, $0) })
+    var seen = Set<String>()
+    for entry in try loadGolden("meal_generation") {
+        let p = try #require(profiles[entry["profileKey"] as! String])
+        guard p.dietType == "keto" || p.dietType == "paleo" else { continue }
+        seen.insert(p.dietType)
+        let templates = entry["templates"] as! [[String: Any]]
+        #expect(templates.count == 3, "\(p.dietType) should still get every meal")
+        var carbs = 0.0
+        for template in templates {
+            for item in template["items"] as! [[String: Any]] {
+                let food = try #require(foodsById[item["foodId"] as! String])
+                let tags = Set(food.tags ?? [])
+                carbs += food.carbs * (item["amount"] as! Double)
+                if p.dietType == "keto" {
+                    #expect(!tags.contains(.highCarb) && food.category != .grains, "keto got \(food.name)")
+                } else {
+                    #expect(tags.isDisjoint(with: [.grain, .legume, .dairy, .processed]), "paleo got \(food.name)")
+                }
+            }
+        }
+        if p.dietType == "keto" { #expect(carbs <= 50, "keto day carbs \(carbs)") }
+    }
+    #expect(seen == ["keto", "paleo"])
 }
 
 // MARK: - Regeneration (opt-in)

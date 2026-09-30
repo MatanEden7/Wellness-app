@@ -7,7 +7,6 @@ public struct FoodCatalogScreen: View {
     @Environment(MealFeatureStore.self) private var mealStore
 
     @State private var searchText = ""
-    @State private var selectedCategory: FoodCategory?
     @State private var showStarter = true
     @State private var editingFood: FoodItem?
     @State private var showNewFood = false
@@ -78,9 +77,6 @@ public struct FoodCatalogScreen: View {
         var result = mealStore.foods
         if !showStarter {
             result = result.filter { !$0.isStarter }
-        }
-        if let cat = selectedCategory {
-            result = result.filter { $0.category == cat }
         }
         if !searchText.isEmpty {
             let query = searchText.lowercased()

@@ -513,13 +513,8 @@ struct EventSchedulingSheet: View {
     @ViewBuilder
     private var foodsSection: some View {
         Section {
-            let totals = computeTotals()
-            NutritionSummaryRow(
-                kcal: totals.kcal,
-                protein: totals.protein,
-                carbs: totals.carbs,
-                fat: totals.fat
-            )
+            // Sum of the rounded rows below (UI-9).
+            NutritionSummaryRow(totals: displayedTotals())
 
             ForEach($templateItems) { $item in
                 if let food = mealStore.food(byId: item.foodId) {
@@ -562,16 +557,16 @@ struct EventSchedulingSheet: View {
                 HStack(spacing: 8) {
                     Text(FoodNutritionMath.formatAmountLine(food, storedQuantity: item.amount))
                     Text("•")
-                    Text("\(gramsValue(Int(macros.protein))) \(String(localized: "macroP", bundle: .module))")
-                    Text("\(gramsValue(Int(macros.carbs))) \(String(localized: "macroC", bundle: .module))")
-                    Text("\(gramsValue(Int(macros.fat))) \(String(localized: "macroF", bundle: .module))")
+                    Text("\(gramsValue(FoodNutritionMath.roundedInt(macros.protein))) \(String(localized: "macroP", bundle: .module))")
+                    Text("\(gramsValue(FoodNutritionMath.roundedInt(macros.carbs))) \(String(localized: "macroC", bundle: .module))")
+                    Text("\(gramsValue(FoodNutritionMath.roundedInt(macros.fat))) \(String(localized: "macroF", bundle: .module))")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(Int(macros.kcal))")
+                Text("\(FoodNutritionMath.roundedInt(macros.kcal))")
                     .font(.subheadline.monospacedDigit().bold())
                 Text(String(localized: "kcal", bundle: .module))
                     .font(.caption2)
@@ -631,10 +626,10 @@ struct EventSchedulingSheet: View {
                 }
 
                 HStack(spacing: 16) {
-                    macroColumn(label: "kcal", value: "\(Int(macros.kcal))", color: .orange)
-                    macroColumn(label: "macroP", value: gramsValue(Int(macros.protein)), color: .blue)
-                    macroColumn(label: "macroC", value: gramsValue(Int(macros.carbs)), color: .green)
-                    macroColumn(label: "macroF", value: gramsValue(Int(macros.fat)), color: .yellow)
+                    macroColumn(label: "kcal", value: "\(FoodNutritionMath.roundedInt(macros.kcal))", color: .orange)
+                    macroColumn(label: "macroP", value: gramsValue(FoodNutritionMath.roundedInt(macros.protein)), color: .blue)
+                    macroColumn(label: "macroC", value: gramsValue(FoodNutritionMath.roundedInt(macros.carbs)), color: .green)
+                    macroColumn(label: "macroF", value: gramsValue(FoodNutritionMath.roundedInt(macros.fat)), color: .yellow)
                 }
             }
         }
@@ -663,15 +658,13 @@ struct EventSchedulingSheet: View {
         }
     }
 
-    private func computeTotals() -> (kcal: Double, protein: Double, carbs: Double, fat: Double) {
-        var kcal = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0
-        for item in templateItems {
-            if let food = mealStore.food(byId: item.foodId) {
-                let m = FoodNutritionMath.computeMacros(food, storedQuantity: item.amount)
-                kcal += m.kcal; protein += m.protein; carbs += m.carbs; fat += m.fat
+    /// Sum of the rounded rows shown for each food (UI-9).
+    private func displayedTotals() -> DisplayedMacros {
+        DisplayedMacros.sum(templateItems.compactMap { item in
+            mealStore.food(byId: item.foodId).map {
+                DisplayedMacros(FoodNutritionMath.computeMacros($0, storedQuantity: item.amount))
             }
-        }
-        return (kcal, protein, carbs, fat)
+        })
     }
 
     // MARK: - Actions

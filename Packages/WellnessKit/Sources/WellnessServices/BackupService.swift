@@ -10,7 +10,7 @@ public enum BackupError: Error, Equatable, Sendable {
 }
 
 public struct BackupService: Sendable {
-    public static let currentVersion = "1.5.0"
+    public static let currentVersion = "1.6.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore
@@ -23,6 +23,7 @@ public struct BackupService: Sendable {
     private let bodyWeight: any BodyWeightStore
     private let event: any ScheduledEventStore
     private let profile: any UserProfileStore
+    private let occurrence: (any EventOccurrenceStore)?
     private let prefs: Preferences?
 
     public init(
@@ -36,13 +37,14 @@ public struct BackupService: Sendable {
         bodyWeight: any BodyWeightStore,
         event: any ScheduledEventStore,
         profile: any UserProfileStore,
+        occurrence: (any EventOccurrenceStore)? = nil,
         prefs: Preferences? = nil
     ) {
         self.food = food; self.meal = meal; self.mealTemplate = mealTemplate
         self.exercise = exercise; self.workoutTemplate = workoutTemplate
         self.workoutSession = workoutSession; self.sleep = sleep
         self.bodyWeight = bodyWeight; self.event = event
-        self.profile = profile; self.prefs = prefs
+        self.profile = profile; self.occurrence = occurrence; self.prefs = prefs
     }
 
     // MARK: - Export
@@ -61,6 +63,7 @@ public struct BackupService: Sendable {
         let sleepEntries = try await sleep.allSleepEntries()
         let bodyWeightEntries = try await bodyWeight.allBodyWeightEntries()
         let events = try await event.allScheduledEvents()
+        let occurrences = try await occurrence?.allEventOccurrences() ?? []
         let userProfile = try await profile.profile()
 
         var data: [String: Any] = [
@@ -77,6 +80,8 @@ public struct BackupService: Sendable {
             "sleepEntries": sleepEntries.map { encode($0) },
             "bodyWeightEntries": bodyWeightEntries.map { encode($0) },
             "scheduledEvents": events.map { encode($0) },
+            // Per-day completions/skips of recurring events (v1.5+).
+            "eventOccurrences": occurrences.sorted { $0.id < $1.id }.map { encode($0) },
         ]
 
         if let p = userProfile {
@@ -157,6 +162,8 @@ public struct BackupService: Sendable {
         let bodyWeightEntries = readArray(data, "bodyWeightEntries", decodeBodyWeightEntry)
         let hasEventList = data["scheduledEvents"] != nil
         let events = readArray(data, "scheduledEvents", decodeScheduledEvent)
+        let hasOccurrenceList = data["eventOccurrences"] != nil
+        let occurrences = readArray(data, "eventOccurrences", decodeEventOccurrence)
 
         // --- write ---
         for f in foods { try await food.insertFood(f) }
@@ -184,6 +191,16 @@ public struct BackupService: Sendable {
             for e in events { try await event.insertScheduledEvent(e) }
         }
 
+        // Per-day completions/skips. Same rule as events: replaced only when the
+        // backup carries them (older exports have none and leave history alone).
+        if let occurrence, hasOccurrenceList {
+            let keep = Set(occurrences.map(\.id))
+            for existing in try await occurrence.allEventOccurrences() where !keep.contains(existing.id) {
+                try await occurrence.deleteEventOccurrence(eventId: existing.eventId, date: existing.date)
+            }
+            for o in occurrences { try await occurrence.upsertEventOccurrence(o) }
+        }
+
         if let p = decodedProfile { try await profile.saveProfile(p) }
 
         if let prefs, let prefDict = data["preferences"] as? [String: Any] {
@@ -207,6 +224,7 @@ public struct BackupService: Sendable {
         public var sleepEntries: Int
         public var bodyWeightEntries: Int
         public var scheduledEvents: Int
+        public var eventOccurrences: Int
         public var hasProfile: Bool
     }
 
@@ -239,6 +257,7 @@ public struct BackupService: Sendable {
             sleepEntries: try await sleep.allSleepEntries().count,
             bodyWeightEntries: try await bodyWeight.allBodyWeightEntries().count,
             scheduledEvents: try await event.allScheduledEvents().count,
+            eventOccurrences: try await occurrence?.allEventOccurrences().count ?? 0,
             hasProfile: try await profile.profile() != nil
         )
     }
@@ -298,6 +317,7 @@ private func encodeMealTemplate(_ t: MealTemplate) -> [String: Any] {
         "updatedAt": isoString(t.updatedAt),
     ]
     if let desc = t.description { d["description"] = desc }
+    if let s = t.slot { d["slot"] = s.rawValue }
     return d
 }
 
@@ -322,6 +342,7 @@ private func encodeWorkoutTemplate(_ t: WorkoutTemplate) -> [String: Any] {
     var d: [String: Any] = ["id": t.id, "name": t.name, "origin": t.origin.rawValue,
                              "customRest": t.customRest, "isFavorite": t.isFavorite]
     if let n = t.notes { d["notes"] = n }
+    if let k = t.kind { d["kind"] = k.rawValue }
     return d
 }
 
@@ -382,6 +403,15 @@ private func encode(_ e: ScheduledEvent) -> [String: Any] {
     if let ci = e.customInterval { d["customInterval"] = ci }
     if let re = e.recurrenceEndDate { d["recurrenceEndDate"] = isoString(re) }
     if let t = e.templateId { d["templateId"] = t }
+    return d
+}
+
+private func encode(_ o: EventOccurrence) -> [String: Any] {
+    var d: [String: Any] = [
+        "eventId": o.eventId, "year": o.date.year, "month": o.date.month, "day": o.date.day,
+        "status": o.status.rawValue,
+    ]
+    if let l = o.linkedLogId { d["linkedLogId"] = l }
     return d
 }
 
@@ -453,7 +483,8 @@ private func decodeMealTemplate(_ d: [String: Any]) -> MealTemplate? {
         origin: (d["origin"] as? String).flatMap(TemplateOrigin.init(rawValue:)) ?? .user,
         isFavorite: flag(d, "isFavorite"),
         createdAt: date(d, "createdAt") ?? .now,
-        updatedAt: date(d, "updatedAt") ?? .now
+        updatedAt: date(d, "updatedAt") ?? .now,
+        slot: (d["slot"] as? String).flatMap(MealSlot.init(rawValue:))
     )
 }
 
@@ -489,7 +520,8 @@ private func decodeWorkoutTemplate(_ d: [String: Any]) -> WorkoutTemplate? {
         notes: d["notes"] as? String,
         origin: (d["origin"] as? String).flatMap(TemplateOrigin.init(rawValue:)) ?? .user,
         customRest: flag(d, "customRest"),
-        isFavorite: flag(d, "isFavorite")
+        isFavorite: flag(d, "isFavorite"),
+        kind: (d["kind"] as? String).flatMap(WorkoutTemplateKind.init(rawValue:))
     )
 }
 
@@ -564,5 +596,16 @@ private func decodeScheduledEvent(_ d: [String: Any]) -> ScheduledEvent? {
         customInterval: d["customInterval"] as? Int,
         recurrenceEndDate: date(d, "recurrenceEndDate"),
         templateId: d["templateId"] as? String
+    )
+}
+
+private func decodeEventOccurrence(_ d: [String: Any]) -> EventOccurrence? {
+    guard let eventId = d["eventId"] as? String,
+          let y = d["year"] as? Int, let m = d["month"] as? Int, let day = d["day"] as? Int
+    else { return nil }
+    return EventOccurrence(
+        eventId: eventId, date: LocalDate(year: y, month: m, day: day),
+        status: (d["status"] as? String).flatMap(OccurrenceStatus.init(rawValue:)) ?? .completed,
+        linkedLogId: d["linkedLogId"] as? String
     )
 }

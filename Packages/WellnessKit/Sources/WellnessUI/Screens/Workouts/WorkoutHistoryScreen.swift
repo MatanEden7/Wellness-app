@@ -57,7 +57,7 @@ private struct HistoryRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(String(format: String(localized: "setsCompletedCount", bundle: .module), session.sets.count))
+                Text("\(session.sets.count) sets completed", bundle: .module)
                     .font(.caption)
                 if let d = session.duration {
                     Text(String(format: String(localized: "durationMinutes", bundle: .module), Int(d) / 60))
@@ -127,7 +127,7 @@ private struct ProgressRow: View {
                             .background(.yellow.opacity(0.25), in: Capsule())
                     }
                 }
-                Text(String(format: String(localized: "sessionsCountFormat", bundle: .module), summary.sessionCount))
+                Text("\(summary.sessionCount) sessions", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -156,9 +156,11 @@ struct ExerciseProgressDetailScreen: View {
                 let points = progress.sessions.filter { $0.e1rm != nil }
                 if points.count >= 2 {
                     Section {
+                        let dateLabel = String(localized: "date", bundle: .module)
+                        let e1rmLabel = String(localized: "estimatedOneRepMax", bundle: .module)
                         Chart(points, id: \.day) { p in
-                            LineMark(x: .value("Date", p.day), y: .value("e1RM", p.e1rm ?? 0))
-                            PointMark(x: .value("Date", p.day), y: .value("e1RM", p.e1rm ?? 0))
+                            LineMark(x: .value(dateLabel, p.day), y: .value(e1rmLabel, p.e1rm ?? 0))
+                            PointMark(x: .value(dateLabel, p.day), y: .value(e1rmLabel, p.e1rm ?? 0))
                         }
                         .frame(height: 180)
                         .accessibilityHidden(true)

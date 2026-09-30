@@ -444,7 +444,7 @@ public struct WorkoutSessionScreen: View {
                 .foregroundStyle(.green)
             Text(String(localized: "exerciseComplete", bundle: .module))
                 .font(.title3.bold())
-            Text(String(format: String(localized: "setsCompletedCount", bundle: .module), completedCount))
+            Text("\(completedCount) sets completed", bundle: .module)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button {
@@ -722,7 +722,7 @@ public struct WorkoutSessionScreen: View {
                             .font(.body)
                             .foregroundStyle(.secondary)
                     }
-                    Text(String(format: String(localized: "setsCompletedCount", bundle: .module), session.sets.count))
+                    Text("\(session.sets.count) sets completed", bundle: .module)
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
@@ -743,7 +743,7 @@ public struct WorkoutSessionScreen: View {
                                         .foregroundStyle(.green)
                                     Text(String(format: String(localized: "setNumber", bundle: .module), idx + 1) + ":")
                                         .font(.subheadline.weight(.medium))
-                                    Text(String(format: String(localized: "repsCount", bundle: .module), set.reps))
+                                    Text("\(set.reps) reps", bundle: .module)
                                         .font(.subheadline)
                                     if let w = set.weight {
                                         let unit = workoutStore.exercise(byId: set.exerciseId)?.unit ?? "kg"

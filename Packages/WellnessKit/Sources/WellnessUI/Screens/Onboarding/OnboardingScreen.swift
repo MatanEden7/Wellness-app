@@ -324,7 +324,8 @@ public struct OnboardingScreen: View {
     private var summaryStep: some View {
         let targets = SetupEngine.calculateTargets(
             sex: sex, weightKg: weightKg, heightCm: heightCm,
-            ageYears: ageYears, goal: goal, activityLevel: activityLevel
+            ageYears: ageYears, goal: goal, activityLevel: activityLevel,
+            dietType: dietType
         )
         return Form {
             Section {

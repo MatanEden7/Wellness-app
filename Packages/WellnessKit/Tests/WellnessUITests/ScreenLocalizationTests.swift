@@ -1,440 +1,105 @@
 import Foundation
 import Testing
-@testable import WellnessUI
 
+/// Screen-by-screen localization coverage. The keys are *derived from the screen
+/// sources* (every literal looked up with `bundle: .module`), not from a hand-written
+/// list, so a key a screen uses can't drift away from the catalog (TST-6).
 @Suite("Screen localization coverage")
 struct ScreenLocalizationTests {
 
-    private let xcstringsURL: URL? = Bundle.module.url(
-        forResource: "Localizable",
-        withExtension: "xcstrings"
-    )
+    /// Screens whose key set is pinned as a floor so the scan can't silently see none.
+    private static let minimumKeys: [String: Int] = [
+        "DashboardScreen.swift": 10, "MealsScreen.swift": 15, "WorkoutsScreen.swift": 10,
+        "SleepScreen.swift": 8, "CalendarScreen.swift": 5, "AnalyticsScreen.swift": 10,
+        "SettingsScreen.swift": 5, "ProfileSettingsScreen.swift": 15, "OnboardingScreen.swift": 30,
+        "MealEditorScreen.swift": 5, "WorkoutTemplateEditorScreen.swift": 8, "AddSleepSheet.swift": 3,
+        "EventSchedulingSheet.swift": 8, "FoodEditorSheet.swift": 5,
+        "NotificationSettingsScreen.swift": 5, "AppearanceSettingsScreen.swift": 2,
+        "BackupSettingsScreen.swift": 5,
+    ]
 
-    private func allKeys() throws -> Set<String> {
-        let url = try #require(xcstringsURL)
-        let data = try Data(contentsOf: url)
-        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        let strings = json["strings"] as! [String: Any]
-        return Set(strings.keys)
+    /// Catalog key for each normalized form (`"%lld reps"` for the source literal `"\(n) reps"`).
+    private func catalogKeyIndex() throws -> [String: String] {
+        Dictionary(try SourceAudit.catalogStrings().keys.map { (SourceAudit.normalizedCatalogKey($0), $0) },
+                   uniquingKeysWith: { a, _ in a })
     }
 
-    private func hebrewValue(for key: String) throws -> String? {
-        let url = try #require(xcstringsURL)
-        let data = try Data(contentsOf: url)
-        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        let strings = json["strings"] as! [String: Any]
-        guard let entry = strings[key] as? [String: Any],
-              let locs = entry["localizations"] as? [String: Any],
-              let he = locs["he"] as? [String: Any],
-              let unit = he["stringUnit"] as? [String: Any],
-              let value = unit["value"] as? String else { return nil }
-        return value
+    private func keys(in file: SourceAudit.SourceFile) throws -> [String] {
+        let index = try catalogKeyIndex()
+        return Array(Set(SourceAudit.localizedKeyReferences(in: file.text).map { ref in
+            ref.key.contains("\\(") ? (index[SourceAudit.normalizedSourceKey(ref.key)] ?? ref.key) : ref.key
+        })).sorted()
     }
 
-    // MARK: - Dashboard Keys
-
-    @Test("Dashboard has all required localization keys")
-    func dashboardKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "dashboard", "todaysNutrition", "todaysSchedule",
-            "sessions", "avgHours", "proteinShort", "carbsShort", "fatShort",
-            "workoutInProgress", "resume", "sleepTrackingActive",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing dashboard key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for dashboard key: \(key)")
-        }
-    }
-
-    // MARK: - Meals Keys
-
-    @Test("Meals screen has all required localization keys")
-    func mealsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "meals", "date", "noMeals", "tapToLogMeal",
-            "delete", "newMeal", "fromTemplate",
-            "kcal", "protein", "carbs", "fat",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing meals key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for meals key: \(key)")
-        }
-    }
-
-    // MARK: - Workouts Keys
-
-    @Test("Workouts screen has all required localization keys")
-    func workoutsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "workouts", "activeSession", "templates", "recentSessions",
-            "noTemplates", "completeOnboarding", "noSessionsYet",
-            "delete", "edit", "quickWorkout", "newTemplate",
-            "start", "inProgress", "resume", "generated",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing workouts key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for workouts key: \(key)")
-        }
-    }
-
-    // MARK: - Sleep Keys
-
-    @Test("Sleep screen has all required localization keys")
-    func sleepKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "sleep", "lastNightLabel", "sleepAvgSevenNights",
-            "startSleepTimer", "recent", "noSleepDataTitle",
-            "sleepHistoryEmpty", "delete", "stop", "sleepingEllipsis",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing sleep key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for sleep key: \(key)")
-        }
-    }
-
-    // MARK: - Calendar Keys
-
-    @Test("Calendar screen has all required localization keys")
-    func calendarKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "calendarTitle", "previousMonth", "nextMonth",
-            "addMealsWorkoutsSleep",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing calendar key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for calendar key: \(key)")
-        }
-    }
-
-    // MARK: - Analytics Keys
-
-    @Test("Analytics screen has all required localization keys")
-    func analyticsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "analyticsTitle",
-            "analyticsRangeWeek", "analyticsRangeMonth",
-            "analyticsRangeSixMonths", "analyticsRangeYear",
-            "nutrition", "training", "sleep", "analyticsBodyWeight",
-            "analyticsAvgKcal", "analyticsAvgProtein",
-            "analyticsAvgCarbs", "analyticsAvgFat",
-            "analyticsSessions", "analyticsTotalSets",
-            "analyticsAvgHours", "analyticsAvgQuality",
-            "analyticsLatest",
-            "noMealData", "noWorkoutData", "noSleepData", "noWeightData",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing analytics key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for analytics key: \(key)")
-        }
-    }
-
-    // MARK: - Settings Keys
-
-    @Test("Settings screen has all required localization keys")
-    func settingsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "settings", "profile", "notifications",
-            "appearance", "language", "backup", "about",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing settings key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for settings key: \(key)")
-        }
-    }
-
-    // MARK: - Profile Settings Keys
-
-    @Test("Profile settings has all required localization keys")
-    func profileSettingsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "profile", "physical", "goalsAndTraining",
-            "age", "height", "heightUnit", "weight",
-            "trainingDaysPerWeek", "experience",
-            "onboardingSex", "onboardingMale", "onboardingFemale",
-            "onboardingGoalLabel", "onboardingGoalFatLoss",
-            "onboardingGoalMuscleBuild", "onboardingGoalMaintenance",
-            "activity", "diet", "onboardingDietType",
-            "beginner", "intermediate", "advanced",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing profile key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for profile key: \(key)")
-        }
-    }
-
-    // MARK: - Onboarding Keys
-
-    @Test("Onboarding has all required localization keys")
-    func onboardingKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "onboardingWelcome", "welcome",
-            "chooseLanguage", "next", "onboardingContinue",
-            "aboutYou", "yourGoal", "onboardingActivityLevel",
-            "onboardingActivitySedentary", "onboardingActivityLight",
-            "onboardingActivityModerate", "onboardingActivityActive",
-            "onboardingActivityVeryActive",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing onboarding key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for onboarding key: \(key)")
-        }
-    }
-
-    // MARK: - Meal Editor Keys
-
-    @Test("Meal editor has all required localization keys")
-    func mealEditorKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "newMeal", "editMeal", "mealName", "save", "cancel",
-            "addFood", "nutritionTotals", "unknownFood",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing meal editor key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for meal editor key: \(key)")
-        }
-    }
-
-    // MARK: - Workout Template Editor Keys
-
-    @Test("Workout template editor has all required localization keys")
-    func workoutTemplateEditorKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "newTemplate", "editTemplate", "templateName",
-            "notesOptional", "exercises", "templateNoExercisesAdded",
-            "addExercise", "save", "sets", "reps", "weight",
-            "restSeconds", "defaults", "add", "cancel",
-            "searchExercises", "unknownExercise",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing template editor key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for template editor key: \(key)")
-        }
-    }
-
-    // MARK: - Sleep Sheet Keys
-
-    @Test("Add sleep sheet has all required localization keys")
-    func addSleepSheetKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "logSleep", "editSleep", "save", "cancel",
-            "sleepStartTime", "sleepDuration",
-            "sleepQualityOptional", "howDidYouSleep",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing sleep sheet key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for sleep sheet key: \(key)")
-        }
-    }
-
-    // MARK: - Event Scheduling Keys
-
-    @Test("Event scheduling sheet has all required localization keys")
-    func eventSchedulingKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "newEvent", "editEvent", "eventTitle", "eventType",
-            "dateAndTime", "save", "cancel",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing event scheduling key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for event scheduling key: \(key)")
-        }
-    }
-
-    // MARK: - Food Editor Keys
-
-    @Test("Food editor has all required localization keys")
-    func foodEditorKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "newFood", "editFood", "foodName", "save", "cancel",
-            "calories", "protein", "carbs", "fat",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing food editor key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for food editor key: \(key)")
-        }
-    }
-
-    // MARK: - Format String Keys
-
-    @Test("All format strings have Hebrew translations")
-    func formatStringKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "%lld exercises", "%lld done", "%lld planned",
-            "%lld sets", "%lld min",
-            "Since %@", "Started %@", "Set %lld",
-            "× %lld reps", "of %lld kcal",
-            "Nutrition per %@",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing format key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for format key: \(key)")
-        }
-    }
-
-    // MARK: - Tab Bar Keys
-
-    @Test("Tab bar has all required localization keys")
-    func tabBarKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "dashboardTab", "mealsTab", "workoutsTab",
-            "sleepTab", "calendarTooltip",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing tab key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for tab key: \(key)")
-        }
-    }
-
-    // MARK: - Notification Settings Keys
-
-    @Test("Notification settings has all required localization keys")
-    func notificationSettingsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "notifications", "mealReminders",
-            "sleepReminders", "enableQuietHours",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing notification key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for notification key: \(key)")
-        }
-    }
-
-    // MARK: - Appearance Settings Keys
-
-    @Test("Appearance settings has all required localization keys")
-    func appearanceSettingsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "appearance", "accentColor",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing appearance key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for appearance key: \(key)")
-        }
-    }
-
-    // MARK: - Backup Settings Keys
-
-    @Test("Backup settings has all required localization keys")
-    func backupSettingsKeys() throws {
-        let keys = try allKeys()
-        let required = [
-            "backupAndRestore", "exportData", "importData",
-        ]
-        for key in required {
-            #expect(keys.contains(key), "Missing backup key: \(key)")
-            let he = try hebrewValue(for: key)
-            #expect(he != nil && !he!.isEmpty, "No Hebrew for backup key: \(key)")
-        }
-    }
-
-    // MARK: - No Hardcoded English in Source
-
-    @Test("No Stepper format strings with hardcoded English labels")
-    func noHardcodedStepperStrings() throws {
-        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        let uiDir = cwd
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("WellnessUI")
-            .appendingPathComponent("Screens")
-
-        let fm = FileManager.default
-        guard let enumerator = fm.enumerator(at: uiDir, includingPropertiesForKeys: nil) else {
-            Issue.record("Cannot enumerate Screens directory")
-            return
-        }
-
-        var violations: [String] = []
-        let badPatterns = [
-            "Stepper(\"Age:",
-            "Stepper(\"Height:",
-            "Stepper(\"Sets:",
-            "Stepper(\"Reps:",
-            "Stepper(\"Rest:",
-            "Stepper(\"Days",
-        ]
-
-        for case let file as URL in enumerator where file.pathExtension == "swift" {
-            let content = try String(contentsOf: file, encoding: .utf8)
-            for pattern in badPatterns {
-                if content.contains(pattern) {
-                    violations.append("\(file.lastPathComponent): contains \(pattern)")
+    @Test("Every key a screen uses exists in the catalog with English and Hebrew text")
+    func screenKeysAreTranslated() throws {
+        let strings = try SourceAudit.catalogStrings()
+        var problems: [String] = []
+        var total = 0
+        for file in try SourceAudit.screenFiles() {
+            for key in try keys(in: file) {
+                total += 1
+                guard let entry = strings[key] else {
+                    problems.append("\(file.name): missing key \"\(key)\"")
+                    continue
+                }
+                for language in ["en", "he"] {
+                    let texts = SourceAudit.localization(entry, language).map(SourceAudit.texts(of:)) ?? []
+                    if texts.isEmpty || texts.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                        problems.append("\(file.name): \"\(key)\" has no \(language) text")
+                    }
                 }
             }
         }
-
-        #expect(violations.isEmpty, "Hardcoded Stepper labels found: \(violations)")
+        #expect(total > 400, "scanner found only \(total) screen keys")
+        #expect(problems.isEmpty, "Screen key problems: \(problems)")
     }
 
-    @Test("No hardcoded 'Exercise' or 'Unknown' fallback strings without localization")
-    func noHardcodedFallbacks() throws {
-        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        let uiDir = cwd
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("WellnessUI")
-            .appendingPathComponent("Screens")
-
-        let fm = FileManager.default
-        guard let enumerator = fm.enumerator(at: uiDir, includingPropertiesForKeys: nil) else {
-            Issue.record("Cannot enumerate Screens directory")
-            return
+    @Test("The main screens each reference the expected number of keys")
+    func mainScreensAreScanned() throws {
+        for (name, floor) in Self.minimumKeys {
+            let file = try SourceAudit.screen(named: name)      // throws when the screen is gone
+            let count = try keys(in: file).count
+            #expect(count >= floor, "\(name) references only \(count) catalog keys (expected ≥ \(floor))")
         }
+    }
 
+    @Test("Hebrew text of every screen key is not just the English text")
+    func hebrewDiffersFromEnglish() throws {
+        let strings = try SourceAudit.catalogStrings()
+        // Symbols, units and identifiers that are legitimately identical in both languages.
+        var untranslated: [String] = []
+        for file in try SourceAudit.screenFiles() {
+            for key in try keys(in: file) {
+                guard let entry = strings[key],
+                      let en = SourceAudit.localization(entry, "en").map(SourceAudit.texts(of:)),
+                      let he = SourceAudit.localization(entry, "he").map(SourceAudit.texts(of:)),
+                      en == he, en.contains(where: { $0.contains(where: \.isLetter) })
+                else { continue }
+                // Latin letters only, identical in both: candidates for a missed translation.
+                if en.allSatisfy({ !$0.unicodeScalars.contains { (0x0590...0x05FF).contains($0.value) } }) {
+                    untranslated.append("\(file.name): \(key) = \(en)")
+                }
+            }
+        }
+        // A short allow-list of brand / acronym / unit strings that stay Latin in Hebrew.
+        let allowed = ["kcal", "kg", "lbs", "BMR", "TDEE", "BMI", "RPE", "1RM", "e1RM", "ml", "cm", "OK", "English", "WellnessX"]
+        let real = untranslated.filter { line in !allowed.contains { line.contains("= [\"\($0)\"") } }
+        #expect(real.isEmpty, "Screen keys whose Hebrew equals the English: \(real)")
+    }
+
+    @Test("No hardcoded 'Exercise' / 'Unknown' fallbacks in screens")
+    func noHardcodedFallbacks() throws {
         var violations: [String] = []
-
-        for case let file as URL in enumerator where file.pathExtension == "swift" {
-            let content = try String(contentsOf: file, encoding: .utf8)
-            let lines = content.components(separatedBy: .newlines)
-            for (i, line) in lines.enumerated() {
+        for file in try SourceAudit.screenFiles() {
+            for (i, line) in file.text.components(separatedBy: .newlines).enumerated() {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
                 if trimmed.hasPrefix("//") { continue }
-                if trimmed.contains("\"Exercise\"") && !trimmed.contains("localized") {
-                    violations.append("\(file.lastPathComponent):\(i+1): hardcoded \"Exercise\"")
-                }
-                if trimmed.contains("\"Unknown Food\"") && !trimmed.contains("localized") {
-                    violations.append("\(file.lastPathComponent):\(i+1): hardcoded \"Unknown Food\"")
-                }
-                if trimmed.contains("\"Unknown\"") && !trimmed.contains("localized") && !trimmed.contains("//") {
-                    violations.append("\(file.lastPathComponent):\(i+1): hardcoded \"Unknown\"")
+                for literal in ["\"Exercise\"", "\"Unknown Food\"", "\"Unknown\""] where trimmed.contains(literal) && !trimmed.contains("localized") {
+                    violations.append("\(file.name):\(i + 1): \(literal)")
                 }
             }
         }
-
         #expect(violations.isEmpty, "Hardcoded fallback strings: \(violations)")
     }
 }

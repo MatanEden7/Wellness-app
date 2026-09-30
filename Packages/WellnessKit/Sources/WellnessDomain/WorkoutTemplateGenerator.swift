@@ -123,7 +123,8 @@ public struct WorkoutTemplateGenerator: Sendable {
                     "Rehab work for your \(part.label(.english).lowercased()). Low load; safe on a rest day.",
                     "עבודת שיקום ל\(part.label(.hebrew)). עומס נמוך; בטוח ליום מנוחה."
                 ) + "\n\n" + progressionNote(rehabScheme),
-                origin: .generated
+                origin: .generated,
+                kind: .physio
             )
 
             var templateExercises: [TemplateExercise] = []

@@ -57,12 +57,12 @@ public struct MealTemplateEditorScreen: View {
                 Text("foods", bundle: .module)
             }
 
-            let macros = computeTotals()
+            let macros = displayedTotals()
             Section {
-                LabeledContent(String(localized: "calories", bundle: .module), value: "\(FoodNutritionMath.roundedInt(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
-                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(macros.protein.rounded()))
-                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(macros.carbs.rounded()))
-                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(macros.fat.rounded()))
+                LabeledContent(String(localized: "calories", bundle: .module), value: "\(macros.kcal) \(String(localized: "kcal", bundle: .module))")
+                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(macros.protein))
+                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(macros.carbs))
+                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(macros.fat))
             } header: {
                 Text("totalNutrition", bundle: .module)
             }
@@ -124,18 +124,13 @@ public struct MealTemplateEditorScreen: View {
         }
     }
 
-    private func computeTotals() -> NutritionMacros {
-        var total = NutritionMacros.zero
-        for item in items {
-            if let food = mealStore.food(byId: item.foodId) {
-                let m = FoodNutritionMath.computeMacros(food, storedQuantity: item.amount)
-                total.kcal += m.kcal
-                total.protein += m.protein
-                total.carbs += m.carbs
-                total.fat += m.fat
+    /// Sum of the per-food figures, each rounded once (UI-9).
+    private func displayedTotals() -> DisplayedMacros {
+        DisplayedMacros.sum(items.compactMap { item in
+            mealStore.food(byId: item.foodId).map {
+                DisplayedMacros(FoodNutritionMath.computeMacros($0, storedQuantity: item.amount))
             }
-        }
-        return total
+        })
     }
 
     private func save() async {

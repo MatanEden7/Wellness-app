@@ -117,12 +117,13 @@ public struct DemoSeedService: Sendable {
 
         let wRefs = workoutResults.map {
             CalendarScheduleGenerator.WorkoutTemplateRef(
-                id: $0.0.id, name: $0.0.name, origin: $0.0.origin
+                id: $0.0.id, name: $0.0.name, origin: $0.0.origin, kind: $0.0.kind
             )
         }
         let mRefs = mealResults.map {
             CalendarScheduleGenerator.MealTemplateRef(
-                id: $0.template.id, name: $0.template.name, origin: $0.template.origin
+                id: $0.template.id, name: $0.template.name, origin: $0.template.origin,
+                slot: $0.template.slot
             )
         }
         let existing = try await event.allScheduledEvents()

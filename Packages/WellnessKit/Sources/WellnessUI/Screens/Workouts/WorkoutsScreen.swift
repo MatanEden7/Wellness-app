@@ -235,9 +235,9 @@ struct WorkoutSummaryRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                Text(String(format: String(localized: "workoutsCountFormat", bundle: .module), summary.sessionCount))
+                Text("\(summary.sessionCount) workouts", bundle: .module)
                     .font(.title2.bold())
-                Text(String(format: String(localized: "setsCompletedCount", bundle: .module), summary.totalSets))
+                Text("\(summary.totalSets) sets completed", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

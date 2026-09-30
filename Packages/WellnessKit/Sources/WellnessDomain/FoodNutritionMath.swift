@@ -15,14 +15,6 @@ public enum FoodServingKindParser: Sendable {
         if u.range(of: #"^\d+g$"#, options: .regularExpression) != nil { return .perCount }
         return .perCount
     }
-
-    public static func normalizeToCatalogUnit(_ unit: String) -> String {
-        let kind = fromLegacyUnit(unit)
-        if kind == .perCount, let u = FoodServingUnit(rawValue: unit), u.kind == .perCount {
-            return unit
-        }
-        return FoodServingUnit.forKind(kind, legacy: unit).rawValue
-    }
 }
 
 extension FoodItem {
@@ -32,10 +24,6 @@ extension FoodItem {
 }
 
 public enum FoodNutritionMath: Sendable {
-    public static func kindFor(_ food: FoodItem) -> FoodServingKind {
-        food.servingKind
-    }
-
     public static func macroMultiplier(_ kind: FoodServingKind, storedQuantity: Double) -> Double {
         storedQuantity
     }
@@ -128,5 +116,54 @@ public enum FoodNutritionMath: Sendable {
     public static func roundedInt(_ value: Double) -> Int {
         guard value.isFinite else { return 0 }
         return Int(max(-1e15, min(1e15, value)).rounded())
+    }
+}
+
+// MARK: - Displayed totals (UI-9)
+
+/// Macros as shown on screen: each value rounded once to a whole number.
+/// A total is the *sum of the rounded rows*, never the rounding of the unrounded
+/// sum, so a day total always equals the sum of the rows displayed under it.
+public struct DisplayedMacros: Equatable, Sendable {
+    public var kcal: Int
+    public var protein: Int
+    public var carbs: Int
+    public var fat: Int
+
+    public static let zero = DisplayedMacros(kcal: 0, protein: 0, carbs: 0, fat: 0)
+
+    public init(kcal: Int, protein: Int, carbs: Int, fat: Int) {
+        self.kcal = kcal; self.protein = protein; self.carbs = carbs; self.fat = fat
+    }
+
+    /// One row: each value rounded once.
+    public init(_ macros: NutritionMacros) {
+        self.init(
+            kcal: FoodNutritionMath.roundedInt(macros.kcal),
+            protein: FoodNutritionMath.roundedInt(macros.protein),
+            carbs: FoodNutritionMath.roundedInt(macros.carbs),
+            fat: FoodNutritionMath.roundedInt(macros.fat)
+        )
+    }
+
+    public init(_ item: MealItem) {
+        self.init(NutritionMacros(kcal: item.kcal, protein: item.protein, carbs: item.carbs, fat: item.fat))
+    }
+
+    /// A meal: the sum of its displayed item rows.
+    public init(_ meal: Meal) {
+        self = DisplayedMacros.sum(meal.items.map(DisplayedMacros.init(_:)))
+    }
+
+    /// A day: the sum of its displayed meal rows.
+    public init(meals: [Meal]) {
+        self = DisplayedMacros.sum(meals.map(DisplayedMacros.init(_:)))
+    }
+
+    public static func sum<S: Sequence>(_ rows: S) -> DisplayedMacros where S.Element == DisplayedMacros {
+        rows.reduce(.zero) {
+            DisplayedMacros(kcal: $0.kcal + $1.kcal, protein: $0.protein + $1.protein,
+                            carbs: $0.carbs + $1.carbs, fat: $0.fat + $1.fat)
+        }
     }
 }

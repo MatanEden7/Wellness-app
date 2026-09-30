@@ -44,6 +44,11 @@ public struct Exercise: Identifiable, Codable, Hashable, Sendable {
     public var loadClassOrDefault: LoadClass { loadClass ?? .none }
 }
 
+/// What a workout template is for (CAL-10). nil means `.training`.
+public enum WorkoutTemplateKind: String, Codable, Sendable {
+    case training, physio
+}
+
 public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
     public var id: String
     public var name: String
@@ -52,6 +57,10 @@ public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
     public var customRest: Bool
     public var isFavorite: Bool
     public var exercises: [TemplateExercise]
+    /// nil = an ordinary training session (older data); `.physio` = a rehab session.
+    public var kind: WorkoutTemplateKind?
+
+    public var isPhysio: Bool { kind == .physio }
 
     public init(
         id: String,
@@ -60,7 +69,8 @@ public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
         origin: TemplateOrigin = .user,
         customRest: Bool = false,
         isFavorite: Bool = false,
-        exercises: [TemplateExercise] = []
+        exercises: [TemplateExercise] = [],
+        kind: WorkoutTemplateKind? = nil
     ) {
         self.id = id
         self.name = name
@@ -69,6 +79,7 @@ public struct WorkoutTemplate: Identifiable, Codable, Hashable, Sendable {
         self.customRest = customRest
         self.isFavorite = isFavorite
         self.exercises = exercises
+        self.kind = kind
     }
 }
 

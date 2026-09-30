@@ -116,7 +116,8 @@ public struct ProfileSettingsScreen: View {
 
             let targets = SetupEngine.calculateTargets(
                 sex: sex, weightKg: weightKg, heightCm: heightCm,
-                ageYears: ageYears, goal: goal, activityLevel: activityLevel
+                ageYears: ageYears, goal: goal, activityLevel: activityLevel,
+                dietType: dietType
             )
             Section {
                 LabeledContent(String(localized: "onboardingBMR", bundle: .module), value: "\(Int(targets.bmr)) \(String(localized: "kcal", bundle: .module))")

@@ -2643,5 +2643,658 @@
         "origin": "generated"
       }
     ]
+  },
+  {
+    "profile": {
+      "activityLevel": "moderately_active",
+      "ageYears": 45,
+      "bmr": 1805,
+      "calorieTarget": 2800,
+      "carbsTargetG": 40,
+      "dietType": "keto",
+      "energyUnit": "kcal",
+      "equipment": [
+        "bodyweight",
+        "dumbbells",
+        "barbell_rack",
+        "machines",
+        "cable"
+      ],
+      "exclusions": [],
+      "fatTargetG": 222,
+      "goal": "maintenance",
+      "heightCm": 180,
+      "injuries": [],
+      "mealCountPerDay": "3",
+      "proteinTargetG": 161,
+      "sex": "male",
+      "tdee": 2797.75,
+      "trainingDaysPerWeek": 5,
+      "trainingExperience": "advanced",
+      "weightKg": 90,
+      "weightUnit": "kg"
+    },
+    "profileKey": "mid_male_keto_gym5",
+    "templateCount": 5,
+    "templates": [
+      {
+        "exercises": [
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 45,
+            "exerciseId": "19",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "2",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "7",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "6",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "3",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "13",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "76",
+            "isRest": false,
+            "orderIndex": 6
+          }
+        ],
+        "name": "Upper Body",
+        "notes": "Chest, back, shoulders and arms\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      },
+      {
+        "exercises": [
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 92.5,
+            "exerciseId": "8",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 115,
+            "exerciseId": "5",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "86",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "97",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "27",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "30",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "84",
+            "isRest": false,
+            "orderIndex": 6
+          }
+        ],
+        "name": "Lower Body",
+        "notes": "Legs and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      },
+      {
+        "exercises": [
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 45,
+            "exerciseId": "19",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 45,
+            "exerciseId": "12",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "2",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "1",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "3",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "13",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "76",
+            "isRest": false,
+            "orderIndex": 6
+          }
+        ],
+        "name": "Push Day",
+        "notes": "Chest, shoulders and triceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      },
+      {
+        "exercises": [
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "7",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "6",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 72.5,
+            "exerciseId": "22",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "14",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "62",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "68",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "23",
+            "isRest": false,
+            "orderIndex": 6
+          }
+        ],
+        "name": "Pull Day",
+        "notes": "Back and biceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      },
+      {
+        "exercises": [
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 92.5,
+            "exerciseId": "28",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 115,
+            "exerciseId": "9",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "87",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 120,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "98",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "27",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "30",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 10,
+            "defaultRestSeconds": 60,
+            "defaultSets": 3,
+            "defaultWeight": 17.5,
+            "exerciseId": "84",
+            "isRest": false,
+            "orderIndex": 6
+          }
+        ],
+        "name": "Leg Day",
+        "notes": "Quads, hamstrings, glutes and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      }
+    ]
+  },
+  {
+    "profile": {
+      "activityLevel": "moderately_active",
+      "ageYears": 32,
+      "bmr": 1346.5,
+      "calorieTarget": 1670,
+      "carbsTargetG": 162,
+      "dietType": "paleo",
+      "energyUnit": "kcal",
+      "equipment": [
+        "dumbbells"
+      ],
+      "exclusions": [],
+      "fatTargetG": 52,
+      "goal": "fat_loss",
+      "heightCm": 166,
+      "injuries": [],
+      "mealCountPerDay": "3",
+      "proteinTargetG": 139,
+      "sex": "female",
+      "tdee": 2087.0750000000003,
+      "trainingDaysPerWeek": 3,
+      "trainingExperience": "advanced",
+      "weightKg": 63,
+      "weightUnit": "kg"
+    },
+    "profileKey": "mid_female_paleo_db3",
+    "templateCount": 3,
+    "templates": [
+      {
+        "exercises": [
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "8",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 55,
+            "exerciseId": "9",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 20,
+            "exerciseId": "19",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "1",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "64",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "3",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "13",
+            "isRest": false,
+            "orderIndex": 6
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "76",
+            "isRest": false,
+            "orderIndex": 7
+          }
+        ],
+        "name": "Full Body A",
+        "notes": "Every major pattern\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      },
+      {
+        "exercises": [
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 45,
+            "exerciseId": "88",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "80",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 20,
+            "exerciseId": "12",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "17",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "21",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "3",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "72",
+            "isRest": false,
+            "orderIndex": 6
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "77",
+            "isRest": false,
+            "orderIndex": 7
+          }
+        ],
+        "name": "Full Body B",
+        "notes": "Same coverage, different lifts\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      },
+      {
+        "exercises": [
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "24",
+            "isRest": false,
+            "orderIndex": 0
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "85",
+            "isRest": false,
+            "orderIndex": 1
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "70",
+            "isRest": false,
+            "orderIndex": 2
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "60",
+            "isRest": false,
+            "orderIndex": 3
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 75,
+            "defaultSets": 3,
+            "defaultWeight": null,
+            "exerciseId": "65",
+            "isRest": false,
+            "orderIndex": 4
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "3",
+            "isRest": false,
+            "orderIndex": 5
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "13",
+            "isRest": false,
+            "orderIndex": 6
+          },
+          {
+            "defaultReps": 14,
+            "defaultRestSeconds": 45,
+            "defaultSets": 3,
+            "defaultWeight": 7.5,
+            "exerciseId": "76",
+            "isRest": false,
+            "orderIndex": 7
+          }
+        ],
+        "name": "Full Body C",
+        "notes": "Third variation to keep it fresh\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "origin": "generated"
+      }
+    ]
   }
 ]

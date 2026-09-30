@@ -253,9 +253,12 @@ public struct ClientMealScreen: View {
         case "g":    return gramsText(item.amount)
         default:
             let n = item.amount
+            // Count-style units ("piece", "slice", …) go through the catalog rather
+            // than showing the stored English token (L10N-1).
+            let unit = FoodServingUnit(rawValue: food.unit.lowercased()).map(servingUnitLabel) ?? food.unit
             return n == n.rounded()
-                ? "\(Int(n)) × \(food.unit)"
-                : String(format: "%.1f × %@", n, food.unit)
+                ? "\(Int(n)) × \(unit)"
+                : String(format: "%.1f × %@", n, unit)
         }
     }
 }

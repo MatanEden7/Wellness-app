@@ -175,7 +175,8 @@ public enum SetupEngine: Sendable {
         heightCm: Int,
         ageYears: Int,
         goal: String,
-        activityLevel: String
+        activityLevel: String,
+        dietType: String = "omnivore"
     ) -> NutritionTargets {
         let bmr = calculateBMR(sex: sex, weightKg: weightKg, heightCm: heightCm, ageYears: ageYears)
         let tdee = calculateTDEE(bmr, activityLevel: activityLevel)
@@ -191,6 +192,13 @@ public enum SetupEngine: Sendable {
         var fat = calculateFatTarget(
             weightKg: weightKg, calorieTarget: calories, goal: goal, heightCm: heightCm
         )
+
+        if DietType(legacy: dietType) == .keto {
+            return ketoTargets(
+                bmr: bmr, tdee: tdee, calories: calories, protein: protein,
+                weightKg: weightKg, heightCm: heightCm
+            )
+        }
 
         let minCarbsG = 50.0
         let fatFloor = minimumFatGrams(weightKg: weightKg, heightCm: heightCm)
@@ -231,6 +239,33 @@ public enum SetupEngine: Sendable {
         )
     }
 
+    // MARK: - Keto
+
+    /// Daily carbs on keto: well under the ~50 g ceiling, and fixed rather than
+    /// "whatever is left" — fat fills the remaining calories instead (DOM-1).
+    public static let ketoCarbsG = 40.0
+
+    private static func ketoTargets(
+        bmr: Double, tdee: Double, calories: Double, protein proteinIn: Double,
+        weightKg: Double, heightCm: Int
+    ) -> NutritionTargets {
+        let roundedCalories = (calories / 10).rounded() * 10
+        let carbs = ketoCarbsG
+        let fatFloor = minimumFatGrams(weightKg: weightKg, heightCm: heightCm)
+        var protein = proteinIn
+        var fat = (roundedCalories - protein * 4 - carbs * 4) / 9
+        if fat < fatFloor {
+            // Protein gives way before fat drops under its floor.
+            fat = fatFloor
+            let proteinFloor = proteinReferenceWeight(weightKg: weightKg, heightCm: heightCm) * 1.6
+            protein = min(max((roundedCalories - carbs * 4 - fat * 9) / 4, proteinFloor), protein)
+        }
+        return NutritionTargets(
+            bmr: bmr, tdee: tdee, calorieTarget: roundedCalories,
+            proteinG: protein.rounded(), fatG: fat.rounded(), carbsG: carbs
+        )
+    }
+
     // MARK: - Profile factory
 
     public static func createUserProfile(
@@ -252,7 +287,8 @@ public enum SetupEngine: Sendable {
     ) -> UserProfile {
         let targets = calculateTargets(
             sex: sex, weightKg: weightKg, heightCm: heightCm,
-            ageYears: ageYears, goal: goal, activityLevel: activityLevel
+            ageYears: ageYears, goal: goal, activityLevel: activityLevel,
+            dietType: dietType
         )
         return UserProfile(
             sex: sex,

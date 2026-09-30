@@ -12,7 +12,6 @@ struct ExercisePickerSheet: View {
     let onAdd: (TemplateExercise) -> Void
 
     @State private var searchText = ""
-    @State private var selectedMuscle: String?
     @State private var weight: Double = 0
     @State private var reps: Int = 10
     @State private var sets: Int = 3
@@ -143,9 +142,6 @@ struct ExercisePickerSheet: View {
 
     private var filteredExercises: [Exercise] {
         var result = workoutStore.allExercises
-        if let muscle = selectedMuscle {
-            result = result.filter { $0.primaryMuscle == muscle }
-        }
         if !searchText.isEmpty {
             let query = searchText.lowercased()
             result = result.filter { $0.name.lowercased().contains(query) }

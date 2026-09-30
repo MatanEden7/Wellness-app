@@ -103,7 +103,7 @@ public struct ContentRegenerationService: Sendable {
             for item in result.items {
                 try await mealTemplate.insertMealTemplateItem(item)
             }
-            newMealRefs.append(.init(id: t.id, name: t.name, origin: t.origin))
+            newMealRefs.append(.init(id: t.id, name: t.name, origin: t.origin, slot: t.slot))
             counter += 1
         }
 
@@ -121,7 +121,7 @@ public struct ContentRegenerationService: Sendable {
             for ex in exercises {
                 try await workoutTemplate.insertTemplateExercise(ex)
             }
-            newWorkoutRefs.append(.init(id: t.id, name: t.name, origin: t.origin))
+            newWorkoutRefs.append(.init(id: t.id, name: t.name, origin: t.origin, kind: t.kind))
             counter += 1
         }
 

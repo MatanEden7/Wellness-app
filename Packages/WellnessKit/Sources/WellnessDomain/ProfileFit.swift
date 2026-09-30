@@ -39,11 +39,10 @@ public enum ProfileFit: Sendable {
         foodFit(food, profile).fits
     }
 
-    /// - Note: keto/paleo have no reliable catalog signal for "low-carb" — every
-    ///   recipe's required carb slot is drawn from foods categorized `.grains`
-    ///   (including things like sweet potato and quinoa), so excluding that whole
-    ///   category would leave every recipe unmakeable instead of just lower-carb.
-    ///   Scoped here to junk food, which no recipe slot requires.
+    /// Keto excludes carb-dense foods (`highCarb`, or a whole grains/legumes
+    /// category as a fallback for foods stored before the tag existed) plus junk
+    /// food. Paleo excludes grains, legumes, dairy and processed foods. Recipes
+    /// cover the missing carb slot with vegetables / fat (`MealRecipe.carbSwap`).
     private static func dietFailure(
         _ tags: Set<FoodTag>, _ category: FoodCategory, _ dietType: String
     ) -> (any Sendable)? {
@@ -58,8 +57,16 @@ public enum ProfileFit: Sendable {
             }
         case .pescatarian:
             if tags.contains(.meat) { return FoodTag.meat }
-        case .keto, .paleo:
+        case .keto:
             if category == .snacksAndSweets || category == .fastFood { return category }
+            if tags.contains(.highCarb) { return FoodTag.highCarb }
+            if category == .grains || category == .legumes { return category }
+        case .paleo:
+            if category == .snacksAndSweets || category == .fastFood { return category }
+            for tag in [FoodTag.grain, .legume, .dairy, .processed] where tags.contains(tag) {
+                return tag
+            }
+            if category == .legumes || category == .dairy { return category }
         case .omnivore, nil:
             break
         }

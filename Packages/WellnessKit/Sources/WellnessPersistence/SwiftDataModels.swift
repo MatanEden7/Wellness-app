@@ -165,12 +165,14 @@ import WellnessModels
     var descriptionText: String?
     var originValue: String
     var isFavorite: Bool = false
+    var slotValue: String?
     var createdAt: Date
     var updatedAt: Date
 
     init(_ m: MealTemplate) {
         uid = m.id; name = m.name; descriptionText = m.description
         originValue = m.origin.rawValue; isFavorite = m.isFavorite
+        slotValue = m.slot?.rawValue
         createdAt = m.createdAt; updatedAt = m.updatedAt
     }
 
@@ -178,12 +180,14 @@ import WellnessModels
         MealTemplate(id: uid, name: name, description: descriptionText,
                      origin: TemplateOrigin(rawValue: originValue) ?? .user,
                      isFavorite: isFavorite,
-                     createdAt: createdAt, updatedAt: updatedAt, items: items)
+                     createdAt: createdAt, updatedAt: updatedAt, items: items,
+                     slot: slotValue.flatMap(MealSlot.init(rawValue:)))
     }
 
     func apply(_ m: MealTemplate) {
         uid = m.id; name = m.name; descriptionText = m.description
         originValue = m.origin.rawValue; isFavorite = m.isFavorite
+        slotValue = m.slot?.rawValue
         createdAt = m.createdAt; updatedAt = m.updatedAt
     }
 
@@ -299,24 +303,26 @@ import WellnessModels
     var originValue: String
     var customRest: Bool
     var isFavorite: Bool = false
+    var kindValue: String?
 
     init(_ m: WorkoutTemplate) {
         uid = m.id; name = m.name; notes = m.notes
         originValue = m.origin.rawValue; customRest = m.customRest
-        isFavorite = m.isFavorite
+        isFavorite = m.isFavorite; kindValue = m.kind?.rawValue
     }
 
     func asModel(exercises: [TemplateExercise]) -> WorkoutTemplate {
         WorkoutTemplate(id: uid, name: name, notes: notes,
                         origin: TemplateOrigin(rawValue: originValue) ?? .user,
                         customRest: customRest, isFavorite: isFavorite,
-                        exercises: exercises)
+                        exercises: exercises,
+                        kind: kindValue.flatMap(WorkoutTemplateKind.init(rawValue:)))
     }
 
     func apply(_ m: WorkoutTemplate) {
         uid = m.id; name = m.name; notes = m.notes
         originValue = m.origin.rawValue; customRest = m.customRest
-        isFavorite = m.isFavorite
+        isFavorite = m.isFavorite; kindValue = m.kind?.rawValue
     }
 
     /// Content-only update: preserves `origin`, `customRest` and `isFavorite`.

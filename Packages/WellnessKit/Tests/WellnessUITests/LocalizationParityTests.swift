@@ -59,6 +59,14 @@ struct LocalizationParityTests {
         #expect(empties.isEmpty, "Empty translations: \(empties.sorted())")
     }
 
+    @Test("The specifier pattern matches %.1f-style and length-modified specifiers")
+    func specifierPatternSelfCheck() throws {
+        let pattern = try Regex(#"%(?:\d+\$)?[-+0#]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|q)?[dDiuUxXoOfFeEgGcCsS@]"#)
+        let text = "a %.1f b %+.2f c %02d d %lld e %1$@ f %@ g %5.1f"
+        #expect(text.matches(of: pattern).map { String(text[$0.range]) }
+                == ["%.1f", "%+.2f", "%02d", "%lld", "%1$@", "%@", "%5.1f"])
+    }
+
     @Test("Key count matches expected range")
     func keyCount() throws {
         let strings = try loadCatalog()
@@ -68,18 +76,23 @@ struct LocalizationParityTests {
     @Test("Format specifiers match between en and he")
     func formatSpecifiersParity() throws {
         let strings = try loadCatalog()
-        let specPattern = try Regex("%(?:\\d+\\$)?[@dlfsu]|%(?:\\d+\\$)?ll[du]")
+        // Full printf-style specifiers: flags, width, precision and length modifiers
+        // included, so `%.1f`, `%+.1f`, `%02d`, `%lld` and `%1$@` are all matched (TST-8).
+        let specPattern = try Regex(#"%(?:\d+\$)?[-+0#]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|q)?[dDiuUxXoOfFeEgGcCsS@]"#)
         var mismatches: [String] = []
 
+        /// The text to compare: the plain value, or the `other` plural variant
+        /// (`one` / `two` may legitimately drop the number: "פריט אחד").
+        func comparable(_ loc: [String: Any]?) -> String? {
+            guard let loc else { return nil }
+            if let unit = loc["stringUnit"] as? [String: Any], let v = unit["value"] as? String { return v }
+            let plural = (loc["variations"] as? [String: Any])?["plural"] as? [String: Any]
+            return ((plural?["other"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
+        }
+
         for (key, value) in strings {
-            guard let entry = value as? [String: Any],
-                  let localizations = entry["localizations"] as? [String: Any],
-                  let enLoc = localizations["en"] as? [String: Any],
-                  let enUnit = enLoc["stringUnit"] as? [String: Any],
-                  let enText = enUnit["value"] as? String,
-                  let heLoc = localizations["he"] as? [String: Any],
-                  let heUnit = heLoc["stringUnit"] as? [String: Any],
-                  let heText = heUnit["value"] as? String else { continue }
+            guard let enText = comparable(SourceAudit.localization(value, "en")),
+                  let heText = comparable(SourceAudit.localization(value, "he")) else { continue }
 
             let enSpecs = enText.matches(of: specPattern).map { String(enText[$0.range]) }.sorted()
             let heSpecs = heText.matches(of: specPattern).map { String(heText[$0.range]) }.sorted()

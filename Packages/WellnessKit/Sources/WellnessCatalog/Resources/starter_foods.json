@@ -112,7 +112,8 @@
     "fat": 4.8,
     "category": "protein",
     "tags": [
-      "soy"
+      "soy",
+      "legume"
     ]
   },
   {
@@ -126,7 +127,8 @@
     "fat": 10.8,
     "category": "protein",
     "tags": [
-      "soy"
+      "soy",
+      "legume"
     ]
   },
   {
@@ -141,7 +143,8 @@
     "fat": 1.9,
     "category": "protein",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain"
     ]
   },
   {
@@ -155,7 +158,8 @@
     "fat": 5.2,
     "category": "protein",
     "tags": [
-      "soy"
+      "soy",
+      "legume"
     ]
   },
   {
@@ -315,7 +319,8 @@
     "fat": 2.5,
     "category": "protein",
     "tags": [
-      "meat"
+      "meat",
+      "processed"
     ]
   },
   {
@@ -330,7 +335,8 @@
     "fat": 16.0,
     "category": "protein",
     "tags": [
-      "meat"
+      "meat",
+      "processed"
     ]
   },
   {
@@ -683,7 +689,11 @@
     "protein": 2.3,
     "carbs": 23.0,
     "fat": 0.9,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "14",
@@ -694,7 +704,11 @@
     "protein": 2.7,
     "carbs": 28.0,
     "fat": 0.3,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "15",
@@ -707,7 +721,9 @@
     "fat": 6.9,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -719,7 +735,11 @@
     "protein": 4.4,
     "carbs": 22.0,
     "fat": 1.9,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "17",
@@ -733,7 +753,9 @@
     "fat": 1.1,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -747,7 +769,9 @@
     "fat": 1.0,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -759,7 +783,10 @@
     "protein": 2.0,
     "carbs": 20.0,
     "fat": 0.1,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "52",
@@ -771,7 +798,11 @@
     "protein": 3.4,
     "carbs": 19.9,
     "fat": 0.6,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "83",
@@ -783,7 +814,10 @@
     "protein": 1.9,
     "carbs": 20.0,
     "fat": 0.1,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "58",
@@ -797,7 +831,9 @@
     "fat": 0.8,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -813,7 +849,9 @@
     "fat": 1.5,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -829,7 +867,9 @@
     "fat": 2.0,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -845,7 +885,9 @@
     "fat": 0.2,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -861,7 +903,9 @@
     "fat": 0.5,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -877,7 +921,9 @@
     "fat": 1.0,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -892,7 +938,9 @@
     "fat": 0.9,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -907,7 +955,9 @@
     "fat": 1.7,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -922,7 +972,9 @@
     "fat": 3.6,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -936,7 +988,10 @@
     "fat": 0.4,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -950,7 +1005,10 @@
     "fat": 20.0,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -963,7 +1021,11 @@
     "protein": 0.7,
     "carbs": 7.3,
     "fat": 0.3,
-    "category": "grains"
+    "category": "grains",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "140",
@@ -977,7 +1039,9 @@
     "fat": 0.2,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -992,7 +1056,9 @@
     "fat": 0.4,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -1007,7 +1073,9 @@
     "fat": 0.4,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -1025,7 +1093,9 @@
     "tags": [
       "animalProduct",
       "eggs",
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -1041,7 +1111,10 @@
     "fat": 15.0,
     "category": "grains",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -1054,7 +1127,11 @@
     "protein": 9.0,
     "carbs": 20.0,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "21",
@@ -1066,7 +1143,11 @@
     "protein": 8.9,
     "carbs": 23.0,
     "fat": 0.5,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "22",
@@ -1078,7 +1159,11 @@
     "protein": 8.9,
     "carbs": 27.0,
     "fat": 2.6,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "145",
@@ -1090,7 +1175,11 @@
     "protein": 8.7,
     "carbs": 22.8,
     "fat": 0.5,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "146",
@@ -1102,7 +1191,11 @@
     "protein": 9.7,
     "carbs": 25.1,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "147",
@@ -1113,7 +1206,11 @@
     "protein": 5.4,
     "carbs": 14.5,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "148",
@@ -1126,7 +1223,11 @@
     "carbs": 19.6,
     "fat": 0.4,
     "category": "legumes",
-    "israeli": true
+    "israeli": true,
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "149",
@@ -1138,7 +1239,11 @@
     "protein": 8.3,
     "carbs": 21.1,
     "fat": 0.4,
-    "category": "legumes"
+    "category": "legumes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "23",
@@ -1249,7 +1354,11 @@
     "protein": 2.7,
     "carbs": 18.0,
     "fat": 0.6,
-    "category": "vegetables"
+    "category": "vegetables",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "84",
@@ -1337,7 +1446,10 @@
     "protein": 6.4,
     "carbs": 33.0,
     "fat": 0.5,
-    "category": "vegetables"
+    "category": "vegetables",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "155",
@@ -1436,7 +1548,10 @@
     "protein": 1.3,
     "carbs": 27.0,
     "fat": 0.4,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "33",
@@ -1447,7 +1562,10 @@
     "protein": 0.5,
     "carbs": 25.0,
     "fat": 0.3,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "34",
@@ -1458,7 +1576,10 @@
     "protein": 1.2,
     "carbs": 15.4,
     "fat": 0.2,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "35",
@@ -1513,7 +1634,10 @@
     "protein": 0.7,
     "carbs": 18.0,
     "fat": 0.2,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "78",
@@ -1526,7 +1650,10 @@
     "carbs": 18.0,
     "fat": 0.03,
     "category": "fruit",
-    "israeli": true
+    "israeli": true,
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "163",
@@ -1538,7 +1665,10 @@
     "protein": 0.6,
     "carbs": 27.0,
     "fat": 0.2,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "164",
@@ -1550,7 +1680,10 @@
     "protein": 1.4,
     "carbs": 14.3,
     "fat": 0.4,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "165",
@@ -1561,7 +1694,10 @@
     "protein": 0.8,
     "carbs": 15.0,
     "fat": 0.4,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "166",
@@ -1606,7 +1742,10 @@
     "protein": 1.1,
     "carbs": 16.0,
     "fat": 0.2,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "170",
@@ -1618,7 +1757,10 @@
     "carbs": 18.7,
     "fat": 1.2,
     "category": "fruit",
-    "israeli": true
+    "israeli": true,
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "171",
@@ -1644,7 +1786,10 @@
     "carbs": 31.0,
     "fat": 0.3,
     "category": "fruit",
-    "israeli": true
+    "israeli": true,
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "173",
@@ -1668,7 +1813,10 @@
     "protein": 3.1,
     "carbs": 79.0,
     "fat": 0.5,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "175",
@@ -1679,7 +1827,10 @@
     "protein": 3.4,
     "carbs": 62.6,
     "fat": 0.5,
-    "category": "fruit"
+    "category": "fruit",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "37",
@@ -1778,7 +1929,8 @@
     "fat": 49.0,
     "category": "nutsAndSeeds",
     "tags": [
-      "nuts"
+      "nuts",
+      "legume"
     ]
   },
   {
@@ -1909,7 +2061,10 @@
     "protein": 0.0,
     "carbs": 0.0,
     "fat": 14.0,
-    "category": "fatsAndOils"
+    "category": "fatsAndOils",
+    "tags": [
+      "processed"
+    ]
   },
   {
     "id": "185",
@@ -1920,7 +2075,10 @@
     "protein": 0.0,
     "carbs": 0.0,
     "fat": 13.6,
-    "category": "fatsAndOils"
+    "category": "fatsAndOils",
+    "tags": [
+      "processed"
+    ]
   },
   {
     "id": "186",
@@ -1942,7 +2100,10 @@
     "protein": 0.1,
     "carbs": 0.1,
     "fat": 11.4,
-    "category": "fatsAndOils"
+    "category": "fatsAndOils",
+    "tags": [
+      "processed"
+    ]
   },
   {
     "id": "188",
@@ -1970,7 +2131,8 @@
     "fat": 8.0,
     "category": "condiments",
     "tags": [
-      "nuts"
+      "nuts",
+      "legume"
     ]
   },
   {
@@ -1984,7 +2146,8 @@
     "fat": 0.0,
     "category": "condiments",
     "tags": [
-      "animalProduct"
+      "animalProduct",
+      "highCarb"
     ]
   },
   {
@@ -1998,7 +2161,8 @@
     "fat": 9.6,
     "category": "condiments",
     "tags": [
-      "sesame"
+      "sesame",
+      "legume"
     ],
     "israeli": true
   },
@@ -2071,7 +2235,8 @@
     "category": "condiments",
     "tags": [
       "animalProduct",
-      "eggs"
+      "eggs",
+      "processed"
     ]
   },
   {
@@ -2084,7 +2249,11 @@
     "protein": 0.2,
     "carbs": 4.7,
     "fat": 0.0,
-    "category": "condiments"
+    "category": "condiments",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "191",
@@ -2109,7 +2278,8 @@
     "category": "condiments",
     "tags": [
       "gluten",
-      "soy"
+      "soy",
+      "processed"
     ]
   },
   {
@@ -2122,7 +2292,11 @@
     "protein": 0.0,
     "carbs": 12.6,
     "fat": 0.0,
-    "category": "condiments"
+    "category": "condiments",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "194",
@@ -2134,7 +2308,10 @@
     "protein": 0.1,
     "carbs": 13.8,
     "fat": 0.0,
-    "category": "condiments"
+    "category": "condiments",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "195",
@@ -2150,7 +2327,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "nuts"
+      "nuts",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2163,7 +2342,10 @@
     "protein": 0.0,
     "carbs": 13.4,
     "fat": 0.0,
-    "category": "condiments"
+    "category": "condiments",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "197",
@@ -2174,7 +2356,11 @@
     "protein": 0.1,
     "carbs": 7.0,
     "fat": 0.1,
-    "category": "condiments"
+    "category": "condiments",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "198",
@@ -2198,7 +2384,10 @@
     "carbs": 5.0,
     "fat": 0.5,
     "category": "condiments",
-    "israeli": true
+    "israeli": true,
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "50",
@@ -2212,7 +2401,8 @@
     "fat": 0.0212,
     "category": "beverages",
     "tags": [
-      "soy"
+      "soy",
+      "legume"
     ]
   },
   {
@@ -2225,7 +2415,11 @@
     "protein": 0.0028,
     "carbs": 0.0917,
     "fat": 0.0097,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "grain",
+      "highCarb"
+    ]
   },
   {
     "id": "131",
@@ -2239,7 +2433,8 @@
     "category": "beverages",
     "tags": [
       "animalProduct",
-      "dairy"
+      "dairy",
+      "highCarb"
     ]
   },
   {
@@ -2284,7 +2479,10 @@
     "protein": 0.007,
     "carbs": 0.104,
     "fat": 0.002,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "204",
@@ -2295,7 +2493,10 @@
     "protein": 0.001,
     "carbs": 0.114,
     "fat": 0.001,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "highCarb"
+    ]
   },
   {
     "id": "205",
@@ -2306,7 +2507,11 @@
     "protein": 0.0,
     "carbs": 0.106,
     "fat": 0.0,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "206",
@@ -2317,7 +2522,10 @@
     "protein": 0.0,
     "carbs": 0.001,
     "fat": 0.0,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "processed"
+    ]
   },
   {
     "id": "207",
@@ -2328,7 +2536,11 @@
     "protein": 0.0,
     "carbs": 0.064,
     "fat": 0.0,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "208",
@@ -2339,7 +2551,11 @@
     "protein": 0.0,
     "carbs": 0.11,
     "fat": 0.0,
-    "category": "beverages"
+    "category": "beverages",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "209",
@@ -2378,7 +2594,9 @@
     "fat": 0.015,
     "category": "beverages",
     "tags": [
-      "gluten"
+      "gluten",
+      "grain",
+      "highCarb"
     ]
   },
   {
@@ -2434,7 +2652,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2449,7 +2669,9 @@
     "fat": 21.0,
     "category": "snacksAndSweets",
     "tags": [
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2464,7 +2686,9 @@
     "fat": 23.0,
     "category": "snacksAndSweets",
     "tags": [
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2479,7 +2703,9 @@
     "fat": 32.0,
     "category": "snacksAndSweets",
     "tags": [
-      "sesame"
+      "sesame",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2496,7 +2722,9 @@
     "category": "snacksAndSweets",
     "tags": [
       "animalProduct",
-      "dairy"
+      "dairy",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2511,7 +2739,9 @@
     "fat": 42.6,
     "category": "snacksAndSweets",
     "tags": [
-      "soy"
+      "soy",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2527,7 +2757,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "soy"
+      "soy",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2545,7 +2777,8 @@
       "animalProduct",
       "dairy",
       "eggs",
-      "gluten"
+      "gluten",
+      "processed"
     ]
   },
   {
@@ -2557,7 +2790,11 @@
     "protein": 7.0,
     "carbs": 53.0,
     "fat": 34.0,
-    "category": "snacksAndSweets"
+    "category": "snacksAndSweets",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "219",
@@ -2570,7 +2807,9 @@
     "fat": 32.0,
     "category": "snacksAndSweets",
     "tags": [
-      "nuts"
+      "nuts",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2585,7 +2824,9 @@
     "fat": 20.0,
     "category": "snacksAndSweets",
     "tags": [
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2598,7 +2839,12 @@
     "protein": 12.9,
     "carbs": 77.9,
     "fat": 4.5,
-    "category": "snacksAndSweets"
+    "category": "snacksAndSweets",
+    "tags": [
+      "grain",
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "222",
@@ -2611,7 +2857,9 @@
     "fat": 3.0,
     "category": "snacksAndSweets",
     "tags": [
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2628,7 +2876,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2645,7 +2895,9 @@
       "animalProduct",
       "dairy",
       "eggs",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2663,7 +2915,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2677,7 +2931,10 @@
     "carbs": 5.4,
     "fat": 3.0,
     "category": "preparedDishes",
-    "israeli": true
+    "israeli": true,
+    "tags": [
+      "legume"
+    ]
   },
   {
     "id": "61",
@@ -2704,7 +2961,8 @@
     "category": "preparedDishes",
     "tags": [
       "animalProduct",
-      "eggs"
+      "eggs",
+      "highCarb"
     ],
     "israeli": true
   },
@@ -2723,7 +2981,9 @@
       "animalProduct",
       "eggs",
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2756,7 +3016,9 @@
       "animalProduct",
       "eggs",
       "gluten",
-      "sesame"
+      "sesame",
+      "highCarb",
+      "processed"
     ],
     "israeli": true
   },
@@ -2774,7 +3036,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2789,7 +3053,9 @@
     "category": "preparedDishes",
     "tags": [
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2804,7 +3070,8 @@
     "fat": 0.8,
     "category": "preparedDishes",
     "tags": [
-      "fish"
+      "fish",
+      "processed"
     ]
   },
   {
@@ -2821,7 +3088,9 @@
       "animalProduct",
       "dairy",
       "eggs",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2834,7 +3103,11 @@
     "protein": 12.0,
     "carbs": 35.0,
     "fat": 3.5,
-    "category": "preparedDishes"
+    "category": "preparedDishes",
+    "tags": [
+      "legume",
+      "highCarb"
+    ]
   },
   {
     "id": "231",
@@ -2866,7 +3139,9 @@
       "animalProduct",
       "eggs",
       "fish",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2927,7 +3202,10 @@
     "protein": 24.0,
     "carbs": 4.0,
     "fat": 2.0,
-    "category": "supplements"
+    "category": "supplements",
+    "tags": [
+      "legume"
+    ]
   },
   {
     "id": "96",
@@ -2942,7 +3220,9 @@
     "category": "supplements",
     "tags": [
       "animalProduct",
-      "dairy"
+      "dairy",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2957,7 +3237,9 @@
     "category": "supplements",
     "tags": [
       "animalProduct",
-      "dairy"
+      "dairy",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -2991,7 +3273,9 @@
       "animalProduct",
       "dairy",
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3009,7 +3293,9 @@
       "animalProduct",
       "dairy",
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3025,7 +3311,9 @@
     "category": "fastFood",
     "tags": [
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3043,7 +3331,9 @@
       "animalProduct",
       "dairy",
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3059,7 +3349,9 @@
     "category": "fastFood",
     "tags": [
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3075,7 +3367,9 @@
     "category": "fastFood",
     "tags": [
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3088,7 +3382,11 @@
     "protein": 5.0,
     "carbs": 34.0,
     "fat": 15.2,
-    "category": "fastFood"
+    "category": "fastFood",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "106",
@@ -3106,7 +3404,9 @@
       "dairy",
       "eggs",
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3124,7 +3424,9 @@
       "animalProduct",
       "dairy",
       "fish",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3141,7 +3443,9 @@
     "tags": [
       "animalProduct",
       "dairy",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3154,7 +3458,11 @@
     "protein": 0.0,
     "carbs": 42.0,
     "fat": 0.0,
-    "category": "fastFood"
+    "category": "fastFood",
+    "tags": [
+      "highCarb",
+      "processed"
+    ]
   },
   {
     "id": "233",
@@ -3171,7 +3479,9 @@
       "animalProduct",
       "dairy",
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3187,7 +3497,9 @@
     "category": "fastFood",
     "tags": [
       "gluten",
-      "meat"
+      "meat",
+      "highCarb",
+      "processed"
     ]
   },
   {
@@ -3205,7 +3517,9 @@
       "animalProduct",
       "dairy",
       "fish",
-      "gluten"
+      "gluten",
+      "highCarb",
+      "processed"
     ]
   }
 ]

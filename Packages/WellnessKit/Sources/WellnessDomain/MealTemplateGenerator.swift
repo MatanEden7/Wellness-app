@@ -27,7 +27,7 @@ public struct MealTemplateGenerator: Sendable {
         if fitting.isEmpty { return [] }
 
         let byRecipeKey = Self.buildRecipeKeyMap(fitting, catalogNameById: catalogNameById)
-        let meals = mealPlan()
+        let meals = MealSlotPlan.entries(forMealCount: profile.mealCountPerDay)
         var created: [GeneratedMealTemplate] = []
         var usedRecipes = Set<String>()
 
@@ -43,7 +43,7 @@ public struct MealTemplateGenerator: Sendable {
                 carb: resolved[.carb],
                 fat: resolved[.fat],
                 veg: resolved[.produce],
-                extras: resolved[.leanProtein].map { [$0] } ?? [],
+                extras: [resolved[.leanProtein], resolved[.extraProduce], resolved[.extraFat]].compactMap { $0 },
                 kcalTarget: profile.calorieTarget * meal.fraction,
                 proteinTarget: profile.proteinTargetG * meal.fraction,
                 carbsTarget: profile.carbsTargetG * meal.fraction,
@@ -54,9 +54,9 @@ public struct MealTemplateGenerator: Sendable {
             let templateId = makeId()
             let name: String
             if language == .hebrew, let hebrewName = recipe.nameHe {
-                name = "\(meal.nameHe): \(hebrewName)"
+                name = "\(meal.slot.label(.hebrew)): \(hebrewName)"
             } else {
-                name = "\(meal.name): \(recipe.name)"
+                name = "\(meal.slot.label(language)): \(recipe.name)"
             }
 
             let template = MealTemplate(
@@ -65,7 +65,8 @@ public struct MealTemplateGenerator: Sendable {
                 description: language == .hebrew
                     ? (recipe.descriptionHe ?? recipe.description)
                     : recipe.description,
-                origin: .generated
+                origin: .generated,
+                slot: meal.slot
             )
 
             let items = portions.map { portion in
@@ -110,7 +111,7 @@ public struct MealTemplateGenerator: Sendable {
         byName: [String: FoodItem],
         used: Set<String>
     ) -> MealRecipe? {
-        let candidates = MealRecipes.forKind(kind)
+        let candidates = MealRecipes.forKind(kind).compactMap { adapted($0, byName: byName) }
         var fallback: MealRecipe?
         for recipe in candidates {
             guard canMake(recipe, byName: byName) else { continue }
@@ -118,6 +119,22 @@ public struct MealTemplateGenerator: Sendable {
             if !used.contains(recipe.name) { return recipe }
         }
         return fallback
+    }
+
+    private var isLowCarbDiet: Bool {
+        switch DietType(legacy: profile.dietType) {
+        case .keto, .paleo: true
+        default: false
+        }
+    }
+
+    /// Keto and paleo take the recipe's low-carb swap when its carb slot can't be
+    /// met (paleo keeps e.g. sweet potato), or always for keto. Other diets use the
+    /// recipe unchanged. nil = the recipe can't be adapted, so it is skipped.
+    private func adapted(_ recipe: MealRecipe, byName: [String: FoodItem]) -> MealRecipe? {
+        guard isLowCarbDiet, recipe.hasCarbSlot else { return recipe }
+        if DietType(legacy: profile.dietType) == .paleo, canMake(recipe, byName: byName) { return recipe }
+        return recipe.swappedForLowCarb()
     }
 
     private func canMake(_ recipe: MealRecipe, byName: [String: FoodItem]) -> Bool {
@@ -133,51 +150,17 @@ public struct MealTemplateGenerator: Sendable {
         var resolved: [RecipeRole: FoodItem] = [:]
         for slot in recipe.slots {
             if resolved[slot.role] != nil { continue }
+            let extra = slot.role == .extraProduce || slot.role == .extraFat
             for name in slot.candidates {
-                if let food = byName[name] {
+                // An extra slot adds something new rather than repeating a food
+                // already chosen for another role.
+                if let food = byName[name],
+                   !extra || !resolved.values.contains(where: { $0.id == food.id }) {
                     resolved[slot.role] = food
                     break
                 }
             }
         }
         return resolved
-    }
-
-    // MARK: - Meal plan
-
-    private struct MealSlot {
-        let name: String
-        let nameHe: String
-        let kind: MealSlotKind
-        let fraction: Double
-    }
-
-    private func mealPlan() -> [MealSlot] {
-        switch profile.mealCountPerDay {
-        case "2":
-            return [
-                MealSlot(name: "Brunch", nameHe: "בראנץ׳", kind: .breakfast, fraction: 0.45),
-                MealSlot(name: "Dinner", nameHe: "ארוחת ערב", kind: .main, fraction: 0.55),
-            ]
-        case "4":
-            return [
-                MealSlot(name: "Breakfast", nameHe: "ארוחת בוקר", kind: .breakfast, fraction: 0.25),
-                MealSlot(name: "Lunch", nameHe: "ארוחת צהריים", kind: .main, fraction: 0.30),
-                MealSlot(name: "Snack", nameHe: "חטיף", kind: .snack, fraction: 0.20),
-                MealSlot(name: "Dinner", nameHe: "ארוחת ערב", kind: .main, fraction: 0.25),
-            ]
-        case "intermittent_fasting_16_8":
-            return [
-                MealSlot(name: "First Meal", nameHe: "ארוחה ראשונה", kind: .breakfast, fraction: 0.40),
-                MealSlot(name: "Second Meal", nameHe: "ארוחה שנייה", kind: .main, fraction: 0.35),
-                MealSlot(name: "Final Meal", nameHe: "ארוחה אחרונה", kind: .main, fraction: 0.25),
-            ]
-        default:
-            return [
-                MealSlot(name: "Breakfast", nameHe: "ארוחת בוקר", kind: .breakfast, fraction: 0.30),
-                MealSlot(name: "Lunch", nameHe: "ארוחת צהריים", kind: .main, fraction: 0.40),
-                MealSlot(name: "Dinner", nameHe: "ארוחת ערב", kind: .main, fraction: 0.30),
-            ]
-        }
     }
 }

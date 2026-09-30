@@ -47,6 +47,9 @@ public enum FoodServingUnit: String, Codable, Sendable, CaseIterable {
 public enum FoodTag: String, Codable, Sendable, CaseIterable {
     case dairy, gluten, nuts, eggs, shellfish, soy, sesame
     case meat, fish, animalProduct
+    /// Diet signals (not allergens): grain-derived, legume-derived, carb-dense,
+    /// and industrially processed. Keto / paleo filtering reads these.
+    case grain, legume, highCarb, processed
 
     public var exclusionId: String? {
         switch self {
@@ -57,7 +60,7 @@ public enum FoodTag: String, Codable, Sendable, CaseIterable {
         case .shellfish: "shellfish"
         case .soy:       "soy"
         case .sesame:    "sesame"
-        case .meat, .fish, .animalProduct: nil
+        case .meat, .fish, .animalProduct, .grain, .legume, .highCarb, .processed: nil
         }
     }
 
