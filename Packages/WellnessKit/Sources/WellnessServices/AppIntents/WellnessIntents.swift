@@ -96,35 +96,4 @@ public struct LogBodyWeightIntent: AppIntent {
     }
 }
 
-public struct WellnessShortcuts: AppShortcutsProvider {
-    public static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: LogMealIntent(),
-            phrases: [
-                "Log a meal in \(.applicationName)",
-                "תעד ארוחה ב\(.applicationName)"
-            ],
-            shortTitle: "Log Meal",
-            systemImageName: "fork.knife"
-        )
-        AppShortcut(
-            intent: StartWorkoutIntent(),
-            phrases: [
-                "Start a workout in \(.applicationName)",
-                "התחל אימון ב\(.applicationName)"
-            ],
-            shortTitle: "Start Workout",
-            systemImageName: "dumbbell"
-        )
-        AppShortcut(
-            intent: StartSleepTimerIntent(),
-            phrases: [
-                "Start sleep timer in \(.applicationName)",
-                "התחל מעקב שינה ב\(.applicationName)"
-            ],
-            shortTitle: "Start Sleep",
-            systemImageName: "moon.zzz"
-        )
-    }
-}
 #endif // os(iOS)

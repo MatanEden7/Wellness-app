@@ -138,10 +138,14 @@ public struct WorkoutSessionScreen: View {
         }
         // Wakes at the rest end date; a re-created view or tab switch can't freeze it.
         .task(id: restTimer?.endDate) {
+            // One place mirrors the rest into the store, so start, ±adjust, skip
+            // and finish all reach the Live Activity countdown (WID-2).
             guard let end = restTimer?.endDate else {
                 restAlert.cancelEnd()
+                workoutStore.restEnded()
                 return
             }
+            workoutStore.restStarted(endDate: end, exerciseName: restExerciseName)
             restAlert.scheduleEnd(at: end, soundEnabled: RestAlert.Settings.current(prefs: prefs).soundEnabled)
             let wait = end.timeIntervalSinceNow
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }

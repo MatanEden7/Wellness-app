@@ -35,6 +35,7 @@
 		W1000000000000000000000A /* WellnessServices in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000002 /* WellnessServices */; };
 		W1000000000000000000000B /* WellnessWidgetsExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = W30000000000000000000001 /* WellnessWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F5E07F1DA5EA476ABCE839CE /* BackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */; };
+		9FBF6CB107E8A538F18C448E /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF949B90F5416A31CB355557 /* AppShortcuts.swift */; };
 		CCFB228DDE1D4116B2000AF6 /* StoreRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FA8767C31E4805B3D1CFC7 /* StoreRecoveryView.swift */; };
 		6B617A1BDEBF463BA870A40D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F8AAF65C328B44B88CEAA78A /* PrivacyInfo.xcprivacy */; };
 		EB211186ADE04EE6A3373778 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */; };
@@ -98,6 +99,7 @@
 		W20000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		W30000000000000000000001 /* WellnessWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WellnessWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
+		DF949B90F5416A31CB355557 /* AppShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		11FA8767C31E4805B3D1CFC7 /* StoreRecoveryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoreRecoveryView.swift; sourceTree = "<group>"; };
 		F8AAF65C328B44B88CEAA78A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 			children = (
 				AD20000000000000000000001 /* AppDelegate.swift */,
 				65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */,
+				DF949B90F5416A31CB355557 /* AppShortcuts.swift */,
 				236A2978E1416FBC3550B7A2 /* AppRouter.swift */,
 				18FBAC9F54A9F06D4D20889B /* RootView.swift */,
 				SC20000000000000000000001 /* SetupCoordinator.swift */,
@@ -382,6 +385,7 @@
 				AD10000000000000000000001 /* AppDelegate.swift in Sources */,
 				1DB30FD120C6906D48D73AFE /* WellnessApp.swift in Sources */,
 				F5E07F1DA5EA476ABCE839CE /* BackgroundRefresh.swift in Sources */,
+				9FBF6CB107E8A538F18C448E /* AppShortcuts.swift in Sources */,
 				CCFB228DDE1D4116B2000AF6 /* StoreRecoveryView.swift in Sources */,
 				BC5FD25C0DF70DE998C10D78 /* UITestSupport.swift in Sources */,
 			);

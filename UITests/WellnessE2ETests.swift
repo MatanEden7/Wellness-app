@@ -10,6 +10,7 @@ import XCTest
 /// Assertions query accessibility identifiers, never visible text: the Hebrew
 /// copy is still being revised, and a test that asserts on wording breaks every
 /// time a word improves.
+@MainActor
 final class WellnessE2ETests: XCTestCase {
 
     override func setUp() {
