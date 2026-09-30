@@ -45,7 +45,8 @@ public struct LogMealIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        .result()
+        PendingDeepLinkStore().set(.newMeal)
+        return .result()
     }
 }
 
@@ -57,7 +58,8 @@ public struct StartWorkoutIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        .result()
+        PendingDeepLinkStore().set(.workouts)
+        return .result()
     }
 }
 
@@ -69,7 +71,8 @@ public struct StartSleepTimerIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        .result()
+        PendingDeepLinkStore().set(.sleep)
+        return .result()
     }
 }
 

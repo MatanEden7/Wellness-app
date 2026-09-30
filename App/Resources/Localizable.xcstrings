@@ -18690,6 +18690,159 @@
           }
         }
       }
+    },
+    "storeRecoveryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't open your data"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן לפתוח את הנתונים"
+          }
+        }
+      }
+    },
+    "storeRecoveryMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wellness couldn't open its data store on this device. Nothing has been deleted. Try again, or reset the data to start fresh."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האפליקציה לא הצליחה לפתוח את מאגר הנתונים במכשיר הזה. שום דבר לא נמחק. אפשר לנסות שוב, או לאפס את הנתונים ולהתחיל מחדש."
+          }
+        }
+      }
+    },
+    "storeRecoveryTryAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נסו שוב"
+          }
+        }
+      }
+    },
+    "storeRecoveryReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset data"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איפוס נתונים"
+          }
+        }
+      }
+    },
+    "storeRecoveryConfirmTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all data?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את כל הנתונים?"
+          }
+        }
+      }
+    },
+    "storeRecoveryConfirmMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This permanently deletes everything stored in the app on this device. It can't be undone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעולה זו מוחקת לצמיתות את כל מה ששמור באפליקציה במכשיר הזה. אי אפשר לבטל אותה."
+          }
+        }
+      }
+    },
+    "storeRecoveryConfirmAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הכול"
+          }
+        }
+      }
+    },
+    "storeRecoveryCancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ביטול"
+          }
+        }
+      }
+    },
+    "storeRecoveryResetFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete the data. Restart the app and try again."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן היה למחוק את הנתונים. הפעילו מחדש את האפליקציה ונסו שוב."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

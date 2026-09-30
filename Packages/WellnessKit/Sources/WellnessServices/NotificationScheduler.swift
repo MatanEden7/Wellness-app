@@ -176,7 +176,7 @@ public struct NotificationScheduler: @unchecked Sendable {
         content.body = body
         content.categoryIdentifier = categoryId
         content.sound = soundEnabled ? .default : nil
-        content.interruptionLevel = .timeSensitive
+        content.interruptionLevel = .active
         content.userInfo = userInfo
 
         let comps = Calendar.current.dateComponents(
@@ -305,7 +305,7 @@ public struct NotificationScheduler: @unchecked Sendable {
         content.body = notificationBody(for: eventType, eventTitle: eventTitle, language: language)
         content.categoryIdentifier = categoryId(for: eventType)
         content.sound = soundEnabled ? .default : nil
-        content.interruptionLevel = .timeSensitive
+        content.interruptionLevel = .active
         content.userInfo = [
             "eventId": eventId,
             "eventType": eventType.rawValue,

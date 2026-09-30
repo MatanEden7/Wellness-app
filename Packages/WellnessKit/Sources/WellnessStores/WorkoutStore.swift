@@ -22,6 +22,22 @@ public final class WorkoutFeatureStore {
     /// that the session was started from (`WorkoutSession.sourceEventId`).
     public var onSessionFinished: (@MainActor (WorkoutSession) async -> Void)?
 
+    /// A rest in progress, mirrored from the session screen's timer so the Live
+    /// Activity can show the countdown (WID-2). The screen calls `restStarted` /
+    /// `restEnded`.
+    public struct RestState: Equatable, Sendable {
+        public var endDate: Date
+        public var exerciseName: String
+        public init(endDate: Date, exerciseName: String) {
+            self.endDate = endDate; self.exerciseName = exerciseName
+        }
+    }
+    public private(set) var rest: RestState?
+    public func restStarted(endDate: Date, exerciseName: String) {
+        rest = RestState(endDate: endDate, exerciseName: exerciseName)
+    }
+    public func restEnded() { rest = nil }
+
     private static let log = Logger(subsystem: "com.matan.wellnessx", category: "WorkoutStore")
 
     private let templateStore: any WorkoutTemplateStore

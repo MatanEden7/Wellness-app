@@ -8,13 +8,16 @@ struct TodayProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
-        completion(TodayEntry(date: .now, snapshot: WidgetSnapshotStore.load()))
+        completion(TodayEntry(date: .now, snapshot: WidgetSnapshotStore.loadResolved(at: .now)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
-        let entry = TodayEntry(date: .now, snapshot: WidgetSnapshotStore.load())
+        // One entry now and one at midnight, so "today" rolls to zero on time.
+        let entries = WidgetSnapshotStore.timelineDates().map {
+            TodayEntry(date: $0, snapshot: WidgetSnapshotStore.loadResolved(at: $0))
+        }
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
-        completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
     }
 }
 
@@ -29,6 +32,7 @@ struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
+                .widgetURL(WellnessDeepLink.meals.url)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Today")
@@ -46,11 +50,11 @@ struct TodayWidgetView: View {
                 HStack {
                     ProgressRing(progress: snapshot.kcalProgress, color: .green, size: 44)
                         .overlay {
-                            Text("\(Int(snapshot.todayKcal))")
+                            Text(verbatim: "\(Int(snapshot.todayKcal))")
                                 .font(.system(size: 10, weight: .bold))
                         }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(Int(snapshot.todayKcal))/\(Int(snapshot.kcalGoal))")
+                        Text(verbatim: "\(Int(snapshot.todayKcal))/\(Int(snapshot.kcalGoal))")
                             .font(.caption.bold())
                         Text("kcal")
                             .font(.caption2)
@@ -99,7 +103,7 @@ struct MacroChip: View {
             Circle()
                 .fill(color)
                 .frame(width: 6, height: 6)
-            Text("\(grams)g")
+            Text("\(grams) g")
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
         }

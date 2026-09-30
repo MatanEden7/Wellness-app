@@ -8,15 +8,18 @@ struct WeekProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (WeekEntry) -> Void) {
-        let days = WidgetSnapshotStore.load()?.weekAdherence ?? []
-        completion(WeekEntry(date: .now, days: days))
+        completion(WeekEntry(date: .now, days: Self.days(at: .now)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WeekEntry>) -> Void) {
-        let days = WidgetSnapshotStore.load()?.weekAdherence ?? []
-        let entry = WeekEntry(date: .now, days: days)
+        let entries = WidgetSnapshotStore.timelineDates().map { WeekEntry(date: $0, days: Self.days(at: $0)) }
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: .now)!
-        completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+    }
+
+    /// Empty when the saved week is from an earlier week (WID-4).
+    static func days(at date: Date) -> [WidgetDayStatus] {
+        WidgetSnapshotStore.loadResolved(at: date)?.weekAdherence ?? []
     }
 }
 
@@ -31,10 +34,11 @@ struct WeekWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: WeekProvider()) { entry in
             WeekWidgetView(entry: entry)
+                .widgetURL(WellnessDeepLink.dashboard.url)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Week")
-        .description("7-day adherence overview.")
+        .description("Adherence overview for this week.")
         .supportedFamilies([.systemLarge])
     }
 }
@@ -42,7 +46,12 @@ struct WeekWidget: Widget {
 struct WeekWidgetView: View {
     let entry: WeekEntry
 
-    private let dayLabels = ["S", "M", "T", "W", "T", "F", "S"]
+    /// Sunday-first, localized (Hebrew: א ב ג ...). `dayOfWeek` is 1 = Sunday and
+    /// the symbol arrays are always Sunday-first, whatever the locale's first weekday.
+    private func label(for dayOfWeek: Int) -> String {
+        let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+        return symbols.indices.contains(dayOfWeek - 1) ? symbols[dayOfWeek - 1] : ""
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -56,7 +65,7 @@ struct WeekWidgetView: View {
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
                     ForEach(0..<7, id: \.self) { i in
-                        Text(dayLabels[i])
+                        Text(verbatim: label(for: i + 1))
                             .font(.caption2.bold())
                             .foregroundStyle(.secondary)
                     }
@@ -101,7 +110,7 @@ struct DotRow: View {
 
 struct LegendDot: View {
     let color: Color
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 3) {

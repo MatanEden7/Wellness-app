@@ -7,15 +7,19 @@ struct LockScreenCalorieWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TodayProvider()) { entry in
-            if let snapshot = entry.snapshot {
-                Gauge(value: snapshot.kcalProgress) {
+            Group {
+                if let snapshot = entry.snapshot {
+                    Gauge(value: snapshot.kcalProgress) {
+                        Image(systemName: "flame")
+                    }
+                    .gaugeStyle(.accessoryCircular)
+                } else {
                     Image(systemName: "flame")
+                        .widgetAccentable()
                 }
-                .gaugeStyle(.accessoryCircular)
-            } else {
-                Image(systemName: "flame")
-                    .widgetAccentable()
             }
+            .widgetURL(WellnessDeepLink.meals.url)
+            .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Calories")
         .description("Calorie ring on your lock screen.")
@@ -28,20 +32,24 @@ struct LockScreenNextEventWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NextUpProvider()) { entry in
-            if let event = entry.events.first {
-                VStack(alignment: .leading) {
-                    Text(event.title)
+            Group {
+                if let event = entry.events.first {
+                    VStack(alignment: .leading) {
+                        Text(event.title)
+                            .font(.caption)
+                            .lineLimit(1)
+                            .widgetAccentable()
+                        Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("No events")
                         .font(.caption)
-                        .lineLimit(1)
-                        .widgetAccentable()
-                    Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
                 }
-            } else {
-                Text("No events")
-                    .font(.caption)
             }
+            .widgetURL(WellnessDeepLink.calendar.url)
+            .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Next Event")
         .description("Your next scheduled event.")
@@ -56,6 +64,8 @@ struct LockScreenStreakWidget: Widget {
         StaticConfiguration(kind: kind, provider: StreakProvider()) { entry in
             Text("\(entry.streak) day streak")
                 .font(.caption)
+                .widgetURL(WellnessDeepLink.workouts.url)
+                .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Streak")
         .description("Workout streak on your lock screen.")

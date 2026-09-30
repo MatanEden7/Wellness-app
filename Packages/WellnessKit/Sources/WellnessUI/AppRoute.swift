@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import WellnessModels
+import WellnessServices
 
 public enum AppRoute: Hashable {
     case dashboard
@@ -88,5 +89,43 @@ public final class AppRouter {
         case .workouts: workoutsPath.removeAll()
         case .sleep: sleepPath.removeAll()
         }
+    }
+
+    // MARK: - Deep links (widgets, App Intents)
+
+    /// Moves to `link`. Starts from the tab's root so the same link opened twice
+    /// doesn't stack duplicate screens.
+    public func open(_ link: WellnessDeepLink) {
+        switch link {
+        case .dashboard: popToRoot(tab: .dashboard); select(.dashboard)
+        case .meals: popToRoot(tab: .meals); select(.meals)
+        case .workouts: popToRoot(tab: .workouts); select(.workouts)
+        case .sleep: popToRoot(tab: .sleep); select(.sleep)
+        case .newMeal:
+            popToRoot(tab: .meals)
+            navigate(to: .mealEdit(id: nil), in: .meals)
+        case .calendar:
+            popToRoot(tab: .dashboard)
+            navigate(to: .calendar, in: .dashboard)
+        case .analytics:
+            popToRoot(tab: .dashboard)
+            navigate(to: .analytics, in: .dashboard)
+        }
+    }
+
+    /// Handles a `wellness://` URL; returns false for anything else.
+    @discardableResult
+    public func open(url: URL) -> Bool {
+        guard let link = WellnessDeepLink(url: url) else { return false }
+        open(link)
+        return true
+    }
+
+    /// Opens whatever an App Intent left for the app (INT-1).
+    @discardableResult
+    public func openPendingLink(from store: PendingDeepLinkStore = PendingDeepLinkStore()) -> Bool {
+        guard let link = store.take() else { return false }
+        open(link)
+        return true
     }
 }

@@ -8,15 +8,18 @@ struct NextUpProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NextUpEntry) -> Void) {
-        let events = WidgetSnapshotStore.load()?.nextEvents ?? []
-        completion(NextUpEntry(date: .now, events: events))
+        completion(NextUpEntry(date: .now, events: Self.events(at: .now)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextUpEntry>) -> Void) {
-        let events = WidgetSnapshotStore.load()?.nextEvents ?? []
-        let entry = NextUpEntry(date: .now, events: events)
+        let entry = NextUpEntry(date: .now, events: Self.events(at: .now))
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+    }
+
+    /// Only events that haven't started yet (WID-4).
+    static func events(at date: Date) -> [WidgetEvent] {
+        WidgetSnapshotStore.loadResolved(at: date)?.nextEvents ?? []
     }
 }
 
@@ -31,6 +34,7 @@ struct NextUpWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NextUpProvider()) { entry in
             NextUpWidgetView(entry: entry)
+                .widgetURL(WellnessDeepLink.calendar.url)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Next Up")

@@ -10,24 +10,98 @@ import UserNotifications
 @main
 struct WellnessApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var launcher = AppLauncher()
 
-    private let container: ModelContainer
-    private let stores: AppStores
-    private let setupCoordinator: SetupCoordinator
-    private let regenerator: ContentRegenerator
-    @State private var router = AppRouter()
-    @State private var setupProgress: SetupProgress
-    #if DEBUG
-    private let demoSeeder: DemoSeeder
-    #endif
+    var body: some Scene {
+        WindowGroup {
+            switch launcher.state {
+            case .ready(let environment):
+                AppContentView(environment: environment)
+                    .modelContainer(environment.container)
+            case .failed:
+                StoreRecoveryView(
+                    retry: { launcher.retry() },
+                    reset: { try launcher.resetStore() }
+                )
+            }
+        }
+    }
+}
+
+/// Opens the data store and builds everything on top of it. If the store won't
+/// open (a failed migration, a corrupt file, a full disk) the app shows a
+/// recovery screen instead of crashing on launch (DATA-9).
+@MainActor @Observable
+final class AppLauncher {
+    enum State {
+        case ready(AppEnvironment)
+        case failed(String)
+    }
+
+    private(set) var state: State
 
     init() {
         #if DEBUG
         // Before the store is opened, so a reset run really starts clean.
         UITestSupport.applyPreLaunchState()
         #endif
-        let container = try! WellnessContainer.create()
+        state = Self.attempt()
+    }
+
+    func retry() {
+        state = Self.attempt()
+    }
+
+    /// Deletes the store files (after the user confirmed) and starts fresh.
+    func resetStore() throws {
+        try Self.deleteStoreFiles()
+        SetupFlags.resetSetup()
+        WidgetSnapshotStore.clear()
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        state = Self.attempt()
+    }
+
+    private static func attempt() -> State {
+        do {
+            return .ready(AppEnvironment(container: try WellnessContainer.create()))
+        } catch {
+            Log.app.error("open store failed: \(error.localizedDescription, privacy: .public)")
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    /// The store file plus SQLite's `-shm` / `-wal` sidecars.
+    private static func deleteStoreFiles() throws {
+        let base = ModelConfiguration(schema: WellnessContainer.schema).url
+        let fm = FileManager.default
+        for path in [base,
+                     base.deletingLastPathComponent().appending(path: base.lastPathComponent + "-shm"),
+                     base.deletingLastPathComponent().appending(path: base.lastPathComponent + "-wal")] {
+            do {
+                try fm.removeItem(at: path)
+            } catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile {
+                continue
+            }
+        }
+    }
+}
+
+/// Everything that lives for as long as one open store does.
+@MainActor
+final class AppEnvironment {
+    let container: ModelContainer
+    let stores: AppStores
+    let setupCoordinator: SetupCoordinator
+    let regenerator: ContentRegenerator
+    let router = AppRouter()
+    let setupProgress: SetupProgress
+    let widgetWriter: WidgetSnapshotWriter
+    let liveActivities: LiveActivityCoordinator
+    #if DEBUG
+    let demoSeeder: DemoSeeder
+    #endif
+
+    init(container: ModelContainer) {
         self.container = container
         let stores = AppStores(container: container)
         self.stores = stores
@@ -37,7 +111,7 @@ struct WellnessApp: App {
         // each other (DATA-10).
         let dataStore = stores.dataStore
         let progress = SetupProgress()
-        _setupProgress = State(initialValue: progress)
+        self.setupProgress = progress
         self.setupCoordinator = SetupCoordinator(
             food: dataStore,
             exercise: dataStore,
@@ -48,65 +122,15 @@ struct WellnessApp: App {
             progress: progress
         )
         self.regenerator = Self.makeRegenerator(stores: stores)
+        self.widgetWriter = WidgetSnapshotWriter(
+            profile: stores.profile, meals: stores.meals, workouts: stores.workouts,
+            sleep: stores.sleep, calendar: stores.calendar)
+        self.liveActivities = LiveActivityCoordinator(
+            workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared)
         #if DEBUG
         self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
         #endif
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            ZStack {
-                RootView()
-                    .environment(stores.profile)
-                    .environment(stores.meals)
-                    .environment(stores.workouts)
-                    .environment(stores.sleep)
-                    .environment(stores.calendar)
-                    .environment(stores.analytics)
-                    .environment(router)
-                    .environment(\.contentRegenerator, regenerator)
-                    #if DEBUG
-                    .environment(demoSeeder)
-                    #endif
-                SetupOverlay(progress: setupProgress) {
-                    Task { await setupCoordinator.seedIfNeeded() }
-                }
-            }
-            .task {
-                #if DEBUG
-                await UITestSupport.applyPostLaunchState(container: container)
-                #endif
-                await stores.loadAll()
-                #if DEBUG
-                if UITestSupport.shouldDemoSeed {
-                    await demoSeeder.seedDemoData()
-                } else {
-                    await launchSetupAndNotifications()
-                }
-                #else
-                await launchSetupAndNotifications()
-                #endif
-                NotificationActionHandler.shared.attach(stores: stores, router: router)
-            }
-            .onChange(of: stores.profile.hasProfile) { _, hasProfile in
-                #if DEBUG
-                if UITestSupport.shouldDemoSeed { return }
-                #endif
-                if hasProfile {
-                    Task { await setupCoordinator.seedIfNeeded() }
-                }
-            }
-            .onChange(of: scenePhase) { _, phase in
-                // Pending requests can only be trusted as fresh if they're
-                // rebuilt whenever the app comes forward (NTF-6).
-                guard phase == .active else { return }
-                Task {
-                    await stores.calendar.load()
-                    await stores.calendar.rescheduleNotifications()
-                }
-            }
-        }
-        .modelContainer(container)
+        BackgroundRefresh.shared.attach(stores: stores, widgetWriter: widgetWriter)
     }
 
     /// Settings screens ask this to rebuild generated content after a profile
@@ -147,10 +171,92 @@ struct WellnessApp: App {
             }
         )
     }
+}
+
+/// The app proper: root view, setup overlay and the launch / foreground work.
+struct AppContentView: View {
+    let environment: AppEnvironment
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var stores: AppStores { environment.stores }
+
+    var body: some View {
+        ZStack {
+            RootView()
+                .environment(stores.profile)
+                .environment(stores.meals)
+                .environment(stores.workouts)
+                .environment(stores.sleep)
+                .environment(stores.calendar)
+                .environment(stores.analytics)
+                .environment(environment.router)
+                .environment(\.contentRegenerator, environment.regenerator)
+                #if DEBUG
+                .environment(environment.demoSeeder)
+                #endif
+            SetupOverlay(progress: environment.setupProgress) {
+                Task { await environment.setupCoordinator.seedIfNeeded() }
+            }
+        }
+        // Widget taps: wellness://tab/meals, wellness://calendar ...
+        .onOpenURL { url in
+            environment.router.open(url: url)
+        }
+        .task {
+            #if DEBUG
+            await UITestSupport.applyPostLaunchState(container: environment.container)
+            #endif
+            await stores.loadAll()
+            #if DEBUG
+            if UITestSupport.shouldDemoSeed {
+                await environment.demoSeeder.seedDemoData()
+            } else {
+                await launchSetupAndNotifications()
+            }
+            #else
+            await launchSetupAndNotifications()
+            #endif
+            NotificationActionHandler.shared.attach(stores: stores, router: environment.router)
+            environment.router.openPendingLink()
+            // Loaded: watch the stores from here on, end any Live Activity left
+            // by a killed session, and put real data in the widgets (WID-1/2).
+            environment.widgetWriter.start()
+            environment.liveActivities.start()
+            await environment.widgetWriter.refresh()
+            BackgroundRefresh.shared.schedule()
+        }
+        .onChange(of: stores.profile.hasProfile) { _, hasProfile in
+            #if DEBUG
+            if UITestSupport.shouldDemoSeed { return }
+            #endif
+            if hasProfile {
+                Task { await environment.setupCoordinator.seedIfNeeded() }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                // Pending requests can only be trusted as fresh if they're
+                // rebuilt whenever the app comes forward (NTF-6).
+                environment.router.openPendingLink()
+                environment.liveActivities.scheduleReconcile()
+                Task {
+                    await stores.calendar.load()
+                    await stores.calendar.rescheduleNotifications()
+                    await environment.widgetWriter.refresh()
+                }
+            case .background:
+                BackgroundRefresh.shared.schedule()
+                Task { await environment.widgetWriter.refresh() }
+            default:
+                break
+            }
+        }
+    }
 
     /// Finishes an interrupted setup (killed mid-seed) and rebuilds reminders.
     private func launchSetupAndNotifications() async {
-        await setupCoordinator.seedIfNeeded()
+        await environment.setupCoordinator.seedIfNeeded()
         await stores.calendar.rescheduleNotifications()
     }
 }

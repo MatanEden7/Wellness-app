@@ -10,9 +10,7 @@
 		055E2D89FA3FEA3D827CCD10 /* WellnessE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */; };
 		13695602794ED35F37D5BFDB /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = A08C060B654FB815F1B7BFED /* WellnessModels */; };
 		193C75736ECB1624DB65B7D1 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18FBAC9F54A9F06D4D20889B /* RootView.swift */; };
-		1C0513AAE899EC82C63DF2F4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB05088148331502D25BFC3 /* Foundation.framework */; };
 		1DB30FD120C6906D48D73AFE /* WellnessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */; };
-		24913DA4DB18BA487DCCBB5F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB05088148331502D25BFC3 /* Foundation.framework */; };
 		27E993CDA3B293712E110305 /* WellnessDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 4BC5CD9721C305924A3AE932 /* WellnessDomain */; };
 		2DBB7E643FEE36783FF00DCA /* WellnessPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = BD0AE46584D38CCF4859309D /* WellnessPersistence */; };
 		3339DBB6A4B62DE0F4D22679 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236A2978E1416FBC3550B7A2 /* AppRouter.swift */; };
@@ -36,6 +34,11 @@
 		W10000000000000000000009 /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000001 /* WellnessModels */; };
 		W1000000000000000000000A /* WellnessServices in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000002 /* WellnessServices */; };
 		W1000000000000000000000B /* WellnessWidgetsExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = W30000000000000000000001 /* WellnessWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F5E07F1DA5EA476ABCE839CE /* BackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */; };
+		CCFB228DDE1D4116B2000AF6 /* StoreRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FA8767C31E4805B3D1CFC7 /* StoreRecoveryView.swift */; };
+		6B617A1BDEBF463BA870A40D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F8AAF65C328B44B88CEAA78A /* PrivacyInfo.xcprivacy */; };
+		EB211186ADE04EE6A3373778 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */; };
+		AB067874D36B4E218890E227 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A16F08BC02F447F7B65C88A6 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,7 +76,6 @@
 		18FBAC9F54A9F06D4D20889B /* RootView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WellnessApp.swift; sourceTree = "<group>"; };
 		236A2978E1416FBC3550B7A2 /* AppRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
-		3AB05088148331502D25BFC3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		43AA15AE5C5BF99B5D696094 /* WellnessAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WellnessAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		57912EC7FF9BB49183945DDB /* Wellness.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Wellness.entitlements; sourceTree = "<group>"; };
 		5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WellnessE2ETests.swift; path = WellnessE2ETests.swift; sourceTree = "<group>"; };
@@ -95,6 +97,12 @@
 		W20000000000000000000008 /* LockScreenWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenWidgets.swift; sourceTree = "<group>"; };
 		W20000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		W30000000000000000000001 /* WellnessWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WellnessWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
+		11FA8767C31E4805B3D1CFC7 /* StoreRecoveryView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoreRecoveryView.swift; sourceTree = "<group>"; };
+		F8AAF65C328B44B88CEAA78A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		459385E2AE0540139B96B3D5 /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
+		A16F08BC02F447F7B65C88A6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,7 +117,6 @@
 				94D272C4E3E21E349E6DB62A /* WellnessCatalog in Frameworks */,
 				B4AA0F7ABB66F6F780E2F63E /* WellnessStores in Frameworks */,
 				E48825251D8C702B2B3399EF /* WellnessUI in Frameworks */,
-				24913DA4DB18BA487DCCBB5F /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -117,7 +124,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1C0513AAE899EC82C63DF2F4 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,20 +156,13 @@
 			path = Features;
 			sourceTree = "<group>";
 		};
-		4D9CF373C5933D0F8F4D9DD3 /* iOS */ = {
-			isa = PBXGroup;
-			children = (
-				3AB05088148331502D25BFC3 /* Foundation.framework */,
-			);
-			name = iOS;
-			sourceTree = "<group>";
-		};
 		629F97A19E2F0D775E3A73B3 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 				AC20000000000000000000001 /* Assets.xcassets */,
 				6D0C2E55BCA209B0F037885E /* Info.plist */,
 				L20000000000000000000001 /* Localizable.xcstrings */,
+				F8AAF65C328B44B88CEAA78A /* PrivacyInfo.xcprivacy */,
 			);
 			name = Resources;
 			path = Resources;
@@ -182,9 +181,11 @@
 			isa = PBXGroup;
 			children = (
 				AD20000000000000000000001 /* AppDelegate.swift */,
+				65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */,
 				236A2978E1416FBC3550B7A2 /* AppRouter.swift */,
 				18FBAC9F54A9F06D4D20889B /* RootView.swift */,
 				SC20000000000000000000001 /* SetupCoordinator.swift */,
+				11FA8767C31E4805B3D1CFC7 /* StoreRecoveryView.swift */,
 				1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */,
 				629F97A19E2F0D775E3A73B3 /* Resources */,
 				57912EC7FF9BB49183945DDB /* Wellness.entitlements */,
@@ -193,14 +194,6 @@
 			name = App;
 			path = App;
 			sourceTree = SOURCE_ROOT;
-		};
-		AEADAB0B0A0F3E2AE85F2380 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				4D9CF373C5933D0F8F4D9DD3 /* iOS */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
 		};
 		D14231226D55678B6EB11B53 /* Widgets */ = {
 			isa = PBXGroup;
@@ -214,6 +207,9 @@
 				W20000000000000000000007 /* SleepLiveActivity.swift */,
 				W20000000000000000000008 /* LockScreenWidgets.swift */,
 				W20000000000000000000009 /* Info.plist */,
+				459385E2AE0540139B96B3D5 /* Widgets.entitlements */,
+				A16F08BC02F447F7B65C88A6 /* Localizable.xcstrings */,
+				D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */,
 			);
 			name = Widgets;
 			path = Widgets;
@@ -233,7 +229,6 @@
 			isa = PBXGroup;
 			children = (
 				EB8FE8A35CF9F7D8555E69BF /* Products */,
-				AEADAB0B0A0F3E2AE85F2380 /* Frameworks */,
 				831820DF4F8B33254A505C6E /* App */,
 				74123ED0E5C1A70BD09EA011 /* Packages */,
 				4D79AE29D6C7C289C423F36E /* Features */,
@@ -354,6 +349,7 @@
 			files = (
 				AC10000000000000000000001 /* Assets.xcassets in Resources */,
 				L10000000000000000000001 /* Localizable.xcstrings in Resources */,
+				6B617A1BDEBF463BA870A40D /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -368,6 +364,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB067874D36B4E218890E227 /* Localizable.xcstrings in Resources */,
+				EB211186ADE04EE6A3373778 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -383,6 +381,8 @@
 				SC10000000000000000000001 /* SetupCoordinator.swift in Sources */,
 				AD10000000000000000000001 /* AppDelegate.swift in Sources */,
 				1DB30FD120C6906D48D73AFE /* WellnessApp.swift in Sources */,
+				F5E07F1DA5EA476ABCE839CE /* BackgroundRefresh.swift in Sources */,
+				CCFB228DDE1D4116B2000AF6 /* StoreRecoveryView.swift in Sources */,
 				BC5FD25C0DF70DE998C10D78 /* UITestSupport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -484,7 +484,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -538,13 +538,15 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
 		784DD18909714D534FEDDD4D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 2.0.0;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -562,7 +564,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -576,8 +578,9 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.uitests;
 				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = WellnessApp;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -592,8 +595,9 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.uitests;
 				SDKROOT = iphoneos;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = WellnessApp;
 			};
 			name = Debug;
@@ -601,6 +605,8 @@
 		E46F897C1117A13751B59498 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 2.0.0;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
@@ -617,13 +623,16 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		WB0000000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 2.0.0;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = R6NSBVKVXV;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -637,13 +646,16 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		WB0000000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 2.0.0;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = R6NSBVKVXV;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -658,7 +670,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;

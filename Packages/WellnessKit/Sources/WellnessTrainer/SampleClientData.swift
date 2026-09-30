@@ -619,7 +619,6 @@ public extension ClientDataset {
             case .workout: return loggedWorkoutDays.contains(key)
             case .meal:    return loggedMealKeys.contains("\(key)|\(event.title)")
             case .sleep:   return loggedSleepDays.contains(key)
-            default:       return true
             }
         }
 
@@ -648,7 +647,6 @@ public extension ClientDataset {
         case .workout: .workout
         case .meal:    .meal
         case .sleep:   .sleep
-        default:       .workout
         }
     }
 

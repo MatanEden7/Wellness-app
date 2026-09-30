@@ -49,6 +49,38 @@ public struct WidgetSnapshot: Codable, Sendable {
         guard proteinGoal > 0 else { return 0 }
         return min(todayProtein / proteinGoal, 1.0)
     }
+
+    // MARK: - Freshness (WID-4)
+
+    /// True when the snapshot was written today, so "today's" numbers are today's.
+    public func isFromToday(now: Date = .now, calendar: Calendar = .wellnessGregorian) -> Bool {
+        LocalDate(updatedAt, calendar: calendar) == LocalDate(now, calendar: calendar)
+    }
+
+    /// The snapshot as the widgets should show it at `now`: after midnight
+    /// yesterday's intake reads as zero (goals stay), past events drop out, a
+    /// week from an earlier week is not shown, and a streak that has gone a
+    /// full day without a workout reads as 0.
+    public func resolved(at now: Date = .now, calendar: Calendar = .wellnessGregorian) -> WidgetSnapshot {
+        var copy = self
+        if !isFromToday(now: now, calendar: calendar) {
+            copy.todayKcal = 0
+            copy.todayProtein = 0
+            copy.todayCarbs = 0
+            copy.todayFat = 0
+        }
+        copy.nextEvents = nextEvents.filter { $0.scheduledAt >= now }.sorted { $0.scheduledAt < $1.scheduledAt }
+        let thisWeek = WidgetSnapshotBuilder.weekStart(of: LocalDate(now, calendar: calendar), calendar: calendar)
+        let savedWeek = WidgetSnapshotBuilder.weekStart(of: LocalDate(updatedAt, calendar: calendar), calendar: calendar)
+        if thisWeek != savedWeek { copy.weekAdherence = [] }
+        if workoutStreak > 0 {
+            let today = LocalDate(now, calendar: calendar)
+            let yesterday = today.adding(days: -1, calendar: calendar)
+            let alive = lastWorkoutDate.map { LocalDate($0, calendar: calendar) >= yesterday } ?? false
+            if !alive { copy.workoutStreak = 0 }
+        }
+        return copy
+    }
 }
 
 public struct WidgetEvent: Codable, Sendable, Identifiable {
@@ -91,6 +123,24 @@ public enum WidgetSnapshotStore: Sendable {
         guard let defaults = UserDefaults(suiteName: suiteName) else { return }
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: key)
+    }
+
+    /// The saved snapshot as the widgets should show it at `date` (yesterday's
+    /// intake zeroed, past events dropped, an old week hidden, WID-4).
+    public static func loadResolved(at date: Date = .now) -> WidgetSnapshot? {
+        load()?.resolved(at: date)
+    }
+
+    /// The moments a widget timeline needs its own entry: now, and the next
+    /// midnight, when "today's" numbers must roll to zero without the app running.
+    public static func timelineDates(from now: Date = .now, calendar: Calendar = .wellnessGregorian) -> [Date] {
+        let tomorrow = LocalDate(now, calendar: calendar).adding(days: 1, calendar: calendar).startOfDay(calendar: calendar)
+        return [now, tomorrow]
+    }
+
+    /// Forgets the snapshot (after a data reset), so widgets show their empty state.
+    public static func clear() {
+        UserDefaults(suiteName: suiteName)?.removeObject(forKey: key)
     }
 
     public static func load() -> WidgetSnapshot? {

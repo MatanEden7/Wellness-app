@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @unchecked Sendable {
         center.delegate = self
         scheduler.registerCategories(language: Preferences().contentLanguage)
         clearLegacyNotificationsOnce()
+        // A BGTaskScheduler handler has to be registered before launch finishes (PROD-5).
+        BackgroundRefresh.shared.register()
         return true
     }
 

@@ -2,6 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 import WellnessModels
+import WellnessServices
 
 struct SleepLiveActivity: Widget {
     let kind = "SleepLiveActivity"
@@ -10,6 +11,7 @@ struct SleepLiveActivity: Widget {
         ActivityConfiguration(for: SleepActivityAttributes.self) { context in
             SleepLiveActivityView(state: context.state, attributes: context.attributes)
                 .padding()
+                .widgetURL(WellnessDeepLink.sleep.url)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -40,6 +42,7 @@ struct SleepLiveActivity: Widget {
                 Image(systemName: "moon.zzz.fill")
                     .foregroundStyle(.purple)
             }
+            .widgetURL(WellnessDeepLink.sleep.url)
         }
     }
 }

@@ -2,6 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 import WellnessModels
+import WellnessServices
 
 struct WorkoutLiveActivity: Widget {
     let kind = "WorkoutLiveActivity"
@@ -10,10 +11,11 @@ struct WorkoutLiveActivity: Widget {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             WorkoutLiveActivityView(state: context.state, attributes: context.attributes)
                 .padding()
+                .widgetURL(WellnessDeepLink.workouts.url)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(context.attributes.templateName, systemImage: "dumbbell")
+                    WorkoutTitleLabel(templateName: context.attributes.templateName)
                         .font(.caption)
                         .lineLimit(1)
                 }
@@ -59,6 +61,24 @@ struct WorkoutLiveActivity: Widget {
                 Image(systemName: "dumbbell")
                     .foregroundStyle(.blue)
             }
+            .widgetURL(WellnessDeepLink.workouts.url)
+        }
+    }
+}
+
+/// The template name, or a localized "Workout" for a session with no template.
+struct WorkoutTitleLabel: View {
+    let templateName: String
+
+    var body: some View {
+        Label {
+            if templateName.isEmpty {
+                Text("Workout")
+            } else {
+                Text(verbatim: templateName)
+            }
+        } icon: {
+            Image(systemName: "dumbbell")
         }
     }
 }
@@ -70,7 +90,7 @@ struct WorkoutLiveActivityView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Label(attributes.templateName, systemImage: "dumbbell")
+                WorkoutTitleLabel(templateName: attributes.templateName)
                     .font(.subheadline.bold())
                 Spacer()
                 Text("Set \(state.currentSet)/\(state.totalSets)")

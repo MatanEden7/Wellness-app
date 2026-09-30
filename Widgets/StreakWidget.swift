@@ -8,15 +8,19 @@ struct StreakProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (StreakEntry) -> Void) {
-        let snapshot = WidgetSnapshotStore.load()
-        completion(StreakEntry(date: .now, streak: snapshot?.workoutStreak ?? 0, lastWorkout: snapshot?.lastWorkoutDate))
+        completion(Self.entry(at: .now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
-        let snapshot = WidgetSnapshotStore.load()
-        let entry = StreakEntry(date: .now, streak: snapshot?.workoutStreak ?? 0, lastWorkout: snapshot?.lastWorkoutDate)
+        // One entry now and one at midnight: a streak with no workout yesterday reads 0.
+        let entries = WidgetSnapshotStore.timelineDates().map { Self.entry(at: $0) }
         let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: .now)!
-        completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+    }
+
+    static func entry(at date: Date) -> StreakEntry {
+        let snapshot = WidgetSnapshotStore.loadResolved(at: date)
+        return StreakEntry(date: date, streak: snapshot?.workoutStreak ?? 0, lastWorkout: snapshot?.lastWorkoutDate)
     }
 }
 
@@ -32,6 +36,7 @@ struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: StreakProvider()) { entry in
             StreakWidgetView(entry: entry)
+                .widgetURL(WellnessDeepLink.workouts.url)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Streak")
@@ -48,7 +53,7 @@ struct StreakWidgetView: View {
             Image(systemName: "flame.fill")
                 .font(.title)
                 .foregroundStyle(.orange)
-            Text("\(entry.streak)")
+            Text(verbatim: "\(entry.streak)")
                 .font(.title.bold())
             Text("day streak")
                 .font(.caption)
