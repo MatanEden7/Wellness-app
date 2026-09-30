@@ -257,6 +257,12 @@ struct AppContentView: View {
     /// Finishes an interrupted setup (killed mid-seed) and rebuilds reminders.
     private func launchSetupAndNotifications() async {
         await environment.setupCoordinator.seedIfNeeded()
+        do {
+            // Existing installs pick up catalog tags added after they seeded (keto/paleo, sesame).
+            try await CatalogTagMigration.runIfNeeded(foods: stores.dataStore)
+        } catch {
+            Log.setup.error("catalog tag migration failed: \(error.localizedDescription, privacy: .public)")
+        }
         await stores.calendar.rescheduleNotifications()
     }
 }
