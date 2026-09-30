@@ -3,6 +3,8 @@ unprompted.
 
 Pull every row tagged **me** in the Owner column from `docs/ISSUES.md` and
 `docs/ROADMAP.md` (re-derive from the files, don't quote a stale answer).
+Also include every feature request (`FR-n`) whose status is **Definition**. Those
+wait on the user to answer the request's open questions before development starts.
 
 Format:
 

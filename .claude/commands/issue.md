@@ -14,3 +14,9 @@ bug — append, don't replace.
 
 Severities: Critical / High / Medium / Low / Trivial — Critical means the app is
 broken or data-lossy for a normal user; Trivial means dead code or a typo.
+
+**Feature request** (a new ask rather than a bug): add it to the **Feature requests**
+section at the end of `docs/ISSUES.md` as the next `FR-n` with status **Definition**,
+meaning captured but not yet specified. Write what exists today, the proposed behaviour,
+and the open questions. Nothing is implemented until the user confirms the definition
+and the status moves to **Open**.

@@ -2033,10 +2033,20 @@ that was never built. Numbered separately (**FR-n**) so the issue numbering and
 the fixed/open totals above stay a bug count. Bigger items should graduate to
 `docs/ROADMAP.md` epics once scoped.
 
+**Feature-request statuses**, in lifecycle order:
+
+- **Definition**: captured but not yet specified for development. What it should do
+  and which choices are open are being written down. No code starts until it moves
+  to Open.
+- **Open**: specified and ready to implement.
+- **Partly done**: some of it has shipped.
+- **Done**: shipped.
+
 | # | Request | Priority | Status | Est. |
 |---|---|---|---|---|
 | FR-1 | Make the workouts page and workout analytics genuinely complete | High | **Partly done on 5.5** — history, per-exercise progression, PRs, count/time metric, Day/Week summary (GAP-5/6/10). Volume vs. landmarks still open | ~1 day |
 | FR-2 | New onboarding flow | Medium | **Open** — same scope as ROADMAP Epic O; the O-bug items were fixed on 5.5 | TBD — needs your spec (**me**) |
+| FR-3 | Every Home (Dashboard) card opens the screen it summarises | Medium | **Definition** | ~2–3h once defined |
 
 ### FR-1. A working workouts page and workout analytics
 
@@ -2082,3 +2092,57 @@ because the rest of the app is built on them: the profile fields that feed
 BMR/TDEE and the macro targets, the equipment/injury inputs the program
 generator selects against, and the generated plan + calendar schedule at the
 end (#103 — setup must not be marked complete until the generators have run).
+
+### FR-3. Home screen shortcuts go where they should
+
+Asked for 2026-09-30 as "fix all the shortcuts from the home page; each tile should
+direct to a location fit to it". **Status: Definition.** Not being built yet.
+
+**Today** (`WellnessUI/Screens/Dashboard/DashboardScreen.swift`), almost nothing on
+Home is tappable:
+
+| Home element | What it shows | Tap today |
+|---|---|---|
+| Day/Week picker | timeframe | — (control) |
+| Calorie card | kcal and macros vs. target | nothing |
+| Today's schedule card | done/planned counts for today's events | nothing |
+| Workouts stat tile | session count | nothing |
+| Sleep stat tile | last night / weekly average | nothing |
+| Active-workout banner | session in progress | → the session ✅ |
+| Active-sleep banner | sleep timer running | nothing |
+| Toolbar | settings / calendar / analytics icons | → their screens ✅ |
+
+**Proposed destinations** (to be confirmed. Deciding these is what Definition is for):
+
+| Home element | Proposed destination |
+|---|---|
+| Calorie card | Meals tab on the same day (Day mode) or the Analytics nutrition section (Week mode)? |
+| Macro chips (if kept separate) | the same as the calorie card, or the Profile → goals override? |
+| Today's schedule card | Calendar, Day view on today; each planned/done row opens that event |
+| Workouts stat tile | Workouts tab (Day mode) or Workout history (Week mode) |
+| Sleep stat tile | Sleep tab, scrolled to last night (Day) or the week summary (Week) |
+| Active-sleep banner | Sleep tab with the running timer and its Stop action |
+| Body weight (no Home card yet) | should Home get a weight card → body-weight sheet? |
+
+**Open questions for Definition (me):**
+
+1. **Timeframe behaviour:** should a card's destination follow the Day/Week picker, or
+   always open the "today" screen?
+2. **Tab switch vs. push:** switch to the tab (keeping its own back stack) or push a
+   screen onto Home's stack? This affects the back button and the tab bar highlight.
+3. **Sub-targets:** should the macro chips and individual schedule rows be separate tap
+   targets, or is the whole card one tap?
+4. **New cards:** should Home gain cards that have no shortcut today (body weight,
+   streak, next workout)?
+5. **Widgets:** should the widget deep links (`wellness://…`) match these destinations,
+   so a widget tap and a card tap land on the same screen?
+
+**Implementation notes, for when it moves to Open:**
+- Route through `AppRouter` (`WellnessUI/AppRoute.swift`), which already switches tabs
+  and pushes routes for notification and widget deep links. Don't add a second routing
+  path.
+- Every tappable card needs an accessibility label and hint (what it opens), and a
+  button trait.
+- Add E2E coverage: one XCUITest that taps each card and asserts the destination by
+  accessibility identifier.
+
