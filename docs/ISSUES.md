@@ -1,14 +1,57 @@
 # Wellness App — Issue Inventory
 
-Audit of the code as found on branch `rc`, with **fix status** as of the repair pass.
+Bugs and issues with fix status. Issues **#1–109** were found in the Flutter app
+(branch `rc`, 2026-08) and triaged for the native Swift rewrite below. Since
+**2026-09-28** the full-repo Swift audit in **`docs/DEBUG.md`** is the detailed
+inventory: about 140 findings by area, each with a resolution status. This file
+keeps the numbered history and the cross-reference.
 
 Legend: **[FIXED]** — fixed and covered by a regression test · **[OPEN]** — still outstanding.
 
-Fast suite: `flutter test test/` (606 tests). Device suite: `integration_test/sanity/` and
-`integration_test/regression/` on a booted simulator — this is what CI runs.
-`flutter analyze lib/` is clean of warnings and errors.
+Verification (Swift): `cd Packages/WellnessKit && swift test`, plus the app build and the
+XCUITest E2E suite. See `docs/TESTING.md`. CI: `.github/workflows/swift.yml`.
 
-Requires **Flutter 3.44.8** (see `.fvmrc`).
+## Swift-era status (2026-09-30, branch `5.5`)
+
+The 2026-09 audit found that **21 "port-forward" items below were never
+re-implemented in Swift**, even though they are marked Fixed here. The Flutter fix
+had been deleted with the Flutter code, and nothing in Swift enforced the
+behaviour. All of them were fixed again on branch `5.5`, with Swift regression tests:
+
+| Flutter # | What regressed in Swift | Fixed on 5.5 as (`docs/DEBUG.md`) |
+|---|---|---|
+| 3, 71 | Backup screen was a stub; restore could crash, wipe the calendar, pin system prefs | UI-1, BAK-1…6 |
+| 4, 58, 60, 61, 62 | Notification taps and actions did nothing | NTF-4 |
+| 6, 7 | Generated plan never scheduled; recurring events notified once | NTF-1, NTF-2 |
+| 8, 69 | Pref changes never re-applied; rest timer froze, no alert | NTF-6, WO-3, GAP-8 |
+| 10 | Deleting an exercise stranded sessions | WO-6 |
+| 17 | Week start differed per surface | ALN-1 |
+| 19 | Monthly recurrence skipped short months | CAL-7 |
+| 30, 56 | Notification text English-only | NTF-9 |
+| 42 | Dashboard day math not DST-safe | UI-8 |
+| 57 | Planned → logged not linked; double logging | DATA-7, WO-5, ARC-3 |
+| 59 | Snooze fired immediately | NTF-5 |
+| 64, 65 | Edits reset favorites, links, created dates | DATA-3 |
+| 73 | Charts had no accessibility | L10N-3 |
+| 91 | Workout metric preference unread | GAP-5 |
+| 103 | Shell shown before the plan existed; killed setup never recovered | SET-1 |
+| 107 | Language switch didn't regenerate content | SET-4 |
+| 108 | RTL arrows and swipes | RTL-1 |
+| 109 | Hebrew content: no isolation exercises | DOM-2 |
+
+Status changes to the Flutter-era open items:
+
+- **#31 closed.** The Swift catalog has `nameHe` on 235/235 foods and 115/115 exercises.
+- **#84 closed.** It described the deleted `profile_page.dart`. The Swift Profile screen is localized.
+- **#49 closed as obsolete.** Android was dropped.
+- **#51 closed as obsolete.** With Android gone there is one bundle ID, `com.matan.wellnessx123`.
+- **Still open:** #9 (a 15-minute sleep device check, **me**) and #14 (denormalized
+  nutrition; a product decision, **me**). Everything else open lives in `docs/DEBUG.md`
+  under "Deferred".
+
+"Covered by corpus" in the triage below was aspirational until 2026-09-30. ParityTests
+now replay `setup_engine`, `workout_generation` and `meal_generation`. The other golden
+files are not replayed yet, so those rows are only partly covered.
 
 ## Swift migration triage
 
@@ -54,7 +97,7 @@ Each issue triaged into one of three buckets for the native rewrite:
 | 28 | fixed-by-rewrite | dead Dart service deleted |
 | 29 | fixed-by-rewrite | Dart analyzer issues deleted with Dart |
 | 30 | port-forward | localisation architecture (String Catalog) |
-| 31 | still-open | needs translator — **me** |
+| 31 | closed | Swift catalog complete |
 | 32 | fixed-by-rewrite | Flutter custom painter deleted |
 | 33 | fixed-by-rewrite | Flutter provider cascade deleted |
 | 34 | fixed-by-rewrite | Flutter test harness deleted |
@@ -72,9 +115,9 @@ Each issue triaged into one of three buckets for the native rewrite:
 | 46 | fixed-by-rewrite | Flutter text wrapping deleted |
 | 47 | port-forward | calendar section colours |
 | 48 | fixed-by-rewrite | Dart/Flutter build toolchain deleted |
-| 49 | still-open | Android keystore — **me** |
+| 49 | closed | Android dropped |
 | 50 | fixed-by-rewrite | Flutter device deploy deleted |
-| 51 | still-open | bundle ID decision — **me** |
+| 51 | closed | single platform |
 | 52 | fixed-by-rewrite | Dart `intl` dependency deleted |
 | 53 | fixed-by-rewrite | Flutter `CardThemeData` API deleted |
 | 54 | fixed-by-rewrite | Dart l10n codegen deleted |
@@ -107,7 +150,7 @@ Each issue triaged into one of three buckets for the native rewrite:
 | 81 | port-forward | food category + macro audit (covered by corpus) |
 | 82 | port-forward | rehab exercise pool (covered by corpus) |
 | 83 | port-forward | food macro accuracy (covered by corpus) |
-| 84 | still-open | Hebrew profile page strings — **me** |
+| 84 | closed | Dart page deleted; Swift screen localized |
 | 85 | fixed-by-rewrite | Flutter page title deleted |
 | 86 | fixed-by-rewrite | Flutter navigation route deleted |
 | 87 | fixed-by-rewrite | Flutter rendering bug deleted |
@@ -134,7 +177,7 @@ Each issue triaged into one of three buckets for the native rewrite:
 | 108 | port-forward | RTL number+unit formatting |
 | 109 | port-forward | compound/isolation exercise budget (covered by corpus) |
 
-**Triage totals:** 49 fixed-by-rewrite · 54 port-forward · 6 still-open
+**Triage totals (recounted 2026-09-30):** 50 fixed-by-rewrite · 53 port-forward · 2 still-open (#9, #14) · 4 closed (#31, #49, #51, #84). The original line said 49 / 54 / 6.
 
 ## Summary table: severity, status, time
 
@@ -174,7 +217,7 @@ remaining work is a translator/designer decision, not engineering effort.
 | 28 | `DummyDataService` reachable in release | Medium | Fixed | ~15min |
 | 29 | 251 analyzer issues | Low | Fixed | ~2h |
 | 30 | ~96 hardcoded English strings | Low | Fixed (0 steady-state strings remain; EN+HE) | ~3h |
-| 31 | Bilingual fields empty (`nameHe` null) | Low | Open | Untimeable (needs translator) |
+| 31 | Bilingual fields empty (`nameHe` null) | Low | Closed 2026-09-30 — Swift catalog complete (235/235, 115/115) | — |
 | 32 | Hue slider invisible gradient track | Medium | Fixed | ~30min |
 | 33 | Regression: `ref.watch` invalidate-cascade hang | High (self-inflicted) | Fixed | ~1h (find + fix) |
 | 34 | e2e test scroll assertion failing | Low | Fixed | ~10min |
@@ -192,7 +235,7 @@ remaining work is a translator/designer decision, not engineering effort.
 | 46 | Text wrapping to two rows (Workout / kcal / date / 3 settings titles / Omnivore) | Low | Fixed | ~45min |
 | 47 | Calendar ignored user-configured section colours (dots + agenda cards) | Medium | Fixed | ~30min |
 | 48 | iOS **release** build impossible on this Mac (x86_64 AOT binary, no Rosetta 2) | Critical | Fixed (migrated to Flutter 3.44.8, universal arm64 compiler — no Rosetta) | ~2h |
-| 49 | Android release signed with the **debug** key | Critical | **OPEN — needs your keystore** | ~30min |
+| 49 | Android release signed with the **debug** key | Critical | Closed — obsolete (Android dropped) | — |
 | 50 | Deploy to physical iPhone | Critical | Fixed — installed on Matan Eden; needs one Trust tap | ~1h |
 | 52 | `intl ^0.20.2` unsolvable on Flutter 3.24.5 (blocked every fresh `pub get`) | Critical | Fixed (-> `^0.19.0`) | ~15min |
 | 53 | `CardThemeData` is a post-3.24 API; broke every device build | Critical | Fixed (-> `CardTheme`) | ~15min |
@@ -205,7 +248,7 @@ remaining work is a translator/designer decision, not engineering effort.
 | 60 | "Start Workout" / "Approve" did nothing when the event had no template | Medium | Fixed (ad-hoc session / open editor) | ~45min |
 | 61 | Repeated "Start Workout" created duplicate sessions for one event | Medium | Fixed (reopen existing) | ~20min |
 | 62 | "Stop Sleep" never stopped sleep, and its button was unreachable | Medium | Fixed (surfaced on the dashboard quick action) | ~1.5h |
-| 51 | Bundle IDs differ across platforms (`com.matan.wellnessx123` vs `com.wellness.wellness_app`) | High | **OPEN — your decision** | ~15min |
+| 51 | Bundle IDs differ across platforms (`com.matan.wellnessx123` vs `com.wellness.wellness_app`) | High | Closed — obsolete (one platform, one bundle ID) | — |
 | 63 | Calendar "Edit" opened a blank form and saved a **duplicate** event | High | Fixed | ~45min |
 | 64 | Editing a meal/workout/sleep row silently dropped `sourceEventId`, resurrecting the calendar duplicate (#57) | High | Fixed | ~45min |
 | 65 | Editing a meal stamped `createdAt` forward, moving it on the calendar | Medium | Fixed | ~15min |
@@ -227,7 +270,7 @@ remaining work is a translator/designer decision, not engineering effort.
 | 81 | Catalog had no category axis and missing basics; macro audit was vacuous for per-ml foods | Medium | Fixed | ~3h |
 | 82 | Rehab pools too small to fill a physio session; no bodyweight hamstring/shoulder/biceps work; dead getRehabExercises; exercises never reached existing installs | High | Fixed | ~3h |
 | 83 | Fast-food macros were US figures on an Israeli menu | Medium | Fixed | ~1h |
-| 84 | The whole Profile page renders English in Hebrew mode | Medium | **Open** — needs ~29 new Hebrew strings — **me** | ~2h |
+| 84 | The whole Profile page renders English in Hebrew mode | Medium | Closed — the Dart page is gone; Swift Profile is localized | — |
 | 85 | Meal editor titled itself "Add Food"/"Edit Food" | Low | Fixed | ~5min |
 | 86 | Settings' "Workout Templates" row opened Workout Settings | Low | Fixed | ~5min |
 | 87 | Meals and Workouts home screens rendered completely blank on device | Critical | Fixed | ~1h |
@@ -254,9 +297,11 @@ remaining work is a translator/designer decision, not engineering effort.
 | 108 | RTL: number+unit strings reversed, and nav chevrons pointed the wrong way | Medium | Fixed | ~1h |
 | 109 | Compounds exhaust the exercise budget, so ≤3-day plans get no isolation work and every session is identical | High | Fixed | ~1h |
 
-**Totals:** 91 fixed, 1 partly fixed, 4 open. Every remaining item needs you --
-a keystore (#49), a bundle-ID decision (#51), a product decision (#14), and one
-15-minute device check (#9).
+**Totals (recounted 2026-09-30):** 107 fixed or closed, 1 partly fixed (#9), 1 open
+(#14). The earlier "91 fixed / 4 open" line was miscounted. #31 and #84 turned out to be
+done, and #49 and #51 are obsolete with Android gone. See the Swift-era status section at
+the top for the regressions that were re-fixed on `5.5`. Two **feature requests** (FR-1, FR-2) are tracked
+in their own section at the end of this file and are not counted here.
 
 #31's translator scope shrank sharply. Across #84, #102 and #107 the recurring
 finding was that the ARB keys **already existed and were simply not wired**: 35
@@ -1681,7 +1726,7 @@ animation with the latest chrome as the value, and unhooked on `dismissed` as we
 
 Not a bug — the whole-app Liquid Glass conversion the owner asked for. See
 `docs/CHANGELOG.md` (2026-08-12) for what changed, and
-`docs/PLATFORM_UI_ARCHITECTURE.md` §4 for the design rule it deliberately reverses.
+`docs/archive/PLATFORM_UI_ARCHITECTURE.md` §4 for the design rule it deliberately reverses.
 
 **Two things it does not cover**, recorded here rather than left to be discovered:
 
@@ -1978,3 +2023,62 @@ now:  Full Body A -> Squats, Deadlift, Landmine Press, Bench Press,
 Covered by two tests in `generated_program_quality_test.dart`: every session
 contains isolation work and the three signatures differ, and every session
 presses *and* pulls.
+
+---
+
+## Feature requests
+
+Not bugs — nothing here is broken against its own spec. These are asks for work
+that was never built. Numbered separately (**FR-n**) so the issue numbering and
+the fixed/open totals above stay a bug count. Bigger items should graduate to
+`docs/ROADMAP.md` epics once scoped.
+
+| # | Request | Priority | Status | Est. |
+|---|---|---|---|---|
+| FR-1 | Make the workouts page and workout analytics genuinely complete | High | **Partly done on 5.5** — history, per-exercise progression, PRs, count/time metric, Day/Week summary (GAP-5/6/10). Volume vs. landmarks still open | ~1 day |
+| FR-2 | New onboarding flow | Medium | **Open** — same scope as ROADMAP Epic O; the O-bug items were fixed on 5.5 | TBD — needs your spec (**me**) |
+
+### FR-1. A working workouts page and workout analytics
+
+Asked for as "fix all the working workout analytics and page" — i.e. the
+workouts surface should stop being a today-only log and become the part of the
+app a lifter actually returns to.
+
+What exists today: the workouts screen shows the current/selected day, and the
+analytics screen carries the shared charts. What the "Missing functionality"
+section above has always listed as never built, and which this request covers:
+
+- **Workout history** beyond today — a browsable list of past sessions.
+- **Per-exercise progression** — weight/reps over time for a given lift, which
+  is the single most-used view in any training app.
+- **Personal records** — best set, best estimated 1RM, and when it happened.
+- **Volume and consistency** — weekly sets per muscle group against the volume
+  landmarks that `WorkoutProgramming` already computes (#70), and sessions
+  completed vs. planned.
+- **Workout analytics parity** — the analytics screen's workout half should
+  cover the same ground as its nutrition half, and honour the Workout Metric
+  preference (#91).
+
+Note the programming layer from #70 already supplies the targets these views
+should be measured against, so most of this is presentation over data the app
+holds — not new domain work. Scope it into a ROADMAP epic before starting.
+
+Owner: unmarked (mine), once the view list above is confirmed.
+
+### FR-2. New onboarding flow
+
+Asked for as "add the new onboarding". The current flow is the 7-step
+questionnaire (sex/age/height/weight/units → goal → equipment → injuries →
+schedule → plan preview), and it works — #103 fixed the last real defect in it.
+
+**Blocked on your spec (**me**):** "new" is not self-describing, and the
+possibilities lead to very different work — a visual redesign of the same seven
+steps, a different set of questions, fewer steps with more inference, or a
+resumable/skippable flow that lets a user finish setup later. Say which and
+this becomes a normal task.
+
+Whatever the shape, three things carried by the current flow must survive it,
+because the rest of the app is built on them: the profile fields that feed
+BMR/TDEE and the macro targets, the equipment/injury inputs the program
+generator selects against, and the generated plan + calendar schedule at the
+end (#103 — setup must not be marked complete until the generators have run).
