@@ -381,6 +381,19 @@ services/domain/data layers.
 **Status: planned, not started.** Agreed with the user 2026-09-04. This epic is the
 authoritative spec — implement from it, don't re-derive.
 
+> **Update 2026-09-30 (branch `5.5`).** All three O-bugs below are fixed.
+> - **O-bug-1:** the toggle is read (`SetupFlags.wantsSchedule`).
+> - **O-bug-3:** the helper is deleted.
+> - **O-bug-2 went the other way from this plan.** The whole codebase now uses
+>   **Calendar-native 1–7 (Sunday = 1)**: generator, `RecurrenceMatcher`, sheet picker and
+>   trainer screens. Existing 0-based events are migrated once by
+>   `WeekdayConventionMigration`, including pre-1.5.0 backups.
+>
+> Wherever this epic says "0-based weekdays" (O-bug-2 text, the generator bullet, the
+> "0-based weekday contract" test), read it as 1–7. Onboarding itself also changed
+> (safety gates, kg/lb entry, "Other" sex, back to the start path), so re-check O1–O5
+> against `OnboardingScreen.swift` before implementing.
+
 **Ships before, and independently of, `docs/TRAINER_PLATFORM_PLAN.md`.** That plan adds
 a "coached or solo?" step 0 on top of this flow on its own branch; do not redesign
 anything here in anticipation of it. The `steps: [OnboardingStep]` array in O5 is what
@@ -852,7 +865,9 @@ the original spec's "Phase 2" and stay there — this plan is about making the
 *current* feature set solid, not growing it.
 
 **No longer out of scope**, as of 2026-08-07: **body-weight history** and
-**workout PR/progression analytics**, both shipped with the analytics screen. The
+**workout PR/progression analytics**. They shipped in the Flutter analytics screen, but
+the Swift rewrite dropped both. They came back on `5.5` (2026-09-30): body-weight logging
+(GAP-1), and workout history plus per-exercise progression and PRs (GAP-10). The
 screen was asked for directly, and it cannot answer "am I progressing?" without
 either — `UserProfile.weightKg` is a single scalar the calorie formula reads, and
 progression needs the set history queried by date. Body *measurements* (waist,

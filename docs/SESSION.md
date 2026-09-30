@@ -4,6 +4,61 @@ Updated after every completed work session. Most recent first.
 
 ---
 
+## 2026-09-30 — Full-repo audit and the 5.5 fix branch
+
+**Current task:** branch `5.5` is complete and waiting on a manual simulator pass and a
+merge decision.
+
+**Last completed:**
+- **Audit.** `docs/DEBUG.md` holds about 140 findings across code, docs and repo, plus an
+  architecture review (§15) and a gap/alignment review (§16). It used 7 parallel review
+  agents, and the High findings were spot-verified.
+- **Fixes.** Six Sonnet agents in isolated worktrees, split by file ownership, plus
+  integration glue. Glue-level bugs found while merging:
+  - workout favorites weren't persisting;
+  - Delete Everything left the setup flag set, so there was no catalog on re-onboarding;
+  - trainer screens used 0-based weekdays;
+  - the App Shortcuts provider was invisible because it sat in the package;
+  - pre-5.5 events needed a weekday migration.
+- **Result.** 513+ tests (was 290), zero warnings, CI added, Flutter folders untracked,
+  docs archived and rewritten (TESTING, RELEASE, REPO_GUIDE, ISSUES Swift-era status).
+- **Decisions taken (reversible, recorded in DEBUG.md §16):**
+  - under-18 and underweight users get no deficit;
+  - an "Other" sex option;
+  - iPhone-only;
+  - lbs folded into kg;
+  - Calendar-native weekdays.
+
+**Next task:** manual pass on the simulator, then E2E, then merge `5.5` to `main`.
+
+Manual checklist:
+- **Calendar:** tick one day of a recurring event (only that day changes); delete one day
+  vs. the whole series; Week and Day views.
+- **Workouts:**
+  - enter actual reps and weight, and edit or delete a logged set;
+  - the rest alert still arrives with the screen locked;
+  - the rest countdown shows in the Live Activity;
+  - history and PRs.
+- **Meals:**
+  - template food edits persist and favorites survive edits;
+  - milk rows aren't 0 kcal;
+  - the day total equals the rows.
+- **Body weight:** log it from the Analytics card or the Sleep toolbar, and from the
+  "Log my weight" shortcut.
+- **Settings:**
+  - theme and accent;
+  - goal overrides;
+  - backup export and import;
+  - Delete Everything, then re-onboard: the catalog comes back.
+- **Notifications:** snooze arrives about 10 min later; the Approve, Start and Stop
+  actions work; reminders are in Hebrew.
+- **Widgets:** add Today, Week and Streak; they show real numbers and deep-link.
+- **Onboarding:** the under-18 and BMI < 18.5 gates, "Other", kg/lb entry, back to the
+  start path.
+- **Trainer:** chart tap, scrub and hover (TR-10).
+
+---
+
 ## 2026-09-04 — Trainer platform: planning, review, and T1a
 
 **Branch:** `trainer-platform` (from `main`). A different product from the one

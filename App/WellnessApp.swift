@@ -260,6 +260,10 @@ struct AppContentView: View {
         do {
             // Existing installs pick up catalog tags added after they seeded (keto/paleo, sesame).
             try await CatalogTagMigration.runIfNeeded(foods: stores.dataStore)
+            // Sheet-created weekly events from before 5.5 used 0-based weekdays.
+            try await WeekdayConventionMigration.runIfNeeded(
+                events: stores.dataStore, workoutTemplates: stores.dataStore, mealTemplates: stores.dataStore
+            )
         } catch {
             Log.setup.error("catalog tag migration failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -304,6 +308,7 @@ final class DemoSeeder {
         do {
             try await service.seed(language: Self.seedLanguage)
             SetupFlags.markSetupComplete()
+            WeekdayConventionMigration.markDone()   // demo data is already 1–7
             Log.app.debug("demo: seed completed")
         } catch {
             Log.app.error("demo seed failed: \(error.localizedDescription, privacy: .public)")

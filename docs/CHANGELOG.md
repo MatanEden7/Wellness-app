@@ -5,6 +5,64 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Branch 5.5: full-repo audit fixed (2026-09-28 → 2026-09-30)
+
+A full audit (`docs/DEBUG.md`: about 140 findings plus architecture and gap reviews) and
+its fixes. 513 tests (was 290), 0 build warnings, CI added.
+
+**Core flows that were broken**
+- Generated weekly workouts no longer render a day late (weekday convention unified, Sunday = 1).
+- Completing or deleting one day of a recurring event affects only that day (per-occurrence records).
+- Notifications:
+  - the generated plan is scheduled, and recurring events repeat;
+  - permission is requested at the end of onboarding;
+  - snooze really delays;
+  - every action button works;
+  - reminders are rescheduled on launch, foreground, changes and background refresh;
+  - notification text is in Hebrew.
+- Edits no longer silently lose data: meal-template items, meal-event foods, favorites,
+  links and created dates all survive.
+- Dashboard and Analytics count meals on the day they were eaten.
+- Workouts:
+  - enter the actual reps and weight, and edit or delete logged sets;
+  - the rest timer is date-based and alerts in the background;
+  - one open session at a time;
+  - scheduled workouts complete their event.
+
+**Nutrition and safety**
+- Vegan, vegetarian and pescatarian filtering works; keto (~40 g carbs) and paleo are real.
+- Hebrew plans get isolation exercises; bodyweight-only users no longer get loaded barbell work.
+- Under-18 and underweight users get no calorie deficit; there's an "Other" sex option;
+  macros never exceed the calorie target.
+- Sesame allergen added.
+
+**New and completed features**
+- Body-weight logging (sheet, store, Siri intent).
+- Editable nutrition goals.
+- Theme and accent colour.
+- Sleep goal.
+- Calendar Week and Day views, with a weekend tint.
+- Global Day/Week summaries.
+- Workout history and per-exercise progression with PRs.
+- Working backup export, import and Delete Everything.
+- Widgets fed with real data.
+- Live Activities (workout with rest countdown, sleep).
+- App Shortcuts surfaced.
+- Deep links and background refresh.
+- A store-recovery screen instead of a launch crash.
+
+**Engineering**
+- VersionedSchema plus migration plan; indexes; batched joins.
+- Content-only updates.
+- Server-stamped sync clock and sync correctness fixes.
+- The in-memory test doubles now match SwiftData.
+- Golden-corpus replay.
+- Localization tests that actually scan call sites.
+- Hebrew plural rules.
+- iPhone-only, privacy manifest, version settings, Swift 6 project setting.
+- Flutter folders untracked, superseded docs archived, TESTING/RELEASE/REPO_GUIDE rewritten for Swift.
+
+
 ### Trainer platform groundwork — T1a + sync/trainer domain (2026-09-04)
 
 Branch `trainer-platform`. Local-only; no backend yet.

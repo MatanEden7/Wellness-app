@@ -161,7 +161,19 @@ public struct BackupService: Sendable {
         let sleepEntries = readArray(data, "sleepEntries", decodeSleepEntry)
         let bodyWeightEntries = readArray(data, "bodyWeightEntries", decodeBodyWeightEntry)
         let hasEventList = data["scheduledEvents"] != nil
-        let events = readArray(data, "scheduledEvents", decodeScheduledEvent)
+        let decodedEvents = readArray(data, "scheduledEvents", decodeScheduledEvent)
+        // Backups from before 1.5.0 hold sheet-created weekly events in the
+        // legacy 0-based weekday convention (CAL-1).
+        let events: [ScheduledEvent]
+        if WeekdayConventionMigration.isLegacyBackup(version: version) {
+            let generated = Set(workoutTemplates.filter { $0.origin == .generated }.map(\.id))
+                .union(mealTemplates.filter { $0.origin == .generated }.map(\.id))
+            events = decodedEvents.map {
+                WeekdayConventionMigration.migrated($0, generatedTemplateIds: generated) ?? $0
+            }
+        } else {
+            events = decodedEvents
+        }
         let hasOccurrenceList = data["eventOccurrences"] != nil
         let occurrences = readArray(data, "eventOccurrences", decodeEventOccurrence)
 

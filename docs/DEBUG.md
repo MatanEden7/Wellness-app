@@ -26,6 +26,54 @@ Build warnings:
 
 ---
 
+## Resolution status (2026-09-30, branch `5.5`)
+
+Everything in sections 1–16 is **fixed on `5.5`** with regression tests, except the rows
+below.
+- **Verification:** `swift test` 513/513 (was 290); app, widget and UITests build with
+  zero warnings; 7 E2E tests.
+- **Not yet done:** the E2E suite has not been re-run since the fixes, and no screen has
+  been checked by hand. Both are in the table below.
+
+| ID | Status | What's left |
+|---|---|---|
+| TST-3 | Partly | ParityTests replay `setup_engine`, `workout_generation` and `meal_generation` (plus the keto/paleo cases). The other 8 golden files (analytics, schedule, portion solver, …) are not replayed yet. |
+| TR-6 | Partly | Partial edge buckets are flagged and dimmed, not rescaled. |
+| TR-10 | Needs device check | Chart tap, scrub and hover were rebuilt on a custom gesture layer and never exercised on screen. |
+| TR-14 / SEC-6 | **me** | Whether the trainer path ships in Release, and whether the QR domain `wellness.app` is owned. |
+| SYNC-1 | Partly | Pruning resolved `pendingKeys` needs the real transport. |
+| Plan §8 adherence split | Partly | Per-kind 7/28-day adherence exists in the domain; the UI still shows one blended number. |
+| Plan D2/D19, §8 response metric | Deferred | Design work: a trainer's own solo profile; a goal-based response metric. |
+| ARC-1 | Partly | Indexes added; child rows are still linked by string FK, not `@Relationship`. |
+| ARC-4 | Partly | `LocalDate` drives the calendar and notifications; trainer code uses a private `DayKey`. Unify them. |
+| ARC-6 | Partly | Vocabulary enums are used at the domain boundary; stored fields are still strings. |
+| ARC-9 | Partly | The app runs on one store; the Backup and Body-weight sheets still create their own `SwiftDataStore`. |
+| SEC-3 | Deferred | An optional Face ID app lock. |
+| PROD-6 | Out of scope | HealthKit. |
+| GAP-11, GAP-12 | Deferred (decision) | Primary dashboard metric; imperial units (lbs folded into kg instead). |
+| FR-1 remainder | Open | Weekly volume per muscle against `WorkoutProgramming` landmarks. |
+| L6 | Open (minor) | `neglectedMuscle` can't report a muscle with 0 sets. |
+| REPO-3 | **me** | Disk cleanup: `.dart_tool/` (31 GB), the untracked `ios/ android/ macos/ lib/ .fvm/` folders, and the Flutter parts of `build/`. Deleting them is irreversible, so it's left to you. From the repo root: `rm -rf .dart_tool ios android macos lib .fvm build/ios build/*.dill build/test_cache build/unit_test_assets build/native_assets`. The Xcode archive and IPA in `build/` stay. The old worktree's unique commit is saved as branch `archive/flutter-renderflex-fix`. |
+| REPO-12 | **me** | `main`/`rc` are far behind; decide when `5.5` merges to `main`. |
+| REPO-13 | **me** | `.claude/settings.local.json` allows keychain reads. |
+| — | **me** | A manual pass on the simulator, a native Hebrew review of Claude-written strings, and ISSUES #9 (sleep device check) and #14 (denormalized nutrition). |
+
+Also done beyond the original list:
+- CI (`.github/workflows/swift.yml`);
+- the privacy manifest;
+- iPhone-only;
+- version settings;
+- a store-recovery screen;
+- background refresh;
+- App Shortcuts surfaced (the package provider was invisible to the system);
+- a catalog tag migration for existing installs;
+- a weekday-convention migration: pre-5.5 sheet-created weekly events stored 0–6, and
+  backups before 1.5.0 are converted on import;
+- Flutter folders untracked;
+- docs archived and rewritten.
+
+---
+
 ## Top 12 (fix these first)
 
 | # | Finding | Why it's top |
