@@ -3,12 +3,14 @@ import Charts
 import WellnessModels
 import WellnessDomain
 import WellnessStores
+import WellnessServices
 
 public struct AnalyticsScreen: View {
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(SleepFeatureStore.self) private var sleepStore
+    @Environment(ProfileFeatureStore.self) private var profileStore
     @State private var selectedRange: AnalyticsRange = .week
     @State private var showWeightSheet = false
 
@@ -27,12 +29,17 @@ public struct AnalyticsScreen: View {
                 .padding()
 
                 LazyVStack(spacing: 16) {
-                    NutritionChartSection(meals: analyticsStore.meals, range: selectedRange)
+                    NutritionChartSection(meals: analyticsStore.meals, range: selectedRange, targetKcal: targetKcal)
                     TrainingChartSection(sessions: analyticsStore.sessions, range: selectedRange)
-                    SleepChartSection(entries: analyticsStore.sleepEntries, range: selectedRange)
-                    BodyWeightChartSection(entries: analyticsStore.bodyWeightEntries) {
+                    StrengthProgressSection(allSessions: analyticsStore.allSessions, period: period)
+                    BodyWeightChartSection(
+                        entries: analyticsStore.bodyWeightEntries,
+                        goal: WeightGoalDirection(goal: profileStore.profile?.goal ?? "maintenance")
+                    ) {
                         showWeightSheet = true
                     }
+                    SleepChartSection(entries: analyticsStore.sleepEntries, range: selectedRange,
+                                      goalHours: Preferences().sleepGoalHours)
                 }
                 .padding(.horizontal)
             }
@@ -42,6 +49,7 @@ public struct AnalyticsScreen: View {
         // store publishes all four series together, so a quick Year -> Week can't
         // leave year data under "Week" (UI-6).
         .task(id: selectedRange) { await loadRange() }
+        .task { await workoutStore.loadExercises() }
         .sheet(isPresented: $showWeightSheet) {
             BodyWeightSheet { Task { await loadRange() } }
         }
@@ -56,12 +64,22 @@ public struct AnalyticsScreen: View {
 
     /// The range is whole calendar days ending today: "week" is the last 7 days
     /// including today, not now-7d..now (which spanned 8 calendar days: UI-7).
-    private func loadRange() async {
+    private var period: DateInterval {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
         let end = cal.date(byAdding: .day, value: 1, to: today) ?? today
         let start = cal.date(byAdding: .day, value: -selectedRange.days, to: end) ?? today
-        await analyticsStore.load(range: start...end)
+        return DateInterval(start: start, end: end)
+    }
+
+    private func loadRange() async {
+        let p = period
+        await analyticsStore.load(range: p.start...p.end)
+    }
+
+    /// Daily calorie target (the user's override if set), drawn as the goal line.
+    private var targetKcal: Double? {
+        profileStore.profile.map { Preferences().effectiveTargets(for: $0).kcal }
     }
 }
 
@@ -107,6 +125,7 @@ struct NutritionChartSection: View {
     @Environment(\.wellnessTheme) private var theme
     let meals: [Meal]
     let range: AnalyticsRange
+    var targetKcal: Double?
 
     var body: some View {
         ChartCard(title: "nutrition", icon: "fork.knife") {
@@ -121,6 +140,14 @@ struct NutritionChartSection: View {
                         y: .value(String(localized: "calories", bundle: .module), item.value)
                     )
                     .foregroundStyle(theme.nutrition.gradient)
+                    if let targetKcal, targetKcal > 0 {
+                        RuleMark(y: .value(String(localized: "analyticsTarget", bundle: .module), targetKcal))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                            .foregroundStyle(.secondary)
+                            .annotation(position: .top, alignment: .leading) {
+                                Text("analyticsTarget", bundle: .module).font(.caption2).foregroundStyle(.secondary)
+                            }
+                    }
                 }
                 .chartYAxisLabel(String(localized: "kcal", bundle: .module))
                 .frame(height: 180)
@@ -239,6 +266,7 @@ struct SleepChartSection: View {
     @Environment(\.wellnessTheme) private var theme
     let entries: [SleepEntry]
     let range: AnalyticsRange
+    var goalHours: Double?
 
     var body: some View {
         ChartCard(title: "sleep", icon: "moon.zzz") {
@@ -257,6 +285,14 @@ struct SleepChartSection: View {
                         y: .value(String(localized: "hours", bundle: .module), item.value)
                     )
                     .foregroundStyle(item.quality >= 4 ? theme.sleep : item.quality >= 3 ? theme.sleep.opacity(0.6) : Color.red.opacity(0.7))
+                    if let goalHours, goalHours > 0 {
+                        RuleMark(y: .value(String(localized: "analyticsGoal", bundle: .module), goalHours))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                            .foregroundStyle(.secondary)
+                            .annotation(position: .top, alignment: .leading) {
+                                Text("analyticsGoal", bundle: .module).font(.caption2).foregroundStyle(.secondary)
+                            }
+                    }
                 }
                 .chartYAxisLabel(String(localized: "hours", bundle: .module))
                 .frame(height: 180)
@@ -310,40 +346,57 @@ struct SleepChartSection: View {
 struct BodyWeightChartSection: View {
     @Environment(\.wellnessTheme) private var theme
     let entries: [BodyWeightEntry]
+    let goal: WeightGoalDirection
     let onLog: () -> Void
 
+    private var progress: BodyWeightProgress {
+        BodyWeightProgress.build(entries.map { WeightPoint(date: $0.recordedAt, kg: $0.kg) })
+    }
+
     var body: some View {
+        let progress = progress
         ChartCard(title: "analyticsBodyWeight", icon: "scalemass") {
-            if entries.isEmpty {
+            if progress.latest == nil {
                 Text("noWeightData", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(height: 100)
                     .frame(maxWidth: .infinity)
             } else {
-                Chart(entries.sorted { $0.recordedAt < $1.recordedAt }) { entry in
-                    LineMark(
-                        x: .value(String(localized: "date", bundle: .module), entry.recordedAt, unit: .day),
-                        y: .value(String(localized: "kg", bundle: .module), entry.kg)
-                    )
-                    .foregroundStyle(theme.weight)
-                    PointMark(
-                        x: .value(String(localized: "date", bundle: .module), entry.recordedAt, unit: .day),
-                        y: .value(String(localized: "kg", bundle: .module), entry.kg)
-                    )
-                    .foregroundStyle(theme.weight)
+                let dateLabel = String(localized: "date", bundle: .module)
+                let kgLabel = String(localized: "kg", bundle: .module)
+                // Weigh-ins are faint dots; the smoothed trend is the line people read.
+                Chart {
+                    ForEach(entries, id: \.id) { entry in
+                        PointMark(x: .value(dateLabel, entry.recordedAt), y: .value(kgLabel, entry.kg))
+                            .foregroundStyle(theme.weight.opacity(0.35))
+                            .symbolSize(24)
+                    }
+                    ForEach(progress.trend, id: \.date) { point in
+                        LineMark(x: .value(dateLabel, point.date),
+                                 y: .value(String(localized: "analyticsTrend", bundle: .module), point.kg))
+                            .foregroundStyle(theme.weight)
+                            .interpolationMethod(.monotone)
+                    }
                 }
-                .chartYAxisLabel(String(localized: "kg", bundle: .module))
+                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYAxisLabel(kgLabel)
                 .frame(height: 180)
                 .accessibilityLabel(Text("analyticsBodyWeight", bundle: .module))
                 .accessibilityValue(chartSummary(
                     entries.count,
-                    String(format: "%.1f", entries.map(\.kg).reduce(0, +) / Double(entries.count))))
-            }
+                    progress.latest.map { String(format: "%.1f", $0.kg) } ?? "—"))
 
-            if let latest = entries.sorted(by: { $0.recordedAt > $1.recordedAt }).first {
                 HStack(spacing: 16) {
-                    MacroStat(label: "analyticsLatest", value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", latest.kg), color: theme.weight)
+                    MacroStat(label: "analyticsLatest",
+                              value: progress.latest.map { kgText($0.kg) } ?? "—",
+                              color: theme.weight)
+                    MacroStat(label: "analyticsChange",
+                              value: progress.changeKg.map { signedKgText($0) } ?? "—",
+                              color: changeColor(progress.changeKg))
+                    MacroStat(label: "analyticsPerWeek",
+                              value: progress.weeklyRateKg.map { signedKgText($0) } ?? "—",
+                              color: changeColor(progress.weeklyRateKg))
                 }
                 .padding(.top, 4)
             }
@@ -355,6 +408,23 @@ struct BodyWeightChartSection: View {
             .buttonStyle(.bordered)
         }
     }
+
+    /// Green when the change moves toward the goal; otherwise neutral, never red —
+    /// a scale reading isn't a failure.
+    private func changeColor(_ change: Double?) -> Color {
+        guard let change else { return .secondary }
+        return goal.isOnTrack(changeKg: change) ? .green : .secondary
+    }
+}
+
+func kgText(_ kg: Double) -> String {
+    "\(formatWeight(kg)) \(String(localized: "kg", bundle: .module))"
+}
+
+func signedKgText(_ kg: Double) -> String {
+    let rounded = (kg * 10).rounded() / 10
+    let sign = rounded > 0 ? "+" : (rounded < 0 ? "−" : "")
+    return "\(sign)\(formatWeight(abs(rounded))) \(String(localized: "kg", bundle: .module))"
 }
 
 // MARK: - Shared Components

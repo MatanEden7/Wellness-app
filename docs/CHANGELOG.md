@@ -5,6 +5,19 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Analytics: strength and body-weight progress (2026-09-30, branch 5.5)
+
+- **Strength card (new):**
+  - pick a lift and see its top-set weight or estimated 1RM over the period;
+  - Latest, Change and Best, with a 🏆 New record when the period beats all earlier history;
+  - links to the full per-exercise list.
+- **Body weight:** a smoothed 7-day trend over the weigh-ins, change over the period
+  (green when it moves toward the goal, never red), and rate per week.
+- **Goal lines:** the calorie target on the nutrition chart, and the sleep goal on the sleep chart.
+- Card order: nutrition, training, strength, body weight, sleep.
+- Further ideas recorded as FR-4 (Definition).
+
+
 ### Advanced Theme (2026-09-30, branch 5.5)
 
 - Settings → Appearance → **Advanced Theme**: edit accent, background, cards, the nutrition,

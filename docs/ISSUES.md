@@ -2047,6 +2047,7 @@ the fixed/open totals above stay a bug count. Bigger items should graduate to
 | FR-1 | Make the workouts page and workout analytics genuinely complete | High | **Partly done on 5.5** — history, per-exercise progression, PRs, count/time metric, Day/Week summary (GAP-5/6/10). Volume vs. landmarks still open | ~1 day |
 | FR-2 | New onboarding flow | Medium | **Open** — same scope as ROADMAP Epic O; the O-bug items were fixed on 5.5 | TBD — needs your spec (**me**) |
 | FR-3 | Every Home (Dashboard) card opens the screen it summarises | Medium | **Definition** | ~2–3h once defined |
+| FR-4 | Analytics: the next most valuable additions (consistency, highlights, muscle volume, period comparison) | Medium | **Definition** | ~½–1 day per item |
 
 ### FR-1. A working workouts page and workout analytics
 
@@ -2145,4 +2146,33 @@ Home is tappable:
   button trait.
 - Add E2E coverage: one XCUITest that taps each card and asserts the destination by
   accessibility identifier.
+
+### FR-4. Analytics: what else would add value
+
+Recorded 2026-09-30 while adding strength and body-weight progress to Analytics.
+**Status: Definition.** Nothing here is built yet.
+
+**Now in Analytics (5.5):**
+- nutrition with the calorie target line;
+- training sets;
+- **strength per lift**: top set or estimated 1RM, change, best, and new-record detection
+  against all history, with a link to every exercise;
+- **body weight**: weigh-ins, a smoothed 7-day trend, change coloured by goal, rate per week;
+- sleep with the sleep-goal line.
+
+**Candidates, highest value per pixel first.** Pick which ones, and how many cards
+Analytics should hold before it stops feeling simple:
+
+| # | Idea | Why it's valuable | Data already there? |
+|---|---|---|---|
+| a | **Consistency**: % of planned workouts and meals actually done in the period | The single best predictor of results; the app already knows planned vs. done per day | Yes (per-occurrence records) |
+| b | **Highlights strip**: at most 2 one-line insights at the top ("New bench record", "Protein target hit 5 of 7 days", "Sleep below goal 4 nights") | Tells the user what matters without reading charts | Yes: `Insights` engine exists, unwired |
+| c | **Protein-target hit rate** | Protein matters most for body composition, and averages hide misses | Yes |
+| d | **Weekly volume per muscle group** vs. recommended landmarks | Shows imbalance and under-training (FR-1 remainder) | Yes (`WorkoutProgramming`) |
+| e | **Compare to the previous period** ("+8% vs last month") under each card | Progress at a glance, no extra charts | Yes |
+| f | **Target body weight + projected date** | Motivating for fat loss and gain goals | Needs a target-weight field |
+| g | **Tap a bar or point for that day's detail** | Answers "what happened that day?" | Yes (the trainer charts already scrub) |
+
+**Open questions (me):** which of a–g; whether Analytics stays one scrolling page or gets
+sections; whether highlights should also appear on Home.
 

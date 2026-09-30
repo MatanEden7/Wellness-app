@@ -11,6 +11,8 @@ public final class AnalyticsFeatureStore {
     public private(set) var sessions: [WorkoutSession] = []
     public private(set) var sleepEntries: [SleepEntry] = []
     public private(set) var bodyWeightEntries: [BodyWeightEntry] = []
+    /// Full workout history: the baseline a lift's record in the period is judged against.
+    public private(set) var allSessions: [WorkoutSession] = []
     public private(set) var isLoading = false
 
     private let mealStore: any MealStore
@@ -49,8 +51,9 @@ public final class AnalyticsFeatureStore {
             let sl = try await sleepStore.sleepEntriesInRange(start: range.lowerBound, end: range.upperBound)
             let bw = try await bodyWeightStore.bodyWeightEntriesInRange(
                 start: range.lowerBound, end: range.upperBound)
+            let all = try await sessionStore.allWorkoutSessions()
             guard mine == generation, !Task.isCancelled else { return }
-            meals = m; sessions = s; sleepEntries = sl; bodyWeightEntries = bw
+            meals = m; sessions = s; sleepEntries = sl; bodyWeightEntries = bw; allSessions = all
         } catch {
             guard mine == generation else { return }
             Self.log.error("load analytics failed: \(String(describing: error), privacy: .public)")
