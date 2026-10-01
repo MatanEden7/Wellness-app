@@ -47,6 +47,9 @@ struct MicronutrientSummaryCard: View {
                 if !report.over.isEmpty {
                     line("micronutrientsOver", report.over, color: .red)
                 }
+                if !report.aboveNeed.isEmpty {
+                    line("micronutrientsAboveNeed", report.aboveNeed, color: .gray)
+                }
                 if report.low.isEmpty && report.over.isEmpty {
                     Label {
                         Text("micronutrientsAllGood", bundle: .module)
@@ -54,6 +57,12 @@ struct MicronutrientSummaryCard: View {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                     }
                     .font(.caption)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "checkmark.seal.fill").font(.caption2).foregroundStyle(.green)
+                    Text("micronutrientsPerfectCount \(report.perfect.count) \(report.rows.count)", bundle: .module)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -129,6 +138,7 @@ struct MicronutrientsScreen: View {
                 if !report.isEmpty, !report.hasNoData, report.coverage < 0.995 {
                     Text("micronutrientsCoverage \(Int((report.coverage * 100).rounded()))", bundle: .module)
                 }
+                Text("micronutrientsLegend", bundle: .module)
                 Text("micronutrientsGoalsNote", bundle: .module)
                 Text("micronutrientsDisclaimer", bundle: .module)
             }
@@ -148,7 +158,9 @@ private struct MicronutrientRowView: View {
     private var color: Color {
         switch row.status {
         case .low: .orange
-        case .onTrack: .green
+        case .onTrack: .teal
+        case .perfect: .green
+        case .aboveNeed: .secondary
         case .overLimit: .red
         }
     }
@@ -157,6 +169,8 @@ private struct MicronutrientRowView: View {
         switch row.status {
         case .low: "micronutrientsStatusLow"
         case .onTrack: "micronutrientsStatusOk"
+        case .perfect: "micronutrientsStatusPerfect"
+        case .aboveNeed: "micronutrientsStatusAbove"
         case .overLimit: "micronutrientsStatusOver"
         }
     }

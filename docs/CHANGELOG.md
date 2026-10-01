@@ -5,6 +5,23 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Vitamins & minerals: Perfect level, vitamin A limit, crash fix (2026-10-01, branch 5.5)
+
+- **Five statuses**, with a tight "Perfect" band:
+  - Low: under 80% of the goal;
+  - On track: 80–99%;
+  - **Perfect: 100–150%**;
+  - More than needed: above 150% and still safe;
+  - Over limit: above the safe upper limit.
+
+  For sodium, Perfect means at or under the ideal level (1,500 mg). The card shows
+  "Perfect: N of 14" and a "More than you need" line.
+- **Vitamin A's upper limit now counts only preformed retinol** (animal foods and
+  fortification). Provitamin A from vegetables no longer raises a false "over the limit".
+- **Crash fixed.** Opening Meals with the toggle on crashed when the data file was
+  missing from the bundle (a stale incremental build). The loader now fails soft, and
+  "no vitamin data for these foods" is its own state.
+
 ### Vitamins & minerals tracking (2026-10-01, branch 5.5)
 
 - **Setting:** Settings → Nutrition → **Track vitamins & minerals** (off by default).

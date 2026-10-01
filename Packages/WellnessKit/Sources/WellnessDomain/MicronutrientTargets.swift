@@ -38,7 +38,8 @@ public enum MicronutrientTargets {
                 MicronutrientTarget(
                     daily: m.isCeiling ? min(m.daily, f.daily) : max(m.daily, f.daily),
                     upperLimit: [m.upperLimit, f.upperLimit].compactMap { $0 }.min(),
-                    isCeiling: m.isCeiling
+                    isCeiling: m.isCeiling,
+                    idealCeiling: [m.idealCeiling, f.idealCeiling].compactMap { $0 }.min()
                 )
             }
         }
@@ -71,7 +72,7 @@ public enum MicronutrientTargets {
         t[.zinc] = .init(daily: child ? 8 : teen ? pick(11, 9) : pick(11, 8),
                          upperLimit: child ? 23 : teen ? 34 : 40)
         t[.potassium] = .init(daily: child ? pick(2500, 2300) : teen ? pick(3000, 2300) : pick(3400, 2600))
-        t[.sodium] = .init(daily: child ? 1800 : 2300, isCeiling: true)
+        t[.sodium] = .init(daily: child ? 1800 : 2300, isCeiling: true, idealCeiling: child ? 1200 : 1500)
         return t
     }
 }
@@ -81,7 +82,14 @@ public enum MicronutrientTargets {
 public enum MicronutrientStatus: Sendable {
     /// Under 80% of the daily goal.
     case low
+    /// 80% up to the goal: close, not quite there. (Sodium: under the ceiling.)
     case onTrack
+    /// The tight band: the full goal met without a large excess — 100% to 150%.
+    /// (Sodium: at or under the ideal level.)
+    case perfect
+    /// More than 150% of the goal but under any upper limit: more than needed, and
+    /// harmless from food.
+    case aboveNeed
     /// Above the safe upper limit (or above the ceiling, for sodium).
     case overLimit
 }
@@ -92,6 +100,9 @@ public struct MicronutrientRow: Equatable, Sendable, Identifiable {
     /// Average per day over the period.
     public let amount: Double
     public let target: MicronutrientTarget
+    /// The part of `amount` that counts toward the upper limit. Equal to `amount`
+    /// except for vitamin A, where only preformed retinol counts.
+    public let amountTowardLimit: Double
     public let status: MicronutrientStatus
 
     /// Share of the daily goal, uncapped.
@@ -109,6 +120,8 @@ public struct MicronutrientReport: Equatable, Sendable {
     public var coverage: Double { totalKcal > 0 ? coveredKcal / totalKcal : 1 }
     public var low: [MicronutrientRow] { rows.filter { $0.status == .low } }
     public var over: [MicronutrientRow] { rows.filter { $0.status == .overLimit } }
+    public var perfect: [MicronutrientRow] { rows.filter { $0.status == .perfect } }
+    public var aboveNeed: [MicronutrientRow] { rows.filter { $0.status == .aboveNeed } }
     public var isEmpty: Bool { totalKcal <= 0 }
     /// Meals were logged, but none of the foods has vitamin data (all custom foods,
     /// or the data file is unavailable). The rows would all read "low" and mean nothing.
@@ -117,11 +130,23 @@ public struct MicronutrientReport: Equatable, Sendable {
 
 public enum MicronutrientIntake {
     public static let lowThreshold = 0.8
+    /// Upper edge of the "perfect" band, as a share of the daily goal.
+    public static let perfectUpperBound = 1.5
 
-    public static func status(amount: Double, target: MicronutrientTarget) -> MicronutrientStatus {
-        if target.isCeiling { return amount > target.daily ? .overLimit : .onTrack }
-        if let limit = target.upperLimit, amount > limit { return .overLimit }
-        return amount < target.daily * lowThreshold ? .low : .onTrack
+    /// `amountTowardLimit` defaults to `amount`; pass the preformed part for vitamin A.
+    public static func status(
+        amount: Double, target: MicronutrientTarget, amountTowardLimit: Double? = nil
+    ) -> MicronutrientStatus {
+        if target.isCeiling {
+            if amount > target.daily { return .overLimit }
+            if let ideal = target.idealCeiling, amount <= ideal { return .perfect }
+            return .onTrack
+        }
+        if let limit = target.upperLimit, (amountTowardLimit ?? amount) > limit { return .overLimit }
+        let share = target.daily > 0 ? amount / target.daily : 0
+        if share < lowThreshold { return .low }
+        if share < 1 { return .onTrack }
+        return share <= perfectUpperBound ? .perfect : .aboveNeed
     }
 
     /// `items` are the logged meal items of the period; `days` is how many days they
@@ -134,11 +159,13 @@ public enum MicronutrientIntake {
     ) -> MicronutrientReport {
         let dayCount = max(days, 1)
         var totals: [Micronutrient: Double] = [:]
+        var retinol = 0.0
         var covered = 0.0, total = 0.0
         for item in items {
             total += item.kcal
             guard let food = data(item.foodId) else { continue }
             covered += item.kcal
+            retinol += food.retinol(forKcal: item.kcal)
             for nutrient in Micronutrient.allCases {
                 totals[nutrient, default: 0] += food.amount(of: nutrient, forKcal: item.kcal)
             }
@@ -146,8 +173,10 @@ public enum MicronutrientIntake {
         let rows = Micronutrient.allCases.compactMap { nutrient -> MicronutrientRow? in
             guard let target = targets[nutrient] else { return nil }
             let amount = (totals[nutrient] ?? 0) / Double(dayCount)
-            return MicronutrientRow(nutrient: nutrient, amount: amount, target: target,
-                                    status: status(amount: amount, target: target))
+            let towardLimit = nutrient == .vitaminA ? retinol / Double(dayCount) : amount
+            return MicronutrientRow(
+                nutrient: nutrient, amount: amount, target: target, amountTowardLimit: towardLimit,
+                status: status(amount: amount, target: target, amountTowardLimit: towardLimit))
         }
         return MicronutrientReport(rows: rows, coveredKcal: covered, totalKcal: total, days: dayCount)
     }

@@ -33,11 +33,14 @@ public struct MicronutrientTarget: Equatable, Sendable {
     public var upperLimit: Double?
     /// True for sodium: the goal is a ceiling, and being under it is good.
     public var isCeiling: Bool
+    /// For a ceiling nutrient, the tighter "ideal" level (sodium's Adequate Intake).
+    public var idealCeiling: Double?
 
-    public init(daily: Double, upperLimit: Double? = nil, isCeiling: Bool = false) {
+    public init(daily: Double, upperLimit: Double? = nil, isCeiling: Bool = false, idealCeiling: Double? = nil) {
         self.daily = daily
         self.upperLimit = upperLimit
         self.isCeiling = isCeiling
+        self.idealCeiling = idealCeiling
     }
 }
 
@@ -48,9 +51,19 @@ public struct FoodMicronutrients: Sendable {
     /// Energy per 100 g / 100 ml. Zero for water-like items.
     public let kcalPer100: Double
 
-    public init(per100: [Micronutrient: Double], kcalPer100: Double) {
+    /// Preformed vitamin A (retinol) per 100 g, in µg. Vitamin A's upper limit applies
+    /// only to this part: the provitamin A in carrots or spinach is safe at any
+    /// amount from food, so counting it would raise false alarms.
+    public let retinolPer100: Double
+
+    public init(per100: [Micronutrient: Double], kcalPer100: Double, retinolPer100: Double = 0) {
         self.per100 = per100
         self.kcalPer100 = kcalPer100
+        self.retinolPer100 = retinolPer100
+    }
+
+    public func retinol(forKcal kcal: Double) -> Double {
+        kcalPer100 > 0 ? retinolPer100 / kcalPer100 * kcal : 0
     }
 
     /// Amount per kcal. Logged items store their kcal, so `amount = perKcal × item.kcal`

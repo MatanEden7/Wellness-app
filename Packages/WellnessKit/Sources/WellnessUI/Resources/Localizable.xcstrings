@@ -23662,13 +23662,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Over"
+            "value": "Over limit"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מעל"
+            "value": "מעל המגבלה"
           }
         }
       }
@@ -24060,6 +24060,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "למזונות שתועדו אין נתוני ויטמינים. מזונות שהוספתם בעצמכם אינם נכללים."
+          }
+        }
+      }
+    },
+    "micronutrientsStatusPerfect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfect"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושלם"
+          }
+        }
+      }
+    },
+    "micronutrientsStatusAbove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than needed"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעל הצורך"
+          }
+        }
+      }
+    },
+    "micronutrientsAboveNeed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than you need"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יותר ממה שצריך"
+          }
+        }
+      }
+    },
+    "micronutrientsPerfectCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfect: %1$lld of %2$lld"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושלם: %1$lld מתוך %2$lld"
+          }
+        }
+      }
+    },
+    "micronutrientsLegend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfect is the tight band: 100–150% of your goal. On track is 80–99%. Low is under 80%. More than needed is above 150% and still safe. Over means above the safe upper limit. For sodium, Perfect is at or under the ideal level."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מושלם הוא הטווח הצר: 100–150% מהיעד. בטווח: 80–99%. נמוך: מתחת ל־80%. מעל הצורך: מעל 150% ועדיין בטוח. מעל המגבלה: מעל הגבול העליון הבטוח. בנתרן, מושלם הוא עד הרמה האידיאלית."
           }
         }
       }

@@ -58,16 +58,43 @@ struct MicronutrientTests {
 
     // MARK: Status
 
-    @Test("status: low under 80%, over above the limit, sodium is a ceiling")
+    @Test("status bands: low <80%, on track 80–99%, perfect 100–150%, above need, over the limit")
     func status() {
         let iron = MicronutrientTarget(daily: 18, upperLimit: 45)
         #expect(MicronutrientIntake.status(amount: 10, target: iron) == .low)
-        #expect(MicronutrientIntake.status(amount: 14.4, target: iron) == .onTrack)
-        #expect(MicronutrientIntake.status(amount: 30, target: iron) == .onTrack)   // above need, under limit
+        #expect(MicronutrientIntake.status(amount: 14.4, target: iron) == .onTrack)   // exactly 80%
+        #expect(MicronutrientIntake.status(amount: 17.9, target: iron) == .onTrack)
+        #expect(MicronutrientIntake.status(amount: 18, target: iron) == .perfect)     // exactly 100%
+        #expect(MicronutrientIntake.status(amount: 27, target: iron) == .perfect)     // exactly 150%
+        #expect(MicronutrientIntake.status(amount: 30, target: iron) == .aboveNeed)   // above need, under limit
         #expect(MicronutrientIntake.status(amount: 50, target: iron) == .overLimit)
-        let sodium = MicronutrientTarget(daily: 2300, isCeiling: true)
-        #expect(MicronutrientIntake.status(amount: 500, target: sodium) == .onTrack)
+    }
+
+    @Test("sodium is a ceiling: perfect at or under the ideal level, over above the ceiling")
+    func sodiumStatus() {
+        let sodium = MicronutrientTargets.targets(ageYears: 30, sex: "male")[.sodium]!
+        #expect(sodium.idealCeiling == 1500)
+        #expect(MicronutrientIntake.status(amount: 1400, target: sodium) == .perfect)
+        #expect(MicronutrientIntake.status(amount: 2000, target: sodium) == .onTrack)
         #expect(MicronutrientIntake.status(amount: 3000, target: sodium) == .overLimit)
+    }
+
+    @Test("vitamin A: only preformed retinol counts toward the upper limit")
+    func vitaminALimit() {
+        let targets = MicronutrientTargets.targets(ageYears: 30, sex: "male")
+        func food(_ name: String) -> StarterFood { Catalog.foods.first { $0.name == name }! }
+        // 500 g of carrots and 400 g of sweet potato: ~7,000 µg RAE, all provitamin A.
+        let veg = MicronutrientIntake.report(items: [
+            item(food("Carrots").id, kcal: 41 * 5), item(food("Sweet Potato").id, kcal: 86 * 4),
+        ], days: 1, targets: targets) { Catalog.micronutrients[$0] }
+        let vegA = try! #require(veg.rows.first { $0.nutrient == .vitaminA })
+        #expect(vegA.amount > 3000)
+        #expect(vegA.amountTowardLimit == 0)
+        #expect(vegA.status == .aboveNeed)          // plenty, and safe
+        // 100 g of liver is nearly 5,000 µg of retinol: genuinely over the limit.
+        let liver = MicronutrientIntake.report(items: [item(food("Beef Liver").id, kcal: 135)],
+                                               days: 1, targets: targets) { Catalog.micronutrients[$0] }
+        #expect(liver.rows.first { $0.nutrient == .vitaminA }?.status == .overLimit)
     }
 
     // MARK: Report

@@ -80,7 +80,7 @@ public enum Catalog: Sendable {
     public static let micronutrients: [String: FoodMicronutrients] = loadMicronutrients()
 
     private struct MicronutrientFile: Decodable {
-        struct Entry: Decodable { let kcal100: Double?; let per100: [Double] }
+        struct Entry: Decodable { let kcal100: Double?; let per100: [Double]; let retinol: Double? }
         let nutrients: [String]
         let foods: [String: Entry]
     }
@@ -114,7 +114,8 @@ public enum Catalog: Sendable {
             }
             out[id] = FoodMicronutrients(
                 per100: Dictionary(uniqueKeysWithValues: zip(order, entry.per100)),
-                kcalPer100: kcalPer100
+                kcalPer100: kcalPer100,
+                retinolPer100: entry.retinol ?? 0
             )
         }
         return out
