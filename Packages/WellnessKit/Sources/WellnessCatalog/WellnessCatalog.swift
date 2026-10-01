@@ -73,6 +73,42 @@ public enum Catalog: Sendable {
     public static let foods: [StarterFood] = load("starter_foods")
     public static let exercises: [StarterExercise] = load("starter_exercises")
 
+    /// Keyed by catalog food id. Estimates from standard food-composition tables.
+    public static let micronutrients: [String: FoodMicronutrients] = loadMicronutrients()
+
+    private struct MicronutrientFile: Decodable {
+        struct Entry: Decodable { let kcal100: Double?; let per100: [Double] }
+        let nutrients: [String]
+        let foods: [String: Entry]
+    }
+
+    private static func loadMicronutrients() -> [String: FoodMicronutrients] {
+        guard let url = Bundle.module.url(forResource: "food_micronutrients", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(MicronutrientFile.self, from: data) else {
+            fatalError("Missing or malformed catalog resource: food_micronutrients.json")
+        }
+        let order = file.nutrients.compactMap(Micronutrient.init(rawValue:))
+        precondition(order.count == file.nutrients.count, "unknown nutrient in food_micronutrients.json")
+        let foodsById = Dictionary(uniqueKeysWithValues: foods.map { ($0.id, $0) })
+        var out: [String: FoodMicronutrients] = [:]
+        for (id, entry) in file.foods {
+            guard let food = foodsById[id], entry.per100.count == order.count else { continue }
+            // The catalog's own kcal is authoritative where its unit is already per 100 g / per ml.
+            let kcalPer100: Double
+            switch food.unit {
+            case "100g": kcalPer100 = food.kcal
+            case "ml": kcalPer100 = food.kcal * 100
+            default: kcalPer100 = entry.kcal100 ?? 0
+            }
+            out[id] = FoodMicronutrients(
+                per100: Dictionary(uniqueKeysWithValues: zip(order, entry.per100)),
+                kcalPer100: kcalPer100
+            )
+        }
+        return out
+    }
+
     private static func load<T: Decodable>(_ name: String) -> [T] {
         guard let url = Bundle.module.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: url),

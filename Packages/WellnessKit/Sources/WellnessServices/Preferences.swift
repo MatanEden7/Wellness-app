@@ -43,6 +43,16 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue.rawValue, forKey: Self.appearanceModeKey) }
     }
 
+    // MARK: - Vitamins & minerals
+
+    /// Off by default: the Meals screen stays as simple as it was until asked.
+    public static let micronutrientsEnabledKey = "micronutrients_enabled"
+
+    public var micronutrientsEnabled: Bool {
+        get { defaults.bool(forKey: Self.micronutrientsEnabledKey) }
+        set { defaults.set(newValue, forKey: Self.micronutrientsEnabledKey) }
+    }
+
     // MARK: - Advanced theme
 
     /// `ThemePreset.id`, or `ThemePreset.customId` when the user edited colours.
@@ -214,6 +224,7 @@ public final class Preferences: @unchecked Sendable {
         (restTimerSoundKey, .bool), (restTimerVolumeKey, .double),
         (appearanceModeKey, .string), (accentColorHexKey, .string),
         (themePresetKey, .string), (themeCustomPaletteKey, .string),
+        (micronutrientsEnabledKey, .bool),
     ]
 
     /// Keys `restoreAll` will accept; anything else in a backup is ignored.

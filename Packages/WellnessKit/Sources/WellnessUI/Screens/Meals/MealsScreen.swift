@@ -1,6 +1,7 @@
 import SwiftUI
 import WellnessModels
 import WellnessStores
+import WellnessServices
 import WellnessDomain
 
 public struct MealsScreen: View {
@@ -8,6 +9,8 @@ public struct MealsScreen: View {
     @Environment(CalendarFeatureStore.self) private var calendarStore
 
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
+    @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
+    @Environment(ProfileFeatureStore.self) private var profileStore
     @State private var selectedDate: Date = .now
     @State private var loggingEventIds: Set<String> = []
 
@@ -64,6 +67,21 @@ public struct MealsScreen: View {
                     // The sum of the meal rows listed below, not a re-rounding of the
                     // unrounded total (UI-9).
                     NutritionSummaryRow(totals: DisplayedMacros(meals: mealStore.todayMeals))
+                }
+            }
+
+            // Vitamins & minerals: only when switched on in Settings.
+            if micronutrientsEnabled {
+                let isWeek = timeframeRaw == "week"
+                let periodMeals = isWeek ? mealStore.weekMeals : mealStore.todayMeals
+                Section {
+                    NavigationLink {
+                        MicronutrientsScreen(meals: periodMeals, isWeek: isWeek)
+                    } label: {
+                        MicronutrientSummaryCard(
+                            report: MicronutrientReporting.report(meals: periodMeals, profile: profileStore.profile)
+                        )
+                    }
                 }
             }
 

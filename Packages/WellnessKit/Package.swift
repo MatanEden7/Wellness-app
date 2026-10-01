@@ -75,7 +75,7 @@ let package = Package(
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
         .target(
             name: "WellnessUI",
-            dependencies: ["WellnessModels", "WellnessDomain", "WellnessStores", "WellnessServices", "WellnessTrainer"],
+            dependencies: ["WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessStores", "WellnessServices", "WellnessTrainer"],
             resources: [.process("Resources")]
         ),
 

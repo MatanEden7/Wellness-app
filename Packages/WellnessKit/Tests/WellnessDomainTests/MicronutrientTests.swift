@@ -1,0 +1,159 @@
+import Foundation
+import Testing
+import WellnessCatalog
+import WellnessModels
+@testable import WellnessDomain
+
+@Suite("Vitamins & minerals")
+struct MicronutrientTests {
+    private func item(_ foodId: String, kcal: Double) -> MealItem {
+        MealItem(id: UUID().uuidString, mealId: "m", foodId: foodId, amount: 1,
+                 kcal: kcal, protein: 0, carbs: 0, fat: 0)
+    }
+
+    // MARK: Targets from the profile
+
+    @Test("targets follow age and sex (DRI reference values)")
+    func targetsByProfile() {
+        let man = MicronutrientTargets.targets(ageYears: 30, sex: "male")
+        let woman = MicronutrientTargets.targets(ageYears: 30, sex: "female")
+        #expect(man[.iron]?.daily == 8 && woman[.iron]?.daily == 18)
+        #expect(man[.vitaminC]?.daily == 90 && woman[.vitaminC]?.daily == 75)
+        #expect(man[.magnesium]?.daily == 400 && woman[.magnesium]?.daily == 310)
+        #expect(man[.calcium]?.upperLimit == 2500)
+
+        // Iron need drops for women after 50; calcium rises; vitamin D rises at 71+.
+        let olderWoman = MicronutrientTargets.targets(ageYears: 60, sex: "female")
+        #expect(olderWoman[.iron]?.daily == 8)
+        #expect(olderWoman[.calcium]?.daily == 1200)
+        #expect(MicronutrientTargets.targets(ageYears: 75, sex: "male")[.vitaminD]?.daily == 20)
+
+        // Teens: more calcium, and a lower zinc ceiling.
+        let teen = MicronutrientTargets.targets(ageYears: 16, sex: "female")
+        #expect(teen[.calcium]?.daily == 1300 && teen[.iron]?.daily == 15 && teen[.zinc]?.upperLimit == 34)
+        #expect(MicronutrientTargets.targets(ageYears: 13, sex: "male")[.sodium]?.daily == 1800)
+    }
+
+    @Test("every nutrient has a positive target for every age and sex")
+    func targetsAreComplete() {
+        for age in [13, 16, 25, 40, 60, 80] {
+            for sex in ["male", "female", "other"] {
+                let t = MicronutrientTargets.targets(ageYears: age, sex: sex)
+                for n in Micronutrient.allCases {
+                    #expect((t[n]?.daily ?? 0) > 0, "\(n) \(age) \(sex)")
+                    if let ul = t[n]?.upperLimit { #expect(ul > t[n]!.daily) }
+                }
+                #expect(t[.sodium]?.isCeiling == true)
+            }
+        }
+    }
+
+    @Test("'other' takes the higher need and the lower limit")
+    func otherSex() {
+        let t = MicronutrientTargets.targets(ageYears: 30, sex: "other")
+        #expect(t[.iron]?.daily == 18)       // female value
+        #expect(t[.zinc]?.daily == 11)       // male value
+        #expect(t[.sodium]?.daily == 2300)
+    }
+
+    // MARK: Status
+
+    @Test("status: low under 80%, over above the limit, sodium is a ceiling")
+    func status() {
+        let iron = MicronutrientTarget(daily: 18, upperLimit: 45)
+        #expect(MicronutrientIntake.status(amount: 10, target: iron) == .low)
+        #expect(MicronutrientIntake.status(amount: 14.4, target: iron) == .onTrack)
+        #expect(MicronutrientIntake.status(amount: 30, target: iron) == .onTrack)   // above need, under limit
+        #expect(MicronutrientIntake.status(amount: 50, target: iron) == .overLimit)
+        let sodium = MicronutrientTarget(daily: 2300, isCeiling: true)
+        #expect(MicronutrientIntake.status(amount: 500, target: sodium) == .onTrack)
+        #expect(MicronutrientIntake.status(amount: 3000, target: sodium) == .overLimit)
+    }
+
+    // MARK: Report
+
+    @Test("report: per-kcal scaling, per-day average and coverage")
+    func report() {
+        let data: [String: FoodMicronutrients] = [
+            "milk": FoodMicronutrients(per100: [.calcium: 120, .sodium: 47], kcalPer100: 50),
+        ]
+        let targets = MicronutrientTargets.targets(ageYears: 30, sex: "male")
+        // 250 ml of milk = 125 kcal → 300 mg calcium. Plus a custom food with no data.
+        let r = MicronutrientIntake.report(
+            items: [item("milk", kcal: 125), item("my-custom-food", kcal: 375)],
+            days: 1, targets: targets) { data[$0] }
+        let calcium = try! #require(r.rows.first { $0.nutrient == .calcium })
+        #expect(abs(calcium.amount - 300) < 0.001)
+        #expect(calcium.status == .low)
+        #expect(abs(r.coverage - 0.25) < 0.001)
+
+        // Over two days the same intake is half per day.
+        let two = MicronutrientIntake.report(items: [item("milk", kcal: 125)], days: 2, targets: targets) { data[$0] }
+        #expect(abs((two.rows.first { $0.nutrient == .calcium }?.amount ?? 0) - 150) < 0.001)
+        #expect(MicronutrientIntake.report(items: [], days: 1, targets: targets) { data[$0] }.isEmpty)
+    }
+
+    // MARK: Catalog data
+
+    @Test("every catalog food has all 14 values, non-negative, with usable energy")
+    func catalogDataShape() {
+        #expect(Catalog.micronutrients.count == Catalog.foods.count)
+        for food in Catalog.foods {
+            let m = try! #require(Catalog.micronutrients[food.id], "no data for \(food.name)")
+            #expect(m.per100.count == Micronutrient.allCases.count, "\(food.name)")
+            #expect(m.per100.values.allSatisfy { $0 >= 0 && $0.isFinite }, "\(food.name)")
+            if food.kcal > 0 { #expect(m.kcalPer100 > 0, "\(food.name) needs kcal per 100 g") }
+        }
+    }
+
+    @Test("known foods land where food tables put them")
+    func catalogSpotChecks() {
+        func perServing(_ name: String, _ n: Micronutrient, kcal: Double) -> Double {
+            let food = Catalog.foods.first { $0.name == name }!
+            return Catalog.micronutrients[food.id]!.amount(of: n, forKcal: kcal)
+        }
+        #expect((250...350).contains(perServing("Whole Milk", .calcium, kcal: 0.61 * 250)))    // a glass
+        #expect((0.3...0.6).contains(perServing("Eggs", .vitaminB12, kcal: 70)))               // one egg
+        #expect((60...80).contains(perServing("Orange", .vitaminC, kcal: 62)))                 // one orange
+        #expect((380...460).contains(perServing("Banana", .potassium, kcal: 105)))             // one banana
+        #expect(perServing("Salmon", .vitaminD, kcal: 208) > 10)                                // 100 g
+        #expect(perServing("Soy Sauce", .sodium, kcal: 8) > 700)                                // a tablespoon
+        #expect(perServing("Water", .sodium, kcal: 0) == 0)
+    }
+
+    @Test("a sensible day of catalog food gets most nutrients on track, and fast food blows sodium")
+    func plausibleDays() {
+        func kcal(_ name: String, units: Double) -> MealItem {
+            let food = Catalog.foods.first { $0.name == name }!
+            return item(food.id, kcal: food.kcal * units)
+        }
+        let targets = MicronutrientTargets.targets(ageYears: 30, sex: "male")
+        let good = MicronutrientIntake.report(items: [
+            kcal("Oats", units: 0.6), kcal("Whole Milk", units: 300), kcal("Banana", units: 1),
+            kcal("Chicken Breast", units: 1.5), kcal("Brown Rice", units: 2), kcal("Broccoli", units: 1.5),
+            kcal("Salmon", units: 1.5), kcal("Sweet Potato", units: 2), kcal("Spinach", units: 1),
+            kcal("Almonds", units: 0.3), kcal("Orange", units: 1), kcal("Greek Yogurt", units: 2),
+        ], days: 1, targets: targets) { Catalog.micronutrients[$0] }
+        #expect(good.coverage == 1)
+        #expect(good.over.isEmpty, "over: \(good.over.map(\.nutrient))")
+        #expect(good.low.count <= 3, "low: \(good.low.map(\.nutrient))")
+
+        let fastFood = MicronutrientIntake.report(items: [
+            kcal("Big Mac", units: 2), kcal("French Fries", units: 2), kcal("Instant Noodles", units: 1),
+        ], days: 1, targets: targets) { Catalog.micronutrients[$0] }
+        #expect(fastFood.over.map(\.nutrient) == [.sodium])
+        #expect(fastFood.low.count >= 5)
+    }
+
+    @Test("top sources are real foods rich in the nutrient")
+    func topSources() {
+        let foods = Catalog.foods.map { $0.toFoodItem(language: .english) }
+        func names(_ n: Micronutrient) -> [String] {
+            MicronutrientIntake.topSources(of: n, among: foods, limit: 5) { Catalog.micronutrients[$0] }.map(\.name)
+        }
+        #expect(names(.vitaminD).contains("Salmon"))
+        #expect(names(.vitaminB12).contains("Beef Liver") || names(.vitaminB12).contains("Sardines"))
+        #expect(names(.vitaminC).contains("Bell Pepper"))
+        #expect(!names(.potassium).contains("Coffee, Black"))
+    }
+}

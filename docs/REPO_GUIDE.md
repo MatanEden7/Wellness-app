@@ -118,6 +118,20 @@ profile targets unless overridden.
 
 ---
 
+## Vitamins & minerals
+
+Optional (`Preferences.micronutrientsEnabled`).
+- **Data:** `WellnessCatalog/Resources/food_micronutrients.json` holds approximate
+  per-100 g values for every catalog food. They are estimates compiled from standard
+  food-composition tables, **not lab-verified**; review them before making nutrition claims.
+- **Per-item maths:** logged items carry their kcal, so amounts are computed as *amount
+  per kcal × item kcal*. That works for every serving unit without unit conversion.
+- **Goals:** `MicronutrientTargets` (WellnessDomain) maps the profile's age and sex to
+  daily goals and upper limits.
+- **Report:** `MicronutrientIntake` builds it (low under 80% of goal, over above the upper
+  limit, sodium as a ceiling) and ranks food sources per calorie.
+- **Custom foods:** they have no data; the report exposes `coverage` so the UI can say so.
+
 ## Nutrition math
 
 `FoodNutritionMath` + `FoodServingKind` (WellnessDomain) is the single source of truth for

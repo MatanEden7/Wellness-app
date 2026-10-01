@@ -1,10 +1,12 @@
 import SwiftUI
 import WellnessModels
 import WellnessStores
+import WellnessServices
 
 public struct SettingsScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
+    @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
 
     public init() {}
 
@@ -27,6 +29,17 @@ public struct SettingsScreen: View {
                     Label(String(localized: "dashboardTimeframe", bundle: .module), systemImage: "calendar")
                 }
                 .pickerStyle(.segmented)
+            }
+
+            Section {
+                Toggle(isOn: $micronutrientsEnabled) {
+                    Label(String(localized: "micronutrientsToggle", bundle: .module), systemImage: "pills")
+                }
+                .accessibilityIdentifier("settings.micronutrients")
+            } header: {
+                Text("nutrition", bundle: .module)
+            } footer: {
+                Text("micronutrientsToggleFooter", bundle: .module)
             }
 
             Section {

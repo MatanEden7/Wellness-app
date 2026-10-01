@@ -5,6 +5,25 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Vitamins & minerals tracking (2026-10-01, branch 5.5)
+
+- **Setting:** Settings → Nutrition → **Track vitamins & minerals** (off by default).
+- **Meals card:** when on, Meals shows a card with what you need more of and what's over
+  the limit. It follows the Day/Week mode.
+- **Detail screen:** 14 nutrients, each with amount, goal, progress and status, grouped
+  into Vitamins (A, C, D, E, K, B6, B12, folate) and Minerals (calcium, iron, magnesium,
+  zinc, potassium, sodium).
+- **Suggestions:** low nutrients suggest foods richest in them that fit the profile's
+  diet and allergens.
+- **Goals from the profile:** age and sex set the daily goals (US/Canada Dietary Reference
+  Intakes) and the safe upper limits. Sodium is a ceiling. "Other" sex takes the higher
+  need and the lower limit.
+- **Data:** approximate per-100 g values for all 235 catalog foods
+  (`food_micronutrients.json`). Custom foods have no vitamin data, so the screen shows
+  what share of calories the numbers cover.
+- **Disclaimer:** shown in-app (estimates, not medical advice).
+
+
 ### Analytics: strength and body-weight progress (2026-09-30, branch 5.5)
 
 - **Strength card (new):**
