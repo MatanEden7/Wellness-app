@@ -24165,6 +24165,40 @@
           }
         }
       }
+    },
+    "micronutrientsUpperLimit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper limit: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גבול עליון: %@"
+          }
+        }
+      }
+    },
+    "micronutrientsUpperLimitPreformed %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper limit: %1$@ of preformed vitamin A (animal and fortified foods). Yours: %2$@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גבול עליון: %1$@ של ויטמין A מוכן (מזון מהחי ומזון מועשר). אצלך: %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

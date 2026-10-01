@@ -194,6 +194,11 @@ private struct MicronutrientRowView: View {
                     .font(.caption2.bold())
                     .foregroundStyle(color)
             }
+            if let limit = row.target.upperLimit {
+                upperLimitText(limit)
+                    .font(.caption)
+                    .foregroundStyle(row.status == .overLimit ? Color.red : Color.secondary)
+            }
             if !sources.isEmpty {
                 Text("micronutrientsTry \(sources.map(\.name).joined(separator: ", "))", bundle: .module)
                     .font(.caption)
@@ -203,6 +208,18 @@ private struct MicronutrientRowView: View {
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("micronutrient.\(row.nutrient.rawValue)")
+    }
+
+    /// "Upper limit: 45 mg". Vitamin A's limit counts preformed retinol only, so
+    /// that row also says how much of the intake counts toward it.
+    private func upperLimitText(_ limit: Double) -> Text {
+        let unit = String(localized: String.LocalizationValue(row.nutrient.unit.labelKey), bundle: .module)
+        let limitText = "\(micronutrientNumber(limit)) \(unit)"
+        if row.nutrient == .vitaminA {
+            let counted = "\(micronutrientNumber(row.amountTowardLimit)) \(unit)"
+            return Text("micronutrientsUpperLimitPreformed \(limitText) \(counted)", bundle: .module)
+        }
+        return Text("micronutrientsUpperLimit \(limitText)", bundle: .module)
     }
 
     /// "320 / 1,000 mg", or "2,900 / max 2,300 mg" for a ceiling such as sodium.
