@@ -23747,13 +23747,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goals come from your profile: age and sex."
+            "value": "Goals and upper limits: Dietary Reference Intakes (US National Academies / Health Canada) for your age and sex."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "היעדים נקבעים מהפרופיל שלך: גיל ומין."
+            "value": "יעדים וגבולות עליונים: ערכי הייחוס התזונתיים (DRI) של האקדמיות הלאומיות בארה״ב ו־Health Canada, לפי הגיל והמין שלך."
           }
         }
       }
@@ -23764,13 +23764,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estimates from standard food tables and general reference intakes. Not medical advice. Needs differ in pregnancy and with health conditions."
+            "value": "Not medical advice. Supplements aren't counted, and needs differ in pregnancy and with health conditions."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הערכות לפי טבלאות הרכב מזון סטנדרטיות וערכי ייחוס כלליים. אין זו עצה רפואית. הצרכים משתנים בהיריון ובמצבים בריאותיים."
+            "value": "אין זו עצה רפואית. תוספי תזונה אינם נספרים, והצרכים משתנים בהיריון ובמצבים בריאותיים."
           }
         }
       }
@@ -24145,6 +24145,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "מושלם הוא הטווח הצר: 100–150% מהיעד. בטווח: 80–99%. נמוך: מתחת ל־80%. מעל הצורך: מעל 150% ועדיין בטוח. מעל המגבלה: מעל הגבול העליון הבטוח. בנתרן, מושלם הוא עד הרמה האידיאלית."
+          }
+        }
+      }
+    },
+    "micronutrientsSource %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food values: USDA FoodData Central lab data for %lld%% of these calories; the rest are estimates for foods USDA doesn't list."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכי המזון: נתוני מעבדה של USDA FoodData Central עבור %lld%% מהקלוריות האלה; השאר הערכות למזונות שאינם ברשימת USDA."
           }
         }
       }

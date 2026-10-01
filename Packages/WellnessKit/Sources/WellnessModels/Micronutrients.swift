@@ -56,10 +56,19 @@ public struct FoodMicronutrients: Sendable {
     /// amount from food, so counting it would raise false alarms.
     public let retinolPer100: Double
 
-    public init(per100: [Micronutrient: Double], kcalPer100: Double, retinolPer100: Double = 0) {
+    /// Where the values come from: "usda:<FDC id>" (USDA FoodData Central lab data,
+    /// optionally "~scaled" for a derived product) or "estimate".
+    public let source: String
+
+    /// True when the values are USDA reference data rather than an approximation.
+    public var isReferenceData: Bool { source.hasPrefix("usda:") }
+
+    public init(per100: [Micronutrient: Double], kcalPer100: Double, retinolPer100: Double = 0,
+                source: String = "estimate") {
         self.per100 = per100
         self.kcalPer100 = kcalPer100
         self.retinolPer100 = retinolPer100
+        self.source = source
     }
 
     public func retinol(forKcal kcal: Double) -> Double {

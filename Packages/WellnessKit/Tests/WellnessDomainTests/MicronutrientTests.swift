@@ -127,6 +127,38 @@ struct MicronutrientTests {
 
     // MARK: Catalog data
 
+    @Test("values are traceable: most foods carry a USDA record id, the rest are marked estimates")
+    func dataSources() {
+        let all = Catalog.micronutrients.values
+        let usda = all.filter(\.isReferenceData)
+        #expect(Double(usda.count) / Double(all.count) >= 0.85)
+        for m in all {
+            if m.isReferenceData {
+                let id = m.source.dropFirst("usda:".count).split(separator: "~").first.map(String.init) ?? ""
+                #expect(Int(id) != nil, "bad USDA id in \(m.source)")
+            } else {
+                #expect(m.source == "estimate")
+            }
+        }
+        // The staples people actually log are reference data, not estimates.
+        for name in ["Chicken Breast", "Eggs", "Whole Milk", "Brown Rice", "Banana", "Spinach", "Almonds", "Olive Oil"] {
+            let food = Catalog.foods.first { $0.name == name }!
+            #expect(Catalog.micronutrients[food.id]?.isReferenceData == true, "\(name)")
+        }
+    }
+
+    @Test("the report says how much of the intake rests on reference data")
+    func referenceShare() {
+        let data: [String: FoodMicronutrients] = [
+            "lab": FoodMicronutrients(per100: [.calcium: 100], kcalPer100: 100, source: "usda:123"),
+            "guess": FoodMicronutrients(per100: [.calcium: 100], kcalPer100: 100),
+        ]
+        let targets = MicronutrientTargets.targets(ageYears: 30, sex: "male")
+        let r = MicronutrientIntake.report(items: [item("lab", kcal: 300), item("guess", kcal: 100)],
+                                           days: 1, targets: targets) { data[$0] }
+        #expect(abs(r.referenceShare - 0.75) < 0.001)
+    }
+
     @Test("every catalog food has all 14 values, non-negative, with usable energy")
     func catalogDataShape() {
         #expect(Catalog.micronutrients.count == Catalog.foods.count)

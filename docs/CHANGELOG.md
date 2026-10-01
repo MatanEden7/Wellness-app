@@ -5,6 +5,18 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Vitamin data from USDA, goals verified (2026-10-01, branch 5.5)
+
+- Food values for **211 of 235 foods now come from USDA FoodData Central (SR Legacy) lab
+  data** (2,841 values), each traceable by FDC id. The other 24 foods (Israeli products,
+  mixed dishes, supplements) are marked estimates. The earlier from-memory values had a
+  median error of 0–4% against USDA.
+- Daily goals and upper limits checked against the published Dietary Reference Intakes for
+  every age group and sex, and pinned in a test.
+- The detail screen states how much of the logged calories rest on USDA data.
+- `tools/nutrition-data/` rebuilds the data file from the USDA download.
+
+
 ### Vitamins & minerals: Perfect level, vitamin A limit, crash fix (2026-10-01, branch 5.5)
 
 - **Five statuses**, with a tight "Perfect" band:

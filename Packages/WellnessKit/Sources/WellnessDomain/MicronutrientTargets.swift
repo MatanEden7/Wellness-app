@@ -115,7 +115,13 @@ public struct MicronutrientReport: Equatable, Sendable {
     /// foods have none, so a low coverage means the totals under-count.
     public let coveredKcal: Double
     public let totalKcal: Double
+    /// Calories from foods whose values are USDA reference data (the rest of the
+    /// covered calories rest on estimates).
+    public let referenceKcal: Double
     public let days: Int
+
+    /// Share of the covered calories backed by USDA reference data.
+    public var referenceShare: Double { coveredKcal > 0 ? referenceKcal / coveredKcal : 0 }
 
     public var coverage: Double { totalKcal > 0 ? coveredKcal / totalKcal : 1 }
     public var low: [MicronutrientRow] { rows.filter { $0.status == .low } }
@@ -160,11 +166,12 @@ public enum MicronutrientIntake {
         let dayCount = max(days, 1)
         var totals: [Micronutrient: Double] = [:]
         var retinol = 0.0
-        var covered = 0.0, total = 0.0
+        var covered = 0.0, total = 0.0, reference = 0.0
         for item in items {
             total += item.kcal
             guard let food = data(item.foodId) else { continue }
             covered += item.kcal
+            if food.isReferenceData { reference += item.kcal }
             retinol += food.retinol(forKcal: item.kcal)
             for nutrient in Micronutrient.allCases {
                 totals[nutrient, default: 0] += food.amount(of: nutrient, forKcal: item.kcal)
@@ -178,7 +185,8 @@ public enum MicronutrientIntake {
                 nutrient: nutrient, amount: amount, target: target, amountTowardLimit: towardLimit,
                 status: status(amount: amount, target: target, amountTowardLimit: towardLimit))
         }
-        return MicronutrientReport(rows: rows, coveredKcal: covered, totalKcal: total, days: dayCount)
+        return MicronutrientReport(rows: rows, coveredKcal: covered, totalKcal: total,
+                                   referenceKcal: reference, days: dayCount)
     }
 
     /// Foods richest in `nutrient` per calorie — the practical "eat more of this"
