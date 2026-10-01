@@ -110,6 +110,9 @@ public struct MicronutrientReport: Equatable, Sendable {
     public var low: [MicronutrientRow] { rows.filter { $0.status == .low } }
     public var over: [MicronutrientRow] { rows.filter { $0.status == .overLimit } }
     public var isEmpty: Bool { totalKcal <= 0 }
+    /// Meals were logged, but none of the foods has vitamin data (all custom foods,
+    /// or the data file is unavailable). The rows would all read "low" and mean nothing.
+    public var hasNoData: Bool { totalKcal > 0 && coveredKcal <= 0 }
 }
 
 public enum MicronutrientIntake {

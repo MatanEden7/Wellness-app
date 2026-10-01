@@ -1,5 +1,8 @@
 import Foundation
+import os
 import WellnessModels
+
+private let micronutrientLog = Logger(subsystem: "com.matan.wellness", category: "catalog")
 
 public struct StarterFood: Codable, Sendable {
     public let id: String
@@ -83,13 +86,21 @@ public enum Catalog: Sendable {
     }
 
     private static func loadMicronutrients() -> [String: FoodMicronutrients] {
+        // Optional data: unlike the food and exercise lists, the app works without
+        // it, so a missing or unreadable file must never crash. (It did once: a stale
+        // incremental Xcode build left the file out of the bundle and opening Meals
+        // trapped here.) The feature then reports "no data" instead.
         guard let url = Bundle.module.url(forResource: "food_micronutrients", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(MicronutrientFile.self, from: data) else {
-            fatalError("Missing or malformed catalog resource: food_micronutrients.json")
+            micronutrientLog.error("food_micronutrients.json is missing or malformed; vitamin data unavailable")
+            return [:]
         }
         let order = file.nutrients.compactMap(Micronutrient.init(rawValue:))
-        precondition(order.count == file.nutrients.count, "unknown nutrient in food_micronutrients.json")
+        guard order.count == file.nutrients.count else {
+            micronutrientLog.error("food_micronutrients.json lists an unknown nutrient; vitamin data unavailable")
+            return [:]
+        }
         let foodsById = Dictionary(uniqueKeysWithValues: foods.map { ($0.id, $0) })
         var out: [String: FoodMicronutrients] = [:]
         for (id, entry) in file.foods {

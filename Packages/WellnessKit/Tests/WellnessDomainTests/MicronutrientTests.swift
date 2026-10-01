@@ -91,6 +91,11 @@ struct MicronutrientTests {
         let two = MicronutrientIntake.report(items: [item("milk", kcal: 125)], days: 2, targets: targets) { data[$0] }
         #expect(abs((two.rows.first { $0.nutrient == .calcium }?.amount ?? 0) - 150) < 0.001)
         #expect(MicronutrientIntake.report(items: [], days: 1, targets: targets) { data[$0] }.isEmpty)
+
+        // Only custom foods (or no data file at all): flagged as "no data", not as 14 deficiencies.
+        let custom = MicronutrientIntake.report(items: [item("mine", kcal: 500)], days: 1, targets: targets) { _ in nil }
+        #expect(custom.hasNoData && !custom.isEmpty)
+        #expect(!r.hasNoData)
     }
 
     // MARK: Catalog data

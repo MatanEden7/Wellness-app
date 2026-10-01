@@ -37,6 +37,9 @@ struct MicronutrientSummaryCard: View {
             if report.isEmpty {
                 Text("micronutrientsNoData", bundle: .module)
                     .font(.caption).foregroundStyle(.secondary)
+            } else if report.hasNoData {
+                Text("micronutrientsNoCoverage", bundle: .module)
+                    .font(.caption).foregroundStyle(.secondary)
             } else {
                 if !report.low.isEmpty {
                     line("micronutrientsNeedMore", report.low, color: .orange)
@@ -106,7 +109,7 @@ struct MicronutrientsScreen: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                ForEach(Micronutrient.Kind.allCases, id: \.self) { kind in
+                ForEach(report.hasNoData ? [] : Micronutrient.Kind.allCases, id: \.self) { kind in
                     Section {
                         ForEach(report.rows.filter { $0.nutrient.kind == kind }) { row in
                             MicronutrientRowView(
@@ -123,7 +126,7 @@ struct MicronutrientsScreen: View {
             }
 
             Section {
-                if !report.isEmpty, report.coverage < 0.995 {
+                if !report.isEmpty, !report.hasNoData, report.coverage < 0.995 {
                     Text("micronutrientsCoverage \(Int((report.coverage * 100).rounded()))", bundle: .module)
                 }
                 Text("micronutrientsGoalsNote", bundle: .module)

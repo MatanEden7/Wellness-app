@@ -24046,6 +24046,23 @@
           }
         }
       }
+    },
+    "micronutrientsNoCoverage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The foods logged have no vitamin data. Foods you added yourself aren't covered."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למזונות שתועדו אין נתוני ויטמינים. מזונות שהוספתם בעצמכם אינם נכללים."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
