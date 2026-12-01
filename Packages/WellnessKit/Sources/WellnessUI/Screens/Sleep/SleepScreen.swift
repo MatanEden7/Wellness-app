@@ -7,7 +7,6 @@ public struct SleepScreen: View {
 
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @AppStorage("sleep_goal_hours") private var goalHours = 8.0
-    @State private var showWeightSheet = false
     @State private var showAddSheet = false
     @State private var editingEntry: SleepEntry?
 
@@ -93,20 +92,11 @@ public struct SleepScreen: View {
         .navigationTitle(Text("sleep", bundle: .module))
         .toolbar {
             ToolbarItem(placement: .automatic) {
-                Button { showWeightSheet = true } label: {
-                    Image(systemName: "scalemass")
-                }
-                .accessibilityLabel(Text("analyticsLogWeight", bundle: .module))
-            }
-            ToolbarItem(placement: .automatic) {
                 Button { showAddSheet = true } label: {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(Text("logSleep", bundle: .module))
             }
-        }
-        .sheet(isPresented: $showWeightSheet) {
-            BodyWeightSheet()
         }
         .alert(Text("somethingWentWrong", bundle: .module),
                isPresented: Binding(get: { sleepStore.didFail },

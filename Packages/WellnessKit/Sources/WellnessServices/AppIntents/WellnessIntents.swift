@@ -3,10 +3,10 @@ import SwiftData
 import WellnessModels
 import WellnessPersistence
 
-/// Platform-independent body-weight logging, so the rule (20-400 kg) is
+/// Platform-independent body-weight logging, so the rule (`BodyWeightEntry.validRangeKg`) is
 /// unit-testable on macOS; `LogBodyWeightIntent` is a thin iOS wrapper (GAP-1).
 public enum BodyWeightLogging {
-    public static let validRangeKg: ClosedRange<Double> = 20...400
+    public static let validRangeKg: ClosedRange<Double> = BodyWeightEntry.validRangeKg
 
     public enum LoggingError: Error, Equatable, Sendable { case outOfRange }
 
@@ -33,7 +33,7 @@ public enum BodyWeightIntentError: Error, CustomLocalizedStringResourceConvertib
     case outOfRange
 
     public var localizedStringResource: LocalizedStringResource {
-        "Enter a weight between 20 and 400 kg"
+        "Enter a weight between 30 and 300 kg"
     }
 }
 

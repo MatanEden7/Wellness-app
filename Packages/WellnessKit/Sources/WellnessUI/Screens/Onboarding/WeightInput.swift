@@ -9,7 +9,7 @@ enum WeightUnit: String, CaseIterable {
 /// Range-checked weight entry (SET-7). Free text with no range check fed 0 or
 /// 900 kg straight into BMR/TDEE and the macro targets.
 enum WeightEntry {
-    static let kgRange: ClosedRange<Double> = 30...300
+    static let kgRange: ClosedRange<Double> = BodyWeightEntry.validRangeKg
 
     /// The entered weight in kg, or nil when it isn't a number in range.
     /// Accepts a decimal comma.

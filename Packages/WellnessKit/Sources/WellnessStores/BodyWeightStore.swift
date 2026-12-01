@@ -7,7 +7,7 @@ import WellnessPersistence
 /// Body-weight logging (GAP-1): add / edit / delete entries, newest first.
 @MainActor @Observable
 public final class BodyWeightFeatureStore {
-    public static let validRangeKg: ClosedRange<Double> = 20...400
+    public static let validRangeKg: ClosedRange<Double> = BodyWeightEntry.validRangeKg
 
     public private(set) var entries: [BodyWeightEntry] = []
     public private(set) var isLoading = false
@@ -40,7 +40,7 @@ public final class BodyWeightFeatureStore {
         }
     }
 
-    /// Returns false (and stores nothing) when `kg` is outside 20-400.
+    /// Returns false (and stores nothing) when `kg` is outside `BodyWeightEntry.validRangeKg`.
     @discardableResult
     public func add(kg: Double, at date: Date? = nil, note: String? = nil) async -> Bool {
         guard Self.isValid(kg: kg) else { return false }

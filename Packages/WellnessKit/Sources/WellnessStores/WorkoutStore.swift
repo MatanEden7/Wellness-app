@@ -134,9 +134,17 @@ public final class WorkoutFeatureStore {
     }
 
     public func deleteSession(id: String) async throws {
+        let snapshot = (recent: recentSessions, active: activeSession)
         withAnimation { recentSessions.removeAll { $0.id == id } }
         if activeSession?.id == id { activeSession = nil }
-        try await sessionStore.deleteWorkoutSession(id: id)
+        do {
+            try await sessionStore.deleteWorkoutSession(id: id)
+        } catch {
+            // Still stored: put the row back, as the meal store does (DATA-11, TS-1).
+            recentSessions = snapshot.recent
+            activeSession = snapshot.active
+            throw error
+        }
     }
 
     public func addSet(_ entry: SetEntry) async throws {
@@ -194,8 +202,14 @@ public final class WorkoutFeatureStore {
     }
 
     public func deleteTemplate(id: String) async throws {
+        let snapshot = templates
         withAnimation { templates.removeAll { $0.id == id } }
-        try await templateStore.deleteWorkoutTemplate(id: id)
+        do {
+            try await templateStore.deleteWorkoutTemplate(id: id)
+        } catch {
+            templates = snapshot   // still stored (TS-2)
+            throw error
+        }
     }
 
     public func toggleFavorite(id: String) async throws {

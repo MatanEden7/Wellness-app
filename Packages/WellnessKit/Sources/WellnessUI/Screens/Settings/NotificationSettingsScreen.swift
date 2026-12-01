@@ -10,6 +10,8 @@ public struct NotificationSettingsScreen: View {
     @Environment(CalendarFeatureStore.self) private var calendarStore
     @State private var prefs: NotificationPrefs
     @State private var permissionGranted = false
+    @State private var restSound = Preferences().restTimerSoundEnabled
+    @State private var restSeconds = Preferences().defaultRestTimeSeconds
     @State private var permissionChecked = false
 
     private let prefsStore: NotificationPreferencesStore
@@ -138,14 +140,36 @@ public struct NotificationSettingsScreen: View {
             }
 
             Section {
-                Toggle(String(localized: "timerSound", bundle: .module), isOn: $prefs.soundEnabled)
+                Toggle(String(localized: "notificationSound", bundle: .module), isOn: $prefs.soundEnabled)
             } header: {
                 Text("sound", bundle: .module)
             } footer: {
                 Text("soundDesc", bundle: .module)
             }
+
+            // The in-workout rest alert has its own settings: they used to sit
+            // behind a "Timer Sound" toggle that actually switched reminder sounds (FR-A).
+            Section {
+                Toggle(isOn: $restSound) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("timerSound", bundle: .module)
+                        Text("timerSoundSubtitle", bundle: .module)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Toggle(String(localized: "vibration", bundle: .module), isOn: $prefs.vibrationEnabled)
+                Stepper(value: $restSeconds, in: 15...600, step: 15) {
+                    LabeledContent(String(localized: "defaultRestTime", bundle: .module),
+                                   value: "\(restSeconds) \(String(localized: "secondsShort", bundle: .module))")
+                }
+            } header: {
+                Text("restTimer", bundle: .module)
+            }
         }
         .navigationTitle(Text("notifications", bundle: .module))
+        .onChange(of: restSound) { _, on in Preferences().restTimerSoundEnabled = on }
+        .onChange(of: restSeconds) { _, value in Preferences().defaultRestTimeSeconds = value }
         .onChange(of: prefs) { _, newPrefs in
             prefsStore.save(newPrefs)
         }

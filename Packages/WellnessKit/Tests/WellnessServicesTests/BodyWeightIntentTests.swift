@@ -18,16 +18,16 @@ struct BodyWeightLoggingTests {
         #expect(entries.first?.recordedAt == referenceNow)
     }
 
-    @Test("rejects anything outside 20–400 kg without storing")
+    @Test("rejects anything outside 30–300 kg without storing")
     func rejects() async throws {
         let store = try StoreBackend.swiftData.makeStores().bodyWeight
-        for bad in [0.0, 19.99, 400.01, -5, .infinity, .nan] {
+        for bad in [0.0, 29.99, 300.01, -5, .infinity, .nan] {
             await #expect(throws: BodyWeightLogging.LoggingError.outOfRange) {
                 try await BodyWeightLogging.record(weightKg: bad, store: store, now: referenceNow)
             }
         }
-        try await BodyWeightLogging.record(weightKg: 20, store: store, now: referenceNow)
-        try await BodyWeightLogging.record(weightKg: 400, store: store, now: referenceNow)
+        try await BodyWeightLogging.record(weightKg: 30, store: store, now: referenceNow)
+        try await BodyWeightLogging.record(weightKg: 300, store: store, now: referenceNow)
         #expect(try await store.allBodyWeightEntries().count == 2)
     }
 }

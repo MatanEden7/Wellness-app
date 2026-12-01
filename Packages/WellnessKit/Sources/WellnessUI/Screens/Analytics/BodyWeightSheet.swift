@@ -5,7 +5,7 @@ import WellnessPersistence
 import WellnessStores
 
 /// Add / edit / delete body-weight entries (GAP-1). Reachable from the Analytics
-/// body-weight card and from the Sleep screen toolbar.
+/// body-weight card and the Dashboard weight card.
 struct BodyWeightSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss

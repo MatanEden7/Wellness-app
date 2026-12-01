@@ -7,14 +7,14 @@ import WellnessTestSupport
 @Suite("Body weight — BodyWeightFeatureStore")
 struct BodyWeightStoreTests {
 
-    @Test("accepts 20–400 kg and rejects everything else")
+    @Test("accepts 30–300 kg and rejects everything else")
     @MainActor func validation() async throws {
         let store = try StoreHarness().bodyWeight
         #expect(await store.add(kg: 82.5))
-        #expect(await store.add(kg: 20))
-        #expect(await store.add(kg: 400))
-        #expect(await store.add(kg: 19.9) == false)
-        #expect(await store.add(kg: 400.1) == false)
+        #expect(await store.add(kg: 30))
+        #expect(await store.add(kg: 300))
+        #expect(await store.add(kg: 29.9) == false)
+        #expect(await store.add(kg: 300.1) == false)
         #expect(await store.add(kg: .nan) == false)
         #expect(await store.add(kg: -70) == false)
         #expect(store.entries.count == 3)

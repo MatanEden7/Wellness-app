@@ -91,9 +91,7 @@ struct GoldenLegacyBackupTests {
 
         let chicken = try #require(try await stores.foods.food(byId: "1"))
         let expected = at(2026, 1, 1, 0, 0, zone: TestZones.utc)
-        withKnownIssue("BackupService.date() parses with ISO8601DateFormatter, which needs a zone: a zone-less Flutter timestamp falls back to the time of the import, so every legacy food's createdAt is lost") {
-            #expect(abs(chicken.createdAt.timeIntervalSince(expected)) < 86_400)
-        }
+        #expect(abs(chicken.createdAt.timeIntervalSince(expected)) < 86_400)
     }
 }
 

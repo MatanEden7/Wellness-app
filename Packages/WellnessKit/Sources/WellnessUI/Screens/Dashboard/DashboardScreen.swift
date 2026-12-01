@@ -25,6 +25,7 @@ public struct DashboardScreen: View {
     /// Bumped on foreground and at midnight so range data and "today" refresh
     /// instead of freezing at first appearance (UI-10).
     @State private var refreshTick = 0
+    @State private var showWeightSheet = false
 
     @State private var rangeMeals: [Meal] = []
     @State private var rangeSessions: [WorkoutSession] = []
@@ -72,6 +73,19 @@ public struct DashboardScreen: View {
                         icon: "moon.zzz",
                         color: theme.sleep
                     )
+                    // Body weight's home (FR-C): it used to be a toolbar icon on Sleep.
+                    Button { showWeightSheet = true } label: {
+                        quickStatCard(
+                            value: analyticsStore.latestWeight.map { formatWeight($0.kg) } ?? "—",
+                            subtitle: analyticsStore.latestWeight == nil
+                                ? String(localized: "analyticsLogWeight", bundle: .module)
+                                : String(localized: "kg", bundle: .module),
+                            icon: "scalemass",
+                            color: theme.weight
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("analyticsLogWeight", bundle: .module))
                 }
 
                 InsightsSection(insights: analyticsStore.insights)
@@ -85,6 +99,9 @@ public struct DashboardScreen: View {
                 }
             }
             .padding()
+        }
+        .sheet(isPresented: $showWeightSheet) {
+            BodyWeightSheet { refreshTick += 1 }
         }
         .task(id: "\(timeframeRaw)-\(refreshTick)") {
             await loadRangeData()

@@ -36,6 +36,11 @@ public struct SleepEntry: Identifiable, Codable, Hashable, Sendable {
 }
 
 public struct BodyWeightEntry: Identifiable, Codable, Hashable, Sendable {
+    /// The one accepted body-weight range, kg: onboarding, the weight sheet and the
+    /// Siri intent all check against it (it used to be 30–300 in one place and
+    /// 20–400 in the others: FR-B).
+    public static let validRangeKg: ClosedRange<Double> = 30...300
+
     public var id: String
     public var recordedAt: Date
     public var kg: Double

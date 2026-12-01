@@ -387,9 +387,7 @@ struct WorkoutStoreTests {
 
         h.flaky.failing = false
         #expect(try await h.data.allWorkoutSessions().map(\.id) == ["s"])   // still stored
-        withKnownIssue("WorkoutFeatureStore.deleteSession removes the row before the delete and never puts it back when it throws") {
-            #expect(store.recentSessions.map(\.id) == ["s"])
-        }
+        #expect(store.recentSessions.map(\.id) == ["s"])
     }
 
     @Test("a failed deleteTemplate leaves the template listed, as the meal store does (DATA-11)")
@@ -403,8 +401,6 @@ struct WorkoutStoreTests {
 
         h.flaky.failing = false
         #expect(try await h.data.allWorkoutTemplates().map(\.id) == ["t"])   // still stored
-        withKnownIssue("WorkoutFeatureStore.deleteTemplate removes the row before the delete and never puts it back when it throws") {
-            #expect(store.templates.map(\.id) == ["t"])
-        }
+        #expect(store.templates.map(\.id) == ["t"])
     }
 }

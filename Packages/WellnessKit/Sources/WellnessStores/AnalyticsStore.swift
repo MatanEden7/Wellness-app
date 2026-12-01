@@ -20,6 +20,8 @@ public final class AnalyticsFeatureStore {
     /// Real expenditure from the same four weeks (`AdaptiveExpenditure`); nil until
     /// there is enough logging and weighing to trust it.
     public private(set) var energyEstimate: EnergyEstimate?
+    /// The most recent weigh-in ever, for the Dashboard's weight card.
+    public private(set) var latestWeight: BodyWeightEntry?
 
     private let mealStore: any MealStore
     private let sessionStore: any WorkoutSessionStore
@@ -83,7 +85,9 @@ public final class AnalyticsFeatureStore {
             let s = try await sessionStore.workoutSessionsInRange(start: window.start, end: window.endExclusive)
             let sl = try await sleepStore.sleepEntriesInRange(start: window.start, end: window.endExclusive)
             let bw = try await bodyWeightStore.bodyWeightEntriesInRange(start: window.start, end: window.endExclusive)
+            let latest = try await bodyWeightStore.allBodyWeightEntries().max { $0.recordedAt < $1.recordedAt }
             guard mine == insightGeneration, !Task.isCancelled else { return }
+            latestWeight = latest
             let snapshot = AnalyticsSnapshot(meals: m, sessions: s, sleep: sl, weighIns: bw, exercises: exercises)
             // Only someone who logs sleep can be short on it.
             var targets = targets

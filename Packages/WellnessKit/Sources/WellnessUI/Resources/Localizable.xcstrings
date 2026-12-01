@@ -1792,13 +1792,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter a weight between 20 and 400 kg"
+            "value": "Enter a weight between 30 and 300 kg"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הזינו משקל בין 20 ל-400 ק״ג"
+            "value": "הזינו משקל בין 30 ל-300 ק״ג"
           }
         }
       }
@@ -22429,6 +22429,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "ב-4 השבועות האחרונים שרפתם כ-%1$@ ביום. יעד מומלץ: %2$@ (כרגע %3$@)."
+          }
+        }
+      }
+    },
+    "notificationSound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder Sound"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צליל תזכורות"
           }
         }
       }

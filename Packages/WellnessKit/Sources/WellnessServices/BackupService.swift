@@ -286,6 +286,20 @@ private nonisolated(unsafe) let isoFractional: ISO8601DateFormatter = {
 }()
 private nonisolated(unsafe) let isoPlain = ISO8601DateFormatter()
 
+/// Flutter v1.4.0 backups wrote local times with no zone designator
+/// ("2026-01-01T00:00:00.000000"), which ISO8601DateFormatter rejects (TS-3).
+/// Read them as local time, which is what Dart's `toIso8601String()` meant.
+private nonisolated(unsafe) let zonelessFormatters: [DateFormatter] = [
+    "yyyy-MM-dd'T'HH:mm:ss.SSSSSS", "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss",
+].map { pattern in
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.calendar = Calendar(identifier: .gregorian)
+    f.timeZone = .current
+    f.dateFormat = pattern
+    return f
+}
+
 private func isoString(_ d: Date) -> String { isoFractional.string(from: d) }
 
 private func encode(_ f: FoodItem) -> [String: Any] {
@@ -435,7 +449,10 @@ private func readArray<T>(_ data: [String: Any], _ key: String, _ decode: ([Stri
 }
 
 private func date(_ d: [String: Any], _ key: String) -> Date? {
-    (d[key] as? String).flatMap { isoFractional.date(from: $0) ?? isoPlain.date(from: $0) }
+    (d[key] as? String).flatMap { s in
+        isoFractional.date(from: s) ?? isoPlain.date(from: s)
+            ?? zonelessFormatters.lazy.compactMap { $0.date(from: s) }.first
+    }
 }
 
 /// JSONSerialization hands booleans back as NSNumber, so `as? Bool` also accepts
