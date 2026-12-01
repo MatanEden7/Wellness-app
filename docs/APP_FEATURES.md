@@ -1,11 +1,10 @@
 # WellnessX — Feature Summary
 
 What the app does, in one page. iPhone, iOS 18+, English + Hebrew (Hebrew default),
-fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-12-01.
+fully offline — all data stays on the device. Snapshot of branch `6`, 2026-12-01.
 
 ## 1. Getting started
 
-- **Start path** — "Just me", "I have a coach", or "I coach others" (the coach paths are previews, see §9).
 - **Onboarding** — language → sex, age, height, weight → goal (fat loss / muscle gain / maintenance / rehab) → activity level → training days, experience, equipment → diet type, meals per day (2 / 3 / 4 / IF 16:8), food exclusions (allergens) → injuries.
 - **Computed targets** — BMR, TDEE, calories, protein / carbs / fat. Safety gates: no fat-loss plan under 18 or at BMI < 18.5.
 - **Auto-generated plan** — meal templates, workout templates and a recurring calendar schedule built from the profile.
@@ -14,12 +13,16 @@ fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-1
 
 - Day / week view: today's nutrition vs. target (kcal + macros), workouts, sleep.
 - Today's schedule, with "Resume" for an active workout and a banner while sleep tracking runs.
+- Latest body weight (tap to log).
+- **Insights** — up to 3 observations from the last 4 weeks (plateaus, records, protein shortfall, calorie drift, volume drop, sleep debt, streaks, neglected muscles).
+- **Adaptive calorie target** — after ~4 weeks of logging and weighing, offers a target based on what you actually burn (Apply / Later).
 - Entry points to **Calendar** and **Analytics**.
 
 ## 3. Meals (tab)
 
-- **Log meals** — new, from a template, or from favourites; meal type (breakfast / lunch / snack / dinner / late snack), date, note.
+- **Log meals** — new, from a template, from favourites, or "Log again today" on any logged meal; meal type (breakfast / lunch / snack / dinner / late snack), date, note.
 - **Day / week view** — meals eaten, planned meals, daily totals or 7-day average.
+- **Recent foods** — top of the food picker, at the amount you used last time.
 - **Food catalog** — 235 bilingual starter foods + custom foods (name, brand, unit, category, serving, kcal, macros, allergen tags); search and filter.
 - **Meal templates** — generated or your own; favourite, edit, "use now".
 - **Vitamins & minerals** (optional, Settings) — 14 nutrients vs. age/sex goals and upper limits (US DRI); low / on track / perfect / more than needed / over limit; top food sources. Data from USDA FoodData Central.
@@ -27,7 +30,7 @@ fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-1
 ## 4. Workouts (tab)
 
 - **Today** — scheduled workouts, favourites, active session, weekly training time.
-- **Workout session** — exercise by exercise, log reps and weight per set, edit/delete sets, add exercises mid-workout, finish summary.
+- **Workout session** — exercise by exercise, log reps and weight per set, see last time's set, get a +2.5 kg hint when you hit every rep, edit/delete sets, add exercises mid-workout, finish summary.
 - **Rest timer** — auto-starts after a set, ±15 s, skip; alert with sound when rest is over (also a notification when the app is in the background).
 - **Templates** — generated programs or your own: exercises, sets / reps / weight / rest, breaks between exercises; favourites.
 - **Exercise library** — 115 bilingual exercises + custom ones (muscle, equipment, unit, notes).
@@ -38,7 +41,6 @@ fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-1
 
 - Log sleep manually (bedtime, wake time, quality 1–5, notes) or with a **live sleep timer**.
 - Last night, 7-night average, goal, recent history.
-- Body-weight logging is also reachable from here.
 
 ## 6. Calendar
 
@@ -49,7 +51,7 @@ fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-1
 
 ## 7. Analytics
 
-- Range: week / month / 6 months / year.
+- Range: week / month / 6 months / year; insights card on top.
 - Charts: nutrition (kcal vs. target, avg macros), training (sets, sessions), sleep (hours vs. goal, quality), body weight (trend, change per week).
 - Strength progress per exercise: top set, estimated 1RM, new-record badges.
 - VoiceOver descriptions on every chart.
@@ -57,7 +59,7 @@ fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-1
 ## 8. Settings
 
 - **Profile** — edit all onboarding answers; live target preview; "set my own goals" overrides; delete profile.
-- **Notifications** — on/off, meal / workout / sleep reminders, lead time, quiet hours, sleep reminder time, sound.
+- **Notifications** — on/off, meal / workout / sleep reminders, lead time, quiet hours, sleep reminder time, reminder sound; rest timer sound, vibration, default rest time.
 - **Dashboard view** — day or week.
 - **Vitamins & minerals** — on/off.
 - **Appearance** — system / light / dark; accent colour; preset themes (classic, playful, calm); a full custom theme editor for light and dark, with readability warnings.
@@ -65,12 +67,7 @@ fully offline — all data stays on the device. Snapshot of branch `5.5`, 2026-1
 - **Backup & restore** — export everything to a file (unencrypted), import, delete all data.
 - **About** — version, build.
 
-## 9. Coaching (preview only — no accounts or server yet)
-
-- **Trainer:** client roster on sample data — adherence, sessions completed, weight vs. goal, needs-attention flags, per-client charts (plan completion, calories, volume, sleep, weight), invite with QR code and access level (viewer / coach / manager).
-- **Trainee:** enter a 6-character invite code — can't be redeemed yet.
-
-## 10. Outside the app
+## 9. Outside the app
 
 - **Notifications** — reminders per scheduled event, with actions (meal: approve / remove / snooze; workout: start / snooze; sleep: start / stop / snooze); rest-over alert.
 - **Widgets** — Today, Next Up, Week, Streak, plus lock-screen widgets.

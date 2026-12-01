@@ -5,6 +5,24 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Branch 6: solo app, insights, adaptive target (2026-12-01)
+
+- **Coaching layer removed** from this branch (trainer roster, invites, join code, start-path
+  chooser, viewing store, `WellnessTrainer`). First launch goes straight to onboarding.
+  The work is kept on `5.5`.
+- **Insights shown.** The existing engine (plateaus, records, protein shortfall, calorie
+  drift, volume drop, sleep debt, streaks, neglected muscles) now feeds a card on the
+  Dashboard and Analytics.
+- **Adaptive calorie target.** Four weeks of intake against the weight trend estimate real
+  expenditure; a Dashboard card offers the resulting target (Apply / Later).
+- **Workouts:** each set shows last session's matching set; the first set starts from last
+  time, +2.5 kg when every rep was hit.
+- **Meals:** recent foods at the top of the food picker (at the last amount used) and
+  "Log again today" on logged meals.
+- **Fixes:** rest-timer settings are real (FR-A); one 30–300 kg weight range (FR-B); body
+  weight on the Dashboard instead of the Sleep toolbar (FR-C); failed workout deletes roll
+  back (TS-1, TS-2); legacy zone-less backup dates keep their date (TS-3).
+
 ### Test suite rebuilt (2026-10-04, branch 5.5)
 
 - **Eight layers, one command.** `tools/test.sh fast | coverage | tz | e2e`; the layers and

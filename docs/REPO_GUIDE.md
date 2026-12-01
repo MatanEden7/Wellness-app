@@ -7,11 +7,11 @@
 ## Architecture Overview
 
 A **100% Swift** wellness tracker: meals, workouts, sleep, body weight, calendar
-scheduling, analytics, widgets, Live Activities, and (on `trainer-platform` / `5.5`) a
-trainer/trainee coaching layer. The Flutter app this replaced lives on the `flutter`
+scheduling, analytics, widgets and Live Activities. Branch `6` is solo-only: the
+trainer/trainee coaching layer lives on `5.5` / `trainer-platform`. The Flutter app this replaced lives on the `flutter`
 branch. Superseded Flutter-era docs are in `docs/archive/`.
 
-Nine modules in one local SPM package, `Packages/WellnessKit/Package.swift`. Dependencies
+Eight modules in one local SPM package, `Packages/WellnessKit/Package.swift`. Dependencies
 point downward only:
 
 | Layer | Module | What |
@@ -23,7 +23,6 @@ point downward only:
 | Services | `WellnessServices` | `NotificationCoordinator`/`NotificationScheduler`, backup, preferences, setup flags, content language and regeneration, widget snapshot, App Intents, `Log` |
 | Stores | `WellnessStores` | `@MainActor @Observable` feature stores (meals, workouts, sleep, body weight, calendar, analytics, profile) |
 | Sync | `WellnessSync` | Sync envelope, merge resolver, dependency order, outbox, cursor, server-stamped clock (transport not built yet) |
-| Trainer | `WellnessTrainer` | Coaching domain: activity ranges and series, adherence, coach changes, invites, capabilities, sample roster |
 | UI | `WellnessUI` | SwiftUI screens, app shell and router, String Catalog (en + he) |
 
 ### Targets
@@ -55,8 +54,6 @@ the store shows a recovery screen instead of crashing.
   `set*TemplateFavorite`.
 - **Indexes** sit on FK and date columns (`mealId`, `templateId`, `sessionId`, meal `date`
   and `loggedAt`, sleep `startedAt`). Joins are batched, not N+1.
-- **Viewing store** (trainer): a second container per viewed client, destroyed together
-  with its `-wal`/`-shm` sidecars on switch.
 
 ### Data models
 
@@ -133,6 +130,22 @@ Optional (`Preferences.micronutrientsEnabled`).
 - **Report:** `MicronutrientIntake` builds it (low under 80% of goal, over above the upper
   limit, sodium as a ceiling) and ranks food sources per calorie.
 - **Custom foods:** they have no data; the report exposes `coverage` so the UI can say so.
+
+## Insights, adaptive target, last time
+
+- **Insights:** `RecentInsights` (WellnessDomain) builds an `AnalyticsSnapshot` from stored
+  records and runs `generateInsights` over the last 28 days; `AnalyticsFeatureStore.loadInsights`
+  publishes the top three, shown on the Dashboard and Analytics (`InsightsSection`).
+- **Adaptive calorie target:** `AdaptiveExpenditure` estimates real expenditure from 28 days
+  of intake (≥ 14 complete days, today excluded) against the weigh-in slope (≥ 4 weigh-ins
+  over ≥ 14 days, 7,700 kcal/kg), then applies the goal through `SetupEngine`'s safety
+  gates. The Dashboard's `TargetSuggestionCard` offers it when the gap is ≥ max(100 kcal, 5%);
+  Apply writes `Preferences.calorieOverride`, Later snoozes 7 days.
+- **Last time / next weight:** `LastPerformance` finds the latest finished session with an
+  exercise; the session screen shows the matching set and seeds the first set with
+  double progression (+2.5 kg when every set hit the template's reps at one weight).
+- **Recent foods:** `RecentFoods` ranks the last 30 days' foods for the food picker, each
+  with its last amount. `MealFeatureStore.copyForToday` powers "Log again today".
 
 ## Nutrition math
 
@@ -233,4 +246,4 @@ xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
 
 ---
 
-**Last updated**: 2026-09-30
+**Last updated**: 2026-12-01

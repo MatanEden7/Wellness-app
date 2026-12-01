@@ -55,31 +55,31 @@ held outputs only and was deleted, so the analytics rows are covered by unit tes
 
 ## Found by the test-suite rebuild (2026-10-04, branch `5.5`)
 
-New tests exposed these. None is fixed yet; the first four are pinned in the suite with
-`withKnownIssue`, so `swift test` reports "4 known issues" until they are.
+New tests exposed these. TS-1…TS-3 are fixed on branch 6; TS-4 is still pinned with
+`withKnownIssue`, so `swift test` reports "1 known issue".
 
 | ID | Sev | Status | Issue | Pinned by |
 |---|---|---|---|---|
-| TS-1 | Med | **[OPEN]** | `WorkoutFeatureStore.deleteSession` removes the row from `recentSessions` before the store call and never restores it when the call throws; no error is reported. The session vanishes from the list while still stored. `MealFeatureStore.deleteMeal` already restores its snapshot (DATA-11). | `WorkoutFeatureStoreTests` "a failed deleteSession leaves the session listed…" |
-| TS-2 | Med | **[OPEN]** | `WorkoutFeatureStore.deleteTemplate`: the same flaw. | `WorkoutFeatureStoreTests` "a failed deleteTemplate leaves the template listed…" |
-| TS-3 | Med | **[OPEN]** | `BackupService` import parses dates with `ISO8601DateFormatter`, which needs a zone designator. Zone-less timestamps from Flutter v1.4.0 backups (`2026-01-01T00:00:00.000000`) fail to parse and silently become the import time. | `GoldenLegacyReplayTests` "the legacy backup's zone-less timestamps keep their date" |
+| TS-1 | Med | **[FIXED]** | `WorkoutFeatureStore.deleteSession` removes the row from `recentSessions` before the store call and never restores it when the call throws; no error is reported. The session vanishes from the list while still stored. `MealFeatureStore.deleteMeal` already restores its snapshot (DATA-11). | `WorkoutFeatureStoreTests` "a failed deleteSession leaves the session listed…" | **Branch 6:** rolls back on failure; test unpinned.
+| TS-2 | Med | **[FIXED]** | `WorkoutFeatureStore.deleteTemplate`: the same flaw. | `WorkoutFeatureStoreTests` "a failed deleteTemplate leaves the template listed…" |
+| TS-3 | Med | **[FIXED]** | `BackupService` import parses dates with `ISO8601DateFormatter`, which needs a zone designator. Zone-less timestamps from Flutter v1.4.0 backups (`2026-01-01T00:00:00.000000`) fail to parse and silently become the import time. | `GoldenLegacyReplayTests` "the legacy backup's zone-less timestamps keep their date" | **Branch 6:** zone-less timestamps are read as local time; test unpinned.
 | TS-4 | Low | **[OPEN]** | `DemoSeedService` dates today's meals and workout at fixed hours, so a seed run in the morning writes entries in the future. DEBUG-only tool. | `DemoSeedServiceTests` "seeding in the morning dates today's meals…" |
 | TS-5 | Low | **[OPEN]** | `NotificationScheduler.cancelAllRequests(forEvent:)` matches `occ_<id>_` by prefix, so cancelling event `a` would also cancel `a_b`. Real ids are UUIDs, so unreachable today. | not pinned |
 | TS-6 | Low | **[OPEN]** | Clock and calendar inconsistencies: `MealFeatureStore` uses `Calendar.current` where the rest of the app uses `Calendar.wellnessGregorian`; `DemoSeedService.generatePlan` builds the schedule without its `now`; `CalendarFeatureStore.init` falls back to an in-memory occurrence store when none is passed. | not pinned |
 
 ## Found by the feature review (2026-12-01, branch `5.5`)
 
-Spotted while writing `docs/APP_FEATURES.md`. All **me**: review and decide what's
-relevant; nothing changed in code.
+Spotted while writing `docs/APP_FEATURES.md`. FR-A…FR-D and FR-F were settled on branch 6
+(2026-12-01); FR-E and FR-G still need a decision.
 
 | ID | Owner | Status | Issue |
 |---|---|---|---|
-| FR-A | **me** | **[OPEN]** | **"Timer Sound" toggle doesn't control the timer.** Notification settings' "Timer Sound" binds `Preferences.soundEnabled` (reminder sound; subtitle says "Play sound for notifications"). The rest-timer beep reads `restTimerSoundEnabled` / `restTimerVolume`, which have no UI. Rename, or add a real rest-timer sound control? |
-| FR-B | **me** | **[OPEN]** | **Two different weight ranges.** Onboarding accepts 30–300 kg; the body-weight sheet accepts 20–400 kg. Pick one. |
-| FR-C | **me** | **[OPEN]** | **Body weight has no home.** Logging it is a scale icon on the Sleep tab and a button in Analytics. Intended, or move it (Dashboard / own section)? |
-| FR-D | **me** | **[OPEN]** | **Coach paths are visible to everyone.** "I have a coach" / "I coach others" on the first screen lead to sample data and an un-redeemable code, in Release too. The trainer copy also promises messaging, which doesn't exist. Hide until accounts exist? (Same decision as STATUS "whether the trainer path ships".) |
+| FR-A | **me** | **[FIXED]** | **"Timer Sound" toggle doesn't control the timer.** Notification settings' "Timer Sound" binds `Preferences.soundEnabled` (reminder sound; subtitle says "Play sound for notifications"). The rest-timer beep reads `restTimerSoundEnabled` / `restTimerVolume`, which have no UI. Rename, or add a real rest-timer sound control? | **Branch 6:** now "Reminder Sound", plus a Rest Timer section (sound, vibration, default rest).
+| FR-B | **me** | **[FIXED]** | **Two different weight ranges.** Onboarding accepts 30–300 kg; the body-weight sheet accepts 20–400 kg. Pick one. | **Branch 6:** one range, `BodyWeightEntry.validRangeKg` = 30–300 kg.
+| FR-C | **me** | **[FIXED]** | **Body weight has no home.** Logging it is a scale icon on the Sleep tab and a button in Analytics. Intended, or move it (Dashboard / own section)? | **Branch 6:** a weight card on the Dashboard; removed from the Sleep toolbar.
+| FR-D | **me** | **[FIXED]** | **Coach paths are visible to everyone.** "I have a coach" / "I coach others" on the first screen lead to sample data and an un-redeemable code, in Release too. The trainer copy also promises messaging, which doesn't exist. Hide until accounts exist? (Same decision as STATUS "whether the trainer path ships".) | **Branch 6:** coaching removed from branch 6 (kept on 5.5).
 | FR-E | **me** | **[OPEN]** | **Two "reset" buttons.** Profile → Delete Profile (resets profile + generated content) and Backup → Delete All Data. Keep both? |
-| FR-F | **me** | **[OPEN]** | **~2 months of uncommitted work.** Last commit 2026-10-01; the test-suite rebuild (deleted/moved test files, golden corpus move, CI change) and source edits are still uncommitted on `5.5`. Review and commit, or it's one disk failure from lost. |
+| FR-F | **me** | **[FIXED]** | **~2 months of uncommitted work.** Last commit 2026-10-01; the test-suite rebuild (deleted/moved test files, golden corpus move, CI change) and source edits are still uncommitted on `5.5`. Review and commit, or it's one disk failure from lost. | **2026-12-01:** committed on 5.5 before branching 6.
 | FR-G | **me** | **[OPEN]** | **Backups are plain, unencrypted files** with all health data. Fine for now (warning shown) — decide if encryption/Face ID (SEC-3) is needed before release. |
 
 ## Swift migration triage

@@ -289,7 +289,7 @@ private nonisolated(unsafe) let isoPlain = ISO8601DateFormatter()
 /// Flutter v1.4.0 backups wrote local times with no zone designator
 /// ("2026-01-01T00:00:00.000000"), which ISO8601DateFormatter rejects (TS-3).
 /// Read them as local time, which is what Dart's `toIso8601String()` meant.
-private nonisolated(unsafe) let zonelessFormatters: [DateFormatter] = [
+private let zonelessFormatters: [DateFormatter] = [
     "yyyy-MM-dd'T'HH:mm:ss.SSSSSS", "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss",
 ].map { pattern in
     let f = DateFormatter()

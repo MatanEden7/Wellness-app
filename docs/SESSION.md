@@ -4,6 +4,24 @@ Updated after every completed work session. Most recent first.
 
 ---
 
+## 2026-12-01 — Branch 6: solo app and the "accurate" pass
+
+**Current task:** branch `6` is ready for a manual test pass. Nothing pushed.
+
+**Last completed:**
+- 5.5 work committed; branch `6` created from it.
+- Coaching layer removed; insights shown; adaptive calorie target; last-time values and
+  next-weight hint; recent foods and "Log again today"; FR-A/B/C and TS-1/2/3 fixed.
+- 805 tests green (1 known issue: TS-4), app + widget + UITests build with 0 warnings.
+
+**Next task:** manual pass (checklist in the session reply), then the open product
+decisions in `docs/ISSUES.md` (FR-E, FR-G) and the "Next" tier: barcode / Open Food Facts,
+HealthKit, iCloud backup.
+
+Not verified: E2E suite and the simulator (no simulator was booted, none run).
+
+---
+
 ## 2026-10-04 — Test suite rebuilt
 
 **Current task:** done on `5.5`, uncommitted. Waiting on a review and a commit decision.
