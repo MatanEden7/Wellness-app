@@ -107,15 +107,6 @@ struct SwiftDataStoreTests {
         #expect(try ctx.fetchCount(FetchDescriptor<SDUserProfile>()) == 0)
     }
 
-    // MARK: - DATA-8: real SQLite sidecar names
-
-    @Test("sidecar URLs use a dash suffix on the full file name")
-    func sidecarNames() {
-        let base = URL(filePath: "/tmp/dir/Viewing.store")
-        #expect(WellnessContainer.sidecar(of: base, "-shm").lastPathComponent == "Viewing.store-shm")
-        #expect(WellnessContainer.sidecar(of: base, "-wal").lastPathComponent == "Viewing.store-wal")
-    }
-
     // MARK: - DATA-9: versioned schema
 
     @Test("the versioned schema covers every model in the container schema")

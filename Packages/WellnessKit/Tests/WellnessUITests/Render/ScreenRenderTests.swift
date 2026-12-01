@@ -5,7 +5,6 @@ import Testing
 import WellnessModels
 import WellnessStores
 import WellnessTestSupport
-import WellnessTrainer
 @testable import WellnessUI
 
 /// Layer 6. Hosts every screen with real feature stores on in-memory SwiftData and checks
@@ -31,7 +30,7 @@ struct ScreenRenderTests {
 
     // MARK: - Screens that are not routes
 
-    @Test("Every shell, trainer screen and sheet builds and draws", arguments: DirectCase.all)
+    @Test("Every shell screen and sheet builds and draws", arguments: DirectCase.all)
     func directScreenRenders(_ c: DirectCase) async throws {
         let h = try await RenderDataset.harness(c.dataset, language: c.language)
         let before = try await RenderDataset.fingerprint(h)

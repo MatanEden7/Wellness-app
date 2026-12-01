@@ -5,19 +5,15 @@ import Testing
 import WellnessModels
 import WellnessStores
 import WellnessTestSupport
-import WellnessTrainer
 @testable import WellnessUI
 
-/// The screens and sheets that are not `AppRoute`s: the shell, the start-path chooser, the
-/// trainer screens and every sheet. Each is constructed the way its presenter does, with
+/// The screens and sheets that are not `AppRoute`s: the shell, the setup overlay and every
+/// sheet. Each is constructed the way its presenter does, with
 /// real fixture data.
 enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // Shell and first run
-    case appShell, startPath, joinWithCode
+    case appShell
     case setupOverlayIdle, setupOverlayRunning, setupOverlayFailed
-    // Trainer (sample roster at `referenceNow`)
-    case trainerRoster, trainerRosterEmpty, trainerClientFirst, trainerClientLast
-    case clientPlan, clientWorkout, clientMeal, clientChartsWeek, clientChartsMonth, invite
     // Meals
     case foodEditorNew, foodEditorEdit, foodSelector, micronutrientsDay, micronutrientsWeek
     // Workouts
@@ -34,9 +30,7 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     /// Screens that read no store need only one dataset.
     var datasets: [RenderDatasetKind] {
         switch self {
-        case .startPath, .joinWithCode, .setupOverlayIdle, .setupOverlayRunning, .setupOverlayFailed,
-             .trainerRoster, .trainerRosterEmpty, .trainerClientFirst, .trainerClientLast,
-             .clientPlan, .clientWorkout, .clientMeal, .clientChartsWeek, .clientChartsMonth, .invite,
+        case .setupOverlayIdle, .setupOverlayRunning, .setupOverlayFailed,
              .setEdit, .setEditBodyweight:
             [.empty]
         default:
@@ -48,28 +42,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     func view(_ h: StoreHarness) -> AnyView {
         switch self {
         case .appShell: return AnyView(AppShell())
-        case .startPath: return AnyView(StartPathScreen(path: .constant(nil)))
-        case .joinWithCode: return AnyView(JoinWithCodeScreen(selection: .constant(nil)))
         case .setupOverlayIdle: return AnyView(SetupOverlay(progress: Self.progress(.idle), retry: {}))
         case .setupOverlayRunning: return AnyView(SetupOverlay(progress: Self.progress(.running), retry: {}))
         case .setupOverlayFailed: return AnyView(SetupOverlay(progress: Self.progress(.failed), retry: {}))
-
-        case .trainerRoster:
-            return AnyView(TrainerRosterScreen(entries: Self.roster(), isSample: true, onBack: {}))
-        case .trainerRosterEmpty:
-            return AnyView(TrainerRosterScreen(entries: [], isSample: false))
-        case .trainerClientFirst: return AnyView(Self.clientScreen(Self.roster().first))
-        case .trainerClientLast: return AnyView(Self.clientScreen(Self.roster().last))
-        case .clientPlan: return AnyView(ClientPlanScreen(dataset: Self.dataset()))
-        case .clientWorkout:
-            let data = Self.dataset()
-            return AnyView(ClientWorkoutScreen(session: data.workouts[0], exerciseNames: data.exerciseNames))
-        case .clientMeal:
-            let data = Self.dataset()
-            return AnyView(ClientMealScreen(meal: data.meals[0], dataset: data))
-        case .clientChartsWeek: return AnyView(ClientChartsView(dataset: Self.dataset(), range: Self.week))
-        case .clientChartsMonth: return AnyView(ClientChartsView(dataset: Self.dataset(), range: Self.month))
-        case .invite: return AnyView(InviteScreen(store: InviteStore(defaults: TestDefaults.make())))
 
         case .foodEditorNew: return AnyView(FoodEditorSheet(food: nil))
         case .foodEditorEdit: return AnyView(FoodEditorSheet(food: Fixture.food(id: "edit", name: "Rice", brand: "Acme")))
@@ -111,27 +86,6 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         let p = SetupProgress()
         p.phase = phase
         return p
-    }
-
-    // Custom ranges ending at `referenceNow`: `.week` / `.month` are measured from the real
-    // clock, which would leave the fixed sample data outside the window and draw nothing.
-    private static let week = ActivityRange.custom(start: at(2026, 3, 4, 0), end: at(2026, 3, 10, 23))
-    private static let month = ActivityRange.custom(start: at(2026, 1, 10, 0), end: at(2026, 3, 10, 23))
-
-    // Generating the sample clients (eight weeks of history each) costs more than rendering
-    // a screen, so it is done once.
-    private static let sampleRoster: [RosterEntry] = SampleRoster.triaged(now: referenceNow)
-    private static let sampleDatasets: [String: ClientDataset] = Dictionary(
-        uniqueKeysWithValues: sampleRoster.map { ($0.traineeId, SampleRoster.dataset(for: $0.traineeId, now: referenceNow)) })
-
-    private static func roster() -> [RosterEntry] { sampleRoster }
-
-    private static func dataset() -> ClientDataset { sampleDatasets[sampleRoster[0].traineeId]! }
-
-    @MainActor private static func clientScreen(_ entry: RosterEntry?) -> some View {
-        // The sample roster always has clients; an empty one is a bug in the fixture.
-        let entry = entry ?? roster()[0]
-        return TrainerClientScreen(entry: entry, dataset: sampleDatasets[entry.traineeId]!)
     }
 }
 

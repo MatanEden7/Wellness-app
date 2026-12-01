@@ -27,7 +27,6 @@ public struct OnboardingScreen: View {
     @State private var isSaving = false
     @State private var weightValid = true
     @State private var saveError: String?
-    @AppStorage("start_path") private var startPathRaw = ""
 
     private let totalSteps = 7
 
@@ -53,12 +52,10 @@ public struct OnboardingScreen: View {
             .animation(.default, value: step)
 
             HStack {
-                // Step 0 goes back to the start-path chooser, which promises the
-                // choice isn't irreversible (SET-8).
-                Button {
-                    if step > 0 { step -= 1 } else { startPathRaw = "" }
-                } label: { Text("back", bundle: .module) }
-                    .buttonStyle(.bordered)
+                if step > 0 {
+                    Button { step -= 1 } label: { Text("back", bundle: .module) }
+                        .buttonStyle(.bordered)
+                }
                 Spacer()
                 if step < totalSteps - 1 {
                     Button { step += 1 } label: { Text("next", bundle: .module) }

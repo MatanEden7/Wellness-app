@@ -15,7 +15,6 @@ let package = Package(
         .library(name: "WellnessStores", targets: ["WellnessStores"]),
         .library(name: "WellnessUI", targets: ["WellnessUI"]),
         .library(name: "WellnessSync", targets: ["WellnessSync"]),
-        .library(name: "WellnessTrainer", targets: ["WellnessTrainer"]),
     ],
     targets: [
         // Foundation only — no SwiftUI, no SwiftData, no UIKit.
@@ -65,17 +64,11 @@ let package = Package(
             dependencies: ["WellnessModels", "WellnessPersistence"]
         ),
 
-        // Trainer-side domain: capabilities, coach changes, roster analytics.
-        // No SwiftUI, no networking — all of it fast-testable.
-        .target(
-            name: "WellnessTrainer",
-            dependencies: ["WellnessModels", "WellnessDomain", "WellnessSync", "WellnessCatalog"]
-        ),
 
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
         .target(
             name: "WellnessUI",
-            dependencies: ["WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessStores", "WellnessServices", "WellnessTrainer"],
+            dependencies: ["WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessStores", "WellnessServices"],
             resources: [.process("Resources")]
         ),
 
@@ -118,16 +111,12 @@ let package = Package(
             name: "WellnessUITests",
             dependencies: [
                 "WellnessUI", "WellnessModels", "WellnessStores", "WellnessServices",
-                "WellnessTrainer", "WellnessPersistence", "WellnessTestSupport",
+                "WellnessPersistence", "WellnessTestSupport",
             ]
         ),
         .testTarget(
             name: "WellnessSyncTests",
             dependencies: ["WellnessSync", "WellnessModels", "WellnessPersistence", "WellnessTestSupport"]
-        ),
-        .testTarget(
-            name: "WellnessTrainerTests",
-            dependencies: ["WellnessTrainer", "WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessTestSupport"]
         ),
         // Layer 0: scans the other test targets' sources for the rules in docs/TESTING.md.
         // No dependencies: it reads files, it does not import anything under test.

@@ -25,8 +25,6 @@ enum UITestSupport {
         /// A profile plus a handful of records: enough for the app to open on
         /// the populated shell, fast and deterministic enough for E2E.
         static let seedMinimal = "--seed-minimal"
-        /// Skip the chooser and land directly on a path: solo | coached | trainer.
-        static let startPath   = "--start-path"
     }
 
     static var isUITesting: Bool {
@@ -45,15 +43,6 @@ enum UITestSupport {
         ProcessInfo.processInfo.arguments.contains(Argument.seedMinimal)
     }
 
-    /// `--start-path trainer` or `--start-path=trainer`.
-    static var startPathOverride: String? {
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: Argument.startPath), i + 1 < args.count {
-            return args[i + 1]
-        }
-        return args.first { $0.hasPrefix(Argument.startPath + "=") }?
-            .split(separator: "=", maxSplits: 1).last.map(String.init)
-    }
 
     /// Runs before any store is opened, so a test starts from a clean slate.
     static func applyPreLaunchState(defaults: UserDefaults = .standard) {
@@ -62,7 +51,7 @@ enum UITestSupport {
         if shouldResetState {
             // Only the keys the app owns — wiping the whole domain would take
             // simulator-level settings with it.
-            for key in ["start_path", "content_language", "calorie_goal",
+            for key in ["content_language", "calorie_goal",
                         "protein_goal", "carbs_goal", "fat_goal",
                         "schedule_preferences", "did_generate_schedule",
                         "did_generate_templates", "global_timeframe_mode",
@@ -71,10 +60,6 @@ enum UITestSupport {
                         "carbs_goal_override", "fat_goal_override"] {
                 defaults.removeObject(forKey: key)
             }
-        }
-
-        if let path = startPathOverride {
-            defaults.set(path, forKey: "start_path")
         }
 
         // Deliberately NOT disabling animations: SwiftUI sheet presentation
