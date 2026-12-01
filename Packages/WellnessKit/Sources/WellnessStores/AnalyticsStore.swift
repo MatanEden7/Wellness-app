@@ -17,6 +17,9 @@ public final class AnalyticsFeatureStore {
     /// Top insights over the last four weeks (`RecentInsights`), whatever range the
     /// charts show.
     public private(set) var insights: [Insight] = []
+    /// Real expenditure from the same four weeks (`AdaptiveExpenditure`); nil until
+    /// there is enough logging and weighing to trust it.
+    public private(set) var energyEstimate: EnergyEstimate?
 
     private let mealStore: any MealStore
     private let sessionStore: any WorkoutSessionStore
@@ -69,7 +72,9 @@ public final class AnalyticsFeatureStore {
     /// Recomputes `insights` from the last `RecentInsights.windowDays` days. A failed
     /// read leaves the previous insights in place: they are a hint, not data the user
     /// entered, so an alert would be noise.
-    public func loadInsights(exercises: [Exercise], targets: GoalTargets, now: Date = .now) async {
+    public func loadInsights(
+        exercises: [Exercise], targets: GoalTargets, profile: UserProfile? = nil, now: Date = .now
+    ) async {
         insightGeneration += 1
         let mine = insightGeneration
         let window = RecentInsights.window(now: now)
@@ -84,6 +89,9 @@ public final class AnalyticsFeatureStore {
             var targets = targets
             targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
             insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now)
+            energyEstimate = profile.flatMap {
+                AdaptiveExpenditure.estimate(meals: m, weighIns: bw, profile: $0, now: now)
+            }
         } catch {
             Self.log.error("load insights failed: \(String(describing: error), privacy: .public)")
         }

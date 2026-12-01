@@ -22398,6 +22398,40 @@
           }
         }
       }
+    },
+    "adaptiveTargetTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your calorie target"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יעד הקלוריות שלך"
+          }
+        }
+      }
+    },
+    "adaptiveTargetBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over the last 4 weeks you burned about %1$@ a day. Suggested target: %2$@ (now %3$@)."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ב-4 השבועות האחרונים שרפתם כ-%1$@ ביום. יעד מומלץ: %2$@ (כרגע %3$@)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

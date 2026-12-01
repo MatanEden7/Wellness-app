@@ -66,7 +66,8 @@ func refreshInsights(
         targets: GoalTargets(
             calorieGoal: targets.kcal, proteinGoal: targets.protein,
             trainingDaysPerWeek: profile.trainingDaysPerWeek,
-            sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal))
+            sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal),
+        profile: profile)
 }
 
 /// The sentence for one insight. `exerciseName` resolves `subjectId` for the

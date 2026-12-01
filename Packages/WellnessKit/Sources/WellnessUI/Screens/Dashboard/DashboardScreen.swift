@@ -48,6 +48,11 @@ public struct DashboardScreen: View {
 
                 if let profile = profileStore.profile {
                     calorieCard(profile: profile)
+                    TargetSuggestionCard(
+                        estimate: analyticsStore.energyEstimate,
+                        currentTarget: Preferences().effectiveTargets(for: profile).kcal
+                    ) { refreshTick += 1 }
+                    .id(refreshTick)
                 }
 
                 todayEventsCard

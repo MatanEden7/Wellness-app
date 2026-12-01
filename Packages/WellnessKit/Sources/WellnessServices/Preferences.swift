@@ -142,6 +142,17 @@ public final class Preferences: @unchecked Sendable {
 
     public static let defaultSleepGoalHours: Double = 8.0
 
+    // MARK: - Adaptive target prompt
+
+    private static let targetSuggestionSnoozedUntilKey = "target_suggestion_snoozed_until"
+
+    /// "Not now" on the suggested calorie target hides it until this date. Not in
+    /// backups: it's a reminder, not a setting.
+    public var targetSuggestionSnoozedUntil: Date? {
+        get { defaults.object(forKey: Self.targetSuggestionSnoozedUntilKey) as? Date }
+        set { defaults.set(newValue, forKey: Self.targetSuggestionSnoozedUntilKey) }
+    }
+
     public var sleepGoalHours: Double {
         get {
             let v = defaults.double(forKey: Self.sleepGoalHoursKey)
