@@ -29,6 +29,7 @@ public struct AnalyticsScreen: View {
                 .padding()
 
                 LazyVStack(spacing: 16) {
+                    InsightsSection(insights: analyticsStore.insights)
                     NutritionChartSection(meals: analyticsStore.meals, range: selectedRange, targetKcal: targetKcal)
                     TrainingChartSection(sessions: analyticsStore.sessions, range: selectedRange)
                     StrengthProgressSection(allSessions: analyticsStore.allSessions, period: period)
@@ -49,7 +50,10 @@ public struct AnalyticsScreen: View {
         // store publishes all four series together, so a quick Year -> Week can't
         // leave year data under "Week" (UI-6).
         .task(id: selectedRange) { await loadRange() }
-        .task { await workoutStore.loadExercises() }
+        .task {
+            await workoutStore.loadExercises()
+            await loadInsights()
+        }
         .sheet(isPresented: $showWeightSheet) {
             BodyWeightSheet { Task { await loadRange() } }
         }
@@ -75,6 +79,10 @@ public struct AnalyticsScreen: View {
     private func loadRange() async {
         let p = period
         await analyticsStore.load(range: p.start...p.end)
+    }
+
+    private func loadInsights() async {
+        await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore)
     }
 
     /// Daily calorie target (the user's override if set), drawn as the goal line.

@@ -15,6 +15,7 @@ public struct DashboardScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
+    @Environment(AnalyticsFeatureStore.self) private var analyticsStore
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -68,6 +69,8 @@ public struct DashboardScreen: View {
                     )
                 }
 
+                InsightsSection(insights: analyticsStore.insights)
+
                 if workoutStore.activeSession != nil {
                     activeWorkoutBanner
                 }
@@ -107,6 +110,7 @@ public struct DashboardScreen: View {
             let yesterdayStart = cal.date(byAdding: .day, value: -1, to: todayStart)!
             yesterdaySleep = await sleepStore.entriesInRange(start: yesterdayStart, end: todayStart)
         }
+        await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore)
     }
 
     // MARK: - Nutrition Card

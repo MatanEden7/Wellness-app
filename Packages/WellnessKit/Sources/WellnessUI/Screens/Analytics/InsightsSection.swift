@@ -1,0 +1,106 @@
+import SwiftUI
+import WellnessModels
+import WellnessDomain
+import WellnessStores
+import WellnessServices
+
+/// Up to three short observations about the last four weeks (`RecentInsights`).
+/// Draws nothing when there is nothing worth saying.
+struct InsightsSection: View {
+    @Environment(\.wellnessTheme) private var theme
+    @Environment(WorkoutFeatureStore.self) private var workoutStore
+    let insights: [Insight]
+
+    var body: some View {
+        if !insights.isEmpty {
+            ChartCard(title: "analyticsInsights", icon: "lightbulb") {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(insights, id: \.self) { insight in
+                        Label {
+                            Text(insightText(insight, exerciseName: exerciseName(insight.subjectId)))
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: icon(insight.tone))
+                                .foregroundStyle(color(insight.tone))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func exerciseName(_ id: String?) -> String? {
+        id.flatMap { workoutStore.exercise(byId: $0)?.name }
+    }
+
+    private func icon(_ tone: InsightTone) -> String {
+        switch tone {
+        case .positive: "checkmark.circle.fill"
+        case .neutral:  "info.circle.fill"
+        case .warning:  "exclamationmark.circle.fill"
+        }
+    }
+
+    private func color(_ tone: InsightTone) -> Color {
+        switch tone {
+        case .positive: .green
+        case .neutral:  .secondary
+        case .warning:  theme.accent
+        }
+    }
+}
+
+/// Recomputes the insights from the profile's effective targets. Shared by the
+/// Dashboard and Analytics so both show the same three.
+@MainActor
+func refreshInsights(
+    analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore
+) async {
+    guard let profile else { return }
+    let prefs = Preferences()
+    let targets = prefs.effectiveTargets(for: profile)
+    if workouts.allExercises.isEmpty { await workouts.loadExercises() }
+    await analytics.loadInsights(
+        exercises: workouts.allExercises,
+        targets: GoalTargets(
+            calorieGoal: targets.kcal, proteinGoal: targets.protein,
+            trainingDaysPerWeek: profile.trainingDaysPerWeek,
+            sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal))
+}
+
+/// The sentence for one insight. `exerciseName` resolves `subjectId` for the
+/// exercise-based kinds; a deleted exercise falls back to the generic label.
+func insightText(_ insight: Insight, exerciseName: String?) -> String {
+    func value(_ key: InsightValue) -> Double { insight.value(key) }
+    func int(_ key: InsightValue) -> String { Int(value(key).rounded()).formatted() }
+    func fmt(_ key: LocalizationValue, _ args: CVarArg...) -> String {
+        String(format: String(localized: key, bundle: .module), arguments: args)
+    }
+    let kcal = String(localized: "kcal", bundle: .module)
+    let kg = String(localized: "kg", bundle: .module)
+    let exercise = exerciseName ?? String(localized: "analyticsExercise", bundle: .module)
+
+    switch insight.kind {
+    case .plateau:
+        return fmt("insightPlateau", exercise, "\(formatWeight(value(.weight))) \(kg)", int(.sessions))
+    case .personalBest:
+        return fmt("insightPersonalBest", exercise, "\(formatWeight(value(.e1rm))) \(kg)")
+    case .proteinShortfall:
+        return fmt("insightProteinShortfall", gramsValue(value(.actual).rounded()), gramsValue(value(.goal).rounded()))
+    case .calorieDrift:
+        let key: LocalizationValue = value(.direction) >= 0 ? "insightCalorieDriftHigh" : "insightCalorieDriftLow"
+        return fmt(key, "\(int(.actual)) \(kcal)", "\(int(.goal)) \(kcal)")
+    case .volumeDrop:
+        return fmt("insightVolumeDrop", value(.drop).formatted(.percent.precision(.fractionLength(0))))
+    case .sleepDebt:
+        let hours = "\(formatWeight(value(.goal))) \(String(localized: "hoursShort", bundle: .module))"
+        return fmt("insightSleepDebt", int(.nights), hours)
+    case .consistencyWin:
+        return fmt("insightConsistencyWin", int(.days))
+    case .neglectedMuscle:
+        return fmt("insightNeglectedMuscle", int(.sets), muscleLabel(insight.subjectId ?? ""))
+    }
+}
+
+private typealias LocalizationValue = String.LocalizationValue

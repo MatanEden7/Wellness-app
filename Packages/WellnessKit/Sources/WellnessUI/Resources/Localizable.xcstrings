@@ -6739,13 +6739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only %1$@ sets for %2$@ in this range."
+            "value": "Only %1$@ sets for %2$@ in the last 4 weeks."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "רק %1$@ סטים ל%2$@ בטווח הזה."
+            "value": "רק %1$@ סטים ל%2$@ ב-4 השבועות האחרונים."
           }
         }
       }

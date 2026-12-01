@@ -14,6 +14,9 @@ public final class AnalyticsFeatureStore {
     /// Full workout history: the baseline a lift's record in the period is judged against.
     public private(set) var allSessions: [WorkoutSession] = []
     public private(set) var isLoading = false
+    /// Top insights over the last four weeks (`RecentInsights`), whatever range the
+    /// charts show.
+    public private(set) var insights: [Insight] = []
 
     private let mealStore: any MealStore
     private let sessionStore: any WorkoutSessionStore
@@ -58,6 +61,31 @@ public final class AnalyticsFeatureStore {
             guard mine == generation else { return }
             Self.log.error("load analytics failed: \(String(describing: error), privacy: .public)")
             didFail = true
+        }
+    }
+
+    private var insightGeneration = 0
+
+    /// Recomputes `insights` from the last `RecentInsights.windowDays` days. A failed
+    /// read leaves the previous insights in place: they are a hint, not data the user
+    /// entered, so an alert would be noise.
+    public func loadInsights(exercises: [Exercise], targets: GoalTargets, now: Date = .now) async {
+        insightGeneration += 1
+        let mine = insightGeneration
+        let window = RecentInsights.window(now: now)
+        do {
+            let m = try await mealStore.mealsInRange(start: window.start, end: window.endExclusive)
+            let s = try await sessionStore.workoutSessionsInRange(start: window.start, end: window.endExclusive)
+            let sl = try await sleepStore.sleepEntriesInRange(start: window.start, end: window.endExclusive)
+            let bw = try await bodyWeightStore.bodyWeightEntriesInRange(start: window.start, end: window.endExclusive)
+            guard mine == insightGeneration, !Task.isCancelled else { return }
+            let snapshot = AnalyticsSnapshot(meals: m, sessions: s, sleep: sl, weighIns: bw, exercises: exercises)
+            // Only someone who logs sleep can be short on it.
+            var targets = targets
+            targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
+            insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now)
+        } catch {
+            Self.log.error("load insights failed: \(String(describing: error), privacy: .public)")
         }
     }
 }
