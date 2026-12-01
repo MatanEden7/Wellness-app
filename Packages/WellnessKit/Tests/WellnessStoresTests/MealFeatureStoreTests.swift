@@ -431,3 +431,47 @@ struct GeneralStoreTests {
         #expect(store.selectedDate == 20260310)
     }
 }
+
+// MARK: - Faster logging
+
+@Suite("Meals — log again and recent foods")
+@MainActor
+struct MealQuickLogTests {
+    @Test("a copied meal is dated today, gets new ids and no planned-event link")
+    func copyForTodayIsFresh() throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        let original = Fixture.meal(
+            id: "old", date: dateInt(2026, 3, 8), name: "Oats", sourceEventId: "ev",
+            items: [Fixture.mealItem(id: "i1", mealId: "old", foodId: "oats", amount: 0.8, kcal: 300)])
+        let copy = store.copyForToday(original)
+        #expect(copy.id != "old")
+        #expect(copy.date == 20260310)
+        #expect(copy.sourceEventId == nil)
+        #expect(copy.name == "Oats")
+        #expect(copy.loggedAt == at(2026, 3, 10, 9))
+        #expect(copy.items.count == 1)
+        #expect(copy.items[0].id != "i1")
+        #expect(copy.items[0].mealId == copy.id)
+        #expect(copy.items[0].foodId == "oats")
+        #expect(copy.items[0].amount == 0.8)
+        #expect(copy.items[0].kcal == 300)
+    }
+
+    @Test("recent foods come from the last 30 days and only known foods")
+    func recentFoodsWindow() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 12))
+        let store = h.meals
+        try await store.insertFood(Fixture.food(id: "egg", name: "Egg"))
+        try await store.insertFood(Fixture.food(id: "rice", name: "Rice"))
+        func meal(_ id: String, _ day: Int, _ foods: [String]) -> Meal {
+            Fixture.meal(id: id, date: dateInt(2026, day > 10 ? 2 : 3, day), loggedAt: nil,
+                         items: foods.enumerated().map { Fixture.mealItem(id: "\(id)-\($0.offset)", mealId: id, foodId: $0.element) })
+        }
+        try await store.addMeal(meal("a", 9, ["egg", "gone"]))
+        try await store.addMeal(meal("b", 10, ["egg", "rice"]))
+        // 1 February: outside the window.
+        try await store.addMeal(meal("c", 1, ["rice"]))
+        let recent = await store.recentFoods()
+        #expect(recent.map(\.foodId) == ["egg", "rice"])
+    }
+}

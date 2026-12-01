@@ -22347,6 +22347,23 @@
           }
         }
       }
+    },
+    "logAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log again today"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשום שוב להיום"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -14,6 +14,7 @@ struct FoodSelectorSheet: View {
     @State private var selectedFood: FoodItem?
     @State private var amount: Double = 100
     @State private var mealId = ""
+    @State private var recent: [RecentFood] = []
 
     var body: some View {
         Group {
@@ -24,6 +25,7 @@ struct FoodSelectorSheet: View {
             }
         }
         .navigationTitle(Text("addFood", bundle: .module))
+        .task { recent = await mealStore.recentFoods() }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { dismiss() } label: { Text("cancel", bundle: .module) }
@@ -51,14 +53,33 @@ struct FoodSelectorSheet: View {
                 .listRowBackground(Color.clear)
             }
 
-            ForEach(filteredFoods) { food in
-                Button {
-                    amount = defaultAmount(for: food)
-                    selectedFood = food
-                } label: {
-                    FoodRow(food: food)
+            // Recent foods open at the amount used last time.
+            if searchText.isEmpty && selectedCategory == nil && !recentFoods.isEmpty {
+                Section {
+                    ForEach(recentFoods, id: \.food.id) { entry in
+                        Button {
+                            amount = FoodNutritionMath.displayQuantity(entry.food, storedQuantity: entry.lastAmount)
+                            selectedFood = entry.food
+                        } label: {
+                            FoodRow(food: entry.food)
+                        }
+                        .tint(.primary)
+                    }
+                } header: {
+                    Text("recent", bundle: .module)
                 }
-                .tint(.primary)
+            }
+
+            Section {
+                ForEach(filteredFoods) { food in
+                    Button {
+                        amount = defaultAmount(for: food)
+                        selectedFood = food
+                    } label: {
+                        FoodRow(food: food)
+                    }
+                    .tint(.primary)
+                }
             }
         }
         .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
@@ -137,6 +158,10 @@ struct FoodSelectorSheet: View {
                 }
             }
         }
+    }
+
+    private var recentFoods: [(food: FoodItem, lastAmount: Double)] {
+        recent.compactMap { r in mealStore.food(byId: r.foodId).map { ($0, r.lastAmount) } }
     }
 
     private var filteredFoods: [FoodItem] {

@@ -263,6 +263,31 @@ public final class MealFeatureStore {
         }
     }
 
+    /// A fresh copy of `meal` dated today: new ids, logged now, not linked to any
+    /// planned event (the copy fulfils nothing on the calendar).
+    public func copyForToday(_ meal: Meal) -> Meal {
+        let id = UUID().uuidString
+        let at = now()
+        return Meal(
+            id: id, date: Self.dateInt(from: at), name: meal.name, note: meal.note,
+            createdAt: at, updatedAt: at, loggedAt: at, sourceEventId: nil,
+            items: meal.items.map {
+                MealItem(id: UUID().uuidString, mealId: id, foodId: $0.foodId, amount: $0.amount,
+                         kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat)
+            })
+    }
+
+    /// The foods logged most in the last 30 days, for the food picker.
+    public func recentFoods(limit: Int = 8) async -> [RecentFood] {
+        let cal = Calendar.wellnessGregorian
+        let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now())) ?? now()
+        let start = cal.date(byAdding: .day, value: -30, to: end) ?? end
+        let known = Set(foods.map(\.id))
+        return RecentFoods.rank(await mealsInRange(start: start, end: end), limit: limit + 4)
+            .filter { known.contains($0.foodId) }
+            .prefix(limit).map { $0 }
+    }
+
     public var favoriteMealTemplates: [MealTemplate] {
         mealTemplates.filter(\.isFavorite)
     }

@@ -5,6 +5,7 @@ import WellnessServices
 import WellnessDomain
 
 public struct MealsScreen: View {
+    @Environment(\.wellnessTheme) private var theme
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
 
@@ -188,6 +189,17 @@ public struct MealsScreen: View {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
+                        .swipeActions(edge: .leading) {
+                            Button { logAgain(meal) } label: {
+                                Label(String(localized: "logAgain", bundle: .module), systemImage: "arrow.clockwise")
+                            }
+                            .tint(theme.nutrition)
+                        }
+                        .contextMenu {
+                            Button { logAgain(meal) } label: {
+                                Label(String(localized: "logAgain", bundle: .module), systemImage: "arrow.clockwise")
+                            }
+                        }
                     }
                 }
             } header: {
@@ -243,6 +255,16 @@ public struct MealsScreen: View {
         await mealStore.loadWeek()
         await mealStore.loadTemplates()
         await calendarStore.load()
+    }
+
+    /// Copies a logged meal to today, then shows today so the copy is visible.
+    private func logAgain(_ meal: Meal) {
+        Task {
+            await mealStore.attempt {
+                try await mealStore.addMeal(mealStore.copyForToday(meal))
+            }
+            selectedDate = .now
+        }
     }
 
     private func isLogged(_ event: ScheduledEvent) -> Bool {
