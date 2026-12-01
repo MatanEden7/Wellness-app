@@ -1,0 +1,433 @@
+import Testing
+import Foundation
+import WellnessModels
+import WellnessTestSupport
+@testable import WellnessStores
+
+/// 08:00 and 23:30 of one day: day-dependent behaviour is asserted at both, so a store
+/// that rolls the day over too early or too late fails one of them.
+private func dayEdges(_ y: Int, _ m: Int, _ d: Int) -> [Date] {
+    [at(y, m, d, 8), at(y, m, d, 23, 30)]
+}
+
+// MARK: - Meals
+
+@Suite("Meals — MealFeatureStore")
+struct MealStoreTests {
+
+    @Test("dateInt round-trips today", arguments: dayEdges(2026, 3, 10))
+    @MainActor func dateIntRoundTrip(now: Date) {
+        let intVal = MealFeatureStore.dateInt(from: now)
+        let back = MealFeatureStore.date(from: intVal)
+        #expect(intVal == dateInt(2026, 3, 10))
+        #expect(Calendar.wellnessGregorian.isDate(back, inSameDayAs: now))
+    }
+
+    @Test("load returns meals for selectedDate", arguments: dayEdges(2026, 3, 10))
+    @MainActor func loadMealsForToday(now: Date) async throws {
+        let h = try StoreHarness(now: now)
+        let store = h.meals
+        let today = store.selectedDate
+        #expect(today == dateInt(2026, 3, 10))
+        try await store.addMeal(Fixture.meal(id: "m1", date: today, name: "Breakfast"))
+        #expect(store.todayMeals.count == 1)
+        #expect(store.todayMeals.first?.name == "Breakfast")
+    }
+
+    @Test("meals on different date not in todayMeals")
+    @MainActor func mealsFilteredByDate() async throws {
+        let store = try StoreHarness().meals
+        try await store.addMeal(Fixture.meal(id: "m1", date: 20200101, name: "Old Meal"))
+        #expect(store.todayMeals.isEmpty)
+    }
+
+    @Test("selectDate switches loaded meals")
+    @MainActor func selectDateSwitches() async throws {
+        let store = try StoreHarness().meals
+        try await store.addMeal(Fixture.meal(id: "m1", date: 20260101, name: "Jan Meal"))
+        #expect(store.todayMeals.isEmpty)
+        await store.selectDate(20260101)
+        #expect(store.todayMeals.count == 1)
+    }
+
+    @Test("deleteMeal removes from todayMeals", arguments: dayEdges(2026, 3, 10))
+    @MainActor func deleteMeal(now: Date) async throws {
+        let h = try StoreHarness(now: now)
+        let store = h.meals
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, name: "Lunch"))
+        #expect(store.todayMeals.count == 1)
+        try await store.deleteMeal(id: "m1")
+        #expect(store.todayMeals.isEmpty)
+        #expect(try await h.data.allMeals().isEmpty)   // really gone from storage, not just hidden
+    }
+
+    @Test("nutrition totals computed from todayMeals")
+    @MainActor func nutritionTotals() async throws {
+        let store = try StoreHarness().meals
+        let items = [
+            Fixture.mealItem(id: "i1", mealId: "m1", foodId: "f1", kcal: 200, protein: 20, carbs: 30, fat: 5),
+            Fixture.mealItem(id: "i2", mealId: "m1", foodId: "f2", kcal: 100, protein: 10, carbs: 15, fat: 3),
+        ]
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, name: "Lunch", items: items))
+        #expect(store.totalKcal == 300)
+        #expect(store.totalProtein == 30)
+        #expect(store.totalCarbs == 45)
+        #expect(store.totalFat == 8)
+    }
+
+    @Test("toggleFavorite flips isFavorite on template")
+    @MainActor func toggleFavorite() async throws {
+        let store = try StoreHarness().meals
+        try await store.insertMealTemplate(Fixture.mealTemplate(id: "t1", name: "Fav", isFavorite: false))
+        await store.loadTemplates()
+        #expect(store.favoriteMealTemplates.isEmpty)
+        try await store.toggleFavorite(id: "t1")
+        #expect(store.favoriteMealTemplates.count == 1)
+        try await store.toggleFavorite(id: "t1")
+        #expect(store.favoriteMealTemplates.isEmpty)
+    }
+
+    @Test("foods CRUD through feature store")
+    @MainActor func foodsCRUD() async throws {
+        let store = try StoreHarness().meals
+        try await store.insertFood(Fixture.food(id: "f1", name: "Rice"))
+        await store.loadFoods()
+        #expect(store.food(byId: "f1")?.name == "Rice")
+        try await store.deleteFood(id: "f1")
+        #expect(store.food(byId: "f1") == nil)
+    }
+
+    @Test("updateFood rewrites the stored food and refreshes the loaded list")
+    @MainActor func updateFood() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await store.insertFood(Fixture.food(id: "f1", name: "Rice", kcal: 130))
+        try await store.updateFood(Fixture.food(id: "f1", name: "Brown rice", kcal: 112))
+
+        #expect(store.food(byId: "f1")?.name == "Brown rice")
+        #expect(store.food(byId: "f1")?.kcalPerUnit == 112)
+        #expect(store.foods.count == 1)
+        #expect(try await h.data.food(byId: "f1")?.name == "Brown rice")   // persisted, not just in memory
+    }
+
+    // MARK: Meal items
+
+    @Test("addMealItem adds to a logged meal and moves the totals")
+    @MainActor func addMealItem() async throws {
+        let store = try StoreHarness().meals
+        let today = store.selectedDate
+        try await store.addMeal(Fixture.meal(id: "m1", date: today, items: [
+            Fixture.mealItem(id: "i1", kcal: 200, protein: 20, carbs: 30, fat: 5)]))
+        #expect(store.totalKcal == 200)
+
+        try await store.addMealItem(Fixture.mealItem(id: "i2", kcal: 100, protein: 10, carbs: 15, fat: 3))
+
+        #expect(store.todayMeals.first?.items.map(\.id).sorted() == ["i1", "i2"])
+        #expect(store.totalKcal == 300)
+        #expect(store.totalProtein == 30)
+        #expect(store.totalCarbs == 45)
+        #expect(store.totalFat == 8)
+    }
+
+    @Test("updateMealItem rewrites one item and moves the totals")
+    @MainActor func updateMealItem() async throws {
+        let store = try StoreHarness().meals
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, items: [
+            Fixture.mealItem(id: "i1", amount: 1, kcal: 200), Fixture.mealItem(id: "i2", kcal: 100)]))
+
+        try await store.updateMealItem(Fixture.mealItem(id: "i1", amount: 2, kcal: 400))
+
+        let items = try #require(store.todayMeals.first?.items)
+        #expect(items.first { $0.id == "i1" }?.amount == 2)
+        #expect(items.first { $0.id == "i1" }?.kcal == 400)
+        #expect(store.totalKcal == 500)
+    }
+
+    @Test("deleteMealItem removes one item and moves the totals")
+    @MainActor func deleteMealItem() async throws {
+        let store = try StoreHarness().meals
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, items: [
+            Fixture.mealItem(id: "i1", kcal: 200), Fixture.mealItem(id: "i2", kcal: 100)]))
+
+        try await store.deleteMealItem(id: "i1")
+
+        #expect(store.todayMeals.first?.items.map(\.id) == ["i2"])
+        #expect(store.totalKcal == 100)
+    }
+
+    // MARK: Meal templates
+
+    @Test("deleteMealTemplate removes it from the list and from storage, items included")
+    @MainActor func deleteMealTemplate() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await store.insertMealTemplate(Fixture.mealTemplate(id: "gone", items: [
+            Fixture.mealTemplateItem(id: "gi", templateId: "gone")]))
+        try await store.insertMealTemplate(Fixture.mealTemplate(id: "kept"))
+        #expect(store.mealTemplates.count == 2)
+
+        try await store.deleteMealTemplate(id: "gone")
+
+        #expect(store.mealTemplates.map(\.id) == ["kept"])
+        #expect(try await h.data.mealTemplate(byId: "gone") == nil)
+        #expect(try await h.data.mealTemplateItems(byTemplateId: "gone").isEmpty)
+        await store.loadTemplates()
+        #expect(store.mealTemplates.map(\.id) == ["kept"])   // does not come back on reload
+    }
+
+    // MARK: Week totals
+
+    @Test("week totals sum kcal, protein, carbs and fat over the 7 days ending on the selected day")
+    @MainActor func weekTotals() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10))
+        func meal(_ id: String, _ day: Int, p: Double, c: Double, f: Double) -> Meal {
+            Fixture.meal(id: id, date: dateInt(2026, 3, day), items: [
+                Fixture.mealItem(id: "\(id)-i", mealId: id, kcal: 100, protein: p, carbs: c, fat: f)])
+        }
+        try await h.data.insertMeal(meal("today", 10, p: 30, c: 40, f: 5))
+        try await h.data.insertMeal(meal("sixAgo", 4, p: 20, c: 10, f: 7))
+        try await h.data.insertMeal(meal("sevenAgo", 3, p: 999, c: 999, f: 999))   // outside the window
+
+        await h.meals.loadWeek()
+
+        #expect(h.meals.weekTotalKcal == 200)
+        #expect(h.meals.weekTotalProtein == 50)
+        #expect(h.meals.weekTotalCarbs == 50)
+        #expect(h.meals.weekTotalFat == 12)
+    }
+
+    // MARK: Error paths
+
+    @Test("attempt raises didFail when the action throws, and a failed add leaves the loaded meals alone")
+    @MainActor func attemptReportsFailure() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate))
+        #expect(store.didFail == false)
+
+        h.flaky.failing = true
+        await store.attempt("add meal") {
+            try await store.addMeal(Fixture.meal(id: "m2", date: store.selectedDate))
+        }
+
+        #expect(store.didFail)
+        #expect(store.todayMeals.map(\.id) == ["m1"])
+        h.flaky.failing = false
+        #expect(try await h.data.allMeals().map(\.id) == ["m1"])   // the failed write left no trace
+    }
+
+    @Test("attempt does not raise didFail when the action succeeds")
+    @MainActor func attemptSucceeds() async throws {
+        let store = try StoreHarness().meals
+        await store.attempt("add meal") {
+            try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate))
+        }
+        #expect(store.didFail == false)
+        #expect(store.todayMeals.count == 1)
+    }
+
+    @Test("a failed load raises didFail and keeps what was already loaded")
+    @MainActor func failedLoadKeepsState() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate))
+
+        h.flaky.failing = true
+        await store.load()
+
+        #expect(store.didFail)
+        #expect(store.todayMeals.map(\.id) == ["m1"])
+        #expect(store.isLoading == false)
+    }
+
+    @Test("deleteMeal puts the meal back and raises didFail when the delete fails")
+    @MainActor func failedDeleteRestoresMeal() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate))
+
+        h.flaky.failing = true
+        await #expect(throws: InjectedFailure.self) { try await store.deleteMeal(id: "m1") }
+
+        #expect(store.todayMeals.map(\.id) == ["m1"])   // the row is still stored; the UI shows it
+        #expect(store.didFail)
+        h.flaky.failing = false
+        #expect(try await h.data.allMeals().map(\.id) == ["m1"])
+    }
+
+    @Test("a failed food, template or range load raises didFail and returns nothing new")
+    @MainActor func failedSecondaryLoads() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        try await store.insertFood(Fixture.food(id: "f1"))
+        try await store.insertMealTemplate(Fixture.mealTemplate(id: "t1"))
+
+        h.flaky.failing = true
+        await store.loadFoods()
+        #expect(store.didFail)
+        store.didFail = false
+        await store.loadTemplates()
+        #expect(store.didFail)
+        store.didFail = false
+        let range = await store.mealsInRange(start: at(2026, 3, 1, 0), end: at(2026, 3, 11, 0))
+        #expect(range.isEmpty)
+        #expect(store.didFail)
+
+        #expect(store.foods.map(\.id) == ["f1"])               // unchanged
+        #expect(store.mealTemplates.map(\.id) == ["t1"])
+    }
+
+    @Test("toggleFavorite persists the new value")
+    @MainActor func favoritePersists() async throws {
+        let h = try StoreHarness()
+        try await h.meals.insertMealTemplate(Fixture.mealTemplate(id: "t", name: "Fav"))
+        await h.meals.loadTemplates()
+        try await h.meals.toggleFavorite(id: "t")
+        #expect(try await h.data.mealTemplate(byId: "t")?.isFavorite == true)   // really stored
+        try await h.meals.toggleFavorite(id: "t")
+        #expect(try await h.data.mealTemplate(byId: "t")?.isFavorite == false)
+    }
+
+    @Test("toggleFavorite rolls the UI back when the save fails")
+    @MainActor func favoriteRollsBackOnFailure() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        try await store.insertMealTemplate(Fixture.mealTemplate(id: "t", name: "Fav"))
+        await store.loadTemplates()
+
+        h.flaky.failing = true
+        await #expect(throws: InjectedFailure.self) { try await store.toggleFavorite(id: "t") }
+
+        #expect(store.mealTemplates.first?.isFavorite == false)   // the optimistic flip was undone
+        #expect(store.favoriteMealTemplates.isEmpty)
+        #expect(store.didFail)
+        h.flaky.failing = false
+        #expect(try await h.data.mealTemplate(byId: "t")?.isFavorite == false)
+    }
+}
+
+// MARK: - Day rollover and templates
+
+@Suite("Meals — day rollover and templates (SwiftData)")
+struct MealDayAndTemplateTests {
+
+    @Test("selectedDate follows midnight until the user picks another day")
+    @MainActor func rollsOverAtMidnight() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 22, 30))
+        let store = h.meals
+        #expect(store.selectedDate == 20260310)
+
+        h.clock.now = at(2026, 3, 11, 8, 0)           // app was suspended overnight
+        #expect(store.selectedDate == 20260311)
+
+        // Logging from a template now files under today, not yesterday.
+        let meal = store.mealFromTemplate(Fixture.mealTemplate(id: "t", name: "Oats"))
+        #expect(meal.date == 20260311)
+        #expect(meal.loggedAt == at(2026, 3, 11, 8, 0))
+
+        // An explicit pick sticks across midnight...
+        await store.selectDate(20260301)
+        h.clock.now = at(2026, 3, 12, 8, 0)
+        #expect(store.selectedDate == 20260301)
+        // ...and picking today goes back to following the clock.
+        await store.selectDate(20260312)
+        h.clock.now = at(2026, 3, 13, 8, 0)
+        #expect(store.selectedDate == 20260313)
+    }
+
+    @Test("week summary covers the 7 days ending on the selected day")
+    @MainActor func weekSummary() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10))
+        func item(_ id: String, _ meal: String, _ kcal: Double) -> MealItem {
+            Fixture.mealItem(id: id, mealId: meal, kcal: kcal, protein: 10, carbs: 0, fat: 0)
+        }
+        try await h.data.insertMeal(Fixture.meal(id: "a", date: 20260310, name: "a", items: [item("ia", "a", 700)]))
+        try await h.data.insertMeal(Fixture.meal(id: "b", date: 20260304, name: "b", items: [item("ib", "b", 700)]))   // day -6: in
+        try await h.data.insertMeal(Fixture.meal(id: "c", date: 20260303, name: "c", items: [item("ic", "c", 9999)]))  // day -7: out
+        await h.meals.loadWeek()
+        #expect(h.meals.weekMeals.map(\.id).sorted() == ["a", "b"])
+        #expect(h.meals.weekTotalKcal == 1400)
+        #expect(h.meals.weekAverageKcal == 200)
+    }
+
+    @Test("editing a template's foods persists adds, removals and re-amounts, and keeps its favorite")
+    @MainActor func templateItemEditsRoundTrip() async throws {
+        let store = try StoreHarness().meals
+        func titem(_ id: String, _ food: String, _ amount: Double) -> MealTemplateItem {
+            Fixture.mealTemplateItem(id: id, templateId: "t", foodId: food, amount: amount)
+        }
+        try await store.insertMealTemplate(Fixture.mealTemplate(
+            id: "t", name: "Bowl", origin: .generated, isFavorite: true,
+            items: [titem("i1", "rice", 1), titem("i2", "beans", 1)]))
+        await store.loadTemplates()
+
+        // Edit like the editor: same id, new content; a fresh model with defaults.
+        let edited = Fixture.mealTemplate(id: "t", name: "Big bowl", items: [
+            titem("i1", "rice", 2.5),          // re-amounted
+            titem("i3", "corn", 1),            // added
+        ])                                     // i2 removed
+        try await store.updateMealTemplate(edited)
+
+        let saved = try #require(store.mealTemplates.first { $0.id == "t" })
+        #expect(saved.name == "Big bowl")
+        #expect(Set(saved.items.map(\.id)) == ["i1", "i3"])
+        #expect(saved.items.first { $0.id == "i1" }?.amount == 2.5)
+        #expect(saved.isFavorite)                 // survived the edit
+        #expect(saved.origin == .generated)
+    }
+
+    @Test("editing a meal from its loaded model keeps createdAt and its event link")
+    @MainActor func mealEditKeepsLinks() async throws {
+        let h = try StoreHarness()
+        let created = at(2026, 3, 10, 8)
+        try await h.data.insertMeal(Fixture.meal(
+            id: "m", date: 20260310, name: "Lunch", createdAt: created, loggedAt: created, sourceEventId: "ev"))
+        var meal = try #require(await h.meals.meal(byId: "m"))
+        meal.name = "Renamed"
+        meal.loggedAt = at(2026, 3, 10, 13, 45)          // the picker time is kept
+        try await h.meals.updateMeal(meal)
+        let saved = try #require(await h.meals.meal(byId: "m"))
+        #expect(saved.name == "Renamed")
+        #expect(saved.loggedAt == at(2026, 3, 10, 13, 45))
+        #expect(saved.createdAt == created)
+        #expect(saved.sourceEventId == "ev")
+    }
+
+    @Test("a log fulfilling a planned event carries the event id")
+    @MainActor func mealFromTemplateLinksEvent() throws {
+        let store = try StoreHarness().meals
+        let meal = store.mealFromTemplate(Fixture.mealTemplate(id: "t", name: "Oats"), sourceEventId: "ev-9")
+        #expect(meal.sourceEventId == "ev-9")
+    }
+}
+
+// MARK: - General
+
+@Suite("General — date utilities and store init")
+struct GeneralStoreTests {
+
+    @Test("dateInt produces YYYYMMDD format", arguments: dayEdges(2026, 8, 28))
+    @MainActor func dateIntFormat(date: Date) {
+        #expect(MealFeatureStore.dateInt(from: date) == 20260828)
+    }
+
+    @Test("dateInt handles single-digit month and day", arguments: dayEdges(2026, 1, 5))
+    @MainActor func dateIntSingleDigit(date: Date) {
+        #expect(MealFeatureStore.dateInt(from: date) == 20260105)
+    }
+
+    @Test("date(from:) reconstructs correct date")
+    @MainActor func dateFromInt() {
+        let date = MealFeatureStore.date(from: 20260315)
+        let cal = Calendar.wellnessGregorian
+        #expect(cal.component(.year, from: date) == 2026)
+        #expect(cal.component(.month, from: date) == 3)
+        #expect(cal.component(.day, from: date) == 15)
+    }
+
+    @Test("MealFeatureStore init sets selectedDate to today", arguments: dayEdges(2026, 3, 10))
+    @MainActor func mealStoreInitDate(now: Date) throws {
+        let store = try StoreHarness(now: now).meals
+        #expect(store.selectedDate == 20260310)
+    }
+}

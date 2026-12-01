@@ -8,6 +8,7 @@ public struct WorkoutSessionScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.restNotificationScheduler) private var restScheduler
 
     let sessionId: String
 
@@ -141,12 +142,13 @@ public struct WorkoutSessionScreen: View {
             // One place mirrors the rest into the store, so start, ±adjust, skip
             // and finish all reach the Live Activity countdown (WID-2).
             guard let end = restTimer?.endDate else {
-                restAlert.cancelEnd()
+                restAlert.cancelEnd(using: restScheduler)
                 workoutStore.restEnded()
                 return
             }
             workoutStore.restStarted(endDate: end, exerciseName: restExerciseName)
-            restAlert.scheduleEnd(at: end, soundEnabled: RestAlert.Settings.current(prefs: prefs).soundEnabled)
+            restAlert.scheduleEnd(
+                at: end, soundEnabled: RestAlert.Settings.current(prefs: prefs).soundEnabled, using: restScheduler)
             let wait = end.timeIntervalSinceNow
             if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
             guard !Task.isCancelled else { return }
@@ -790,8 +792,8 @@ public struct WorkoutSessionScreen: View {
         if alert {
             // The scheduled request covers the background case; in the
             // foreground, beep in-app and drop the now-redundant request.
-            restAlert.cancelEnd()
-            restAlert.fire(.current(prefs: prefs), notify: false)
+            restAlert.cancelEnd(using: restScheduler)
+            restAlert.fire(.current(prefs: prefs), notify: false, using: restScheduler)
         }
     }
 

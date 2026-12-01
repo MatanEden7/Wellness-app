@@ -14,11 +14,60 @@ public enum NotificationAction: String, Sendable {
     case open
 }
 
-public struct NotificationScheduler: @unchecked Sendable {
-    private let center: UNUserNotificationCenter
+/// The slice of `UNUserNotificationCenter` the scheduler uses. The only seam between
+/// the notification pipeline and the operating system, so tests can record what would
+/// have been scheduled instead of touching the real center (which cannot be reached
+/// from a test process).
+public protocol NotificationCenterClient: Sendable {
+    func add(_ request: UNNotificationRequest) async throws
+    func pendingRequestIdentifiers() async -> [String]
+    func removePendingRequests(withIdentifiers ids: [String])
+    func removeAllPendingRequests()
+    func setCategories(_ categories: Set<UNNotificationCategory>)
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+}
 
-    public init(center: UNUserNotificationCenter = .current()) {
+/// Production adapter. Holds nothing and asks for `.current()` on each call, so
+/// constructing a `NotificationScheduler` never touches the center until a method runs.
+public struct SystemNotificationCenter: NotificationCenterClient {
+    public init() {}
+
+    private var center: UNUserNotificationCenter { .current() }
+
+    public func add(_ request: UNNotificationRequest) async throws {
+        try await center.add(request)
+    }
+
+    public func pendingRequestIdentifiers() async -> [String] {
+        await center.pendingNotificationRequests().map(\.identifier)
+    }
+
+    public func removePendingRequests(withIdentifiers ids: [String]) {
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    public func removeAllPendingRequests() {
+        center.removeAllPendingNotificationRequests()
+    }
+
+    public func setCategories(_ categories: Set<UNNotificationCategory>) {
+        center.setNotificationCategories(categories)
+    }
+
+    public func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        try await center.requestAuthorization(options: options)
+    }
+}
+
+public struct NotificationScheduler: @unchecked Sendable {
+    private let center: any NotificationCenterClient
+    /// nil = `Calendar.current` at the moment of scheduling (what the app has always
+    /// done); tests pass a fixed calendar so trigger components are deterministic.
+    private let calendar: Calendar?
+
+    public init(center: any NotificationCenterClient = SystemNotificationCenter(), calendar: Calendar? = nil) {
         self.center = center
+        self.calendar = calendar
     }
 
     // MARK: - Categories
@@ -57,7 +106,7 @@ public struct NotificationScheduler: @unchecked Sendable {
         let sleepStop = category(Self.sleepStopCategoryId, [
             action("sleep_stop", "Stop Sleep", "עצור שינה"),
         ])
-        center.setNotificationCategories([meal, workout, sleep, sleepStop])
+        center.setCategories([meal, workout, sleep, sleepStop])
     }
 
     // MARK: - Permission
@@ -179,7 +228,7 @@ public struct NotificationScheduler: @unchecked Sendable {
         content.interruptionLevel = .active
         content.userInfo = userInfo
 
-        let comps = Calendar.current.dateComponents(
+        let comps = (calendar ?? .current).dateComponents(
             [.year, .month, .day, .hour, .minute, .second], from: fireDate
         )
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
@@ -189,32 +238,32 @@ public struct NotificationScheduler: @unchecked Sendable {
     }
 
     public func cancelEvent(_ eventId: String) {
-        center.removePendingNotificationRequests(withIdentifiers: [eventId])
+        center.removePendingRequests(withIdentifiers: [eventId])
     }
 
     /// Cancels only the requests this pipeline owns — occurrence requests plus
     /// any legacy request whose identifier is a bare event id — never snooze or
     /// rest-timer requests (FIX-1).
     public func cancelEventRequests(legacyEventIds: Set<String> = []) async {
-        let pending = await center.pendingNotificationRequests()
-        let ids = pending.map(\.identifier).filter {
+        let pending = await center.pendingRequestIdentifiers()
+        let ids = pending.filter {
             $0.hasPrefix(Self.occurrencePrefix) || legacyEventIds.contains($0)
         }
         guard !ids.isEmpty else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removePendingRequests(withIdentifiers: ids)
     }
 
     /// Cancels every pending request for one event (occurrences, legacy id and
     /// snoozes) — used when an event is deleted.
     public func cancelAllRequests(forEvent eventId: String) async {
-        let pending = await center.pendingNotificationRequests()
+        let pending = await center.pendingRequestIdentifiers()
         let ids = pending.filter {
-            $0.identifier == eventId
-                || $0.identifier.hasPrefix("\(Self.occurrencePrefix)\(eventId)_")
-                || $0.identifier.hasPrefix("\(Self.snoozePrefix)\(eventId)_")
-        }.map(\.identifier)
+            $0 == eventId
+                || $0.hasPrefix("\(Self.occurrencePrefix)\(eventId)_")
+                || $0.hasPrefix("\(Self.snoozePrefix)\(eventId)_")
+        }
         guard !ids.isEmpty else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        center.removePendingRequests(withIdentifiers: ids)
     }
 
     // MARK: - Rest timer
@@ -224,9 +273,11 @@ public struct NotificationScheduler: @unchecked Sendable {
 
     /// A real delayed request, so the rest-over alert arrives even when the app
     /// is suspended (WO-3). Not an event request: `cancelEventRequests` leaves it.
-    public func scheduleRestEnd(at fireDate: Date, title: String, body: String, soundEnabled: Bool) async throws {
-        center.removePendingNotificationRequests(withIdentifiers: [Self.restEndIdentifier])
-        guard fireDate > .now else { return }
+    public func scheduleRestEnd(
+        at fireDate: Date, title: String, body: String, soundEnabled: Bool, now: Date = .now
+    ) async throws {
+        center.removePendingRequests(withIdentifiers: [Self.restEndIdentifier])
+        guard fireDate > now else { return }
         try await schedule(
             identifier: Self.restEndIdentifier, fireDate: fireDate,
             title: title, body: body, categoryId: "",
@@ -235,15 +286,15 @@ public struct NotificationScheduler: @unchecked Sendable {
     }
 
     public func cancelRestEnd() {
-        center.removePendingNotificationRequests(withIdentifiers: [Self.restEndIdentifier])
+        center.removePendingRequests(withIdentifiers: [Self.restEndIdentifier])
     }
 
     public func cancelAll() {
-        center.removeAllPendingNotificationRequests()
+        center.removeAllPendingRequests()
     }
 
     public func pendingCount() async -> Int {
-        await center.pendingNotificationRequests().count
+        await center.pendingRequestIdentifiers().count
     }
 
     // MARK: - Immediate

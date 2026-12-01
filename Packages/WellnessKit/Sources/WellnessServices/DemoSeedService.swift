@@ -40,8 +40,13 @@ public struct DemoSeedService: Sendable {
         self.profile = profile; self.prefs = prefs
     }
 
-    public func seed(language: AppLanguage = .hebrew, includeHistoryEvents: Bool = true) async throws {
-        UserDefaults.standard.set(language.rawValue, forKey: "content_language")
+    public func seed(
+        language: AppLanguage = .hebrew,
+        includeHistoryEvents: Bool = true,
+        now: Date = .now,
+        historyDays: Int = DemoSeedService.historyDays
+    ) async throws {
+        prefs.contentLanguage = language
 
         let p = seedProfile()
         try await profile.saveProfile(p)
@@ -49,7 +54,9 @@ public struct DemoSeedService: Sendable {
         try await seedCatalog(language)
         try await generatePlan(p, language: language)
         try await applyEdits(language)
-        try await seedHistory(p, language: language, includeHistoryEvents: includeHistoryEvents)
+        try await seedHistory(
+            p, language: language, includeHistoryEvents: includeHistoryEvents, now: now, historyDays: historyDays
+        )
         try await verifyBackupRoundTrip()
     }
 
@@ -209,16 +216,18 @@ public struct DemoSeedService: Sendable {
 
     // MARK: - History
 
-    private func seedHistory(_ p: UserProfile, language: AppLanguage, includeHistoryEvents: Bool) async throws {
+    private func seedHistory(
+        _ p: UserProfile, language: AppLanguage, includeHistoryEvents: Bool, now: Date, historyDays: Int
+    ) async throws {
         let templates = try await workoutTemplate.allWorkoutTemplates()
         let mealTemplates = try await mealTemplate.allMealTemplates()
-        let today = Date()
+        let today = now
         let cal = Calendar.current
         var rng = SeededRNG(seed: 20260809)
 
-        for daysAgo in stride(from: Self.historyDays, through: 0, by: -1) {
+        for daysAgo in stride(from: historyDays, through: 0, by: -1) {
             let day = cal.date(byAdding: .day, value: -daysAgo, to: cal.startOfDay(for: today))!
-            let progress = 1.0 - Double(daysAgo) / Double(Self.historyDays)
+            let progress = 1.0 - Double(daysAgo) / Double(historyDays)
             let isToday = daysAgo == 0
             let skipped = !isToday && rng.nextInt(bound: 14) == 0
 

@@ -119,16 +119,23 @@ public enum WidgetSnapshotStore: Sendable {
     private static let suiteName = "group.com.matan.wellnessx123"
     private static let key = "widget_snapshot"
 
-    public static func save(_ snapshot: WidgetSnapshot) {
-        guard let defaults = UserDefaults(suiteName: suiteName) else { return }
+    /// The app-group defaults the widgets share with the app. Every function takes
+    /// `defaults` so tests can point it at an isolated suite; nil (the default for
+    /// callers that pass nothing) is the app group.
+    private static func shared(_ defaults: UserDefaults?) -> UserDefaults? {
+        defaults ?? UserDefaults(suiteName: suiteName)
+    }
+
+    public static func save(_ snapshot: WidgetSnapshot, defaults: UserDefaults? = nil) {
+        guard let defaults = shared(defaults) else { return }
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         defaults.set(data, forKey: key)
     }
 
     /// The saved snapshot as the widgets should show it at `date` (yesterday's
     /// intake zeroed, past events dropped, an old week hidden, WID-4).
-    public static func loadResolved(at date: Date = .now) -> WidgetSnapshot? {
-        load()?.resolved(at: date)
+    public static func loadResolved(at date: Date = .now, defaults: UserDefaults? = nil) -> WidgetSnapshot? {
+        load(defaults: defaults)?.resolved(at: date)
     }
 
     /// The moments a widget timeline needs its own entry: now, and the next
@@ -139,12 +146,12 @@ public enum WidgetSnapshotStore: Sendable {
     }
 
     /// Forgets the snapshot (after a data reset), so widgets show their empty state.
-    public static func clear() {
-        UserDefaults(suiteName: suiteName)?.removeObject(forKey: key)
+    public static func clear(defaults: UserDefaults? = nil) {
+        shared(defaults)?.removeObject(forKey: key)
     }
 
-    public static func load() -> WidgetSnapshot? {
-        guard let defaults = UserDefaults(suiteName: suiteName) else { return nil }
+    public static func load(defaults: UserDefaults? = nil) -> WidgetSnapshot? {
+        guard let defaults = shared(defaults) else { return nil }
         guard let data = defaults.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
     }

@@ -79,44 +79,67 @@ let package = Package(
             resources: [.process("Resources")]
         ),
 
+        // --- Test support ---
+
+        // Shared fixtures, fixed clock/dates, store harness and fault injectors for
+        // every test target. A library, NOT a test target: it must not import Testing.
+        .target(
+            name: "WellnessTestSupport",
+            dependencies: [
+                "WellnessModels", "WellnessDomain", "WellnessCatalog",
+                "WellnessPersistence", "WellnessServices", "WellnessStores",
+            ],
+            path: "Tests/WellnessTestSupport"
+        ),
+
         // --- Tests ---
 
         .testTarget(
             name: "WellnessCatalogTests",
-            dependencies: ["WellnessCatalog", "WellnessModels"]
+            dependencies: ["WellnessCatalog", "WellnessModels", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessDomainTests",
-            dependencies: ["WellnessDomain", "WellnessModels", "WellnessCatalog"]
+            dependencies: ["WellnessDomain", "WellnessModels", "WellnessCatalog", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessPersistenceTests",
-            dependencies: ["WellnessPersistence", "WellnessModels", "WellnessCatalog"]
+            dependencies: ["WellnessPersistence", "WellnessModels", "WellnessCatalog", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessServicesTests",
-            dependencies: ["WellnessServices", "WellnessModels", "WellnessCatalog", "WellnessDomain", "WellnessPersistence"]
+            dependencies: ["WellnessServices", "WellnessModels", "WellnessCatalog", "WellnessDomain", "WellnessPersistence", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessStoresTests",
-            dependencies: ["WellnessStores", "WellnessModels", "WellnessPersistence"]
+            dependencies: ["WellnessStores", "WellnessModels", "WellnessPersistence", "WellnessServices", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessUITests",
-            dependencies: ["WellnessUI"]
+            dependencies: [
+                "WellnessUI", "WellnessModels", "WellnessStores", "WellnessServices",
+                "WellnessTrainer", "WellnessPersistence", "WellnessTestSupport",
+            ]
         ),
         .testTarget(
             name: "WellnessSyncTests",
-            dependencies: ["WellnessSync", "WellnessModels", "WellnessPersistence"]
+            dependencies: ["WellnessSync", "WellnessModels", "WellnessPersistence", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessTrainerTests",
-            dependencies: ["WellnessTrainer", "WellnessModels", "WellnessDomain", "WellnessCatalog"]
+            dependencies: ["WellnessTrainer", "WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessTestSupport"]
         ),
+        // Layer 0: scans the other test targets' sources for the rules in docs/TESTING.md.
+        // No dependencies: it reads files, it does not import anything under test.
+        .testTarget(name: "TestHygieneTests", dependencies: []),
         .testTarget(
-            name: "ParityTests",
-            dependencies: ["WellnessDomain", "WellnessModels", "WellnessCatalog"],
-            resources: [.copy("golden")]
+            name: "WellnessGoldenTests",
+            dependencies: [
+                "WellnessDomain", "WellnessModels", "WellnessCatalog", "WellnessServices",
+                "WellnessPersistence", "WellnessTestSupport",
+            ],
+            // The corpus is read from the source tree through #filePath, not bundled.
+            exclude: ["Corpus"]
         ),
     ]
 )

@@ -16,6 +16,7 @@ public final class CalendarFeatureStore {
     private let occurrenceStore: any EventOccurrenceStore
     private let coordinator: NotificationCoordinator?
     private let languageProvider: @MainActor () -> AppLanguage
+    private let now: @Sendable () -> Date
 
     /// Bumped whenever `events`/`occurrenceRecords` change, invalidating the
     /// cached month map (PERF-3).
@@ -26,12 +27,14 @@ public final class CalendarFeatureStore {
         store: any ScheduledEventStore,
         occurrenceStore: (any EventOccurrenceStore)? = nil,
         coordinator: NotificationCoordinator? = nil,
-        language: @escaping @MainActor () -> AppLanguage = { Preferences().contentLanguage }
+        language: @escaping @MainActor () -> AppLanguage = { Preferences().contentLanguage },
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.occurrenceStore = occurrenceStore ?? InMemoryEventOccurrenceStore()
         self.coordinator = coordinator
         self.languageProvider = language
+        self.now = now
     }
 
     public func load() async {
@@ -118,8 +121,8 @@ public final class CalendarFeatureStore {
     /// Deletes an event. For a recurring event `scope` decides whether just the
     /// tapped day is removed (a `.skipped` occurrence record; the series stays)
     /// or the whole series goes (CAL-3).
-    public func deleteEvent(id: String, scope: EventDeleteScope = .series, on date: Date = .now) async throws {
-        let day = LocalDate(date, calendar: .wellnessGregorian)
+    public func deleteEvent(id: String, scope: EventDeleteScope = .series, on date: Date? = nil) async throws {
+        let day = LocalDate(date ?? now(), calendar: .wellnessGregorian)
         let recurring = events.first { $0.id == id }.map { $0.recurrenceType != .none } ?? false
         try await perform("delete") {
             if scope == .occurrence && recurring {
@@ -138,8 +141,9 @@ public final class CalendarFeatureStore {
     /// the row's own status (it is its only occurrence). A recurring series is
     /// never touched: only `date`'s record is written, so every other day keeps
     /// showing and reminding (CAL-2).
-    public func completeEvent(_ id: String, on date: Date = .now) async throws {
+    public func completeEvent(_ id: String, on date: Date? = nil) async throws {
         guard var event = try await findEvent(id) else { return }
+        let date = date ?? now()
         let day = LocalDate(date, calendar: .wellnessGregorian)
         try await perform("complete") {
             if event.recurrenceType == .none {
@@ -155,8 +159,9 @@ public final class CalendarFeatureStore {
     }
 
     /// Undo of `completeEvent`.
-    public func reopenEvent(_ id: String, on date: Date = .now) async throws {
+    public func reopenEvent(_ id: String, on date: Date? = nil) async throws {
         guard var event = try await findEvent(id) else { return }
+        let date = date ?? now()
         let day = LocalDate(date, calendar: .wellnessGregorian)
         try await perform("reopen") {
             if event.recurrenceType == .none {
@@ -198,7 +203,7 @@ public final class CalendarFeatureStore {
         #if canImport(UserNotifications)
         guard let coordinator else { return }
         _ = await coordinator.rescheduleAll(
-            events: events, occurrences: occurrenceRecords, language: languageProvider()
+            events: events, occurrences: occurrenceRecords, language: languageProvider(), now: now()
         )
         #endif
     }

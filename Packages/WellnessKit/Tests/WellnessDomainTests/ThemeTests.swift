@@ -12,11 +12,13 @@ struct ThemeTests {
         }
     }
 
-    @Test("category and macro colours stand out on the cards they're drawn on", arguments: ThemePreset.all)
-    func categoryColoursContrastWithSurface(_ preset: ThemePreset) {
+    // Classic uses system colours and has no surface token; `presetShape` pins that.
+    @Test("category and macro colours stand out on the cards they're drawn on",
+          arguments: ThemePreset.all.filter { $0.id != ThemePreset.classicId })
+    func categoryColoursContrastWithSurface(_ preset: ThemePreset) throws {
         for dark in [false, true] {
             let colors = preset.palette.colors(dark: dark)
-            guard let surface = colors[.surface] else { continue }   // classic: system colours
+            let surface = try #require(colors[.surface], "\(preset.id) has no surface colour")
             for token in ThemeToken.allCases where token.group != .base {
                 let c = ThemeHex.contrast(colors[token]!, surface)!
                 #expect(c >= ThemeReadability.minimumAccentContrast,

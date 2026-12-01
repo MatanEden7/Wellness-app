@@ -4,6 +4,31 @@ Updated after every completed work session. Most recent first.
 
 ---
 
+## 2026-10-04 — Test suite rebuilt
+
+**Current task:** done on `5.5`, uncommitted. Waiting on a review and a commit decision.
+
+**Last completed:**
+- **Audit.** Baseline 545 tests in 2.6 s, all green, but: UI 0.4% covered, notification
+  scheduler 7%, demo seed 0%, 11 SwiftData methods never called, 35 feature-store tests on
+  doubles and the wall clock, 8 of 11 golden files replayed by nothing.
+- **Architecture.** `docs/TESTING.md`: eight layers, a rules table enforced by a test, a
+  coverage gate, one entry point (`tools/test.sh`).
+- **Build-out.** Four sequential Sonnet phases, each verified before the next: support
+  target + store contract + feature stores; services; domain/trainer/sync + golden corpus;
+  UI audit review + render tests + hygiene gate.
+- **Result.** 902 tests, ~15 s, 0 warnings, app build clean, green in UTC+14 and UTC−8.
+  Coverage per module is in `docs/CHANGELOG.md`.
+- **Bugs found:** TS-1…TS-6 in `docs/ISSUES.md` (four pinned as known issues in the suite).
+
+**Next task:** fix TS-1…TS-3, then E2E for the solo core loop (ROADMAP E3) — that one needs
+a go-ahead to run the simulator.
+
+Not verified this session: the E2E suite was not run (no simulator runs), and CI has not
+run the new workflow because nothing is pushed.
+
+---
+
 ## 2026-09-30 — Full-repo audit and the 5.5 fix branch
 
 **Current task:** branch `5.5` is complete and waiting on a manual simulator pass and a

@@ -3,17 +3,11 @@ import Testing
 import WellnessCatalog
 import WellnessModels
 import WellnessPersistence
+import WellnessTestSupport
 @testable import WellnessServices
 
 @Suite("Catalog tag migration")
 struct CatalogTagMigrationTests {
-    private func makeDefaults() -> UserDefaults {
-        let name = "catalog-tags-\(UUID().uuidString)"
-        let d = UserDefaults(suiteName: name)!
-        d.removePersistentDomain(forName: name)
-        return d
-    }
-
     @Test("old installs gain the catalog's new tags, user tags survive, runs once")
     func addsMissingTagsOnce() async throws {
         let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
@@ -21,7 +15,7 @@ struct CatalogTagMigrationTests {
         var stale = tagged.toFoodItem(language: .english)
         stale.tags = [.soy]                       // seeded before the new tags existed, plus a user tag
         try await store.insertFood(stale)
-        let defaults = makeDefaults()
+        let defaults = TestDefaults.make()
 
         let first = try await CatalogTagMigration.runIfNeeded(foods: store, defaults: defaults)
         #expect(first == 1)

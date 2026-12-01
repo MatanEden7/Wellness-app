@@ -43,15 +43,18 @@ public final class WorkoutFeatureStore {
     private let templateStore: any WorkoutTemplateStore
     private let sessionStore: any WorkoutSessionStore
     private let exerciseStore: any ExerciseStore
+    private let now: @Sendable () -> Date
 
     public init(
         templateStore: any WorkoutTemplateStore,
         sessionStore: any WorkoutSessionStore,
-        exerciseStore: any ExerciseStore
+        exerciseStore: any ExerciseStore,
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.templateStore = templateStore
         self.sessionStore = sessionStore
         self.exerciseStore = exerciseStore
+        self.now = now
     }
 
     public func load() async {
@@ -113,7 +116,7 @@ public final class WorkoutFeatureStore {
         await load()
         if let open = activeSession, open.endedAt == nil { return open }
         let session = WorkoutSession(
-            id: UUID().uuidString, templateId: templateId, sourceEventId: sourceEventId
+            id: UUID().uuidString, templateId: templateId, startedAt: now(), sourceEventId: sourceEventId
         )
         try await sessionStore.insertWorkoutSession(session)
         activeSession = session
@@ -123,7 +126,7 @@ public final class WorkoutFeatureStore {
 
     public func endSession(_ id: String) async throws {
         guard var session = try await sessionStore.workoutSession(byId: id) else { return }
-        session.endedAt = .now
+        session.endedAt = now()
         try await sessionStore.updateWorkoutSession(session)
         activeSession = nil
         await load()

@@ -1,16 +1,12 @@
 import Foundation
 import Testing
 import WellnessModels
+import WellnessTestSupport
 @testable import WellnessServices
 
 @Suite("Theme preferences")
 struct ThemePreferencesTests {
-    private func makePrefs() -> Preferences {
-        let name = "theme-prefs-\(UUID().uuidString)"
-        let d = UserDefaults(suiteName: name)!
-        d.removePersistentDomain(forName: name)
-        return Preferences(defaults: d)
-    }
+    private func makePrefs() -> Preferences { Preferences(defaults: TestDefaults.make()) }
 
     @Test("classic by default; presets and a custom palette resolve; unknown ids fall back")
     func activePalette() {

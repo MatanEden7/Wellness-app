@@ -88,3 +88,14 @@ struct DisplayedTotalsTests {
         #expect(DisplayedMacros(NutritionMacros(kcal: .nan, protein: .infinity, carbs: 0, fat: 0)) == .zero)
     }
 }
+
+@Test("a Hebrew unit with no translation is shown as it is, bare or after a number",
+      arguments: ["bunch", "2 bunch", "30g shake", "", "ml2"])
+func hebrewUnitWithoutTranslationIsUnchanged(unit: String) {
+    #expect(FoodNutritionMath.localizedUnit(language: .hebrew, unit: unit) == unit)
+}
+
+@Test("English units are never rewritten", arguments: ["g", "slice", "100g", "bunch"])
+func englishUnitsAreUnchanged(unit: String) {
+    #expect(FoodNutritionMath.localizedUnit(language: .english, unit: unit) == unit)
+}

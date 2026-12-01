@@ -220,4 +220,30 @@ struct MicronutrientTests {
         #expect(names(.vitaminC).contains("Bell Pepper"))
         #expect(!names(.potassium).contains("Coffee, Black"))
     }
+
+    // MARK: Enum shape
+
+    @Test("eight vitamins, six minerals", arguments: Micronutrient.Kind.allCases)
+    func kindCounts(_ kind: Micronutrient.Kind) {
+        let members = Micronutrient.allCases.filter { $0.kind == kind }
+        #expect(members.count == (kind == .vitamin ? 8 : 6))
+    }
+
+    @Test("each nutrient is a vitamin or a mineral",
+          arguments: [
+            (Micronutrient.vitaminA, Micronutrient.Kind.vitamin), (.vitaminC, .vitamin), (.vitaminD, .vitamin),
+            (.vitaminE, .vitamin), (.vitaminK, .vitamin), (.vitaminB6, .vitamin), (.vitaminB12, .vitamin),
+            (.folate, .vitamin), (.calcium, .mineral), (.iron, .mineral), (.magnesium, .mineral),
+            (.zinc, .mineral), (.potassium, .mineral), (.sodium, .mineral),
+          ])
+    func kindOfEach(nutrient: Micronutrient, kind: Micronutrient.Kind) {
+        #expect(nutrient.kind == kind)
+    }
+
+    @Test("micrograms for A, D, K, B12 and folate; milligrams for the rest",
+          arguments: Micronutrient.allCases)
+    func unitOfEach(_ nutrient: Micronutrient) {
+        let micrograms: Set<Micronutrient> = [.vitaminA, .vitaminD, .vitaminK, .vitaminB12, .folate]
+        #expect(nutrient.unit == (micrograms.contains(nutrient) ? .mcg : .mg))
+    }
 }

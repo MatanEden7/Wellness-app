@@ -1,0 +1,75 @@
+import Foundation
+import WellnessModels
+import WellnessPersistence
+import WellnessServices
+import WellnessStores
+
+/// In-memory SwiftData plus feature stores wired to one `TestClock`: what every
+/// feature-store test builds on. The stores are lazy, so a test pays only for the
+/// ones it touches, and all of them read the same `data` and the same clock.
+///
+/// `calendar` gets the SwiftData occurrence store and an explicit `language`, never
+/// the `Preferences()` default (which reads the app's real defaults).
+@MainActor
+public final class StoreHarness {
+    public let data: SwiftDataStore
+    public let clock: TestClock
+    public let language: AppLanguage
+    private let coordinator: NotificationCoordinator?
+
+    /// `coordinator` is handed to `calendar`; nil (the default) means the calendar store
+    /// schedules nothing, as before. Build one over a `RecordingNotificationCenter` to
+    /// test what a calendar mutation schedules or cancels.
+    public init(
+        now: Date = referenceNow, language: AppLanguage = .english,
+        coordinator: NotificationCoordinator? = nil
+    ) throws {
+        data = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
+        clock = TestClock(now)
+        self.language = language
+        self.coordinator = coordinator
+    }
+
+    public private(set) lazy var meals = MealFeatureStore(
+        store: data, foodStore: data, templateStore: data, now: clock.read)
+
+    public private(set) lazy var workouts = WorkoutFeatureStore(
+        templateStore: data, sessionStore: data, exerciseStore: data, now: clock.read)
+
+    public private(set) lazy var sleep = SleepFeatureStore(store: data, now: clock.read)
+
+    public private(set) lazy var calendar = CalendarFeatureStore(
+        store: data, occurrenceStore: data, coordinator: coordinator,
+        language: { [language] in language }, now: clock.read)
+
+    public private(set) lazy var bodyWeight = BodyWeightFeatureStore(store: data, now: clock.read)
+
+    public private(set) lazy var analytics = AnalyticsFeatureStore(
+        mealStore: data, sessionStore: data, sleepStore: data, bodyWeightStore: data)
+
+    public private(set) lazy var profile = ProfileFeatureStore(store: data)
+
+    // MARK: - Fault injection
+
+    /// The same data behind a switch: everything works until `flaky.failing = true`,
+    /// then every call throws `InjectedFailure`. For "a failed save leaves state
+    /// unchanged" tests; feature stores built over it share `data`.
+    public private(set) lazy var flaky = FlakyStores(wrapping: data)
+
+    public func flakyMeals() -> MealFeatureStore {
+        MealFeatureStore(store: flaky, foodStore: flaky, templateStore: flaky, now: clock.read)
+    }
+
+    public func flakyWorkouts() -> WorkoutFeatureStore {
+        WorkoutFeatureStore(
+            templateStore: flaky, sessionStore: flaky, exerciseStore: flaky, now: clock.read)
+    }
+
+    public func flakyCalendar() -> CalendarFeatureStore {
+        CalendarFeatureStore(
+            store: flaky, occurrenceStore: flaky, language: { [language] in language },
+            now: clock.read)
+    }
+
+    public func flakyProfile() -> ProfileFeatureStore { ProfileFeatureStore(store: flaky) }
+}

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import WellnessModels
 import WellnessPersistence
+import WellnessTestSupport
 @testable import WellnessServices
 
 @Suite("Weekday convention migration (CAL-1 upgrade path)")
@@ -37,9 +38,7 @@ struct WeekdayConventionMigrationTests {
     func runsOnce() async throws {
         let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
         try await store.insertScheduledEvent(weekly("mine", [1, 3]))
-        let name = "weekday-mig-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
+        let defaults = TestDefaults.make()
 
         #expect(try await WeekdayConventionMigration.runIfNeeded(
             events: store, workoutTemplates: store, mealTemplates: store, defaults: defaults) == 1)

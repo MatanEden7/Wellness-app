@@ -37,7 +37,8 @@ below.
 
 | ID | Status | What's left |
 |---|---|---|
-| TST-3 | Partly | ParityTests replay `setup_engine`, `workout_generation` and `meal_generation` (plus the keto/paleo cases). The other 8 golden files (analytics, schedule, portion solver, …) are not replayed yet. |
+| TST-3 | Fixed 2026-10-04 | Every file in `Tests/WellnessGoldenTests/Corpus` is replayed, and a test fails on an unreplayed file. `analytics.json` (outputs only) was deleted; `parity/` is gone (REPO-2). |
+| TST-4 | Fixed 2026-10-04 | `allRoutesProduceView` still asserted `routes.count >= 20` and `allTabsHaveTitleKey` was always true. Replaced by the render suite and a catalog check. The whole test suite was rebuilt that day: `docs/TESTING.md`. |
 | TR-6 | Partly | Partial edge buckets are flagged and dimmed, not rescaled. |
 | TR-10 | Needs device check | Chart tap, scrub and hover were rebuilt on a custom gesture layer and never exercised on screen. |
 | TR-14 / SEC-6 | **me** | Whether the trainer path ships in Release, and whether the QR domain `wellness.app` is owned. |

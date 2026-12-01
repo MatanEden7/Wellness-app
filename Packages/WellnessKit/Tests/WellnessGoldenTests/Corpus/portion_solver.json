@@ -1,0 +1,3842 @@
+[
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 3.6,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 165,
+        "protein": 31,
+        "role": "other"
+      },
+      {
+        "amount": 1.5,
+        "carbs": 42,
+        "fat": 0.45,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 195,
+        "protein": 4.05,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 49,
+      "fat": 18.45,
+      "kcal": 514,
+      "protein": 37.85
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.3,
+        "carbs": 0,
+        "fat": 4.68,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 214.5,
+        "protein": 40.3,
+        "role": "other"
+      },
+      {
+        "amount": 2.6,
+        "carbs": 72.8,
+        "fat": 0.78,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 338,
+        "protein": 7.02,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 79.8,
+      "fat": 19.86,
+      "kcal": 706.5,
+      "protein": 50.12
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.7,
+        "carbs": 0,
+        "fat": 2.52,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 115.5,
+        "protein": 21.7,
+        "role": "other"
+      },
+      {
+        "amount": 1.1,
+        "carbs": 30.8,
+        "fat": 0.33,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 143,
+        "protein": 2.97,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 37.8,
+      "fat": 17.25,
+      "kcal": 412.5,
+      "protein": 27.47
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.55,
+        "carbs": 0,
+        "fat": 5.58,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 255.75,
+        "protein": 48.05,
+        "role": "other"
+      },
+      {
+        "amount": 3.25,
+        "carbs": 91,
+        "fat": 0.98,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 422.5,
+        "protein": 8.78,
+        "role": "carb"
+      },
+      {
+        "amount": 2,
+        "carbs": 0,
+        "fat": 28,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 240,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 98,
+      "fat": 34.96,
+      "kcal": 952.25,
+      "protein": 59.63
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 3.6,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 165,
+        "protein": 31,
+        "role": "other"
+      },
+      {
+        "amount": 2.15,
+        "carbs": 43,
+        "fat": 0.22,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 184.9,
+        "protein": 4.3,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 50,
+      "fat": 18.22,
+      "kcal": 503.9,
+      "protein": 38.1
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.3,
+        "carbs": 0,
+        "fat": 4.68,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 214.5,
+        "protein": 40.3,
+        "role": "other"
+      },
+      {
+        "amount": 3.7,
+        "carbs": 74,
+        "fat": 0.37,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 318.2,
+        "protein": 7.4,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 81,
+      "fat": 19.45,
+      "kcal": 686.7,
+      "protein": 50.5
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.7,
+        "carbs": 0,
+        "fat": 2.52,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 115.5,
+        "protein": 21.7,
+        "role": "other"
+      },
+      {
+        "amount": 1.6,
+        "carbs": 32,
+        "fat": 0.16,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 137.6,
+        "protein": 3.2,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 39,
+      "fat": 17.08,
+      "kcal": 407.1,
+      "protein": 27.7
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.55,
+        "carbs": 0,
+        "fat": 5.58,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 255.75,
+        "protein": 48.05,
+        "role": "other"
+      },
+      {
+        "amount": 4.7,
+        "carbs": 94,
+        "fat": 0.47,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 404.2,
+        "protein": 9.4,
+        "role": "carb"
+      },
+      {
+        "amount": 2,
+        "carbs": 0,
+        "fat": 28,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 240,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 101,
+      "fat": 34.45,
+      "kcal": 933.95,
+      "protein": 60.25
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.75,
+        "carbs": 0,
+        "fat": 2.7,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 123.75,
+        "protein": 23.25,
+        "role": "other"
+      },
+      {
+        "amount": 3,
+        "carbs": 42,
+        "fat": 3,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 240,
+        "protein": 12,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 49,
+      "fat": 20.1,
+      "kcal": 517.75,
+      "protein": 38.05
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.85,
+        "carbs": 0,
+        "fat": 3.06,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 140.25,
+        "protein": 26.35,
+        "role": "other"
+      },
+      {
+        "amount": 5,
+        "carbs": 70,
+        "fat": 5,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 400,
+        "protein": 20,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 77,
+      "fat": 22.46,
+      "kcal": 694.25,
+      "protein": 49.15
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.55,
+        "carbs": 0,
+        "fat": 1.98,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 90.75,
+        "protein": 17.05,
+        "role": "other"
+      },
+      {
+        "amount": 2,
+        "carbs": 28,
+        "fat": 2,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 160,
+        "protein": 8,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 35,
+      "fat": 18.38,
+      "kcal": 404.75,
+      "protein": 27.85
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.1,
+        "carbs": 0,
+        "fat": 3.96,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 181.5,
+        "protein": 34.1,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 91,
+      "fat": 24.36,
+      "kcal": 815.5,
+      "protein": 60.9
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.8,
+        "carbs": 0,
+        "fat": 2.88,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 132,
+        "protein": 24.8,
+        "role": "other"
+      },
+      {
+        "amount": 0.55,
+        "carbs": 36.3,
+        "fat": 3.8,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 213.95,
+        "protein": 9.3,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 43.3,
+      "fat": 21.08,
+      "kcal": 499.95,
+      "protein": 36.89
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.9,
+        "carbs": 0,
+        "fat": 3.24,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 148.5,
+        "protein": 27.9,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 66,
+        "fat": 6.9,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 389,
+        "protein": 16.9,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 73,
+      "fat": 24.54,
+      "kcal": 691.5,
+      "protein": 47.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.55,
+        "carbs": 0,
+        "fat": 1.98,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 90.75,
+        "protein": 17.05,
+        "role": "other"
+      },
+      {
+        "amount": 0.4,
+        "carbs": 26.4,
+        "fat": 2.76,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 155.6,
+        "protein": 6.76,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 33.4,
+      "fat": 19.14,
+      "kcal": 400.35,
+      "protein": 26.61
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.1,
+        "carbs": 0,
+        "fat": 3.96,
+        "foodId": "1",
+        "foodName": "Chicken Breast",
+        "kcal": 181.5,
+        "protein": 34.1,
+        "role": "other"
+      },
+      {
+        "amount": 1.4,
+        "carbs": 92.4,
+        "fat": 9.66,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 544.6,
+        "protein": 23.66,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Chicken Breast",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 99.4,
+      "fat": 28.02,
+      "kcal": 880.1,
+      "protein": 60.56
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 2,
+        "carbs": 1.2,
+        "fat": 10,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 140,
+        "protein": 12,
+        "role": "other"
+      },
+      {
+        "amount": 1.75,
+        "carbs": 49,
+        "fat": 0.53,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 227.5,
+        "protein": 4.73,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 57.2,
+      "fat": 24.92,
+      "kcal": 521.5,
+      "protein": 19.53
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 3,
+        "carbs": 1.8,
+        "fat": 15,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 210,
+        "protein": 18,
+        "role": "other"
+      },
+      {
+        "amount": 2.85,
+        "carbs": 79.8,
+        "fat": 0.86,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 370.5,
+        "protein": 7.7,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 88.6,
+      "fat": 30.26,
+      "kcal": 734.5,
+      "protein": 28.5
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 1.35,
+        "carbs": 37.8,
+        "fat": 0.41,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 175.5,
+        "protein": 3.65,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 45.4,
+      "fat": 19.81,
+      "kcal": 399.5,
+      "protein": 12.45
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 4,
+        "carbs": 2.4,
+        "fat": 20,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 280,
+        "protein": 24,
+        "role": "other"
+      },
+      {
+        "amount": 3.65,
+        "carbs": 102.2,
+        "fat": 1.1,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 474.5,
+        "protein": 9.86,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 111.6,
+      "fat": 35.49,
+      "kcal": 908.5,
+      "protein": 36.66
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 2,
+        "carbs": 1.2,
+        "fat": 10,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 140,
+        "protein": 12,
+        "role": "other"
+      },
+      {
+        "amount": 2.5,
+        "carbs": 50,
+        "fat": 0.25,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 215,
+        "protein": 5,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 58.2,
+      "fat": 24.65,
+      "kcal": 509,
+      "protein": 19.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 3,
+        "carbs": 1.8,
+        "fat": 15,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 210,
+        "protein": 18,
+        "role": "other"
+      },
+      {
+        "amount": 4.15,
+        "carbs": 83,
+        "fat": 0.42,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 356.9,
+        "protein": 8.3,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 91.8,
+      "fat": 29.82,
+      "kcal": 720.9,
+      "protein": 29.1
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 1.95,
+        "carbs": 39,
+        "fat": 0.2,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 167.7,
+        "protein": 3.9,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 46.6,
+      "fat": 19.6,
+      "kcal": 391.7,
+      "protein": 12.7
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 4,
+        "carbs": 2.4,
+        "fat": 20,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 280,
+        "protein": 24,
+        "role": "other"
+      },
+      {
+        "amount": 5.35,
+        "carbs": 107,
+        "fat": 0.54,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 460.1,
+        "protein": 10.7,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 116.4,
+      "fat": 34.93,
+      "kcal": 894.1,
+      "protein": 37.5
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 4,
+        "carbs": 56,
+        "fat": 4,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 320,
+        "protein": 16,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 63.6,
+      "fat": 23.4,
+      "kcal": 544,
+      "protein": 24.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 91.6,
+      "fat": 25.4,
+      "kcal": 704,
+      "protein": 32.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 2,
+        "carbs": 28,
+        "fat": 2,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 160,
+        "protein": 8,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 35.6,
+      "fat": 21.4,
+      "kcal": 384,
+      "protein": 16.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 4,
+        "carbs": 2.4,
+        "fat": 20,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 280,
+        "protein": 24,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 93.4,
+      "fat": 40.4,
+      "kcal": 914,
+      "protein": 50.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 0.7,
+        "carbs": 46.2,
+        "fat": 4.83,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 272.3,
+        "protein": 11.83,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 53.8,
+      "fat": 24.23,
+      "kcal": 496.3,
+      "protein": 20.63
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 1.25,
+        "carbs": 82.5,
+        "fat": 8.63,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 486.25,
+        "protein": 21.13,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 90.1,
+      "fat": 28.03,
+      "kcal": 710.25,
+      "protein": 29.93
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1,
+        "carbs": 0.6,
+        "fat": 5,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 70,
+        "protein": 6,
+        "role": "other"
+      },
+      {
+        "amount": 0.5,
+        "carbs": 33,
+        "fat": 3.45,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 194.5,
+        "protein": 8.45,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 40.6,
+      "fat": 22.85,
+      "kcal": 418.5,
+      "protein": 17.25
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 3,
+        "carbs": 1.8,
+        "fat": 15,
+        "foodId": "5",
+        "foodName": "Eggs",
+        "kcal": 210,
+        "protein": 18,
+        "role": "other"
+      },
+      {
+        "amount": 1.5,
+        "carbs": 99,
+        "fat": 10.35,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 583.5,
+        "protein": 25.35,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Eggs",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 107.8,
+      "fat": 39.75,
+      "kcal": 947.5,
+      "protein": 46.15
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.85,
+        "carbs": 3.52,
+        "fat": 8.88,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 140.6,
+        "protein": 14.8,
+        "role": "other"
+      },
+      {
+        "amount": 1.6,
+        "carbs": 44.8,
+        "fat": 0.48,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 208,
+        "protein": 4.32,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 55.32,
+      "fat": 23.76,
+      "kcal": 502.6,
+      "protein": 21.92
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 2.85,
+        "carbs": 5.42,
+        "fat": 13.68,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 216.6,
+        "protein": 22.8,
+        "role": "other"
+      },
+      {
+        "amount": 2.6,
+        "carbs": 72.8,
+        "fat": 0.78,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 338,
+        "protein": 7.02,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 85.22,
+      "fat": 28.86,
+      "kcal": 708.6,
+      "protein": 32.62
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.15,
+        "carbs": 2.18,
+        "fat": 5.52,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 87.4,
+        "protein": 9.2,
+        "role": "other"
+      },
+      {
+        "amount": 1.25,
+        "carbs": 35,
+        "fat": 0.38,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 162.5,
+        "protein": 3.38,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 44.19,
+      "fat": 20.29,
+      "kcal": 403.9,
+      "protein": 15.38
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 4,
+        "carbs": 7.6,
+        "fat": 19.2,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 304,
+        "protein": 32,
+        "role": "other"
+      },
+      {
+        "amount": 3.4,
+        "carbs": 95.2,
+        "fat": 1.02,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 442,
+        "protein": 9.18,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 109.8,
+      "fat": 34.62,
+      "kcal": 900,
+      "protein": 43.98
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.9,
+        "carbs": 3.61,
+        "fat": 9.12,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 144.4,
+        "protein": 15.2,
+        "role": "other"
+      },
+      {
+        "amount": 2.3,
+        "carbs": 46,
+        "fat": 0.23,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 197.8,
+        "protein": 4.6,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 56.61,
+      "fat": 23.75,
+      "kcal": 496.2,
+      "protein": 22.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 2.9,
+        "carbs": 5.51,
+        "fat": 13.92,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 220.4,
+        "protein": 23.2,
+        "role": "other"
+      },
+      {
+        "amount": 3.8,
+        "carbs": 76,
+        "fat": 0.38,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 326.8,
+        "protein": 7.6,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 88.51,
+      "fat": 28.7,
+      "kcal": 701.2,
+      "protein": 33.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.15,
+        "carbs": 2.18,
+        "fat": 5.52,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 87.4,
+        "protein": 9.2,
+        "role": "other"
+      },
+      {
+        "amount": 1.8,
+        "carbs": 36,
+        "fat": 0.18,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 154.8,
+        "protein": 3.6,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 45.19,
+      "fat": 20.1,
+      "kcal": 396.2,
+      "protein": 15.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 4,
+        "carbs": 7.6,
+        "fat": 19.2,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 304,
+        "protein": 32,
+        "role": "other"
+      },
+      {
+        "amount": 4.95,
+        "carbs": 99,
+        "fat": 0.5,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 425.7,
+        "protein": 9.9,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 113.6,
+      "fat": 34.1,
+      "kcal": 883.7,
+      "protein": 44.7
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.9,
+        "carbs": 1.71,
+        "fat": 4.32,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 68.4,
+        "protein": 7.2,
+        "role": "other"
+      },
+      {
+        "amount": 4,
+        "carbs": 56,
+        "fat": 4,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 320,
+        "protein": 16,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 64.71,
+      "fat": 22.72,
+      "kcal": 542.4,
+      "protein": 26
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.35,
+        "carbs": 2.57,
+        "fat": 6.48,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 102.6,
+        "protein": 10.8,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 93.57,
+      "fat": 26.88,
+      "kcal": 736.6,
+      "protein": 37.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.35,
+        "carbs": 0.66,
+        "fat": 1.68,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 26.6,
+        "protein": 2.8,
+        "role": "other"
+      },
+      {
+        "amount": 3,
+        "carbs": 42,
+        "fat": 3,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 240,
+        "protein": 12,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 49.67,
+      "fat": 19.08,
+      "kcal": 420.6,
+      "protein": 17.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 3.35,
+        "carbs": 6.37,
+        "fat": 16.08,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 254.6,
+        "protein": 26.8,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 97.37,
+      "fat": 36.48,
+      "kcal": 888.6,
+      "protein": 53.6
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.95,
+        "carbs": 1.81,
+        "fat": 4.56,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 72.2,
+        "protein": 7.6,
+        "role": "other"
+      },
+      {
+        "amount": 0.7,
+        "carbs": 46.2,
+        "fat": 4.83,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 272.3,
+        "protein": 11.83,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 55.01,
+      "fat": 23.79,
+      "kcal": 498.5,
+      "protein": 22.23
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.3,
+        "carbs": 2.47,
+        "fat": 6.24,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 98.8,
+        "protein": 10.4,
+        "role": "other"
+      },
+      {
+        "amount": 1.15,
+        "carbs": 75.9,
+        "fat": 7.94,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 447.35,
+        "protein": 19.43,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 85.37,
+      "fat": 28.58,
+      "kcal": 700.15,
+      "protein": 32.63
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.4,
+        "carbs": 0.76,
+        "fat": 1.92,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 30.4,
+        "protein": 3.2,
+        "role": "other"
+      },
+      {
+        "amount": 0.55,
+        "carbs": 36.3,
+        "fat": 3.8,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 213.95,
+        "protein": 9.3,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 44.06,
+      "fat": 20.11,
+      "kcal": 398.35,
+      "protein": 15.3
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 2.95,
+        "carbs": 5.61,
+        "fat": 14.16,
+        "foodId": "8",
+        "foodName": "Tofu",
+        "kcal": 224.2,
+        "protein": 23.6,
+        "role": "other"
+      },
+      {
+        "amount": 1.35,
+        "carbs": 89.1,
+        "fat": 9.32,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 525.15,
+        "protein": 22.82,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Tofu",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 101.71,
+      "fat": 37.88,
+      "kcal": 903.35,
+      "protein": 49.22
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.7,
+        "carbs": 0,
+        "fat": 8.4,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 145.6,
+        "protein": 17.5,
+        "role": "other"
+      },
+      {
+        "amount": 1.6,
+        "carbs": 44.8,
+        "fat": 0.48,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 208,
+        "protein": 4.32,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 51.8,
+      "fat": 23.28,
+      "kcal": 507.6,
+      "protein": 24.62
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.05,
+        "carbs": 0,
+        "fat": 12.6,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 218.4,
+        "protein": 26.25,
+        "role": "other"
+      },
+      {
+        "amount": 2.65,
+        "carbs": 74.2,
+        "fat": 0.8,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 344.5,
+        "protein": 7.16,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 81.2,
+      "fat": 27.8,
+      "kcal": 716.9,
+      "protein": 36.21
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.45,
+        "carbs": 0,
+        "fat": 5.4,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 93.6,
+        "protein": 11.25,
+        "role": "other"
+      },
+      {
+        "amount": 1.25,
+        "carbs": 35,
+        "fat": 0.38,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 162.5,
+        "protein": 3.38,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 42,
+      "fat": 20.17,
+      "kcal": 410.1,
+      "protein": 17.43
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "White Rice",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.65,
+        "carbs": 0,
+        "fat": 19.8,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 343.2,
+        "protein": 41.25,
+        "role": "other"
+      },
+      {
+        "amount": 3.25,
+        "carbs": 91,
+        "fat": 0.98,
+        "foodId": "14",
+        "foodName": "White Rice",
+        "kcal": 422.5,
+        "protein": 8.78,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 98,
+      "fat": 35.17,
+      "kcal": 919.7,
+      "protein": 52.83
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.75,
+        "carbs": 0,
+        "fat": 9,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 156,
+        "protein": 18.75,
+        "role": "other"
+      },
+      {
+        "amount": 2.3,
+        "carbs": 46,
+        "fat": 0.23,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 197.8,
+        "protein": 4.6,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 53,
+      "fat": 23.63,
+      "kcal": 507.8,
+      "protein": 26.15
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.1,
+        "carbs": 0,
+        "fat": 13.2,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 228.8,
+        "protein": 27.5,
+        "role": "other"
+      },
+      {
+        "amount": 3.85,
+        "carbs": 77,
+        "fat": 0.39,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 331.1,
+        "protein": 7.7,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 84,
+      "fat": 27.99,
+      "kcal": 713.9,
+      "protein": 38
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.45,
+        "carbs": 0,
+        "fat": 5.4,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 93.6,
+        "protein": 11.25,
+        "role": "other"
+      },
+      {
+        "amount": 1.8,
+        "carbs": 36,
+        "fat": 0.18,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 154.8,
+        "protein": 3.6,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 43,
+      "fat": 19.98,
+      "kcal": 402.4,
+      "protein": 17.65
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Sweet Potato",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.7,
+        "carbs": 0,
+        "fat": 20.4,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 353.6,
+        "protein": 42.5,
+        "role": "other"
+      },
+      {
+        "amount": 4.7,
+        "carbs": 94,
+        "fat": 0.47,
+        "foodId": "19",
+        "foodName": "Sweet Potato",
+        "kcal": 404.2,
+        "protein": 9.4,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 101,
+      "fat": 35.27,
+      "kcal": 911.8,
+      "protein": 54.7
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.4,
+        "carbs": 0,
+        "fat": 4.8,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 83.2,
+        "protein": 10,
+        "role": "other"
+      },
+      {
+        "amount": 3,
+        "carbs": 42,
+        "fat": 3,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 240,
+        "protein": 12,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 49,
+      "fat": 22.2,
+      "kcal": 477.2,
+      "protein": 24.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.55,
+        "carbs": 0,
+        "fat": 6.6,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 114.4,
+        "protein": 13.75,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 91,
+      "fat": 27,
+      "kcal": 748.4,
+      "protein": 40.55
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.25,
+        "carbs": 0,
+        "fat": 3,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 52,
+        "protein": 6.25,
+        "role": "other"
+      },
+      {
+        "amount": 3,
+        "carbs": 42,
+        "fat": 3,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 240,
+        "protein": 12,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 49,
+      "fat": 20.4,
+      "kcal": 446,
+      "protein": 21.05
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Whole Wheat Bread",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.2,
+        "carbs": 0,
+        "fat": 14.4,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 249.6,
+        "protein": 30,
+        "role": "other"
+      },
+      {
+        "amount": 6,
+        "carbs": 84,
+        "fat": 6,
+        "foodId": "18",
+        "foodName": "Whole Wheat Bread",
+        "kcal": 480,
+        "protein": 24,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 91,
+      "fat": 34.8,
+      "kcal": 883.6,
+      "protein": 56.8
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.45,
+        "carbs": 0,
+        "fat": 5.4,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 93.6,
+        "protein": 11.25,
+        "role": "other"
+      },
+      {
+        "amount": 0.65,
+        "carbs": 42.9,
+        "fat": 4.49,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 252.85,
+        "protein": 10.99,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 50,
+      "fat": 15,
+      "kcal": 500,
+      "protein": 40
+    },
+    "totals": {
+      "carbs": 49.9,
+      "fat": 24.29,
+      "kcal": 500.45,
+      "protein": 25.04
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.6,
+        "carbs": 0,
+        "fat": 7.2,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 124.8,
+        "protein": 15,
+        "role": "other"
+      },
+      {
+        "amount": 1.1,
+        "carbs": 72.6,
+        "fat": 7.59,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 427.9,
+        "protein": 18.59,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 80,
+      "fat": 20,
+      "kcal": 700,
+      "protein": 50
+    },
+    "totals": {
+      "carbs": 79.6,
+      "fat": 29.19,
+      "kcal": 706.7,
+      "protein": 36.39
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 0.25,
+        "carbs": 0,
+        "fat": 3,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 52,
+        "protein": 6.25,
+        "role": "other"
+      },
+      {
+        "amount": 0.5,
+        "carbs": 33,
+        "fat": 3.45,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 194.5,
+        "protein": 8.45,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 40,
+      "fat": 12,
+      "kcal": 400,
+      "protein": 30
+    },
+    "totals": {
+      "carbs": 40,
+      "fat": 20.85,
+      "kcal": 400.5,
+      "protein": 17.5
+    },
+    "veg": "Broccoli"
+  },
+  {
+    "carb": "Oats",
+    "fat": "Olive Oil",
+    "portions": [
+      {
+        "amount": 1.05,
+        "carbs": 0,
+        "fat": 12.6,
+        "foodId": "2",
+        "foodName": "Salmon",
+        "kcal": 218.4,
+        "protein": 26.25,
+        "role": "other"
+      },
+      {
+        "amount": 1.4,
+        "carbs": 92.4,
+        "fat": 9.66,
+        "foodId": "15",
+        "foodName": "Oats",
+        "kcal": 544.6,
+        "protein": 23.66,
+        "role": "carb"
+      },
+      {
+        "amount": 1,
+        "carbs": 0,
+        "fat": 14,
+        "foodId": "40",
+        "foodName": "Olive Oil",
+        "kcal": 120,
+        "protein": 0,
+        "role": "other"
+      },
+      {
+        "amount": 1,
+        "carbs": 7,
+        "fat": 0.4,
+        "foodId": "23",
+        "foodName": "Broccoli",
+        "kcal": 34,
+        "protein": 2.8,
+        "role": "other"
+      }
+    ],
+    "protein": "Salmon",
+    "targets": {
+      "carbs": 100,
+      "fat": 30,
+      "kcal": 900,
+      "protein": 60
+    },
+    "totals": {
+      "carbs": 99.4,
+      "fat": 36.66,
+      "kcal": 917,
+      "protein": 52.71
+    },
+    "veg": "Broccoli"
+  }
+]

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import SwiftData
 import WellnessModels
+import WellnessTestSupport
 @testable import WellnessPersistence
 
 // T1a — the local half of the sync engine. See docs/TRAINER_PLATFORM_PLAN.md §2.5.
@@ -160,8 +161,9 @@ func purgeDropsOldTombstonesOnly() async throws {
     try await store.deleteFood(id: "old-tombstone")
     try await store.deleteFood(id: "recent-tombstone")
 
-    // Age one tombstone past the horizon.
-    let horizon = Date().addingTimeInterval(-60 * 60 * 24 * 30)
+    // Age one tombstone past a fixed horizon. The store stamps `recent-tombstone` from the
+    // wall clock, which is later than any fixed date in the past, so it survives.
+    let horizon = at(2020, 1, 1)
     for row in try ctx.fetch(FetchDescriptor<SDFoodItem>()) where row.uid == "old-tombstone" {
         row.syncDeletedAt = horizon.addingTimeInterval(-1)
     }
@@ -181,7 +183,7 @@ func purgeSparesLiveRows() async throws {
     let store = SwiftDataStore(modelContainer: container)
     try await store.insertFood(makeFood("ancient"))
 
-    try await store.purgeTombstones(olderThan: Date().addingTimeInterval(60 * 60 * 24 * 365))
+    try await store.purgeTombstones(olderThan: .distantFuture)
 
     #expect(try await store.food(byId: "ancient") != nil)
 }

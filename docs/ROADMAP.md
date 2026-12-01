@@ -195,6 +195,20 @@ Added `integration_test/e2e/notification_scheduling_test.dart`, asserting
 real, same permission-dialog caveat as `notification_smoke_test.dart`. Real visual
 delivery is still not automatable without a device clock.
 
+**E3. E2E for the solo core loop.** — P1, M — Owner: **me** (go-ahead for simulator runs)
+No XCUITest drives the screens a solo user lives in: log a meal, run a workout session
+(log, edit and delete a set; finish), log sleep, add and complete a calendar event. The
+stores are covered and every screen is render-tested (`docs/TESTING.md`, layers 3 and 6),
+but nothing taps. Needs accessibility identifiers on those screens, new files in
+`UITests/` (which means editing `project.pbxproj` — the target lists files explicitly),
+and attended simulator runs to get the tests green.
+
+**E4. Interaction coverage for tap-only screens.** — P2, M
+Under the render suite `OnboardingScreen` is at 20%, `EventSchedulingSheet` 22%,
+`ExercisePickerSheet` 22%, `WorkoutTemplateEditorScreen` 31%: their logic only runs after
+a tap. Either E3-style E2E flows, or move the step/validation logic out of the views into
+testable types (as `WeightInput` and `EventSchedulingSheet.defaultStart` already are).
+
 ---
 
 ## Epic F — Code health (do opportunistically, not as a dedicated sprint)

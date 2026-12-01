@@ -18,7 +18,8 @@ this file, so a change to how I work elsewhere doesn't get silently overridden h
 | `docs/DEBUG.md` | Full-repo audit (bugs, architecture, gaps) with a resolution status per finding | a finding is fixed, deferred, or newly found in an audit pass |
 
 Reference-only, not part of the auto-tracked set above — read them, but they don't
-get a standing "update when" trigger: `docs/RELEASE.md` (release checklist, walked by
+get a standing "update when" trigger: `docs/APP_FEATURES.md` (one-page feature
+summary), `docs/RELEASE.md` (release checklist, walked by
 `/release`), `docs/TESTING.md` (test-suite and CI reference),
 `docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform — a **different
 product** for the `trainer-platform` branch; deliberately outside `docs/ROADMAP.md`'s

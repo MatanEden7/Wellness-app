@@ -4,7 +4,7 @@ Snapshot only. Update when overall project status changes, not on every commit.
 See `CLAUDE.md` for the doc-tracking rules and `.claude/commands/status.md` /
 `big-status.md` / `my-status.md` for how to regenerate this.
 
-Last updated: 2026-09-30 (branch `5.5`: full-repo audit fixed)
+Last updated: 2026-10-04 (branch `5.5`: test suite rebuilt, uncommitted)
 
 ## Current task
 
@@ -16,15 +16,18 @@ merged to `main` yet, and no push has been made.
 
 | Area | Status |
 |---|---|
-| `swift test` | **513/513 green** (up from 290), no simulator, no network |
+| `swift test` | **902 green**, 4 known issues (TS-1…TS-4), ~15 s, no simulator, no network. Coverage gate and UTC+14 / UTC−8 runs pass |
 | App + widget + UITests build | Clean, **0 warnings** |
 | E2E (XCUITest, 7 tests) | Not re-run since the fixes. Runs nightly in CI once pushed |
-| CI | `.github/workflows/swift.yml`: tests + unsigned build on push/PR |
+| CI | `.github/workflows/swift.yml`: tests + coverage gate + two extra time zones, unsigned build on push/PR. Not yet run in this form (nothing pushed) |
 | Localization | 1,320 keys × en/he (plural rules for counts); the localization tests now actually scan call sites |
 | Simulator | Fixed build installed with demo data; manual pass pending |
 | Trainer backend | Not started, blocked on credentials |
 
 ## Needs you
+
+- **Test-suite rebuild:** review and commit (nothing is committed), and a go-ahead to run the
+  simulator for the solo-loop E2E tests (ROADMAP E3).
 
 - **Manual pass on the simulator.** The checklist is in the 5.5 session entry in
   `docs/SESSION.md`. The E2E suite also needs a run (it resets the simulator's app data).

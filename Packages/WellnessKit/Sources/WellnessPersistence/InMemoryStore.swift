@@ -299,25 +299,21 @@ public final class InMemoryBodyWeightStore: BodyWeightStore, @unchecked Sendable
 }
 
 public final class InMemoryScheduledEventStore: ScheduledEventStore, @unchecked Sendable {
-    private var events: [ScheduledEvent] = []
+    private var table = Table<ScheduledEvent>()
     public init() {}
 
-    public func allScheduledEvents() async throws -> [ScheduledEvent] { events }
-    public func scheduledEvent(byId id: String) async throws -> ScheduledEvent? {
-        events.first { $0.id == id }
-    }
-    public func insertScheduledEvent(_ event: ScheduledEvent) async throws { events.append(event) }
-    public func updateScheduledEvent(_ event: ScheduledEvent) async throws {
-        if let i = events.firstIndex(where: { $0.id == event.id }) { events[i] = event }
-    }
-    public func deleteScheduledEvent(id: String) async throws { events.removeAll { $0.id == id } }
+    public func allScheduledEvents() async throws -> [ScheduledEvent] { table.live }
+    public func scheduledEvent(byId id: String) async throws -> ScheduledEvent? { table.live(id) }
+    public func insertScheduledEvent(_ event: ScheduledEvent) async throws { table.upsert(event.id, event) }
+    public func updateScheduledEvent(_ event: ScheduledEvent) async throws { table.edit(event.id) { $0 = event } }
+    public func deleteScheduledEvent(id: String) async throws { table.softDelete(id) }
     public func scheduledEventsInRange(start: Date, end: Date) async throws -> [ScheduledEvent] {
-        events.filter { $0.scheduledAt >= start && $0.scheduledAt < end }
+        table.live.filter { $0.scheduledAt >= start && $0.scheduledAt < end }
     }
     public func scheduledEvents(byType type: EventType) async throws -> [ScheduledEvent] {
-        events.filter { $0.type == type }
+        table.live.filter { $0.type == type }
     }
-    public func deleteAllScheduledEvents() async throws { events.removeAll() }
+    public func deleteAllScheduledEvents() async throws { table = Table<ScheduledEvent>() }
 }
 
 public final class InMemoryEventOccurrenceStore: EventOccurrenceStore, @unchecked Sendable {

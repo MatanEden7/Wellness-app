@@ -168,7 +168,8 @@ Hebrew one/two/other plural variations for counts). The widget extension has its
 small catalog (`Widgets/Localizable.xcstrings`). `App/Resources/Localizable.xcstrings`
 holds only the store-recovery screen, which runs before the package UI can load. Use `Text("key", bundle: .module)` / `String(localized:bundle:)`.
 `Tests/WellnessUITests` asserts en/he parity, format-specifier agreement, that referenced
-keys exist, and that there is no hardcoded English in screens.
+keys exist, and that there is no hardcoded English in screens. It also hosts every
+screen off-screen in both languages (`Render/`).
 
 ---
 
@@ -204,7 +205,9 @@ keys exist, and that there is no hardcoded English in screens.
 | `App/AppDelegate.swift`, `App/AppRouter.swift` | Notification delegate and action handler |
 | `Packages/WellnessKit/Sources/WellnessUI/AppRoute.swift` | Tabs, routes, `AppRouter`, deep links |
 | `Widgets/` | WidgetKit extension |
-| `parity/golden/` | Golden corpus replayed by `ParityTests` |
+| `Packages/WellnessKit/Tests/WellnessGoldenTests/Corpus/` | Golden corpus, replayed by `WellnessGoldenTests` |
+| `Packages/WellnessKit/Tests/WellnessTestSupport/` | Shared test library: fixed clock, fixtures, store harness, fakes for system edges |
+| `tools/test.sh`, `tools/coverage/` | Test entry point and the per-module coverage gate |
 | `.github/workflows/swift.yml` | CI |
 | `docs/` | Project tracking (see `CLAUDE.md`); `docs/DEBUG.md` is the audit |
 
@@ -215,7 +218,7 @@ keys exist, and that there is no hardcoded English in screens.
 See `docs/TESTING.md` for suites and CI, and `docs/RELEASE.md` for shipping.
 
 ```bash
-cd Packages/WellnessKit && swift test
+tools/test.sh fast        # or: coverage | tz | e2e
 xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
   -destination 'generic/platform=iOS Simulator' build
 ```

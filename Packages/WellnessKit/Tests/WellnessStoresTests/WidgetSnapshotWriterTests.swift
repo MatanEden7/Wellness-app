@@ -1,0 +1,73 @@
+import Testing
+import Foundation
+import WellnessModels
+import WellnessTestSupport
+@testable import WellnessStores
+@testable import WellnessServices
+
+// WID-1: the snapshot writer's wiring against real in-memory SwiftData and a fixed clock.
+// Nothing here touches the app group or WidgetKit: save and reload are recorded closures.
+
+private let now = at(2026, 9, 30)    // a Wednesday
+
+@MainActor
+private final class Recorder {
+    var saved: [WidgetSnapshot] = []
+    var reloads = 0
+}
+
+@Suite("WidgetSnapshotWriter")
+@MainActor
+struct WidgetSnapshotWriterTests {
+    /// Builds a writer over `h`'s stores; `profile` is saved first, then loaded.
+    private func makeWriter(
+        _ h: StoreHarness, profile: UserProfile?, recorder: Recorder, debounce: Duration = .milliseconds(20)
+    ) async throws -> WidgetSnapshotWriter {
+        if let profile { try await h.data.saveProfile(profile) }
+        await h.profile.load()
+        return WidgetSnapshotWriter(
+            profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
+            preferences: Preferences(defaults: TestDefaults.make()),
+            now: h.clock.read, debounce: debounce,
+            save: { recorder.saved.append($0) }, reload: { recorder.reloads += 1 })
+    }
+
+    private var profile: UserProfile {
+        Fixture.profile(calorieTarget: 2400, proteinTargetG: 160, fatTargetG: 70, carbsTargetG: 280)
+    }
+
+    @Test func refreshSavesTodaysTotalsAgainstTheProfileTargetsAndReloadsWidgets() async throws {
+        let h = try StoreHarness(now: now)
+        try await h.data.insertMeal(Fixture.meal(id: "m", date: 20260930, name: "Lunch", items: [
+            Fixture.mealItem(id: "i", mealId: "m", kcal: 650, protein: 45, carbs: 60, fat: 20)]))
+        let rec = Recorder()
+        let writer = try await makeWriter(h, profile: profile, recorder: rec)
+        await writer.refresh()
+        let snap = try #require(rec.saved.last)
+        #expect(snap.todayKcal == 650 && snap.todayProtein == 45)
+        #expect(snap.kcalGoal == 2400 && snap.proteinGoal == 160)
+        #expect(snap.weekAdherence.count == 7 && snap.weekAdherence[3].mealsLogged)   // Wednesday
+        #expect(rec.reloads == 1)
+    }
+
+    @Test func noProfileWritesNothing() async throws {
+        let h = try StoreHarness(now: now)
+        let rec = Recorder()
+        let writer = try await makeWriter(h, profile: nil, recorder: rec)
+        await writer.refresh()
+        #expect(rec.saved.isEmpty && rec.reloads == 0)
+    }
+
+    @Test func aBurstOfScheduledRefreshesCoalescesIntoOne() async throws {
+        let h = try StoreHarness(now: now)
+        let rec = Recorder()
+        let writer = try await makeWriter(h, profile: profile, recorder: rec, debounce: .milliseconds(40))
+        for _ in 0..<5 { writer.scheduleRefresh() }
+
+        #expect(await eventually { rec.saved.count >= 1 })
+        // Give any stray second refresh the chance to land before counting.
+        #expect(await eventually(timeout: .milliseconds(150)) { rec.saved.count > 1 } == false)
+        #expect(rec.saved.count == 1)
+        #expect(rec.reloads == 1)
+    }
+}

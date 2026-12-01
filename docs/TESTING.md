@@ -1,48 +1,167 @@
 # Testing
 
-Two suites, plus CI. The Flutter-era version of this document is in
-`docs/archive/TESTING_FLUTTER.md`.
+How the test suite is built, what each layer is for, and the rules every test follows.
+The Flutter-era version of this document is in `docs/archive/TESTING_FLUTTER.md`.
 
-| Suite | Where | Runs on | Time |
-|---|---|---|---|
-| Fast (Swift Testing) | `Packages/WellnessKit/Tests/` | macOS host, no simulator, no network | a few seconds |
-| End-to-end (XCUITest) | `UITests/` | iOS Simulator | ~90 s |
+## Commands
 
-## Fast suite — `swift test`
+One entry point, used locally and by CI:
 
 ```bash
-cd Packages/WellnessKit && swift test
+tools/test.sh fast       # swift test — the whole package suite, ~15 s (902 tests)
+tools/test.sh coverage   # fast suite with coverage, then the per-module coverage gate
+tools/test.sh tz         # fast suite again under UTC+14 and UTC-8
+tools/test.sh e2e        # XCUITest on the iPhone 17 simulator (~90 s)
 ```
 
-Filter to one area:
+Filter to one area with plain SwiftPM: `cd Packages/WellnessKit && swift test --filter MealFeatureStore`.
+
+## Layers
+
+| # | Layer | Where | Runs on | Answers |
+|---|---|---|---|---|
+| 0 | Hygiene | `Tests/TestHygieneTests` | host | do the tests themselves follow the rules below? |
+| 1 | Unit | `WellnessDomainTests`, `WellnessCatalogTests`, `WellnessSyncTests`, `WellnessTrainerTests` | host | is the pure logic right? |
+| 2 | Contract | `WellnessPersistenceTests/Contract` | host | does every store protocol method behave the same on SwiftData and on the in-memory double? |
+| 3 | Integration | `WellnessPersistenceTests`, `WellnessStoresTests`, `WellnessServicesTests` | host | do stores and services work against real (in-memory) SwiftData, with fakes only at system edges? |
+| 4 | Golden | `WellnessGoldenTests` | host | did a generator, a target or a unit conversion change without anyone meaning it to? |
+| 5 | Audit | `WellnessUITests/Audit` | host | is every user-visible string localized, in both languages, with matching format specifiers? |
+| 6 | Render | `WellnessUITests/Render` | host | does every screen build its body — every route, Hebrew RTL and English LTR, empty and populated — without crashing? |
+| 7 | End-to-end | `UITests/` (Xcode target `WellnessAppUITests`) | iOS Simulator | does the assembled app start in every mode and walk its main paths? |
+
+Layers 0–6 are one `swift test` run on the macOS host: no simulator, no network.
+Layer 7 is nightly and on demand. About 10 of the 15 seconds are the render suite, which
+runs serialized on the main actor; `swift test --skip ScreenRenderTests` is the ~5 s inner loop.
+
+What each layer does **not** do matters as much:
+
+- Render tests prove a screen can be built with real stores; they assert nothing about what
+  it shows. Behaviour belongs in a store test (layer 3) or an E2E test (layer 7).
+- Audit tests read source text. They catch a missing key, not a wrong translation.
+- The in-memory doubles are trusted **only** because the contract suite pins them to
+  SwiftData. Nothing else may be tested on a double.
+
+## Layout
+
+```
+Packages/WellnessKit/Tests/
+  WellnessTestSupport/        library target, not a test target — shared by all of the below
+    TestClock.swift           settable clock: `clock.now`, `clock.advance(by:)`, `clock.read`
+    TestDates.swift           `at(2026, 3, 10, 8, 0)`, `dateInt`, `TestZones`, `referenceNow`
+    Fixtures.swift            `Fixture.profile()`, `.food()`, `.meal()`, `.session()`, … with defaults
+    StoreHarness.swift        in-memory SwiftData + feature stores wired to one TestClock
+    StoreBackend.swift        `.swiftData` / `.inMemory` — the contract suite's argument
+    StoreSet+Services.swift   `backupService(prefs:)`, `demoSeedService(prefs:)` over a StoreSet
+    FailingStores.swift       fault injection: `FailingStores` (always throws), `FlakyStores` (on a switch)
+    TestDefaults.swift        an isolated `UserDefaults` suite per test
+    Eventually.swift          `await eventually { condition }` — polling, never a fixed sleep
+    RecordingNotificationCenter.swift   fake for the notification-center seam
+  TestHygieneTests/           layer 0
+  WellnessDomainTests/        one file per production type: SetupEngineTests, ProfileFitTests, …
+  WellnessCatalogTests/
+  WellnessPersistenceTests/
+    Contract/                 one file per store protocol, parameterized over StoreBackend
+    SwiftDataStoreTests.swift SwiftData-only behaviour: tombstones, purge, schema, on-disk reopen
+  WellnessStoresTests/        one file per feature store
+  WellnessServicesTests/      one file per service
+  WellnessSyncTests/          one file per sync type
+  WellnessTrainerTests/       one file per trainer type
+  WellnessGoldenTests/
+    Corpus/                   the golden JSON (was parity/golden)
+  (a helper specific to one target lives in that target's `<Target>TestSupport.swift`)
+  WellnessUITests/
+    Audit/  Logic/  Render/
+UITests/                      XCUITest
+tools/test.sh                 the entry point above
+tools/coverage/               check.py + floors.json (the coverage gate)
+```
+
+**A test lives in the file named after the production type it exercises**, in the test
+target of the module that type lives in. There are no `…FixesTests` files: a regression
+test for `MealFeatureStore` goes in `MealFeatureStoreTests.swift` and carries its issue id
+in its display name (`"CAL-2: completing one occurrence leaves the others planned"`).
+
+## Rules
+
+Enforced by `TestHygieneTests`, which scans the test sources. A line may opt out with
+`// hygiene:allow(<rule>) <reason>`; the reason is mandatory (an allow without one, or for an
+unknown rule, is itself a violation). A rule's own exemptions are in `HygieneScanner.swift`:
+`Eventually.swift` may sleep, `Contract/` and `WellnessTestSupport/` may build the doubles, and
+`WellnessTestSupport/` and `Audit/SourceAudit.swift` (a lexer, not a test) may `guard … return`.
+The scanner's own directory and the golden `Corpus/` are not scanned.
+
+| Rule id | Banned in `Tests/` | Use instead |
+|---|---|---|
+| `wall-clock` | `Date()`, `Date.now`, `.now` as a `Date` | `at(…)`, `TestClock` |
+| `ambient-calendar` | `Calendar.current`, `TimeZone.current`, `Locale.current`, `.autoupdatingCurrent` | `Calendar.wellnessGregorian`, `at(…, zone:)`, `TestZones` |
+| `shared-defaults` | `UserDefaults.standard`, `Preferences()` with no arguments | `TestDefaults.make()` |
+| `fixed-sleep` | `Task.sleep`, `sleep(`, `usleep(` | `eventually { … }`, an injected debounce of zero |
+| `double-outside-contract` | `InMemory…Store(` outside `Contract/` and `WellnessTestSupport/` | `StoreHarness` |
+| `silent-pass` | `guard … else { return }` in a test file, however the condition wraps | `try #require(…)` |
+| `xctest-in-package` | `import XCTest` in the package's tests | Swift Testing |
+
+Not machine-checkable, still rules:
+
+- **A date test names its time.** Anything day-dependent is checked at 08:00 and at 23:30.
+  `tools/test.sh tz` reruns the suite in UTC+14 and UTC−8; a test that only passes in one
+  zone is wrong.
+- **See it red once.** Before a new test is kept, break the code (or the expectation) and
+  watch it fail. A test that cannot fail is worse than no test — the suite has shipped
+  several (`routes.count >= 20` on a literal array, a regex that matched 0 of 318 call sites).
+- **No conditional expectations.** `if x { #expect(a) } else { #expect(b) }` means the test
+  does not control its inputs. Fix the inputs.
+- **One behaviour per test, named as a sentence.** Loops over cases become
+  `@Test(arguments:)` so a failure names the case.
+- **Fakes only at system edges**: the notification center, ActivityKit, WidgetKit reloads.
+  Everything inside the package is the real thing.
+
+## Coverage gate
+
+`tools/test.sh coverage` runs the suite with `--enable-code-coverage` and then
+`tools/coverage/check.py`, which compares per-module line coverage against
+`tools/coverage/floors.json` and fails when a module drops below its floor. Floors only
+move up: raise one in the same change that raises the coverage.
+
+Coverage is a floor, not a goal. It answers "did someone delete the tests for this
+module", nothing more.
+
+## Golden corpus
+
+`Tests/WellnessGoldenTests/Corpus/*.json` is a frozen snapshot of domain output. Every
+file in the directory is replayed by a test — a file nothing replays is deleted, not kept
+"for reference".
+
+Regenerate after an intentional domain change, then review the JSON diff:
 
 ```bash
-swift test --filter WellnessStoresTests
-swift test --filter "DataIntegrityTests"
+cd Packages/WellnessKit
+WELLNESS_REGEN_GOLDEN=1 swift test --filter regenerateGoldenCorpus
+git diff --stat Tests/WellnessGoldenTests/Corpus
 ```
 
-| Target | Covers |
-|---|---|
-| `WellnessDomainTests` | SetupEngine targets and safety gates, workout/meal generators (English and Hebrew), ProfileFit diets and equipment, portion solver, RestTimer, WorkoutHistory, analytics helpers, FoodNutritionMath |
-| `WellnessCatalogTests` | catalog integrity: unique ids and names, unit/equipment/loadClass consistency, muscles resolve in both languages, allergen tags |
-| `ParityTests` | replays the golden corpus in `parity/golden/` against the Swift domain code |
-| `WellnessPersistenceTests` | SwiftData store: content-only updates, tombstones before limits, date ranges, batched joins, sidecar cleanup, versioned schema, on-disk reopen, sync envelope |
-| `WellnessStoresTests` | feature stores on **both** in-memory SwiftData and the in-memory doubles (parity), calendar occurrences, midnight rollover, week summaries |
-| `WellnessServicesTests` | backup (validation, atomicity, full round-trip), preferences allowlist, notification expansion and scheduling rules, setup flags, content regeneration |
-| `WellnessSyncTests` | cursor, merge resolver, dependency order, outbox, server-stamped clock |
-| `WellnessTrainerTests` | trainer domain: ranges, series, adherence, coach changes, invites, capabilities |
-| `WellnessUITests` | localization integrity (en/he parity, no hardcoded English, keys referenced exist), routing, onboarding and calendar logic |
+Regenerating is how a behaviour change becomes deliberate.
 
-### Rules
+## Render tests
 
-- **Fixed clock.** Every date-dependent test passes an explicit `now` (and time zone),
-  typically checked at 08:00 and 23:30. A test that calls `Date()` is a flaky test.
-- **Test the real store.** Store tests run against
-  `WellnessContainer.create(inMemory: true)`. The in-memory doubles are only trusted
-  where a parity test pins them to SwiftData (TST-1 in `docs/DEBUG.md`).
-- **Golden corpus.** Regenerate it after an intentional domain change with
-  `WELLNESS_REGEN_GOLDEN_DIR=$PWD/../../parity/golden swift test --filter regenerateGoldenCorpus`,
-  then review the JSON diff. Regenerating is how a behaviour change becomes deliberate.
+`RenderHarness` hosts a view in an off-screen `NSHostingView` with real feature stores on
+in-memory SwiftData and a fixed clock, and forces a layout pass. `ScreenRenderTests`
+does that for every `AppRoute`, every sheet and the trainer screens, in Hebrew
+right-to-left and English left-to-right, with an empty and a populated dataset.
+
+Adding an `AppRoute` case fails to compile in `RenderRoutes.swift` until the new route is
+handled there, and it must then be listed in `RenderRoutes.all`. A screen that cannot be hosted
+is listed in `RenderRoutes.unhostable` with the reason, and a screen that traps on valid data in
+`RenderRoutes.knownCrashes` — never silently skipped; `ScreenRenderTests` pins both tables, so
+a newly unhostable screen is a visible decision.
+
+Both tables are empty today. The workout-session screen is hosted because its rest alert
+takes its `NotificationScheduler` from the environment (`\.restNotificationScheduler`), and the
+harness supplies one over `RecordingNotificationCenter` — the system center traps in a process
+with no app bundle.
+
+A missing `@Environment` object is a fatal error, not a failed expectation: it kills the whole
+`swift test` process with `No Observable object of type … found`. While adding screens, run
+`swift test --filter ScreenRenderTests` on its own.
 
 ## App build
 
@@ -57,21 +176,14 @@ Keep the warning count at zero; a Swift 6 concurrency warning is a future error.
 
 | Job | When | What |
 |---|---|---|
-| WellnessKit tests | every push / PR | `swift test` |
+| WellnessKit tests | every push / PR | `tools/test.sh coverage`, then `tools/test.sh tz` |
 | App + widget build | every push / PR | `xcodebuild … build` (unsigned) |
-| E2E (XCUITest) | nightly + manual | `xcodebuild … test` on an iPhone 17 simulator |
+| E2E (XCUITest) | nightly + manual | `tools/test.sh e2e`; the result bundle is uploaded on failure |
 
 ## End-to-end (XCUITest) — `UITests/`
 
 Seven tests covering every mode the app can start in, seeded and unseeded.
-Deliberately few tests doing many steps: each cold launch costs ~5 s, so the
-suite is ~85 s in total rather than ~5 min.
-
-```bash
-xcodebuild test -project WellnessApp.xcodeproj -scheme WellnessApp \
-  -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -only-testing:WellnessAppUITests
-```
+Deliberately few tests doing many steps: each cold launch costs ~5 s.
 
 | # | Test | Covers |
 |---|---|---|
@@ -112,3 +224,13 @@ Tests never depend on what the simulator happened to contain. `UITestSupport`
   presentation goes through the animation path.
 - **Pick fixtures that do not depend on the calendar.** The drill-down uses the
   fully-compliant sample client, so a logged workout exists in any window.
+
+### Known gap
+
+The solo core loop — log a meal, run a workout session, log sleep, add a calendar event —
+has no E2E test. Layers 3 and 6 cover the stores and prove the screens build; nothing
+drives those screens. Closing it needs accessibility identifiers on those screens and an
+attended simulator session, and is tracked in `docs/ROADMAP.md` (Epic E, E3).
+
+Screens that only do something after a tap stay thin under the render suite for the same
+reason: `OnboardingScreen` (20%), `EventSchedulingSheet` (22%), `ExercisePickerSheet` (22%).

@@ -5,6 +5,36 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Test suite rebuilt (2026-10-04, branch 5.5)
+
+- **Eight layers, one command.** `tools/test.sh fast | coverage | tz | e2e`; the layers and
+  rules are in `docs/TESTING.md`. 545 → **902 tests**, ~15 s on the host.
+- **Shared support target** (`WellnessTestSupport`): fixed clock and dates, fixtures, a
+  store harness on in-memory SwiftData, fault-injecting stores, a recording notification
+  center. The seven copies of `at()` and the per-file `makeStore()` helpers are gone.
+- **Store contract suite.** Every method of the 11 store protocols runs against SwiftData
+  and the in-memory double. The scheduled-event double allowed duplicate ids and had no
+  tombstones; it now matches SwiftData.
+- **Feature stores and services on real SwiftData** with a fixed clock; the suite passes in
+  UTC+14 and UTC−8. Notification scheduling, the 64-request cap, the demo seed and the
+  widget snapshot store are covered for the first time.
+- **Screen render tests.** Every route, sheet and trainer screen is hosted off-screen in
+  Hebrew RTL and English LTR, with empty and populated data.
+- **Golden corpus** moved into the test target; every file is replayed. Three files were
+  regenerated for documented fixes (DOM-4, CAL-1/CAL-10, DOM-2); `analytics.json` was deleted.
+- **One file per production type**; the fix-batch files and the 1,280-line trainer file are split.
+- **UI audit tests reviewed by mutation.** 32 that could not fail, duplicated a generic
+  scan or checked dead keys were removed; 8 were strengthened.
+- **Gates.** A hygiene test bans the wall clock, ambient calendars, shared defaults, fixed
+  sleeps and doubles outside the contract suite. CI enforces per-module coverage floors.
+- **Coverage** (lines): Services 60 → 96%, Stores 76 → 90%, Persistence 86 → 99%,
+  Domain 90 → 98%, Models 87 → 93%, Sync 93 → 99%, UI 0.4 → 67%.
+- **Production seams** (no behaviour change): injectable clock in `WorkoutFeatureStore` and
+  `CalendarFeatureStore`; `NotificationCenterClient` behind `NotificationScheduler`; `now` and
+  `historyDays` on the demo seed; injectable defaults on `WidgetSnapshotStore`; the rest
+  alert's scheduler comes from the environment.
+- **Bugs found, not yet fixed:** TS-1…TS-6 in `docs/ISSUES.md`.
+
 ### Vitamin data from USDA, goals verified (2026-10-01, branch 5.5)
 
 - Food values for **211 of 235 foods now come from USDA FoodData Central (SR Legacy) lab
