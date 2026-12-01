@@ -22364,6 +22364,40 @@
           }
         }
       }
+    },
+    "lastTimeSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בפעם הקודמת: %@"
+          }
+        }
+      }
+    },
+    "tryWeightToday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You hit every rep — try %@ today"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמדתם בכל החזרות — נסו %@ היום"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

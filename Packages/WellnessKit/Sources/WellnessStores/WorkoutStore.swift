@@ -236,6 +236,12 @@ public final class WorkoutFeatureStore {
         await loadExercises()
     }
 
+    /// Every stored session, for comparing a set against last time. Empty on failure:
+    /// the comparison is a hint, not something the user entered.
+    public func allSessions() async -> [WorkoutSession] {
+        (try? await sessionStore.allWorkoutSessions()) ?? []
+    }
+
     public func sessionsInRange(start: Date, end: Date) async -> [WorkoutSession] {
         (try? await sessionStore.workoutSessionsInRange(start: start, end: end)) ?? []
     }

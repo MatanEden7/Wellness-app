@@ -26,6 +26,9 @@ public struct WorkoutSessionScreen: View {
     // Actual reps / weight for the set about to be logged (WO-1).
     @State private var draftReps = 10
     @State private var draftWeight: Double = 0
+    /// Every stored session, loaded once: the source for "last time" and the
+    /// next-weight hint.
+    @State private var history: [WorkoutSession] = []
     @State private var isLogging = false
     @State private var editingSet: SetEntry?
 
@@ -134,6 +137,7 @@ public struct WorkoutSessionScreen: View {
                 template = workoutStore.templates.first { $0.id == tId }
                 templateExercises = template?.exercises.sorted { $0.orderIndex < $1.orderIndex } ?? []
             }
+            history = await workoutStore.allSessions()
             if let session { currentExerciseIndex = resumeIndex(session) }
             isReady = true
         }
@@ -396,6 +400,8 @@ public struct WorkoutSessionScreen: View {
                 .tracking(1.5)
                 .foregroundStyle(.secondary)
 
+            lastTimeHint(exercise: exercise, setIndex: completedCount, showsWeight: showsWeight)
+
             Text("\(draftReps)")
                 .font(.system(size: 80, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.accentColor)
@@ -434,6 +440,43 @@ public struct WorkoutSessionScreen: View {
         }
         .padding(.vertical, 24)
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Last time
+
+    @ViewBuilder
+    private func lastTimeHint(exercise: Exercise, setIndex: Int, showsWeight: Bool) -> some View {
+        let previous = previousSets(exercise.id)
+        if let last = LastPerformance.comparable(previous, at: setIndex) {
+            VStack(spacing: 2) {
+                Text(String(format: String(localized: "lastTimeSet", bundle: .module),
+                            setSummary(last, unit: exercise.unit)))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if showsWeight, setIndex == 0,
+                   let suggested = suggestedWeight(exercise.id, previous: previous),
+                   let lastTop = previous.compactMap(\.weight).max(), suggested > lastTop {
+                    Text(String(format: String(localized: "tryWeightToday", bundle: .module),
+                                "\(formatWeight(suggested)) \(weightUnitLabel(exercise.unit))"))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func setSummary(_ set: SetEntry, unit: String) -> String {
+        guard let w = set.weight, w > 0 else { return "\(set.reps) \(String(localized: "reps", bundle: .module).lowercased())" }
+        return "\(formatWeight(w)) \(weightUnitLabel(unit)) × \(set.reps)"
+    }
+
+    private func previousSets(_ exerciseId: String) -> [SetEntry] {
+        LastPerformance.previousSets(exerciseId: exerciseId, in: history, excludingSessionId: sessionId)
+    }
+
+    private func suggestedWeight(_ exerciseId: String, previous: [SetEntry]) -> Double? {
+        LastPerformance.suggestedWeight(previous: previous, targetReps: plan(for: exerciseId)?.defaultReps)
     }
 
     // MARK: Exercise Complete
@@ -846,8 +889,14 @@ public struct WorkoutSessionScreen: View {
             .filter { $0.exerciseId == exerciseId }
             .max { $0.orderIndex < $1.orderIndex }
         let p = plan(for: exerciseId)
-        draftReps = last?.reps ?? p?.defaultReps ?? 10
-        draftWeight = last?.weight ?? p?.defaultWeight ?? 0
+        // First set of the exercise: start from last time, with the next-weight
+        // step when every rep was hit; later sets repeat the set just done.
+        let previous = previousSets(exerciseId)
+        let fromLastTime = LastPerformance.comparable(previous, at: 0)
+        draftReps = last?.reps ?? p?.defaultReps ?? fromLastTime?.reps ?? 10
+        draftWeight = last?.weight
+            ?? suggestedWeight(exerciseId, previous: previous)
+            ?? p?.defaultWeight ?? 0
     }
 
     // MARK: - Helpers
