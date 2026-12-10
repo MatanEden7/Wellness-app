@@ -145,9 +145,6 @@ public struct DashboardScreen: View {
         // the two screens show the same day total.
         let shown = DisplayedMacros(meals: rangeMeals)
         let kcal = Double(shown.kcal)
-        let protein = Double(shown.protein)
-        let carbs = Double(shown.carbs)
-        let fat = Double(shown.fat)
         // Derived from the profile unless the user set an override (GAP-2).
         let targets = Preferences().effectiveTargets(for: profile)
         let kcalTarget = isWeek ? targets.kcal * days : targets.kcal
@@ -160,77 +157,52 @@ public struct DashboardScreen: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(spacing: 6) {
-                // consumed / target, the same order as the macro rows (UI-10).
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(Int(kcal))")
-                        .font(.title.bold())
-                    Text("/")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("\(Int(kcalTarget))")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Text("kcal", bundle: .module)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    if isWeek {
-                        Text("(\(Int(kcal / days)) \(String(localized: "dailyAvg", bundle: .module)))")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-
-                Capsule()
-                    .fill(Color.green.opacity(0.2))
-                    .frame(height: 10)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geo in
-                            Capsule()
-                                .fill(Color.green)
-                                .frame(width: kcalTarget > 0 ? geo.size.width * min(kcal / kcalTarget, 1.0) : 0)
+            // Parked for the first release (ReleaseScope): the big calorie figure
+            // and its wide bar. Calories are one bar among the macros instead.
+            if ReleaseScope.showsCalorieHero {
+                VStack(spacing: 6) {
+                    // consumed / target, the same order as the macro rows (UI-10).
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(Int(kcal))")
+                            .font(.title.bold())
+                        Text("/")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("\(Int(kcalTarget))")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("kcal", bundle: .module)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        if isWeek {
+                            Text("(\(Int(kcal / days)) \(String(localized: "dailyAvg", bundle: .module)))")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
                         }
                     }
+
+                    Capsule()
+                        .fill(Color.green.opacity(0.2))
+                        .frame(height: 10)
+                        .overlay(alignment: .leading) {
+                            GeometryReader { geo in
+                                Capsule()
+                                    .fill(Color.green)
+                                    .frame(width: kcalTarget > 0 ? geo.size.width * min(kcal / kcalTarget, 1.0) : 0)
+                            }
+                        }
+                }
             }
 
-            VStack(spacing: 10) {
-                macroRow(String(localized: "protein", bundle: .module), current: protein, target: proteinTarget, color: theme.protein)
-                macroRow(String(localized: "carbs", bundle: .module), current: carbs, target: carbsTarget, color: theme.carbs)
-                macroRow(String(localized: "fat", bundle: .module), current: fat, target: fatTarget, color: theme.fat)
-            }
+            NutritionBars(
+                shown: shown,
+                targets: EffectiveTargets(kcal: kcalTarget, protein: proteinTarget, carbs: carbsTarget, fat: fatTarget),
+                includesCalories: !ReleaseScope.showsCalorieHero
+            )
         }
         .padding()
         .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private func macroRow(_ label: String, current: Double, target: Double, color: Color) -> some View {
-        VStack(spacing: 4) {
-            HStack {
-                HStack(spacing: 5) {
-                    Circle().fill(color).frame(width: 8, height: 8)
-                    Text(label)
-                }
-                Spacer()
-                HStack(spacing: 0) {
-                    Text("\(Int(current))/\(Int(target))")
-                    Text(String(localized: "grams", bundle: .module))
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-
-            Capsule()
-                .fill(color.opacity(0.2))
-                .frame(height: 6)
-                .overlay(alignment: .leading) {
-                    GeometryReader { geo in
-                        Capsule()
-                            .fill(color)
-                            .frame(width: target > 0 ? geo.size.width * min(current / target, 1.0) : 0)
-                    }
-                }
-        }
     }
 
     // MARK: - Events Card

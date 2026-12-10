@@ -46,8 +46,11 @@ public struct SettingsScreen: View {
                 NavigationLink(value: AppRoute.settingsAppearance) {
                     Label(String(localized: "appearance", bundle: .module), systemImage: "paintbrush")
                 }
-                NavigationLink(value: AppRoute.settingsLanguage) {
-                    Label(String(localized: "language", bundle: .module), systemImage: "globe")
+                // Parked while the release is Hebrew only (ReleaseScope).
+                if ReleaseScope.fixedLanguage == nil {
+                    NavigationLink(value: AppRoute.settingsLanguage) {
+                        Label(String(localized: "language", bundle: .module), systemImage: "globe")
+                    }
                 }
             }
 

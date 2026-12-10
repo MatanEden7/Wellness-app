@@ -8,8 +8,11 @@ public struct OnboardingScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var step = 0
-    @State private var language: AppLanguage = Locale.preferredLanguages.first?.hasPrefix("he") == true ? .hebrew : .english
+    /// The language step is skipped when the release runs in one language (ReleaseScope).
+    private static let firstStep = ReleaseScope.fixedLanguage == nil ? 0 : 1
+    @State private var step = OnboardingScreen.firstStep
+    @State private var language: AppLanguage = ReleaseScope.fixedLanguage
+        ?? (Locale.preferredLanguages.first?.hasPrefix("he") == true ? .hebrew : .english)
     @State private var sex = "male"
     @State private var ageYears = 25
     @State private var heightCm = 175
@@ -34,7 +37,7 @@ public struct OnboardingScreen: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            ProgressView(value: Double(step + 1), total: Double(totalSteps))
+            ProgressView(value: Double(step + 1 - Self.firstStep), total: Double(totalSteps - Self.firstStep))
                 .padding(.horizontal)
                 .padding(.top, 8)
 
@@ -52,7 +55,7 @@ public struct OnboardingScreen: View {
             .animation(.default, value: step)
 
             HStack {
-                if step > 0 {
+                if step > Self.firstStep {
                     Button { step -= 1 } label: { Text("back", bundle: .module) }
                         .buttonStyle(.bordered)
                 }

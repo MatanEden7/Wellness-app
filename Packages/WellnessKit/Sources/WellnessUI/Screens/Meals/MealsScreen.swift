@@ -48,27 +48,7 @@ public struct MealsScreen: View {
             }
 
             Section {
-                if timeframeRaw == "week" {
-                    // Global Day/Week mode (GAP-6): the 7 days ending on the picked day.
-                    VStack(spacing: 4) {
-                        Text("mealsWeekSummary", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        NutritionSummaryRow(
-                            kcal: mealStore.weekAverageKcal,
-                            protein: mealStore.weekTotalProtein / 7,
-                            carbs: mealStore.weekTotalCarbs / 7,
-                            fat: mealStore.weekTotalFat / 7
-                        )
-                        Text("perDayAverage", bundle: .module)
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                } else {
-                    // The sum of the meal rows listed below, not a re-rounding of the
-                    // unrounded total (UI-9).
-                    NutritionSummaryRow(totals: DisplayedMacros(meals: mealStore.todayMeals))
-                }
+                summaryBars
             }
 
             // Vitamins & minerals: only when switched on in Settings.
@@ -135,49 +115,22 @@ public struct MealsScreen: View {
                 Text("favorites", bundle: .module)
             }
 
-            // MARK: - Planned Meals
+            // MARK: - Daily menu
+            // One list for the day: what was eaten, then what's still planned.
+            // Tap the circle on a planned meal to log it.
 
             Section {
-                let events = plannedMealEvents
-                if events.isEmpty {
-                    Text("noPlannedMeals", bundle: .module)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(events) { event in
-                        PlannedMealRow(event: event)
-                            .contextMenu {
-                                if let tId = event.templateId,
-                                   let template = mealStore.mealTemplates.first(where: { $0.id == tId }) {
-                                    Button {
-                                        Task { await logPlanned(event, template: template) }
-                                    } label: {
-                                        Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
-                                    }
-                                    // Already logged (a meal links to this event) or a
-                                    // tap is in flight: don't allow a second log (DATA-7).
-                                    .disabled(isLogged(event) || loggingEventIds.contains(event.id))
-                                }
-                            }
-                    }
+                let eatenEvents = completedMealEvents.filter { event in
+                    !completedMeals.contains { $0.sourceEventId == event.id }
                 }
-            } header: {
-                Text("plannedMeals", bundle: .module)
-            }
-
-            // MARK: - Completed Meals
-
-            Section {
-                let events = completedMealEvents
-                if completedMeals.isEmpty && events.isEmpty {
+                let planned = plannedMealEvents
+                if completedMeals.isEmpty && eatenEvents.isEmpty && planned.isEmpty {
                     ContentUnavailableView(
                         String(localized: "noMealsLogged", bundle: .module),
                         systemImage: "fork.knife",
                         description: Text("tapToLogMeal", bundle: .module)
                     )
                 } else {
-                    ForEach(events) { event in
-                        CompletedEventRow(event: event)
-                    }
                     ForEach(completedMeals) { meal in
                         NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
                             MealRow(meal: meal)
@@ -201,9 +154,33 @@ public struct MealsScreen: View {
                             }
                         }
                     }
+                    ForEach(eatenEvents) { event in
+                        CompletedEventRow(event: event)
+                    }
+                    ForEach(planned) { event in
+                        let template = event.templateId.flatMap { tId in
+                            mealStore.mealTemplates.first { $0.id == tId }
+                        }
+                        // Already logged (a meal links to this event) or a tap is
+                        // in flight: don't allow a second log (DATA-7).
+                        let canLog = template != nil && !isLogged(event) && !loggingEventIds.contains(event.id)
+                        PlannedMealRow(event: event, canLog: canLog) {
+                            if let template { Task { await logPlanned(event, template: template) } }
+                        }
+                        .contextMenu {
+                            if let template {
+                                Button {
+                                    Task { await logPlanned(event, template: template) }
+                                } label: {
+                                    Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
+                                }
+                                .disabled(!canLog)
+                            }
+                        }
+                    }
                 }
             } header: {
-                Text("completedMeals", bundle: .module)
+                Text("mealsDailyMenu", bundle: .module)
             }
         }
         #if os(iOS)
@@ -248,6 +225,34 @@ public struct MealsScreen: View {
         } message: {
             Text("saveFailed", bundle: .module)
         }
+    }
+
+    /// The Dashboard's four bars, compact. Week mode shows the per-day average
+    /// of the 7 days ending on the picked day against the daily targets.
+    @ViewBuilder
+    private var summaryBars: some View {
+        let isWeek = timeframeRaw == "week"
+        let shown = isWeek
+            ? DisplayedMacros(NutritionMacros(
+                kcal: mealStore.weekAverageKcal,
+                protein: mealStore.weekTotalProtein / 7,
+                carbs: mealStore.weekTotalCarbs / 7,
+                fat: mealStore.weekTotalFat / 7))
+            // The sum of the meal rows listed below (UI-9).
+            : DisplayedMacros(meals: mealStore.todayMeals)
+        VStack(alignment: .leading, spacing: 6) {
+            if isWeek {
+                Text(verbatim: "\(String(localized: "mealsWeekSummary", bundle: .module)) · \(String(localized: "perDayAverage", bundle: .module))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            if let profile = profileStore.profile {
+                NutritionBars(shown: shown, targets: Preferences().effectiveTargets(for: profile), style: .compact)
+            } else {
+                NutritionSummaryRow(totals: shown)
+            }
+        }
+        .padding(.vertical, 2)
     }
 
     private func reload() async {
@@ -322,14 +327,27 @@ struct MealFavoriteRow: View {
 
 struct PlannedMealRow: View {
     let event: ScheduledEvent
+    var canLog = false
+    var log: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(event.title)
-                .font(.headline)
-            Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(event.title)
+                    .font(.headline)
+                Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(action: log) {
+                Image(systemName: "circle")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .disabled(!canLog)
+            .accessibilityLabel(Text("logMeal", bundle: .module))
         }
         .padding(.vertical, 2)
     }

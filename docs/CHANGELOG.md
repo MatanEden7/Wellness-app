@@ -5,6 +5,20 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Hebrew-only first release, equal nutrition bars, daily menu (2026-12-10)
+
+- **`ReleaseScope`** (`WellnessServices`): features left out of the first release are
+  parked behind flags, not deleted.
+- **Hebrew only** (`hebrewOnly`): the interface language is pinned to Hebrew at launch (app
+  and widgets), the onboarding language step and Settings → Language are hidden, and an
+  existing English install has its content switched to Hebrew once. BMR/TDEE labels
+  translated.
+- **Dashboard:** the big calorie figure and its wide bar are parked (`showsCalorieHero`);
+  calories, protein, carbs and fat are four equal bars (`NutritionBars`).
+- **Meals:** the same bars in a compact 2×2 grid replace the totals row. "Planned Meals" and
+  "Meals Eaten" are one section, **Daily Menu** (התפריט היומי): eaten first, then still
+  planned, each with a circle that logs it. A planned meal already logged no longer shows twice.
+
 ### Branch 6: solo app, insights, adaptive target (2026-12-01)
 
 - **Coaching layer removed** from this branch (trainer roster, invites, join code, start-path

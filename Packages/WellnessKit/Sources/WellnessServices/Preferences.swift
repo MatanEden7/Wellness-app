@@ -6,6 +6,10 @@ public struct EffectiveTargets: Sendable, Equatable {
     public var protein: Double
     public var carbs: Double
     public var fat: Double
+
+    public init(kcal: Double, protein: Double, carbs: Double, fat: Double) {
+        self.kcal = kcal; self.protein = protein; self.carbs = carbs; self.fat = fat
+    }
 }
 
 public final class Preferences: @unchecked Sendable {

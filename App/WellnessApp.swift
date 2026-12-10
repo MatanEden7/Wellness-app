@@ -41,6 +41,9 @@ final class AppLauncher {
     private(set) var state: State
 
     init() {
+        // Before anything reads a localized string: Hebrew-only releases pin the
+        // interface language even on an English device (ReleaseScope).
+        ReleaseScope.enforceLanguage()
         #if DEBUG
         // Before the store is opened, so a reset run really starts clean.
         UITestSupport.applyPreLaunchState()
@@ -207,6 +210,7 @@ struct AppContentView: View {
             await UITestSupport.applyPostLaunchState(container: environment.container)
             #endif
             await stores.loadAll()
+            await switchContentToReleaseLanguageIfNeeded()
             #if DEBUG
             if UITestSupport.shouldDemoSeed {
                 await environment.demoSeeder.seedDemoData()
@@ -252,6 +256,16 @@ struct AppContentView: View {
                 break
             }
         }
+    }
+
+    /// A profile set up in English before the release went Hebrew-only gets its
+    /// foods, exercises, templates and events rewritten in Hebrew, once.
+    private func switchContentToReleaseLanguageIfNeeded() async {
+        guard let language = ReleaseScope.fixedLanguage,
+              stores.profile.hasProfile,
+              SetupFlags.isSetupComplete(),
+              SetupFlags.resolvedContentLanguage() != language else { return }
+        _ = await environment.regenerator.switchLanguage(language)
     }
 
     /// Finishes an interrupted setup (killed mid-seed) and rebuilds reminders.

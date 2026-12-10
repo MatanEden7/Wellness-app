@@ -8904,7 +8904,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "BMR"
+            "value": "חילוף חומרים במנוחה"
           }
         }
       }
@@ -10128,7 +10128,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "TDEE"
+            "value": "הוצאה יומית כוללת"
           }
         }
       }
@@ -22446,6 +22446,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "צליל תזכורות"
+          }
+        }
+      }
+    },
+    "mealsDailyMenu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Menu"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התפריט היומי"
           }
         }
       }
