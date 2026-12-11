@@ -4,6 +4,26 @@ Updated after every completed work session. Most recent first.
 
 ---
 
+## 2026-12-11 — Apple Health, iCloud groundwork, finish-credits run
+
+**Current task:** branch `finish-credits-20261211-1641` (from `6`, which got everything
+before it committed). Nothing pushed.
+
+**Last completed:**
+- Branch 6: Apple Health and Watch data (read + write), long-press menus, floating "+",
+  centered layout, empty Favourites hidden, schema 2.0.0 iCloud-ready (sync parked).
+- Run: reminder buttons work from the Watch (background actions) and Watch Smart Stack
+  Live Activities; TS-4/5/6, L6, ARC-9 fixed (no known issues left); screenshot tour
+  (`UITests/ScreenshotTourTests`) over every page, sheet and menu; review fixes — Hebrew
+  weekday letters, spaced units, full-word analytics ranges, template rest length,
+  reps × weight order, whole grams, food picker self-loads.
+- All fast tests green; app built for the simulator and installed on the iPhone.
+
+**Next task:** user checks the run on the phone; P3 Watch app once a Watch is paired;
+iCloud switch-on needs the paid developer account (`docs/ICLOUD_SYNC.md`).
+
+---
+
 ## 2026-12-01 — Branch 6: solo app and the "accurate" pass
 
 **Current task:** branch `6` is ready for a manual test pass. Nothing pushed.

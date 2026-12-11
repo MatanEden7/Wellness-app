@@ -4,30 +4,32 @@ Snapshot only. Update when overall project status changes, not on every commit.
 See `CLAUDE.md` for the doc-tracking rules and `.claude/commands/status.md` /
 `big-status.md` / `my-status.md` for how to regenerate this.
 
-Last updated: 2026-12-01 (branch `6`)
+Last updated: 2026-12-11 (branch `finish-credits-20261211-1641`)
 
 ## Current task
 
-Branch **`6`** (from `5.5`): the solo app. Coaching removed (kept on `5.5`); insights,
-adaptive calorie target, last-time / next-weight hints, recent foods and "Log again", and
-the FR/TS fixes are in. Ready for a manual test pass. Nothing pushed or merged.
+Branch **`finish-credits-20261211-1641`** (from `6`): Apple Health + Watch data, Watch
+reminder actions and Smart Stack Live Activities, iCloud-ready store (sync parked), the
+remaining test-suite issues fixed, and a screenshot-review fix pass. Hebrew-only release
+scope. Nothing pushed or merged.
 
 ## Health
 
 | Area | Status |
 |---|---|
-| `swift test` | **805 green**, 1 known issue (TS-4), ~10 s |
-| App + widget + UITests build | Clean, **0 warnings** |
-| E2E (XCUITest) | Trimmed to the solo paths (2 tests); not run |
+| `swift test` (`tools/test.sh fast`) | **All green, 0 known issues** |
+| App + widget build | Clean (simulator and device) |
+| Screenshot tour (XCUITest) | Run 2026-12-11: every page, sheet, add menu |
+| Device | Installed on the iPhone 18 Pro Max |
 | CI | Not run (nothing pushed) |
-| Simulator | Not installed this session (none booted) |
 
 ## Needs you
 
 - **Branch 6:** a manual pass, then decide when `6` (or `5.5`) merges to `main`.
 - **FR-E** (two reset buttons) and **FR-G** (backup encryption / Face ID) in `docs/ISSUES.md`.
-- **Next tier, needs a decision:** barcode scanning with Open Food Facts (network), HealthKit
-  (sleep, weight, steps), iCloud backup (CloudKit entitlement).
+- **Paid Apple Developer account** to switch on iCloud sync (`docs/ICLOUD_SYNC.md`).
+- **Apple Watch** paired, for the Watch app (ROADMAP P3) and to check reminder actions on the wrist.
+- **Next tier, needs a decision:** barcode scanning with Open Food Facts (network).
 - **E2E run** (it resets the simulator's app data). `main`/`rc` stop at 2026-08-21.
 - **Disk cleanup:** about 34 GB of Flutter caches and untracked folders. Commands are in
   `docs/DEBUG.md` → REPO-3.
