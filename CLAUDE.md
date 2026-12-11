@@ -21,6 +21,8 @@ Reference-only, not part of the auto-tracked set above — read them, but they d
 get a standing "update when" trigger: `docs/APP_FEATURES.md` (one-page feature
 summary), `docs/RELEASE.md` (release checklist, walked by
 `/release`), `docs/TESTING.md` (test-suite and CI reference),
+`docs/UI_ALIGNMENT.md` (what is centered and what is not — check before changing alignment),
+`docs/ICLOUD_SYNC.md` (iCloud sync: what is ready, how to switch it on, schema rules),
 `docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform — a **different
 product** for the `trainer-platform` branch; deliberately outside `docs/ROADMAP.md`'s
 local-first scope discipline).

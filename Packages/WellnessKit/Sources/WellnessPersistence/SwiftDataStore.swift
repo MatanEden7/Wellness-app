@@ -26,7 +26,8 @@ public actor SwiftDataStore {
     }
 
     /// Includes tombstones. Only for insert, which must revive a tombstoned row
-    /// rather than create a duplicate — `uid` is `@Attribute(.unique)`, and
+    /// rather than create a duplicate — ids are kept unique here (CloudKit forbids a
+    /// `.unique` constraint; `deduplicate()` cleans up what sync brings in), and
     /// re-inserting a deleted id is exactly what backup restore does (D32).
     private func findIncludingTombstoned<T: PersistentModel & UIDKeyed>(
         _ type: T.Type, uid target: String
@@ -72,6 +73,52 @@ public actor SwiftDataStore {
         try purge(SDScheduledEvent.self);    try purge(SDUserProfile.self)
         try purge(SDEventOccurrence.self)
         try modelContext.save()
+    }
+}
+
+// MARK: - Duplicate cleanup (iCloud readiness)
+
+extension SwiftDataStore {
+    /// Merges rows that share an id, keeping the most recently written one.
+    ///
+    /// Without a `.unique` constraint (CloudKit forbids it) two devices that each
+    /// create or restore the same id end up with two rows once iCloud syncs. Run
+    /// after a sync import; on a device-only store it finds nothing. Returns how
+    /// many rows it removed.
+    @discardableResult
+    public func deduplicate() throws -> Int {
+        var removed = 0
+        removed += try dedupe(SDFoodItem.self)
+        removed += try dedupe(SDMeal.self)
+        removed += try dedupe(SDMealItem.self)
+        removed += try dedupe(SDMealTemplate.self)
+        removed += try dedupe(SDMealTemplateItem.self)
+        removed += try dedupe(SDExercise.self)
+        removed += try dedupe(SDWorkoutTemplate.self)
+        removed += try dedupe(SDTemplateExercise.self)
+        removed += try dedupe(SDWorkoutSession.self)
+        removed += try dedupe(SDSetEntry.self)
+        removed += try dedupe(SDSleepEntry.self)
+        removed += try dedupe(SDBodyWeightEntry.self)
+        removed += try dedupe(SDScheduledEvent.self)
+        removed += try dedupe(SDEventOccurrence.self)
+        // One profile row: keep the newest under the fixed key.
+        let profiles = try modelContext.fetch(FetchDescriptor<SDUserProfile>())
+            .sorted { $0.syncUpdatedAt > $1.syncUpdatedAt }
+        for extra in profiles.dropFirst() { modelContext.delete(extra); removed += 1 }
+        if removed > 0 { try modelContext.save() }
+        return removed
+    }
+
+    private func dedupe<T: PersistentModel & SyncTracked & UIDKeyed>(_ type: T.Type) throws -> Int {
+        let rows = try modelContext.fetch(FetchDescriptor<T>())
+        var removed = 0
+        for (_, copies) in Dictionary(grouping: rows, by: \.uid) where copies.count > 1 {
+            // Newest write wins; a tombstone written last wins too (the delete is newest).
+            let ordered = copies.sorted { $0.syncUpdatedAt > $1.syncUpdatedAt }
+            for extra in ordered.dropFirst() { modelContext.delete(extra); removed += 1 }
+        }
+        return removed
     }
 }
 

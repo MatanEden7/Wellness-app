@@ -5,6 +5,55 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### iCloud-ready store (2026-12-11)
+
+- Schema 2.0.0: unique constraints dropped and a default on every attribute, so the
+  store can mirror to iCloud (CloudKit). Existing data upgrades in place (1.0.0 frozen,
+  lightweight migration, tested from an on-disk 1.0.0 store).
+- `deduplicate()` merges copies of one id; `CloudKitSchemaTests` keeps the schema legal.
+- Sync itself stays off (`ReleaseScope.syncsToICloud`); switch-on steps in
+  `docs/ICLOUD_SYNC.md` (needs the paid developer account).
+
+### Apple Health and Apple Watch (2026-12-11)
+
+- **Settings → Apple Health** connects (one permission sheet) and disconnects. Off until
+  the user connects; a Dashboard card offers it once ("Later" hides it).
+- **Reads** (iPhone + Apple Watch): steps, active calories, exercise minutes, resting /
+  latest heart rate, workouts (with calories, distance, average heart rate), sleep, weight.
+  A year of history, refreshed on launch, on foreground and on pull-to-refresh.
+- **Writes**: finished workouts (strength training, shows in Fitness), new weigh-ins,
+  finished nights.
+- **Shown**: Dashboard "Today's activity" card; Workouts "From Apple Health" section;
+  the Watch's recording (kcal, heart rate) on a finished session; Health nights in Sleep
+  (read-only, heart icon); Health sleep and weight feed Analytics, insights and the
+  suggested calorie target.
+- **Nothing counted twice** (`HealthMerge`): the app's own writes are skipped on read, a
+  logged night or same-day weigh-in wins over Health's, and a Watch workout that overlaps
+  a logged session by at least half is that session.
+
+### Finish without confirming, long-press everywhere, icon quick actions (2026-12-11)
+
+- **Finish workout** ends the session at once; the "Finish workout?" dialog is parked
+  (`ReleaseScope.confirmsFinishWorkout`).
+- **Long-press menus** on calendar events (edit, done / not done, delete), sleep entries,
+  weigh-ins, exercises and foods (edit, delete), today's planned workouts (start, mark
+  done), recent workouts (repeat, delete) and completed-set chips (edit, delete).
+- **App-icon quick actions:** New meal, Workouts, Sleep, Calendar (via `PendingDeepLinkStore`).
+- **Xcode 27:** SwiftPM now compiles `.xcstrings`, so the catalog audits read the source
+  file (`CatalogSource`).
+
+### Floating add button, centered layout, meal long-press menus (2026-12-10)
+
+- **Floating "+"** above the tab bar (leading side, over Home) on Meals, Workouts and Sleep
+  replaces the toolbar add/list buttons. Meals: quick meal, from template, new meal
+  template, new food, meal templates, food catalog.
+- **Centering pass** — summary cards, card titles and single actions centered; lists and
+  forms unchanged. Full record: `docs/UI_ALIGNMENT.md`.
+- **Meals long-press:** eaten meal → add food, log again, delete (a deleted plan-linked
+  meal puts the plan back to planned); planned meal → log, add food, delete (this day /
+  every day for repeating plans).
+- **Meals bars** always show the picked day, at Dashboard size.
+
 ### Hebrew-only first release, equal nutrition bars, daily menu (2026-12-10)
 
 - **`ReleaseScope`** (`WellnessServices`): features left out of the first release are

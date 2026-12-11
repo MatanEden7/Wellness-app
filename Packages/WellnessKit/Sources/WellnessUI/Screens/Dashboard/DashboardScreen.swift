@@ -16,6 +16,7 @@ public struct DashboardScreen: View {
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
+    @Environment(HealthFeatureStore.self) private var health
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -88,6 +89,10 @@ public struct DashboardScreen: View {
                     .accessibilityLabel(Text("analyticsLogWeight", bundle: .module))
                 }
 
+                // Apple Health: today's steps, calories and heart rate, or the offer to connect.
+                HealthActivityCard(summary: health.today)
+                HealthConnectCard()
+
                 InsightsSection(insights: analyticsStore.insights)
 
                 if workoutStore.activeSession != nil {
@@ -155,7 +160,7 @@ public struct DashboardScreen: View {
         VStack(spacing: 14) {
             Text(isWeek ? "weeklyNutrition" : "todaysNutrition", bundle: .module)
                 .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
 
             // Parked for the first release (ReleaseScope): the big calorie figure
             // and its wide bar. Calories are one bar among the macros instead.
@@ -212,10 +217,10 @@ public struct DashboardScreen: View {
         let planned = events.filter { $0.status == .planned }.count
         let done = events.filter { $0.status == .completed }.count
 
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(spacing: 6) {
             Text("todaysSchedule", bundle: .module)
                 .font(.headline)
-            HStack {
+            HStack(spacing: 16) {
                 Label(String(localized: "doneCount \(done)", bundle: .module), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                 Label(String(localized: "plannedCount \(planned)", bundle: .module), systemImage: "circle")
@@ -223,7 +228,7 @@ public struct DashboardScreen: View {
             }
             .font(.subheadline)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding()
         .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))

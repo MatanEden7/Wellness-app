@@ -6,7 +6,7 @@ import Testing
 struct HebrewLocalizationQualityTests {
 
     private func loadCatalog() throws -> [String: Any] {
-        let url = try #require(Bundle.module.url(forResource: "Localizable", withExtension: "xcstrings"))
+        let url = try #require(CatalogSource.url)
         let data = try Data(contentsOf: url)
         let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
         return json["strings"] as! [String: Any]
@@ -36,6 +36,7 @@ struct HebrewLocalizationQualityTests {
         "onboardingBMR",  // acronym, used as-is in Hebrew fitness writing
         "onboardingTDEE", // ditto
         "english",        // language endonym: English is listed as "English"
+        "appleHealth",    // Apple's product name — Apple keeps it in English in Hebrew iOS
     ]
 
     @Test("Hebrew translations contain Hebrew characters")

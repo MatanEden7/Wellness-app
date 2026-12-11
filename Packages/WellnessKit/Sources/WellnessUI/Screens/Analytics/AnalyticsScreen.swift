@@ -171,6 +171,7 @@ struct NutritionChartSection: View {
                 MacroStat(label: "analyticsAvgCarbs", value: gramsValue(totals.avgCarbs.rounded()), color: theme.carbs)
                 MacroStat(label: "analyticsAvgFat", value: gramsValue(totals.avgFat.rounded()), color: theme.fat)
             }
+            .frame(maxWidth: .infinity)
             .padding(.top, 4)
         }
     }
@@ -254,6 +255,7 @@ struct TrainingChartSection: View {
                 // Completed sessions only: an abandoned one isn't training done.
                 MacroStat(label: "analyticsTotalSets", value: "\(completed.flatMap(\.sets).count)", color: theme.workout.opacity(0.7))
             }
+            .frame(maxWidth: .infinity)
             .padding(.top, 4)
         }
     }
@@ -321,6 +323,7 @@ struct SleepChartSection: View {
                     color: theme.sleep.opacity(0.7)
                 )
             }
+            .frame(maxWidth: .infinity)
             .padding(.top, 4)
         }
     }
@@ -406,6 +409,7 @@ struct BodyWeightChartSection: View {
                               value: progress.weeklyRateKg.map { signedKgText($0) } ?? "—",
                               color: changeColor(progress.weeklyRateKg))
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.top, 4)
             }
 
@@ -464,6 +468,7 @@ struct ChartCard<Content: View>: View {
                 Text(title, bundle: .module)
                     .font(.headline)
             }
+            .frame(maxWidth: .infinity)
             content
         }
         .padding()

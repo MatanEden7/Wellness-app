@@ -44,6 +44,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>האפליקציה קוראת מ-Apple Health את המשקל, השינה, הצעדים, הקלוריות הפעילות, הדופק והאימונים (גם מה-Apple Watch) כדי להציג אותם ולחשב את היעדים שלך. הנתונים נשארים במכשיר.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>האפליקציה שומרת ב-Apple Health את האימונים, המשקל והשינה שאתה רושם בה, כדי שיופיעו גם באפליקציות כושר ובריאות.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>

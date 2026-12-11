@@ -77,6 +77,27 @@ public struct CalendarScreen: View {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
+                        .contextMenu {
+                            Button { editingEvent = event } label: {
+                                Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
+                            }
+                            Button {
+                                Task {
+                                    if event.status == .completed {
+                                        try? await calendarStore.reopenEvent(event.id, on: selectedDate)
+                                    } else {
+                                        try? await calendarStore.completeEvent(event.id, on: selectedDate)
+                                    }
+                                }
+                            } label: {
+                                Label(String(localized: event.status == .completed ? "markNotDone" : "markDone", bundle: .module),
+                                      systemImage: event.status == .completed ? "circle" : "checkmark.circle")
+                            }
+                            Divider()
+                            Button(role: .destructive) { requestDelete(event) } label: {
+                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                            }
+                        }
                     }
                 }
             }

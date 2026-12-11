@@ -40,6 +40,20 @@ public struct FoodCatalogScreen: View {
                         }
                     }
                 }
+                .contextMenu {
+                    Button { editingFood = food } label: {
+                        Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
+                    }
+                    // Starter foods can be edited but not deleted, as with the swipe.
+                    if !food.isStarter {
+                        Divider()
+                        Button(role: .destructive) {
+                            Task { await mealStore.attempt { try await mealStore.deleteFood(id: food.id) } }
+                        } label: {
+                            Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                        }
+                    }
+                }
             }
         }
         .navigationTitle(Text("foodCatalog", bundle: .module))

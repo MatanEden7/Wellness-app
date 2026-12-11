@@ -20,6 +20,7 @@ public struct WorkoutSessionScreen: View {
     @State private var addedExercises: [TemplateExercise] = []
     @State private var extraSets: [String: Int] = [:]
     @State private var showExercisePicker = false
+    @Environment(HealthFeatureStore.self) private var health
     @State private var showFinishConfirm = false
     @State private var currentExerciseIndex = 0
 
@@ -65,7 +66,7 @@ public struct WorkoutSessionScreen: View {
         .toolbar {
             if session?.endedAt == nil {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { showFinishConfirm = true } label: {
+                    Button { requestFinish() } label: {
                         Image(systemName: "stop.fill")
                     }
                     .accessibilityLabel(Text("a11yFinishWorkout", bundle: .module))
@@ -79,14 +80,7 @@ public struct WorkoutSessionScreen: View {
             }
         }
         .confirmationDialog(String(localized: "finishWorkoutQuestion", bundle: .module), isPresented: $showFinishConfirm) {
-            Button(String(localized: "completeWorkout", bundle: .module)) {
-                Task {
-                    let ok = await workoutStore.perform("endSession") {
-                        try await workoutStore.endSession(sessionId)
-                    }
-                    if ok { dismiss() }
-                }
-            }
+            Button(String(localized: "completeWorkout", bundle: .module)) { finishWorkout() }
             Button(String(localized: "cancel", bundle: .module), role: .cancel) {}
         }
         .sheet(isPresented: $showExercisePicker) {
@@ -332,18 +326,21 @@ public struct WorkoutSessionScreen: View {
 
     @ViewBuilder
     private func exerciseHeader(exercise: Exercise, exerciseIds: [String], currentIndex: Int) -> some View {
+        // ‹ name › — the exercise centered between its previous / next buttons.
         HStack {
-            VStack(alignment: .leading, spacing: 4) {
+            previousButton(currentIndex: currentIndex)
+            VStack(spacing: 4) {
                 Text(exercise.name)
                     .font(.title3.bold())
+                    .multilineTextAlignment(.center)
                 if let muscle = exercise.primaryMuscle {
                     Text(muscleLabel(muscle))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer()
-            navigationButtons(exerciseIds: exerciseIds, currentIndex: currentIndex)
+            .frame(maxWidth: .infinity)
+            nextButton(exerciseIds: exerciseIds, currentIndex: currentIndex)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -358,30 +355,37 @@ public struct WorkoutSessionScreen: View {
     @ViewBuilder
     private func navigationButtons(exerciseIds: [String], currentIndex: Int) -> some View {
         HStack(spacing: 4) {
-            Button {
-                stopRestTimer()
-                withAnimation { currentExerciseIndex = max(currentIndex - 1, 0) }
-            } label: {
-                Image(systemName: "chevron.backward")
-                    .font(.body.bold())
-            }
-            .disabled(currentIndex == 0)
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .accessibilityLabel(Text("a11yPreviousExercise", bundle: .module))
-
-            Button {
-                stopRestTimer()
-                withAnimation { currentExerciseIndex = min(currentIndex + 1, exerciseIds.count - 1) }
-            } label: {
-                Image(systemName: "chevron.forward")
-                    .font(.body.bold())
-            }
-            .disabled(currentIndex >= exerciseIds.count - 1)
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .accessibilityLabel(Text("nextExercise", bundle: .module))
+            previousButton(currentIndex: currentIndex)
+            nextButton(exerciseIds: exerciseIds, currentIndex: currentIndex)
         }
+    }
+
+    private func previousButton(currentIndex: Int) -> some View {
+        Button {
+            stopRestTimer()
+            withAnimation { currentExerciseIndex = max(currentIndex - 1, 0) }
+        } label: {
+            Image(systemName: "chevron.backward")
+                .font(.body.bold())
+        }
+        .disabled(currentIndex == 0)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .accessibilityLabel(Text("a11yPreviousExercise", bundle: .module))
+    }
+
+    private func nextButton(exerciseIds: [String], currentIndex: Int) -> some View {
+        Button {
+            stopRestTimer()
+            withAnimation { currentExerciseIndex = min(currentIndex + 1, exerciseIds.count - 1) }
+        } label: {
+            Image(systemName: "chevron.forward")
+                .font(.body.bold())
+        }
+        .disabled(currentIndex >= exerciseIds.count - 1)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .accessibilityLabel(Text("nextExercise", bundle: .module))
     }
 
     // MARK: Current Set Display (editable reps + weight)
@@ -517,7 +521,7 @@ public struct WorkoutSessionScreen: View {
                 .foregroundStyle(.secondary)
             navigationButtons(exerciseIds: exerciseIds, currentIndex: currentIndex)
             Button {
-                showFinishConfirm = true
+                requestFinish()
             } label: {
                 Label(String(localized: "finishWorkout", bundle: .module), systemImage: "checkmark.circle.fill")
             }
@@ -626,6 +630,20 @@ public struct WorkoutSessionScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(Text("editSet", bundle: .module))
+                    .contextMenu {
+                        Button { editingSet = set } label: {
+                            Label(String(localized: "editSet", bundle: .module), systemImage: "pencil")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            Task {
+                                await workoutStore.perform("deleteSet") { try await workoutStore.deleteSet(id: set.id) }
+                                await refreshSession()
+                            }
+                        } label: {
+                            Label(String(localized: "deleteSet", bundle: .module), systemImage: "trash")
+                        }
+                    }
                 }
             }
         }
@@ -669,7 +687,7 @@ public struct WorkoutSessionScreen: View {
                         icon: "checkmark.circle.fill",
                         color: .orange
                     ) {
-                        showFinishConfirm = true
+                        requestFinish()
                     }
                 } else {
                     actionButtonBody(
@@ -770,6 +788,12 @@ public struct WorkoutSessionScreen: View {
                     Text("\(session.sets.count) sets completed", bundle: .module)
                         .font(.body)
                         .foregroundStyle(.secondary)
+                    // The Apple Watch's recording of this session, if it ran one.
+                    if let watch = HealthMerge.watchRecording(of: session, in: health.workouts) {
+                        HealthWorkoutRow(workout: watch)
+                            .padding(12)
+                            .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                    }
                 }
                 .padding(.vertical, 24)
 
@@ -829,6 +853,24 @@ public struct WorkoutSessionScreen: View {
 
     /// Ends the rest once its end date has passed. `alert` is false when the view
     /// simply re-enters the foreground after the rest ended while away.
+    /// Finish straight away; the "Finish workout?" dialog is parked (ReleaseScope).
+    private func requestFinish() {
+        if ReleaseScope.confirmsFinishWorkout {
+            showFinishConfirm = true
+        } else {
+            finishWorkout()
+        }
+    }
+
+    private func finishWorkout() {
+        Task {
+            let ok = await workoutStore.perform("endSession") {
+                try await workoutStore.endSession(sessionId)
+            }
+            if ok { dismiss() }
+        }
+    }
+
     private func finishRestIfDue(alert: Bool) {
         guard let timer = restTimer, timer.isFinished(at: .now) else { return }
         restTimer = nil

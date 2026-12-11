@@ -6,7 +6,7 @@ import Testing
 struct RTLAndCompletenessTests {
 
     private func loadCatalog() throws -> [String: Any] {
-        let url = try #require(Bundle.module.url(forResource: "Localizable", withExtension: "xcstrings"))
+        let url = try #require(CatalogSource.url)
         let data = try Data(contentsOf: url)
         let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
         return json["strings"] as! [String: Any]

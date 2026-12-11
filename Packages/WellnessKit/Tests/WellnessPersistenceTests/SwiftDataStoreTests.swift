@@ -112,9 +112,11 @@ struct SwiftDataStoreTests {
     @Test("the versioned schema covers every model in the container schema")
     func versionedSchemaMatchesContainerSchema() {
         let v1 = Schema(WellnessSchemaV1.models)
+        let v2 = Schema(WellnessSchemaV2.models)
         #expect(Set(v1.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
-        #expect(WellnessMigrationPlan.schemas.count == 1)
-        #expect(WellnessMigrationPlan.stages.isEmpty)
+        #expect(Set(v2.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
+        #expect(WellnessMigrationPlan.schemas.count == 2)
+        #expect(WellnessMigrationPlan.stages.count == 1)
     }
 
     @Test("an on-disk store created under the migration plan reopens with its data")
@@ -135,5 +137,34 @@ struct SwiftDataStoreTests {
         }
         let reopened = SwiftDataStore(modelContainer: try open())
         #expect(try await reopened.allMeals().map(\.name) == ["Kept"])
+    }
+
+    @Test("a 1.0.0 store (as on devices today) opens as 2.0.0 with every row intact")
+    func v1StoreMigratesToV2() async throws {
+        let dir = URL.temporaryDirectory.appending(path: "schema-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "Old.store")
+
+        // Write with the frozen 1.0.0 models, no migration plan: exactly what an
+        // installed build left on disk.
+        do {
+            let v1 = Schema(versionedSchema: WellnessSchemaV1.self)
+            let old = try ModelContainer(for: v1, configurations: [ModelConfiguration(schema: v1, url: url)])
+            let context = ModelContext(old)
+            context.insert(WellnessSchemaV1.SDMeal(Fixture.meal(id: "m", name: "Old meal")))
+            context.insert(WellnessSchemaV1.SDFoodItem(Fixture.food(id: "f", name: "Old food")))
+            try context.save()
+        }
+
+        let current = try ModelContainer(
+            for: WellnessContainer.schema, migrationPlan: WellnessMigrationPlan.self,
+            configurations: [ModelConfiguration(schema: WellnessContainer.schema, url: url)])
+        let store = SwiftDataStore(modelContainer: current)
+        #expect(try await store.allMeals().map(\.name) == ["Old meal"])
+        #expect(try await store.food(byId: "f")?.name == "Old food")
+        // Still writable after the upgrade.
+        try await store.insertMeal(Fixture.meal(id: "m2", name: "New meal"))
+        #expect(try await store.allMeals().count == 2)
     }
 }

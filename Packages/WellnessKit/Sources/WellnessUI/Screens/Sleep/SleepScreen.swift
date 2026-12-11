@@ -4,6 +4,7 @@ import WellnessStores
 
 public struct SleepScreen: View {
     @Environment(SleepFeatureStore.self) private var sleepStore
+    @Environment(HealthFeatureStore.self) private var health
 
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @AppStorage("sleep_goal_hours") private var goalHours = 8.0
@@ -57,30 +58,47 @@ public struct SleepScreen: View {
                         Task { await attempt { _ = try await sleepStore.startSleep() } }
                     } label: {
                         Label(String(localized: "startSleepTimer", bundle: .module), systemImage: "moon.zzz.fill")
+                            .frame(maxWidth: .infinity)
                     }
                 }
             }
 
             Section {
-                if sleepStore.recentEntries.filter({ $0.endedAt != nil }).isEmpty {
+                if sleepStore.nights.isEmpty {
                     ContentUnavailableView(
                         String(localized: "noSleepDataTitle", bundle: .module),
                         systemImage: "moon.zzz",
                         description: Text("sleepHistoryEmpty", bundle: .module)
                     )
                 } else {
-                    ForEach(sleepStore.recentEntries.filter({ $0.endedAt != nil }).prefix(14)) { entry in
-                        Button {
-                            editingEntry = entry
-                        } label: {
+                    ForEach(sleepStore.nights.prefix(14)) { entry in
+                        if entry.isImported {
+                            // From Apple Health: shown, not editable here.
                             SleepEntryRow(entry: entry)
-                        }
-                        .tint(.primary)
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                Task { await attempt { try await sleepStore.deleteSleep(id: entry.id) } }
+                        } else {
+                            Button {
+                                editingEntry = entry
                             } label: {
-                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                                SleepEntryRow(entry: entry)
+                            }
+                            .tint(.primary)
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    Task { await attempt { try await sleepStore.deleteSleep(id: entry.id) } }
+                                } label: {
+                                    Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                                }
+                            }
+                            .contextMenu {
+                                Button { editingEntry = entry } label: {
+                                    Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
+                                }
+                                Divider()
+                                Button(role: .destructive) {
+                                    Task { await attempt { try await sleepStore.deleteSleep(id: entry.id) } }
+                                } label: {
+                                    Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                                }
                             }
                         }
                     }
@@ -90,12 +108,19 @@ public struct SleepScreen: View {
             }
         }
         .navigationTitle(Text("sleep", bundle: .module))
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
+        // Same floating "+" as Meals and Workouts.
+        .safeAreaInset(edge: .bottom) {
+            FloatingAddMenu {
                 Button { showAddSheet = true } label: {
-                    Image(systemName: "plus")
+                    Label(String(localized: "logSleep", bundle: .module), systemImage: "bed.double")
                 }
-                .accessibilityLabel(Text("logSleep", bundle: .module))
+                if sleepStore.activeSleep == nil {
+                    Button {
+                        Task { await attempt { _ = try await sleepStore.startSleep() } }
+                    } label: {
+                        Label(String(localized: "startSleepTimer", bundle: .module), systemImage: "moon.zzz.fill")
+                    }
+                }
             }
         }
         .alert(Text("somethingWentWrong", bundle: .module),
@@ -115,7 +140,10 @@ public struct SleepScreen: View {
                 AddSleepSheet(entry: entry)
             }
         }
-        .refreshable { await sleepStore.load() }
+        .refreshable {
+            await sleepStore.load()
+            await health.refresh()
+        }
     }
 
     private func attempt(_ op: () async throws -> Void) async {
@@ -213,8 +241,16 @@ struct SleepEntryRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.startedAt.formatted(date: .abbreviated, time: .omitted))
-                    .font(.subheadline)
+                HStack(spacing: 4) {
+                    Text(entry.startedAt.formatted(date: .abbreviated, time: .omitted))
+                        .font(.subheadline)
+                    if entry.isImported {
+                        Image(systemName: "heart.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.red)
+                            .accessibilityLabel(Text("fromAppleHealth", bundle: .module))
+                    }
+                }
                 if let hours = entry.durationInHours {
                     Text(hoursLabel(hours))
                         .font(.caption)

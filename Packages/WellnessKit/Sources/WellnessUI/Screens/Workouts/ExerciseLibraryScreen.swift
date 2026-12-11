@@ -28,6 +28,15 @@ public struct ExerciseLibraryScreen: View {
                         Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                     }
                 }
+                .contextMenu {
+                    Button { editingExercise = exercise } label: {
+                        Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
+                    }
+                    Divider()
+                    Button(role: .destructive) { pendingDelete = exercise } label: {
+                        Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                    }
+                }
             }
         }
         .navigationTitle(Text("exercises", bundle: .module))

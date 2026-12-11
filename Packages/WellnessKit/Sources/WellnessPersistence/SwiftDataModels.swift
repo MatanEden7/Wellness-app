@@ -5,7 +5,7 @@ import WellnessModels
 // MARK: - Food
 
 @Model final class SDFoodItem: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -14,18 +14,18 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var name: String
+    var name: String = ""
     var brand: String?
-    var unit: String
-    var kcalPerUnit: Double
-    var proteinPerUnit: Double
-    var carbsPerUnit: Double
-    var fatPerUnit: Double
-    var isStarter: Bool
-    var tagValues: [String]
-    var categoryValue: String
-    var createdAt: Date
-    var updatedAt: Date
+    var unit: String = ""
+    var kcalPerUnit: Double = 0
+    var proteinPerUnit: Double = 0
+    var carbsPerUnit: Double = 0
+    var fatPerUnit: Double = 0
+    var isStarter: Bool = false
+    var tagValues: [String] = []
+    var categoryValue: String = ""
+    var createdAt: Date = Date.distantPast
+    var updatedAt: Date = Date.distantPast
 
     init(_ m: FoodItem) {
         uid = m.id; name = m.name; brand = m.brand; unit = m.unit
@@ -63,7 +63,7 @@ import WellnessModels
 // MARK: - Meals
 
 @Model final class SDMeal: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     #Index<SDMeal>([\.date], [\.loggedAt])
 
@@ -74,11 +74,11 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var date: Int
-    var name: String
+    var date: Int = 0
+    var name: String = ""
     var note: String?
-    var createdAt: Date
-    var updatedAt: Date
+    var createdAt: Date = Date.distantPast
+    var updatedAt: Date = Date.distantPast
     var loggedAt: Date?
     var sourceEventId: String?
 
@@ -112,7 +112,7 @@ import WellnessModels
 }
 
 @Model final class SDMealItem: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     #Index<SDMealItem>([\.mealId])
 
@@ -123,13 +123,13 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var mealId: String
-    var foodId: String
-    var amount: Double
-    var kcal: Double
-    var protein: Double
-    var carbs: Double
-    var fat: Double
+    var mealId: String = ""
+    var foodId: String = ""
+    var amount: Double = 0
+    var kcal: Double = 0
+    var protein: Double = 0
+    var carbs: Double = 0
+    var fat: Double = 0
 
     init(_ m: MealItem) {
         uid = m.id; mealId = m.mealId; foodId = m.foodId
@@ -152,7 +152,7 @@ import WellnessModels
 // MARK: - Meal Templates
 
 @Model final class SDMealTemplate: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -161,13 +161,13 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var name: String
+    var name: String = ""
     var descriptionText: String?
-    var originValue: String
+    var originValue: String = ""
     var isFavorite: Bool = false
     var slotValue: String?
-    var createdAt: Date
-    var updatedAt: Date
+    var createdAt: Date = Date.distantPast
+    var updatedAt: Date = Date.distantPast
 
     init(_ m: MealTemplate) {
         uid = m.id; name = m.name; descriptionText = m.description
@@ -200,7 +200,7 @@ import WellnessModels
 }
 
 @Model final class SDMealTemplateItem: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     #Index<SDMealTemplateItem>([\.templateId])
 
@@ -211,9 +211,9 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var templateId: String
-    var foodId: String
-    var amount: Double
+    var templateId: String = ""
+    var foodId: String = ""
+    var amount: Double = 0
 
     init(_ m: MealTemplateItem) {
         uid = m.id; templateId = m.templateId; foodId = m.foodId; amount = m.amount
@@ -231,7 +231,7 @@ import WellnessModels
 // MARK: - Exercises
 
 @Model final class SDExercise: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -240,13 +240,13 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var name: String
+    var name: String = ""
     var primaryMuscle: String?
-    var unit: String
+    var unit: String = ""
     var notes: String?
-    var equipmentValues: [String]
-    var contraindicatedValues: [String]
-    var rehabValues: [String]
+    var equipmentValues: [String] = []
+    var contraindicatedValues: [String] = []
+    var rehabValues: [String] = []
     var movementPatternValue: String?
     var mechanicValue: String?
     var loadClassValue: String?
@@ -289,7 +289,7 @@ import WellnessModels
 // MARK: - Workout Templates
 
 @Model final class SDWorkoutTemplate: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -298,10 +298,10 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var name: String
+    var name: String = ""
     var notes: String?
-    var originValue: String
-    var customRest: Bool
+    var originValue: String = ""
+    var customRest: Bool = false
     var isFavorite: Bool = false
     var kindValue: String?
 
@@ -333,7 +333,7 @@ import WellnessModels
 }
 
 @Model final class SDTemplateExercise: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     #Index<SDTemplateExercise>([\.templateId])
 
@@ -344,14 +344,14 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var templateId: String
-    var exerciseId: String
-    var orderIndex: Int
-    var defaultSets: Int
+    var templateId: String = ""
+    var exerciseId: String = ""
+    var orderIndex: Int = 0
+    var defaultSets: Int = 0
     var defaultReps: Int?
     var defaultWeight: Double?
     var defaultRestSeconds: Int?
-    var isRest: Bool
+    var isRest: Bool = false
 
     init(_ m: TemplateExercise) {
         uid = m.id; templateId = m.templateId; exerciseId = m.exerciseId
@@ -378,7 +378,7 @@ import WellnessModels
 // MARK: - Workout Sessions
 
 @Model final class SDWorkoutSession: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -388,7 +388,7 @@ import WellnessModels
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
     var templateId: String?
-    var startedAt: Date
+    var startedAt: Date = Date.distantPast
     var endedAt: Date?
     var note: String?
     var sourceEventId: String?
@@ -410,7 +410,7 @@ import WellnessModels
 }
 
 @Model final class SDSetEntry: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     #Index<SDSetEntry>([\.sessionId])
 
@@ -421,10 +421,10 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var sessionId: String
-    var exerciseId: String
-    var orderIndex: Int
-    var reps: Int
+    var sessionId: String = ""
+    var exerciseId: String = ""
+    var orderIndex: Int = 0
+    var reps: Int = 0
     var weight: Double?
     var restSeconds: Int?
 
@@ -450,7 +450,7 @@ import WellnessModels
 // MARK: - Sleep
 
 @Model final class SDSleepEntry: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     #Index<SDSleepEntry>([\.startedAt])
 
@@ -461,7 +461,7 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var startedAt: Date
+    var startedAt: Date = Date.distantPast
     var endedAt: Date?
     var quality: Int?
     var note: String?
@@ -492,7 +492,7 @@ import WellnessModels
 // MARK: - Body Weight
 
 @Model final class SDBodyWeightEntry: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -501,8 +501,8 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var recordedAt: Date
-    var kg: Double
+    var recordedAt: Date = Date.distantPast
+    var kg: Double = 0
     var note: String?
 
     init(_ m: BodyWeightEntry) {
@@ -521,7 +521,7 @@ import WellnessModels
 // MARK: - Calendar
 
 @Model final class SDScheduledEvent: SyncTracked {
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -530,14 +530,14 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var title: String
+    var title: String = ""
     var descriptionText: String?
-    var typeValue: String
-    var scheduledAt: Date
+    var typeValue: String = ""
+    var scheduledAt: Date = Date.distantPast
     var completedAt: Date?
-    var statusValue: String
-    var recurrenceTypeValue: String
-    var recurrenceDays: [Int]
+    var statusValue: String = ""
+    var recurrenceTypeValue: String = ""
+    var recurrenceDays: [Int] = []
     var customInterval: Int?
     var recurrenceEndDate: Date?
     var templateId: String?
@@ -579,7 +579,7 @@ import WellnessModels
 
 @Model final class SDEventOccurrence: SyncTracked {
     /// `eventId|yyyy-MM-dd` — one row per (event, civil day).
-    @Attribute(.unique) var uid: String
+    var uid: String = ""
 
     var syncUpdatedAt: Date = Date.distantPast
     var syncDeletedAt: Date?
@@ -617,7 +617,7 @@ import WellnessModels
 // MARK: - User Profile
 
 @Model final class SDUserProfile: SyncTracked {
-    @Attribute(.unique) var key: String
+    var key: String = "profile"
 
     // Sync envelope — see SyncMetadata.swift. Defaults keep this a lightweight
     // (additive) SwiftData migration: existing stores upgrade without a mapping.
@@ -626,27 +626,27 @@ import WellnessModels
     var syncServerSeq: Int?
     var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
     var syncOwnerId: String?
-    var sex: String
-    var ageYears: Int
-    var heightCm: Int
-    var weightKg: Double
-    var goal: String
-    var activityLevel: String
-    var trainingDaysPerWeek: Int
-    var trainingExperience: String
-    var equipment: [String]
-    var dietType: String
-    var mealCountPerDay: String
-    var exclusions: [String]
-    var injuries: [String]
-    var energyUnit: String
-    var weightUnit: String
-    var bmr: Double
-    var tdee: Double
-    var calorieTarget: Double
-    var proteinTargetG: Double
-    var fatTargetG: Double
-    var carbsTargetG: Double
+    var sex: String = ""
+    var ageYears: Int = 0
+    var heightCm: Int = 0
+    var weightKg: Double = 0
+    var goal: String = ""
+    var activityLevel: String = ""
+    var trainingDaysPerWeek: Int = 0
+    var trainingExperience: String = ""
+    var equipment: [String] = []
+    var dietType: String = ""
+    var mealCountPerDay: String = ""
+    var exclusions: [String] = []
+    var injuries: [String] = []
+    var energyUnit: String = ""
+    var weightUnit: String = ""
+    var bmr: Double = 0
+    var tdee: Double = 0
+    var calorieTarget: Double = 0
+    var proteinTargetG: Double = 0
+    var fatTargetG: Double = 0
+    var carbsTargetG: Double = 0
 
     init(_ m: UserProfile) {
         key = "profile"

@@ -19,6 +19,9 @@ public struct SettingsScreen: View {
                 NavigationLink(value: AppRoute.settingsNotifications) {
                     Label(String(localized: "notifications", bundle: .module), systemImage: "bell")
                 }
+                NavigationLink(value: AppRoute.settingsHealth) {
+                    Label(String(localized: "appleHealth", bundle: .module), systemImage: "heart")
+                }
             }
 
             Section(header: Text("dashboardTimeframe", bundle: .module)) {

@@ -10,12 +10,29 @@ import WellnessModels
 ///   the language pickers and the content-language switch stay in the code.
 /// - The big calorie number and bar on the Dashboard (`showsCalorieHero`):
 ///   calories are now one bar among the macros.
+/// - The "Finish workout?" confirmation (`confirmsFinishWorkout`): Finish ends the
+///   workout at once.
+/// - The empty Favourites sections on Meals and Workouts (`showsEmptyFavorites`):
+///   the section only appears once something is starred.
 public enum ReleaseScope {
     /// The app runs in Hebrew only — interface and generated content.
     public static let hebrewOnly = true
 
     /// The Dashboard's large calorie figure with its own wide bar, above the macros.
     public static let showsCalorieHero = false
+
+    /// Ask "Finish workout?" before ending a session.
+    public static let confirmsFinishWorkout = false
+
+    /// Show the Favourites section (with its "star something" hint) when it is empty.
+    public static let showsEmptyFavorites = false
+
+    /// iCloud sync of all data (CloudKit private database). Off: needs the paid
+    /// Apple Developer account and the iCloud capability — docs/ICLOUD_SYNC.md.
+    public static let syncsToICloud = false
+
+    /// The CloudKit container the switch will use.
+    public static let iCloudContainer = "iCloud.com.matan.wellnessx123"
 
     /// The one language this release runs in, or `nil` when the user may choose.
     public static var fixedLanguage: AppLanguage? { hebrewOnly ? .hebrew : nil }

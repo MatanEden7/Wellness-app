@@ -18,7 +18,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @unchecked Sendable {
         clearLegacyNotificationsOnce()
         // A BGTaskScheduler handler has to be registered before launch finishes (PROD-5).
         BackgroundRefresh.shared.register()
+        QuickActions.install(on: application)
         return true
+    }
+
+    /// Routes home-screen quick actions through a scene delegate (SwiftUI's
+    /// adaptor alone never receives them).
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        config.delegateClass = QuickActionSceneDelegate.self
+        return config
     }
 
     private func clearLegacyNotificationsOnce() {
@@ -84,5 +97,55 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         default:
             break
         }
+    }
+}
+
+
+// MARK: - Home-screen quick actions
+
+/// Long-press the app icon: New meal, Workouts, Sleep, Calendar. Each carries a
+/// `wellness://` link; it is left in `PendingDeepLinkStore`, which the app opens
+/// as soon as it is active (cold or warm launch alike).
+enum QuickActions {
+    private static let linkKey = "link"
+
+    @MainActor
+    static func install(on application: UIApplication) {
+        let items: [(String.LocalizationValue, String, WellnessDeepLink)] = [
+            ("quickActionNewMeal", "fork.knife", .newMeal),
+            ("quickActionWorkouts", "dumbbell", .workouts),
+            ("quickActionSleep", "moon.zzz", .sleep),
+            ("quickActionCalendar", "calendar", .calendar),
+        ]
+        application.shortcutItems = items.map { title, symbol, link in
+            UIApplicationShortcutItem(
+                type: "wellness.\(link.url.absoluteString)",
+                localizedTitle: String(localized: title),
+                localizedSubtitle: nil,
+                icon: UIApplicationShortcutIcon(systemImageName: symbol),
+                userInfo: [linkKey: link.url.absoluteString as NSString]
+            )
+        }
+    }
+
+    static func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        guard let raw = item.userInfo?[linkKey] as? String, let url = URL(string: raw),
+              let link = WellnessDeepLink(url: url) else { return false }
+        PendingDeepLinkStore().set(link)
+        return true
+    }
+}
+
+final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        if let item = connectionOptions.shortcutItem { _ = QuickActions.handle(item) }
+    }
+
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        completionHandler(QuickActions.handle(shortcutItem))
     }
 }

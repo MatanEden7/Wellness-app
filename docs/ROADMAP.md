@@ -2,8 +2,8 @@
 
 Scope discipline: **same features, same goals** (meals, workouts, sleep, calendar,
 local-first, Hebrew/English). Nothing here adds a feature area the app doesn't already
-have (no cloud sync, no Health integration, no barcode scanning — those stay out of
-scope, as they were in the original spec's "Phase 2"). Everything below either makes an
+have (no barcode scanning — out of scope, as in the original spec's "Phase 2"; iCloud
+sync, Apple Health and the Watch moved in, see Epic P). Everything below either makes an
 existing feature actually work end-to-end, or makes the existing UI more consistent and
 usable. Verified against the current code, not against the original audit — several
 things assumed broken are already fixed as of the last pass.
@@ -849,6 +849,30 @@ that lands in the **me** review queue.
 
 ---
 
+## Epic P — iCloud sync and the Apple Watch
+
+Added 2026-12-11 at the user's request. Data lives only on the phone today (plus the
+phone's iCloud Backup and the manual export); losing the phone loses anything since the
+last backup. Apple Health is no longer out of scope either: it shipped 2026-12-11.
+
+**P1. iCloud sync (CloudKit private database).** — P1, M — groundwork **[DONE]**, switch
+**me**. The store is already CloudKit-shaped (schema 2.0.0: no unique constraints, a
+default on every attribute, no relationships, migrated in place from 1.0.0), guarded by
+`CloudKitSchemaTests`, with `SwiftDataStore.deduplicate()` for copies two devices make.
+It stays off behind `ReleaseScope.syncsToICloud`. Switching on needs the paid Apple
+Developer account (**me**), then the steps in `docs/ICLOUD_SYNC.md` (~half a day).
+
+**P2. Watch actions through the iPhone.** — P1, S. Reminder buttons (approve / log /
+snooze a meal, start a workout, start / stop sleep) run in the background, so they work
+from the Watch; "Log" on planned-meal reminders; a compact Watch Live Activity for a
+workout (rest timer, current exercise) and sleep. Needs the phone nearby.
+
+**P3. Watch app.** — P2, L. In-progress workout on the wrist (sets with the Digital
+Crown, rest haptics, live heart rate via `HKWorkoutSession`), today's planned meals with
+"Log", complications. Works without the phone once P1 is on: the Watch reads and writes
+the same iCloud data over Wi-Fi / cellular. Before P1, it would sync via
+WatchConnectivity and need the phone nearby.
+
 ## Suggested sequencing
 
 **Epic O (onboarding opt-in setup) is the active piece of work** — it is fully
@@ -873,7 +897,7 @@ capacity allows.
 
 ## Explicitly out of scope
 
-Cloud sync/backup, Apple Health / Google Fit integration, barcode scanning, social
+Google Fit integration, barcode scanning, social
 features, body-*measurement* history (waist, body fat). These were out of scope in
 the original spec's "Phase 2" and stay there — this plan is about making the
 *current* feature set solid, not growing it.

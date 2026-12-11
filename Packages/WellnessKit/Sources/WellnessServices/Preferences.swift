@@ -146,6 +146,17 @@ public final class Preferences: @unchecked Sendable {
 
     public static let defaultSleepGoalHours: Double = 8.0
 
+    // MARK: - Apple Health
+
+    /// The user connected Apple Health in Settings. Not in backups: a permission
+    /// belongs to the device, and a restore on a new phone must ask again.
+    public static let healthEnabledKey = "health_enabled"
+
+    public var healthEnabled: Bool {
+        get { defaults.bool(forKey: Self.healthEnabledKey) }
+        set { defaults.set(newValue, forKey: Self.healthEnabledKey) }
+    }
+
     // MARK: - Adaptive target prompt
 
     private static let targetSuggestionSnoozedUntilKey = "target_suggestion_snoozed_until"

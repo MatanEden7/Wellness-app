@@ -49,6 +49,11 @@ public final class StoreHarness {
 
     public private(set) lazy var profile = ProfileFeatureStore(store: data)
 
+    /// Apple Health stays disconnected unless a test connects it.
+    public let healthSource = FakeHealthSource()
+    public private(set) lazy var health = HealthFeatureStore(
+        source: healthSource, prefs: Preferences(suiteName: "health-\(UUID().uuidString)"), now: clock.read)
+
     // MARK: - Fault injection
 
     /// The same data behind a switch: everything works until `flaky.failing = true`,

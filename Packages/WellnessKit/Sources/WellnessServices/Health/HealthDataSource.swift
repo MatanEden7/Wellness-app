@@ -1,0 +1,22 @@
+import Foundation
+import WellnessModels
+
+/// Apple Health, behind a protocol so stores and tests never touch HealthKit.
+/// Reads cover what the iPhone and Apple Watch record; writes are the user's own
+/// logs from this app.
+public protocol HealthDataSource: Sendable {
+    /// False on devices without Health (iPad, Mac, simulator without data).
+    var isAvailable: Bool { get }
+
+    /// Shows the system permission sheet (only the first time per data type).
+    func requestAuthorization() async throws
+
+    func daySummary(for day: Date) async throws -> HealthDaySummary
+    func workouts(from start: Date, to end: Date) async throws -> [HealthWorkout]
+    func sleepSamples(from start: Date, to end: Date) async throws -> [HealthSleepSample]
+    func weightSamples(from start: Date, to end: Date) async throws -> [HealthWeightSample]
+
+    func saveWorkout(start: Date, end: Date) async throws
+    func saveWeight(kg: Double, at date: Date) async throws
+    func saveSleep(start: Date, end: Date) async throws
+}

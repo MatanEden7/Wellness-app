@@ -167,6 +167,8 @@ func routeView(_ route: AppRoute) -> some View {
         AdvancedThemeScreen()
     case .settingsAbout:
         AboutScreen()
+    case .settingsHealth:
+        AppleHealthSettingsScreen()
     case .onboarding:
         OnboardingScreen()
     }

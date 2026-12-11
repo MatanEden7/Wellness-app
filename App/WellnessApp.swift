@@ -66,7 +66,8 @@ final class AppLauncher {
 
     private static func attempt() -> State {
         do {
-            return .ready(AppEnvironment(container: try WellnessContainer.create()))
+            return .ready(AppEnvironment(container: try WellnessContainer.create(
+                iCloudContainer: ReleaseScope.syncsToICloud ? ReleaseScope.iCloudContainer : nil)))
         } catch {
             Log.app.error("open store failed: \(error.localizedDescription, privacy: .public)")
             return .failed(error.localizedDescription)
@@ -192,6 +193,7 @@ struct AppContentView: View {
                 .environment(stores.sleep)
                 .environment(stores.calendar)
                 .environment(stores.analytics)
+                .environment(stores.health)
                 .environment(environment.router)
                 .environment(\.contentRegenerator, environment.regenerator)
                 #if DEBUG
@@ -210,6 +212,7 @@ struct AppContentView: View {
             await UITestSupport.applyPostLaunchState(container: environment.container)
             #endif
             await stores.loadAll()
+            await stores.health.refresh()
             await switchContentToReleaseLanguageIfNeeded()
             #if DEBUG
             if UITestSupport.shouldDemoSeed {
@@ -245,6 +248,7 @@ struct AppContentView: View {
                 environment.router.openPendingLink()
                 environment.liveActivities.scheduleReconcile()
                 Task {
+                    await stores.health.refresh()
                     await stores.calendar.load()
                     await stores.calendar.rescheduleNotifications()
                     await environment.widgetWriter.refresh()
@@ -341,6 +345,7 @@ struct AppStores {
     let sleep: SleepFeatureStore
     let calendar: CalendarFeatureStore
     let analytics: AnalyticsFeatureStore
+    let health: HealthFeatureStore
     /// The single store instance behind every feature store.
     let dataStore: SwiftDataStore
 
@@ -364,10 +369,23 @@ struct AppStores {
             sleepStore: store, bodyWeightStore: store
         )
 
+        // Apple Health: imports feed the sleep and analytics stores; the user's own
+        // logs are written back (only once connected in Settings).
+        let health = HealthFeatureStore(source: HealthKitSource())
+        self.health = health
+        let sleepStore = sleep, analyticsStore = analytics
+        health.onRefresh = { h in
+            sleepStore.importedNights = h.sleep
+            analyticsStore.importedSleep = h.sleep
+            analyticsStore.importedWeighIns = h.weighIns
+        }
+        sleep.onNightLogged = { entry in Task { await health.record(sleep: entry) } }
+
         // A finished session started from a planned workout completes that day's
         // occurrence, so the calendar and dashboard stop showing it as planned (WO-5).
         let calendar = calendar
         workouts.onSessionFinished = { session in
+            await health.record(session: session)
             guard let eventId = session.sourceEventId else { return }
             do {
                 try await calendar.linkLog(eventId: eventId, on: session.startedAt, logId: session.id)

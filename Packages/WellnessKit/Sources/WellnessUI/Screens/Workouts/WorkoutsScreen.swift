@@ -7,6 +7,8 @@ import WellnessStores
 public struct WorkoutsScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
+    @Environment(AppRouter.self) private var router
+    @Environment(HealthFeatureStore.self) private var health
 
     @State private var summary = WorkoutPeriodSummary.empty
 
@@ -49,20 +51,22 @@ public struct WorkoutsScreen: View {
                             Spacer()
                             // Starting links the session to the event; events
                             // without a template start a quick workout (WO-5).
-                            Button {
-                                Task {
-                                    await workoutStore.perform("startSession") {
-                                        try await workoutStore.startSession(
-                                            templateId: event.templateId, sourceEventId: event.id
-                                        )
-                                    }
-                                }
-                            } label: {
+                            Button { start(event) } label: {
                                 Label(String(localized: "start", bundle: .module), systemImage: "play.fill")
                                     .labelStyle(.titleAndIcon)
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
+                        }
+                        .contextMenu {
+                            Button { start(event) } label: {
+                                Label(String(localized: "start", bundle: .module), systemImage: "play.fill")
+                            }
+                            Button {
+                                Task { try? await calendarStore.completeEvent(event.id, on: Date()) }
+                            } label: {
+                                Label(String(localized: "markDone", bundle: .module), systemImage: "checkmark.circle")
+                            }
                         }
                     }
                 }
@@ -70,47 +74,50 @@ public struct WorkoutsScreen: View {
                 Text("scheduledForToday", bundle: .module)
             }
 
-            Section {
-                let favorites = workoutStore.favoriteTemplates
-                if favorites.isEmpty {
-                    VStack(spacing: 6) {
-                        Text("noFavorites", bundle: .module)
-                            .foregroundStyle(.secondary)
-                        Text("tapStarToFavorite", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
+            // Hidden while empty; the "no favourites yet" hint is parked (ReleaseScope).
+            let favorites = workoutStore.favoriteTemplates
+            if !favorites.isEmpty || ReleaseScope.showsEmptyFavorites {
+                Section {
+                    if favorites.isEmpty {
+                        VStack(spacing: 6) {
+                            Text("noFavorites", bundle: .module)
+                                .foregroundStyle(.secondary)
+                            Text("tapStarToFavorite", bundle: .module)
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                    } else {
+                        ForEach(favorites) { template in
+                            NavigationLink(value: AppRoute.workoutTemplateEdit(id: template.id)) {
+                                WorkoutFavoriteRow(template: template)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    Task { await workoutStore.perform("toggleFavorite") { try await workoutStore.toggleFavorite(id: template.id) } }
+                                } label: {
+                                    Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                                }
+                                .tint(.yellow)
+                            }
+                            .contextMenu {
+                                Button {
+                                    Task { await workoutStore.perform("startSession") { try await workoutStore.startSession(templateId: template.id) } }
+                                } label: {
+                                    Label(String(localized: "start", bundle: .module), systemImage: "play.fill")
+                                }
+                                Button(role: .destructive) {
+                                    Task { await workoutStore.perform("toggleFavorite") { try await workoutStore.toggleFavorite(id: template.id) } }
+                                } label: {
+                                    Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                                }
+                            }
+                        }
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                } else {
-                    ForEach(favorites) { template in
-                        NavigationLink(value: AppRoute.workoutTemplateEdit(id: template.id)) {
-                            WorkoutFavoriteRow(template: template)
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                Task { await workoutStore.perform("toggleFavorite") { try await workoutStore.toggleFavorite(id: template.id) } }
-                            } label: {
-                                Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
-                            }
-                            .tint(.yellow)
-                        }
-                        .contextMenu {
-                            Button {
-                                Task { await workoutStore.perform("startSession") { try await workoutStore.startSession(templateId: template.id) } }
-                            } label: {
-                                Label(String(localized: "start", bundle: .module), systemImage: "play.fill")
-                            }
-                            Button(role: .destructive) {
-                                Task { await workoutStore.perform("toggleFavorite") { try await workoutStore.toggleFavorite(id: template.id) } }
-                            } label: {
-                                Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
-                            }
-                        }
-                    }
+                } header: {
+                    Text("favorites", bundle: .module)
                 }
-            } header: {
-                Text("favorites", bundle: .module)
             }
 
             Section {
@@ -123,6 +130,22 @@ public struct WorkoutsScreen: View {
                             SessionRow(session: session)
                         }
                         .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                Task { await workoutStore.perform("deleteSession") { try await workoutStore.deleteSession(id: session.id) } }
+                            } label: {
+                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                            }
+                        }
+                        .contextMenu {
+                            // Same template again, starting now.
+                            if session.endedAt != nil, workoutStore.activeSession == nil {
+                                Button {
+                                    Task { await workoutStore.perform("startSession") { try await workoutStore.startSession(templateId: session.templateId) } }
+                                } label: {
+                                    Label(String(localized: "repeatWorkout", bundle: .module), systemImage: "arrow.clockwise")
+                                }
+                            }
+                            Divider()
                             Button(role: .destructive) {
                                 Task { await workoutStore.perform("deleteSession") { try await workoutStore.deleteSession(id: session.id) } }
                             } label: {
@@ -144,38 +167,45 @@ public struct WorkoutsScreen: View {
             } header: {
                 Text("recentSessions", bundle: .module)
             }
+
+            // Apple Watch and other apps' workouts from Apple Health — not the ones
+            // this app wrote, and not a Watch recording of a session logged here.
+            let watchWorkouts = HealthMerge.workouts(health.workouts, excluding: workoutStore.recentSessions)
+            if !watchWorkouts.isEmpty {
+                Section {
+                    ForEach(watchWorkouts.prefix(5)) { workout in
+                        HealthWorkoutRow(workout: workout)
+                    }
+                } header: {
+                    Text("fromAppleHealth", bundle: .module)
+                }
+            }
         }
         #if os(iOS)
         .listRowSpacing(2)
         #endif
         .navigationTitle(Text("workouts", bundle: .module))
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Menu {
+        // Same floating "+" as Meals: new workouts and the template / exercise lists.
+        .safeAreaInset(edge: .bottom) {
+            FloatingAddMenu {
+                Section {
                     Button {
                         Task { await workoutStore.perform("startSession") { try await workoutStore.startSession(templateId: nil) } }
                     } label: {
                         Label(String(localized: "quickWorkout", bundle: .module), systemImage: "bolt")
                     }
-                    NavigationLink(value: AppRoute.workoutTemplateEdit(id: nil)) {
+                    Button { router.workoutsPath.append(.workoutTemplateEdit(id: nil)) } label: {
                         Label(String(localized: "newTemplate", bundle: .module), systemImage: "doc.badge.plus")
                     }
-                } label: {
-                    Image(systemName: "plus")
                 }
-                .accessibilityLabel(Text("a11yNewWorkoutMenu", bundle: .module))
-            }
-            ToolbarItem(placement: .automatic) {
-                NavigationLink(value: AppRoute.workoutTemplates) {
-                    Image(systemName: "doc.text")
+                Section {
+                    Button { router.workoutsPath.append(.workoutTemplates) } label: {
+                        Label(String(localized: "workoutTemplates", bundle: .module), systemImage: "doc.text")
+                    }
+                    Button { router.workoutsPath.append(.workoutExercises) } label: {
+                        Label(String(localized: "exerciseLibrary", bundle: .module), systemImage: "figure.strengthtraining.traditional")
+                    }
                 }
-                .accessibilityLabel(Text("a11yWorkoutTemplates", bundle: .module))
-            }
-            ToolbarItem(placement: .automatic) {
-                NavigationLink(value: AppRoute.workoutExercises) {
-                    Image(systemName: "figure.strengthtraining.traditional")
-                }
-                .accessibilityLabel(Text("a11yExerciseLibrary", bundle: .module))
             }
         }
         .alert(
@@ -194,9 +224,20 @@ public struct WorkoutsScreen: View {
         }
         .refreshable {
             await reload()
+            await health.refresh()
         }
         .onChange(of: workoutStore.recentSessions) {
             Task { await loadSummary() }
+        }
+    }
+
+    /// Starting links the session to the event; events without a template start
+    /// a quick workout (WO-5).
+    private func start(_ event: ScheduledEvent) {
+        Task {
+            await workoutStore.perform("startSession") {
+                try await workoutStore.startSession(templateId: event.templateId, sourceEventId: event.id)
+            }
         }
     }
 
@@ -224,7 +265,7 @@ struct WorkoutSummaryRow: View {
     let showsTime: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 4) {
             Text(isWeek ? "thisWeek" : "today", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -242,7 +283,7 @@ struct WorkoutSummaryRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }

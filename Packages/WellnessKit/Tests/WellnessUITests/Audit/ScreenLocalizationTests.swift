@@ -85,7 +85,7 @@ struct ScreenLocalizationTests {
             }
         }
         // A short allow-list of brand / acronym / unit strings that stay Latin in Hebrew.
-        let allowed = ["kcal", "kg", "lbs", "BMR", "TDEE", "BMI", "RPE", "1RM", "e1RM", "ml", "cm", "OK", "English", "WellnessX"]
+        let allowed = ["kcal", "kg", "lbs", "BMR", "TDEE", "BMI", "RPE", "1RM", "e1RM", "ml", "cm", "OK", "English", "WellnessX", "Apple Health"]
         let real = untranslated.filter { line in !allowed.contains { line.contains("= [\"\($0)\"") } }
         #expect(real.isEmpty, "Screen keys whose Hebrew equals the English: \(real)")
     }

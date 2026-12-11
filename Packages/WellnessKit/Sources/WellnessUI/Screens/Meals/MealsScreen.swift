@@ -8,12 +8,18 @@ public struct MealsScreen: View {
     @Environment(\.wellnessTheme) private var theme
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
+    @Environment(AppRouter.self) private var router
 
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
     @Environment(ProfileFeatureStore.self) private var profileStore
     @State private var selectedDate: Date = .now
     @State private var loggingEventIds: Set<String> = []
+    @State private var showNewFood = false
+    /// The meal the food picker adds to (long-press → Add food).
+    @State private var addingFoodTo: Meal?
+    /// A recurring planned meal waiting for "this day / every day".
+    @State private var pendingPlanDelete: ScheduledEvent?
 
     public init() {}
 
@@ -68,51 +74,54 @@ public struct MealsScreen: View {
 
             // MARK: - Favorites
 
-            Section {
-                let favorites = mealStore.favoriteMealTemplates
-                if favorites.isEmpty {
-                    VStack(spacing: 6) {
-                        Text("noFavoriteMeals", bundle: .module)
-                            .foregroundStyle(.secondary)
-                        Text("swipeToFavorite", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                } else {
-                    ForEach(favorites) { template in
-                        NavigationLink(value: AppRoute.mealTemplateEdit(id: template.id)) {
-                            MealFavoriteRow(template: template)
+            // Hidden while empty; the "no favourites yet" hint is parked (ReleaseScope).
+            let favorites = mealStore.favoriteMealTemplates
+            if !favorites.isEmpty || ReleaseScope.showsEmptyFavorites {
+                Section {
+                    if favorites.isEmpty {
+                        VStack(spacing: 6) {
+                            Text("noFavoriteMeals", bundle: .module)
+                                .foregroundStyle(.secondary)
+                            Text("swipeToFavorite", bundle: .module)
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
                         }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
-                            } label: {
-                                Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                    } else {
+                        ForEach(favorites) { template in
+                            NavigationLink(value: AppRoute.mealTemplateEdit(id: template.id)) {
+                                MealFavoriteRow(template: template)
                             }
-                            .tint(.yellow)
-                        }
-                        .contextMenu {
-                            Button {
-                                Task {
-                                    await mealStore.loadFoods()
-                                    let meal = mealStore.mealFromTemplate(template)
-                                    do { try await mealStore.addMeal(meal) } catch { mealStore.didFail = true }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
+                                } label: {
+                                    Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
                                 }
-                            } label: {
-                                Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
+                                .tint(.yellow)
                             }
-                            Button(role: .destructive) {
-                                Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
-                            } label: {
-                                Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                            .contextMenu {
+                                Button {
+                                    Task {
+                                        await mealStore.loadFoods()
+                                        let meal = mealStore.mealFromTemplate(template)
+                                        do { try await mealStore.addMeal(meal) } catch { mealStore.didFail = true }
+                                    }
+                                } label: {
+                                    Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
+                                }
+                                Button(role: .destructive) {
+                                    Task { await mealStore.attempt { try await mealStore.toggleFavorite(id: template.id) } }
+                                } label: {
+                                    Label(String(localized: "removeFromFavorites", bundle: .module), systemImage: "star.slash")
+                                }
                             }
                         }
                     }
+                } header: {
+                    Text("favorites", bundle: .module)
                 }
-            } header: {
-                Text("favorites", bundle: .module)
             }
 
             // MARK: - Daily menu
@@ -136,9 +145,7 @@ public struct MealsScreen: View {
                             MealRow(meal: meal)
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                Task { await mealStore.attempt { try await mealStore.deleteMeal(id: meal.id) } }
-                            } label: {
+                            Button(role: .destructive) { deleteMeal(meal) } label: {
                                 Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
@@ -149,8 +156,15 @@ public struct MealsScreen: View {
                             .tint(theme.nutrition)
                         }
                         .contextMenu {
+                            Button { addingFoodTo = meal } label: {
+                                Label(String(localized: "addFood", bundle: .module), systemImage: "plus.circle")
+                            }
                             Button { logAgain(meal) } label: {
                                 Label(String(localized: "logAgain", bundle: .module), systemImage: "arrow.clockwise")
+                            }
+                            Divider()
+                            Button(role: .destructive) { deleteMeal(meal) } label: {
+                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
                     }
@@ -172,9 +186,22 @@ public struct MealsScreen: View {
                                 Button {
                                     Task { await logPlanned(event, template: template) }
                                 } label: {
-                                    Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
+                                    Label(String(localized: "logMeal", bundle: .module), systemImage: "checkmark.circle")
                                 }
                                 .disabled(!canLog)
+                                // Logs the planned meal, then opens the food picker on it.
+                                Button {
+                                    Task {
+                                        if let meal = await logPlanned(event, template: template) { addingFoodTo = meal }
+                                    }
+                                } label: {
+                                    Label(String(localized: "addFood", bundle: .module), systemImage: "plus.circle")
+                                }
+                                .disabled(!canLog)
+                            }
+                            Divider()
+                            Button(role: .destructive) { deletePlanned(event) } label: {
+                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                             }
                         }
                     }
@@ -187,28 +214,58 @@ public struct MealsScreen: View {
         .listRowSpacing(2)
         #endif
         .navigationTitle(Text("meals", bundle: .module))
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Menu {
-                    NavigationLink(value: AppRoute.mealEdit(id: nil)) {
-                        Label(String(localized: "newMeal", bundle: .module), systemImage: "plus")
+        .sheet(item: $addingFoodTo) { meal in
+            NavigationStack {
+                FoodSelectorSheet { item in addFood(item, to: meal) }
+            }
+        }
+        .confirmationDialog(
+            Text("deleteRecurringEventTitle", bundle: .module),
+            isPresented: Binding(get: { pendingPlanDelete != nil }, set: { if !$0 { pendingPlanDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingPlanDelete
+        ) { event in
+            Button(role: .destructive) {
+                removePlanned(event, scope: .occurrence)
+            } label: { Text("deleteThisOccurrence", bundle: .module) }
+            Button(role: .destructive) {
+                removePlanned(event, scope: .series)
+            } label: { Text("deleteWholeSeries", bundle: .module) }
+            Button(role: .cancel) {} label: { Text("cancel", bundle: .module) }
+        }
+        // Every add action and the template / food lists live in one floating
+        // button over the Home tab, instead of three toolbar icons.
+        .safeAreaInset(edge: .bottom) {
+            FloatingAddMenu {
+                Section {
+                    Button { router.mealsPath.append(.mealEdit(id: nil)) } label: {
+                        Label(String(localized: "quickMeal", bundle: .module), systemImage: "bolt")
                     }
-                    NavigationLink(value: AppRoute.mealTemplates) {
+                    Button { router.mealsPath.append(.mealTemplates) } label: {
                         Label(String(localized: "fromTemplate", bundle: .module), systemImage: "doc.text")
                     }
-                } label: {
-                    Image(systemName: "plus")
+                }
+                Section {
+                    Button { router.mealsPath.append(.mealTemplateEdit(id: nil)) } label: {
+                        Label(String(localized: "newMealTemplate", bundle: .module), systemImage: "doc.badge.plus")
+                    }
+                    Button { showNewFood = true } label: {
+                        Label(String(localized: "newFood", bundle: .module), systemImage: "carrot")
+                    }
+                }
+                Section {
+                    Button { router.mealsPath.append(.mealTemplates) } label: {
+                        Label(String(localized: "mealTemplates", bundle: .module), systemImage: "list.bullet.rectangle")
+                    }
+                    Button { router.mealsPath.append(.mealFoods) } label: {
+                        Label(String(localized: "foodCatalog", bundle: .module), systemImage: "list.bullet")
+                    }
                 }
             }
-            ToolbarItem(placement: .automatic) {
-                NavigationLink(value: AppRoute.mealTemplates) {
-                    Image(systemName: "doc.text")
-                }
-            }
-            ToolbarItem(placement: .automatic) {
-                NavigationLink(value: AppRoute.mealFoods) {
-                    Image(systemName: "list.bullet")
-                }
+        }
+        .sheet(isPresented: $showNewFood) {
+            NavigationStack {
+                FoodEditorSheet(food: nil)
             }
         }
         .task {
@@ -227,32 +284,17 @@ public struct MealsScreen: View {
         }
     }
 
-    /// The Dashboard's four bars, compact. Week mode shows the per-day average
-    /// of the 7 days ending on the picked day against the daily targets.
+    /// The Dashboard's four bars, for the day picked above — always one day,
+    /// whatever the Day/Week mode. The sum of the meal rows listed below (UI-9).
     @ViewBuilder
     private var summaryBars: some View {
-        let isWeek = timeframeRaw == "week"
-        let shown = isWeek
-            ? DisplayedMacros(NutritionMacros(
-                kcal: mealStore.weekAverageKcal,
-                protein: mealStore.weekTotalProtein / 7,
-                carbs: mealStore.weekTotalCarbs / 7,
-                fat: mealStore.weekTotalFat / 7))
-            // The sum of the meal rows listed below (UI-9).
-            : DisplayedMacros(meals: mealStore.todayMeals)
-        VStack(alignment: .leading, spacing: 6) {
-            if isWeek {
-                Text(verbatim: "\(String(localized: "mealsWeekSummary", bundle: .module)) · \(String(localized: "perDayAverage", bundle: .module))")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            if let profile = profileStore.profile {
-                NutritionBars(shown: shown, targets: Preferences().effectiveTargets(for: profile), style: .compact)
-            } else {
-                NutritionSummaryRow(totals: shown)
-            }
+        let shown = DisplayedMacros(meals: mealStore.todayMeals)
+        if let profile = profileStore.profile {
+            NutritionBars(shown: shown, targets: Preferences().effectiveTargets(for: profile))
+                .padding(.vertical, 4)
+        } else {
+            NutritionSummaryRow(totals: shown)
         }
-        .padding(.vertical, 2)
     }
 
     private func reload() async {
@@ -278,8 +320,9 @@ public struct MealsScreen: View {
 
     /// Logs the planned meal, links it to its event (`sourceEventId`) and marks the
     /// event completed, so it can't be logged repeatedly (DATA-7).
-    private func logPlanned(_ event: ScheduledEvent, template: MealTemplate) async {
-        guard loggingEventIds.insert(event.id).inserted else { return }
+    @discardableResult
+    private func logPlanned(_ event: ScheduledEvent, template: MealTemplate) async -> Meal? {
+        guard loggingEventIds.insert(event.id).inserted else { return nil }
         defer { loggingEventIds.remove(event.id) }
         await mealStore.loadFoods()
         let meal = mealStore.mealFromTemplate(template, sourceEventId: event.id)
@@ -287,8 +330,56 @@ public struct MealsScreen: View {
             try await mealStore.addMeal(meal)
             // Done for the day being viewed, derived from the linked log (ARC-3).
             try await calendarStore.linkLog(eventId: event.id, on: selectedDate, logId: meal.id)
+            return meal
         } catch {
             mealStore.didFail = true
+            return nil
+        }
+    }
+
+    /// Deletes a logged meal. If it fulfilled a planned meal, that plan goes back
+    /// to "planned" for the day instead of staying done with no log behind it.
+    private func deleteMeal(_ meal: Meal) {
+        Task {
+            await mealStore.attempt {
+                try await mealStore.deleteMeal(id: meal.id)
+                if let eventId = meal.sourceEventId {
+                    try await calendarStore.unlinkLog(eventId: eventId, on: selectedDate)
+                }
+            }
+        }
+    }
+
+    /// Appends a picked food to a logged meal and saves it.
+    private func addFood(_ item: MealItem, to meal: Meal) {
+        Task {
+            await mealStore.attempt {
+                guard var current = await mealStore.meal(byId: meal.id) else { return }
+                var added = item
+                added.mealId = current.id
+                current.items.append(added)
+                current.updatedAt = .now
+                try await mealStore.updateMeal(current)
+            }
+        }
+    }
+
+    /// A one-off plan is deleted outright; a repeating one asks: this day or every day.
+    private func deletePlanned(_ event: ScheduledEvent) {
+        if event.recurrenceType == .none {
+            removePlanned(event, scope: .series)
+        } else {
+            pendingPlanDelete = event
+        }
+    }
+
+    private func removePlanned(_ event: ScheduledEvent, scope: EventDeleteScope) {
+        Task {
+            do {
+                try await calendarStore.deleteEvent(id: event.id, scope: scope, on: selectedDate)
+            } catch {
+                mealStore.didFail = true
+            }
         }
     }
 }

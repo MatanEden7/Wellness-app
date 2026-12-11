@@ -23,6 +23,11 @@ public final class AnalyticsFeatureStore {
     /// The most recent weigh-in ever, for the Dashboard's weight card.
     public private(set) var latestWeight: BodyWeightEntry?
 
+    /// Apple Health nights and weigh-ins (`HealthFeatureStore`), merged into every
+    /// load so charts, insights and the adaptive target see them too.
+    public var importedSleep: [SleepEntry] = []
+    public var importedWeighIns: [BodyWeightEntry] = []
+
     private let mealStore: any MealStore
     private let sessionStore: any WorkoutSessionStore
     private let sleepStore: any SleepStore
@@ -61,7 +66,9 @@ public final class AnalyticsFeatureStore {
                 start: range.lowerBound, end: range.upperBound)
             let all = try await sessionStore.allWorkoutSessions()
             guard mine == generation, !Task.isCancelled else { return }
-            meals = m; sessions = s; sleepEntries = sl; bodyWeightEntries = bw; allSessions = all
+            meals = m; sessions = s; allSessions = all
+            sleepEntries = mergedSleep(sl, range.lowerBound, range.upperBound)
+            bodyWeightEntries = mergedWeighIns(bw, range.lowerBound, range.upperBound)
         } catch {
             guard mine == generation else { return }
             Self.log.error("load analytics failed: \(String(describing: error), privacy: .public)")
@@ -83,9 +90,15 @@ public final class AnalyticsFeatureStore {
         do {
             let m = try await mealStore.mealsInRange(start: window.start, end: window.endExclusive)
             let s = try await sessionStore.workoutSessionsInRange(start: window.start, end: window.endExclusive)
-            let sl = try await sleepStore.sleepEntriesInRange(start: window.start, end: window.endExclusive)
-            let bw = try await bodyWeightStore.bodyWeightEntriesInRange(start: window.start, end: window.endExclusive)
-            let latest = try await bodyWeightStore.allBodyWeightEntries().max { $0.recordedAt < $1.recordedAt }
+            let sl = mergedSleep(
+                try await sleepStore.sleepEntriesInRange(start: window.start, end: window.endExclusive),
+                window.start, window.endExclusive)
+            let bw = mergedWeighIns(
+                try await bodyWeightStore.bodyWeightEntriesInRange(start: window.start, end: window.endExclusive),
+                window.start, window.endExclusive)
+            let latest = HealthMerge.weighIns(
+                logged: try await bodyWeightStore.allBodyWeightEntries(), imported: importedWeighIns
+            ).first
             guard mine == insightGeneration, !Task.isCancelled else { return }
             latestWeight = latest
             let snapshot = AnalyticsSnapshot(meals: m, sessions: s, sleep: sl, weighIns: bw, exercises: exercises)
@@ -99,5 +112,15 @@ public final class AnalyticsFeatureStore {
         } catch {
             Self.log.error("load insights failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    private func mergedSleep(_ logged: [SleepEntry], _ start: Date, _ end: Date) -> [SleepEntry] {
+        let imported = importedSleep.filter { $0.startedAt >= start && $0.startedAt < end }
+        return HealthMerge.sleep(logged: logged, imported: imported).sorted { $0.startedAt < $1.startedAt }
+    }
+
+    private func mergedWeighIns(_ logged: [BodyWeightEntry], _ start: Date, _ end: Date) -> [BodyWeightEntry] {
+        let imported = importedWeighIns.filter { $0.recordedAt >= start && $0.recordedAt <= end }
+        return HealthMerge.weighIns(logged: logged, imported: imported).sorted { $0.recordedAt < $1.recordedAt }
     }
 }

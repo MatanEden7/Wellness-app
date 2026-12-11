@@ -38,7 +38,7 @@ enum RenderRoutes {
         .settingsLanguage,
         .settingsAppearance,
         .settingsAdvancedTheme,
-        .settingsAbout,
+        .settingsAbout, .settingsHealth,
         .onboarding,
     ]
 
@@ -73,7 +73,7 @@ enum RenderRoutes {
              .workouts, .workoutExercises, .workoutSession, .workoutTemplates, .workoutTemplateEdit,
              .sleep, .calendar, .analytics,
              .settings, .settingsProfile, .settingsNotifications, .settingsBackup, .settingsLanguage,
-             .settingsAppearance, .settingsAdvancedTheme, .settingsAbout,
+             .settingsAppearance, .settingsAdvancedTheme, .settingsAbout, .settingsHealth,
              .onboarding:
             break
         }

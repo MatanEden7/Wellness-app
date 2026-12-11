@@ -1,0 +1,55 @@
+# UI alignment — what is centered and what is not
+
+Record of the centering pass (2026-12-10) and the floating add button. Check here before
+changing alignment, so the app stays consistent.
+
+## The rule
+
+- **Centered:** card titles, summary cards and their numbers, single action buttons,
+  empty states, "hero" areas (the current exercise, finish screens).
+- **Left as is (leading — right side in Hebrew):** list rows, form rows (Settings,
+  onboarding, editors), section headers inside lists, text paragraphs, chips, chart content,
+  progress bars (they are full width by nature).
+
+Centering a list or form row on iOS looks broken (labels and values float apart), so those
+stay as iOS draws them.
+
+## Floating add button (`Components/FloatingAddMenu.swift`)
+
+A round "+" above the tab bar, on the leading side (over the Home tab — the right side in
+Hebrew). It replaces the top toolbar's add buttons.
+
+| Page | Menu |
+|---|---|
+| Meals | Quick meal · From template — New meal template · New food — Meal templates · Food catalog |
+| Workouts | Quick workout · New template — Workout templates · Exercise library |
+| Sleep | Log sleep · Start sleep timer (when none is running) |
+
+The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are navigation, not
+"add".
+
+## Changed (centered)
+
+| Page | What |
+|---|---|
+| Dashboard | Nutrition card title; Today's schedule card (title and done/planned counts); calorie-target suggestion card (title, text, buttons) |
+| Dashboard / Analytics | Every card title (`ChartCard`, so also the Insights card) |
+| Analytics | The stat rows under each chart (averages, latest / change / per week) |
+| Workouts | Today / this week summary at the top |
+| Workout session | Exercise name and muscle centered between the ‹ › buttons |
+| Sleep | "Start sleep timer" button |
+
+- Dashboard "Today's activity" (Apple Health) and the connect card: centered cards.
+
+## Not changed (on purpose)
+
+| Page | What | Why |
+|---|---|---|
+| All lists | Meal, template, workout, history, sleep and calendar rows | list rows |
+| Onboarding, Settings, all editors | Form rows, pickers, steppers | form rows |
+| Dashboard / Analytics | Insight sentences | multi-line text reads better aligned |
+| Dashboard / Meals | Nutrition bars | full-width bars; label and value sit at the two ends |
+| Meals | Vitamins & minerals summary row | it is a list row with a chevron |
+| Workout session | Completed-set chips, finish-screen set lists | wrapping chips / lists |
+| Already centered before | Quick-stat cards, sleep summary card, workout set editor, rest timer, finish and empty screens, calendar headers | — |
+| Apple Health | Health workout rows (Workouts), Health nights (Sleep) | list rows |

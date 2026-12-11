@@ -5,10 +5,7 @@ import Testing
 @Suite("Localization parity")
 struct LocalizationParityTests {
 
-    private let xcstringsURL: URL? = Bundle.module.url(
-        forResource: "Localizable",
-        withExtension: "xcstrings"
-    )
+    private let xcstringsURL: URL? = CatalogSource.url
 
     private func loadCatalog() throws -> [String: Any] {
         let url = try #require(xcstringsURL)

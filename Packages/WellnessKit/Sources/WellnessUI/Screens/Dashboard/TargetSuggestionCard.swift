@@ -18,7 +18,7 @@ struct TargetSuggestionCard: View {
     var body: some View {
         if let estimate, isVisible(estimate) {
             let suggested = AdaptiveExpenditure.rounded(estimate.suggestedCalories)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(spacing: 10) {
                 Label {
                     Text("adaptiveTargetTitle", bundle: .module)
                         .font(.headline)
@@ -30,6 +30,7 @@ struct TargetSuggestionCard: View {
                             kcal(estimate.tdee), kcal(suggested), kcal(currentTarget)))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button {
@@ -51,7 +52,7 @@ struct TargetSuggestionCard: View {
                 .controlSize(.small)
             }
             .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .background(theme.surface(or: .regularMaterial), in: RoundedRectangle(cornerRadius: 16))
         }
     }

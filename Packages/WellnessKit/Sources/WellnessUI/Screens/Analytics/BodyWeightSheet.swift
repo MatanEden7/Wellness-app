@@ -9,6 +9,7 @@ import WellnessStores
 struct BodyWeightSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(HealthFeatureStore.self) private var health
 
     /// Called after any change so the presenting screen can refresh its data.
     var onChange: () -> Void = {}
@@ -80,6 +81,19 @@ struct BodyWeightSheet: View {
                                     Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                                 }
                             }
+                            .contextMenu {
+                                Button { beginEditing(entry) } label: {
+                                    Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
+                                }
+                                Divider()
+                                Button(role: .destructive) {
+                                    Task {
+                                        if await store?.delete(id: entry.id) == true { onChange() }
+                                    }
+                                } label: {
+                                    Label(String(localized: "delete", bundle: .module), systemImage: "trash")
+                                }
+                            }
                         }
                     } else {
                         Text("noWeightData", bundle: .module).foregroundStyle(.secondary)
@@ -142,6 +156,7 @@ struct BodyWeightSheet: View {
             ok = await store?.add(kg: kg, at: date) ?? false
         }
         if ok {
+            if editingId == nil { await health.record(weightKg: kg, at: date) }
             editingId = nil
             showInvalid = false
             onChange()
