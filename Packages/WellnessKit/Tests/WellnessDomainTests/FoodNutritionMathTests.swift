@@ -24,6 +24,9 @@ func formatAmountLineNormal() {
     #expect(FoodNutritionMath.formatAmountLine(food(unit: "g"), storedQuantity: 150) == "150 g")
     #expect(FoodNutritionMath.formatAmountLine(food(unit: "g"), storedQuantity: 12.5) == "12.5 g")
     #expect(FoodNutritionMath.formatAmountLine(food(unit: "100g"), storedQuantity: 1.5) == "150 g")
+    // From 20 g up a weighed amount is whole grams.
+    #expect(FoodNutritionMath.formatAmountLine(food(unit: "g"), storedQuantity: 750.1) == "750 g")
+    #expect(FoodNutritionMath.formatAmountLine(food(unit: "g"), storedQuantity: 138.8) == "139 g")
 }
 
 @Test("unit tokens are localized when a language is given (UI-4)")

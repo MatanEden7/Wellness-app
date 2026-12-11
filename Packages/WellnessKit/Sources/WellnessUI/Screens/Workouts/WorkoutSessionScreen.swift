@@ -616,12 +616,9 @@ public struct WorkoutSessionScreen: View {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.green)
-                            Text("\(idx + 1): \(set.reps)")
+                            // One run of text so the × stays between reps and weight in RTL.
+                            Text(verbatim: chipText(index: idx, set: set, unit: exercise.unit))
                                 .font(.caption.weight(.semibold))
-                            if let w = set.weight {
-                                Text("× \(formatWeight(w)) \(weightUnitLabel(exercise.unit))")
-                                    .font(.caption.bold())
-                            }
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -812,14 +809,10 @@ public struct WorkoutSessionScreen: View {
                                         .foregroundStyle(.green)
                                     Text(String(format: String(localized: "setNumber", bundle: .module), idx + 1) + ":")
                                         .font(.subheadline.weight(.medium))
-                                    Text("\(set.reps) reps", bundle: .module)
+                                    // One run of text, so bidi keeps "8 reps × 72.5 kg" in reading
+                                    // order in Hebrew (as separate Texts the × drifted to the far end).
+                                    Text(verbatim: setSummary(set))
                                         .font(.subheadline)
-                                    if let w = set.weight {
-                                        let unit = workoutStore.exercise(byId: set.exerciseId)?.unit ?? "kg"
-                                        Text("× \(formatWeight(w)) \(weightUnitLabel(unit))")
-                                            .font(.subheadline.bold())
-                                            .foregroundStyle(.secondary)
-                                    }
                                     Spacer()
                                 }
                                 .contentShape(Rectangle())
@@ -1067,5 +1060,22 @@ private struct FlowLayout: Layout {
             maxWidth = max(maxWidth, x)
         }
         return (CGSize(width: maxWidth, height: y + rowHeight), positions)
+    }
+}
+
+extension WorkoutSessionScreen {
+    /// "1: 8 × 60 kg" on a completed-set chip.
+    func chipText(index: Int, set: SetEntry, unit: String) -> String {
+        let head = "\(index + 1): \(set.reps)"
+        guard let w = set.weight else { return head }
+        return "\(head) × \(formatWeight(w)) \(weightUnitLabel(unit))"
+    }
+
+    /// "8 reps × 72.5 kg" (or just "8 reps") as one string.
+    func setSummary(_ set: SetEntry) -> String {
+        let reps = String(localized: "\(set.reps) reps", bundle: .module)
+        guard let w = set.weight else { return reps }
+        let unit = workoutStore.exercise(byId: set.exerciseId)?.unit ?? "kg"
+        return "\(reps) × \(formatWeight(w)) \(weightUnitLabel(unit))"
     }
 }

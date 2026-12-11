@@ -73,8 +73,14 @@ public enum FoodNutritionMath: Sendable {
     public static func formatAmountLine(
         _ food: FoodItem, storedQuantity: Double, language: AppLanguage = .english
     ) -> String {
-        let display = displayQuantity(food, storedQuantity: storedQuantity)
-        let unit = localizedUnit(language: language, unit: displayUnitLabel(food))
+        var display = displayQuantity(food, storedQuantity: storedQuantity)
+        let rawUnit = displayUnitLabel(food)
+        // Weighed amounts read as whole grams / ml ("750 g", not "750.1 g"); small
+        // ones keep their decimal ("12.5 g").
+        if ["g", "ml"].contains(rawUnit.trimmingCharacters(in: .whitespaces)), display.isFinite, display >= 20 {
+            display = display.rounded()
+        }
+        let unit = localizedUnit(language: language, unit: rawUnit)
         return "\(formatNumber(display)) \(unit)"
     }
 
