@@ -190,10 +190,12 @@ struct InsightsTests {
 
     @Test("a barely trained muscle is called out once enough sets are logged")
     func neglectedMuscleFires() throws {
+        // Free-text muscle names (not the app's vocabulary), so untrained major
+        // muscles aren't added at 0 — that case has its own test (L6).
         let exercises = [
-            "a": ExerciseRef(id: "a", name: "A", primaryMuscle: "Chest"),
-            "b": ExerciseRef(id: "b", name: "B", primaryMuscle: "Back"),
-            "c": ExerciseRef(id: "c", name: "C", primaryMuscle: "Quads"),
+            "a": ExerciseRef(id: "a", name: "A", primaryMuscle: "Push"),
+            "b": ExerciseRef(id: "b", name: "B", primaryMuscle: "Pull"),
+            "c": ExerciseRef(id: "c", name: "C", primaryMuscle: "Legs"),
             "d": ExerciseRef(id: "d", name: "D", primaryMuscle: "Calves"),
         ]
         func sets(_ id: String, _ n: Int) -> [TrainingSet] { (0..<n).map { _ in TrainingSet(exerciseId: id, reps: 8, weightKg: 50) } }
@@ -205,12 +207,31 @@ struct InsightsTests {
         #expect(found.tone == .neutral && found.priority == 40)
     }
 
+    @Test("a big muscle never trained is the one called out (L6)")
+    func untrainedMajorMuscleFires() throws {
+        let exercises = [
+            "a": ExerciseRef(id: "a", name: "A", primaryMuscle: "חזה"),
+            "b": ExerciseRef(id: "b", name: "B", primaryMuscle: "Back"),
+            "c": ExerciseRef(id: "c", name: "C", primaryMuscle: "Shoulders"),
+            "d": ExerciseRef(id: "d", name: "D", primaryMuscle: "Quads"),
+            "e": ExerciseRef(id: "e", name: "E", primaryMuscle: "Hamstrings"),
+        ]
+        func sets(_ id: String, _ n: Int) -> [TrainingSet] { (0..<n).map { _ in TrainingSet(exerciseId: id, reps: 8, weightKg: 50) } }
+        // Glutes: 0 sets, the only major muscle missing.
+        let s = session("s", daysAgo: 0, sets: sets("a", 10) + sets("b", 10) + sets("c", 10) + sets("d", 10) + sets("e", 10))
+        let found = try #require(insight(.neglectedMuscle, in: snapshotView(AnalyticsSnapshot(sessions: [s], exercises: exercises))))
+        #expect(found.subjectId == "glutes")
+        #expect(found.values["sets"] == 0)
+    }
+
     @Test("a muscle just above one twentieth of the sets, or a thin log, is not neglect")
     func neglectedMuscleNearMisses() {
+        // Free-text muscle names (not the app's vocabulary), so untrained major
+        // muscles aren't added at 0 — that case has its own test (L6).
         let exercises = [
-            "a": ExerciseRef(id: "a", name: "A", primaryMuscle: "Chest"),
-            "b": ExerciseRef(id: "b", name: "B", primaryMuscle: "Back"),
-            "c": ExerciseRef(id: "c", name: "C", primaryMuscle: "Quads"),
+            "a": ExerciseRef(id: "a", name: "A", primaryMuscle: "Push"),
+            "b": ExerciseRef(id: "b", name: "B", primaryMuscle: "Pull"),
+            "c": ExerciseRef(id: "c", name: "C", primaryMuscle: "Legs"),
             "d": ExerciseRef(id: "d", name: "D", primaryMuscle: "Calves"),
         ]
         func sets(_ id: String, _ n: Int) -> [TrainingSet] { (0..<n).map { _ in TrainingSet(exerciseId: id, reps: 8, weightKg: 50) } }

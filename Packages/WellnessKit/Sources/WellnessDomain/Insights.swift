@@ -105,10 +105,22 @@ private func consistencyWin(_ view: AnalyticsView) -> Insight? {
                    values: ["days": Double(view.currentStreak)], priority: 85)
 }
 
+/// Muscles every balanced program trains; a gap in a small one (forearms, calves)
+/// isn't worth an insight.
+private let majorMuscles: [MuscleGroup] = [.chest, .back, .shoulders, .quadriceps, .hamstrings, .glutes]
+
 private func neglectedMuscle(_ view: AnalyticsView) -> Insight? {
-    // The unlabelled bucket isn't a muscle. (Muscles with zero sets are absent from
-    // this map, so they can't be reported here; that needs the full muscle list.)
-    let labelled = view.setsPerMuscle.filter { $0.key != Aggregators.unlabelledMuscle }
+    // The unlabelled bucket isn't a muscle.
+    var labelled = view.setsPerMuscle.filter { $0.key != Aggregators.unlabelledMuscle }
+    // A big muscle never trained is the most neglected of all, but it is absent
+    // from the map (L6). Added at 0 (under its enum key, which the UI localizes)
+    // when every stored name — Hebrew or English — is a known muscle.
+    let groups = labelled.keys.map { MuscleGroup(legacy: $0) }
+    if !groups.isEmpty, !groups.contains(nil) {
+        for muscle in majorMuscles where !groups.contains(muscle) {
+            labelled[muscle.rawValue] = 0
+        }
+    }
     let total = labelled.values.reduce(0, +)
     guard total >= 30, labelled.count >= 3 else { return nil }
     let sorted = labelled.sorted {

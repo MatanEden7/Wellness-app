@@ -196,6 +196,7 @@ struct AppContentView: View {
                 .environment(stores.calendar)
                 .environment(stores.analytics)
                 .environment(stores.health)
+                .environment(stores.bodyWeight)
                 .environment(environment.router)
                 .environment(\.contentRegenerator, environment.regenerator)
                 #if DEBUG
@@ -348,6 +349,7 @@ struct AppStores {
     let calendar: CalendarFeatureStore
     let analytics: AnalyticsFeatureStore
     let health: HealthFeatureStore
+    let bodyWeight: BodyWeightFeatureStore
     /// The single store instance behind every feature store.
     let dataStore: SwiftDataStore
 
@@ -361,6 +363,7 @@ struct AppStores {
             templateStore: store, sessionStore: store, exerciseStore: store
         )
         sleep = SleepFeatureStore(store: store)
+        bodyWeight = BodyWeightFeatureStore(store: store)
         calendar = CalendarFeatureStore(
             store: store,
             occurrenceStore: store,

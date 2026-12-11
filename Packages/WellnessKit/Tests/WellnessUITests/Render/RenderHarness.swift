@@ -56,6 +56,7 @@ private struct RenderRoot<Content: View>: View {
         .environment(harness.calendar)
         .environment(harness.analytics)
         .environment(harness.health)
+        .environment(harness.bodyWeight)
         .environment(router)
         .environment(\.contentRegenerator, ContentRegenerator(
             profileChanged: { _ in true }, switchLanguage: { _ in true }))

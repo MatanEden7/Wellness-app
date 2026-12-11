@@ -48,12 +48,12 @@ below.
 | ARC-1 | Partly | Indexes added; child rows are still linked by string FK, not `@Relationship`. |
 | ARC-4 | Partly | `LocalDate` drives the calendar and notifications; trainer code uses a private `DayKey`. Unify them. |
 | ARC-6 | Partly | Vocabulary enums are used at the domain boundary; stored fields are still strings. |
-| ARC-9 | Partly | The app runs on one store; the Backup and Body-weight sheets still create their own `SwiftDataStore`. |
+| ARC-9 | Partly | The app runs on one store; the Body-weight sheet uses the shared store since 2026-12-11. Backup still creates its own `SwiftDataStore` (one-shot import/export). |
 | SEC-3 | Deferred | An optional Face ID app lock. |
-| PROD-6 | Out of scope | HealthKit. |
+| PROD-6 | Done (2026-12-11) | HealthKit: reads and writes, see CHANGELOG. |
 | GAP-11, GAP-12 | Deferred (decision) | Primary dashboard metric; imperial units (lbs folded into kg instead). |
 | FR-1 remainder | Open | Weekly volume per muscle against `WorkoutProgramming` landmarks. |
-| L6 | Open (minor) | `neglectedMuscle` can't report a muscle with 0 sets. |
+| L6 | Fixed (2026-12-11) | `neglectedMuscle` adds untrained major muscles at 0 sets. |
 | REPO-3 | **me** | Disk cleanup: `.dart_tool/` (31 GB), the untracked `ios/ android/ macos/ lib/ .fvm/` folders, and the Flutter parts of `build/`. Deleting them is irreversible, so it's left to you. From the repo root: `rm -rf .dart_tool ios android macos lib .fvm build/ios build/*.dill build/test_cache build/unit_test_assets build/native_assets`. The Xcode archive and IPA in `build/` stay. The old worktree's unique commit is saved as branch `archive/flutter-renderflex-fix`. |
 | REPO-12 | **me** | `main`/`rc` are far behind; decide when `5.5` merges to `main`. |
 | REPO-13 | **me** | `.claude/settings.local.json` allows keychain reads. |

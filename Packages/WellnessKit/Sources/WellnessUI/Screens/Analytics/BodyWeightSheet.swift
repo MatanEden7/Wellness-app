@@ -7,14 +7,15 @@ import WellnessStores
 /// Add / edit / delete body-weight entries (GAP-1). Reachable from the Analytics
 /// body-weight card and the Dashboard weight card.
 struct BodyWeightSheet: View {
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(HealthFeatureStore.self) private var health
 
     /// Called after any change so the presenting screen can refresh its data.
     var onChange: () -> Void = {}
 
-    @State private var store: BodyWeightFeatureStore?
+    /// The app's shared store (ARC-9): one context for every writer.
+    @Environment(BodyWeightFeatureStore.self) private var weightStore
+    private var store: BodyWeightFeatureStore? { weightStore }
     @State private var editingId: String?
     @State private var weightText = ""
     @State private var date: Date = .now
@@ -119,10 +120,6 @@ struct BodyWeightSheet: View {
                 Text("saveFailed", bundle: .module)
             }
             .task {
-                if store == nil {
-                    store = BodyWeightFeatureStore(
-                        store: SwiftDataStore(modelContainer: modelContext.container))
-                }
                 await store?.load()
                 if let latest = store?.latest, weightText.isEmpty {
                     weightText = String(format: "%.1f", latest.kg)
