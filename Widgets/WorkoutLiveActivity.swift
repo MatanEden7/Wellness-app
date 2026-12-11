@@ -9,8 +9,7 @@ struct WorkoutLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
-            WorkoutLiveActivityView(state: context.state, attributes: context.attributes)
-                .padding()
+            WorkoutActivityFamilyView(state: context.state, attributes: context.attributes)
                 .widgetURL(WellnessDeepLink.workouts.url)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -63,6 +62,54 @@ struct WorkoutLiveActivity: Widget {
             }
             .widgetURL(WellnessDeepLink.workouts.url)
         }
+        // `.small` is the Apple Watch Smart Stack (and CarPlay): the activity shows
+        // on the wrist without a Watch app.
+        .supplementalActivityFamilies([.small, .medium])
+    }
+}
+
+/// Lock screen (`.medium`) or the Watch Smart Stack (`.small`).
+struct WorkoutActivityFamilyView: View {
+    @Environment(\.activityFamily) private var family
+    let state: WorkoutActivityAttributes.ContentState
+    let attributes: WorkoutActivityAttributes
+
+    var body: some View {
+        switch family {
+        case .small:
+            WorkoutWatchView(state: state)
+        default:
+            WorkoutLiveActivityView(state: state, attributes: attributes)
+                .padding()
+        }
+    }
+}
+
+/// The wrist: the rest countdown big when resting, otherwise the exercise and set.
+struct WorkoutWatchView: View {
+    let state: WorkoutActivityAttributes.ContentState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Image(systemName: state.restEndDate == nil ? "dumbbell.fill" : "timer")
+                    .foregroundStyle(state.restEndDate == nil ? .blue : .orange)
+                Text("Set \(state.currentSet)/\(state.totalSets)")
+                    .font(.caption2.bold())
+            }
+            if let restEnd = state.restEndDate {
+                RestCountdown(end: restEnd)
+                    .font(.title2.bold().monospacedDigit())
+                    .foregroundStyle(.orange)
+            } else {
+                Text(state.exerciseName)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
     }
 }
 

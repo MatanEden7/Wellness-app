@@ -64,11 +64,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
 
         switch response.actionIdentifier {
         case "meal_approve":
-            await MainActor.run {
-                NotificationActionHandler.shared.mealApprove(eventId: eventId, templateId: templateId, title: title)
-            }
+            await NotificationActionHandler.shared.mealApprove(eventId: eventId, templateId: templateId, title: title)
         case "meal_remove":
-            await MainActor.run { NotificationActionHandler.shared.mealRemove(eventId: eventId) }
+            await NotificationActionHandler.shared.mealRemove(eventId: eventId)
         case "meal_snooze", "workout_snooze", "sleep_snooze":
             // A real delayed request that keeps the category and userInfo, so
             // the reminder comes back with its actions (NTF-5).
@@ -89,9 +87,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 NotificationActionHandler.shared.workoutStart(eventId: eventId, templateId: templateId)
             }
         case "sleep_start":
-            await MainActor.run { NotificationActionHandler.shared.sleepStart(eventId: eventId) }
+            await NotificationActionHandler.shared.sleepStart(eventId: eventId)
         case "sleep_stop":
-            await MainActor.run { NotificationActionHandler.shared.sleepStop() }
+            await NotificationActionHandler.shared.sleepStop()
         case UNNotificationDefaultActionIdentifier:
             await MainActor.run { NotificationActionHandler.shared.tapped(type: type) }
         default:

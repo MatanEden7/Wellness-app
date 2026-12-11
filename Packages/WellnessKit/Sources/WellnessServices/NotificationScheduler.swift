@@ -90,21 +90,24 @@ public struct NotificationScheduler: @unchecked Sendable {
         func action(_ id: String, _ en: String, _ he: String, _ options: UNNotificationActionOptions = .foreground) -> UNNotificationAction {
             UNNotificationAction(identifier: id, title: text(en, he, language: language), options: options)
         }
+        // Background actions (no `.foreground`) run without opening the app, so
+        // they work from the Apple Watch and the lock screen. Only "Start workout"
+        // opens the app: it needs the session screen.
         let meal = category(Self.mealCategoryId, [
-            action("meal_approve", "Approve", "אשר"),
-            action("meal_remove", "Remove", "הסר", [.destructive, .foreground]),
-            action("meal_snooze", "Snooze 10m", "נודניק 10 דק׳"),
+            action("meal_approve", "Ate it", "אכלתי", []),
+            action("meal_remove", "Skip today", "דלג היום", [.destructive]),
+            action("meal_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
         ])
         let workout = category(Self.workoutCategoryId, [
             action("workout_start", "Start Workout", "התחל אימון"),
-            action("workout_snooze", "Snooze 10m", "נודניק 10 דק׳"),
+            action("workout_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
         ])
         let sleep = category(Self.sleepCategoryId, [
-            action("sleep_start", "Start Sleep", "התחל שינה"),
-            action("sleep_snooze", "Snooze 30m", "נודניק 30 דק׳"),
+            action("sleep_start", "Start Sleep", "התחל שינה", []),
+            action("sleep_snooze", "Snooze 30m", "נודניק 30 דק׳", []),
         ])
         let sleepStop = category(Self.sleepStopCategoryId, [
-            action("sleep_stop", "Stop Sleep", "עצור שינה"),
+            action("sleep_stop", "Stop Sleep", "עצור שינה", []),
         ])
         center.setCategories([meal, workout, sleep, sleepStop])
     }

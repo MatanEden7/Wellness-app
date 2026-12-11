@@ -9,8 +9,7 @@ struct SleepLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SleepActivityAttributes.self) { context in
-            SleepLiveActivityView(state: context.state, attributes: context.attributes)
-                .padding()
+            SleepActivityFamilyView(state: context.state, attributes: context.attributes)
                 .widgetURL(WellnessDeepLink.sleep.url)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -43,6 +42,32 @@ struct SleepLiveActivity: Widget {
                     .foregroundStyle(.purple)
             }
             .widgetURL(WellnessDeepLink.sleep.url)
+        }
+        .supplementalActivityFamilies([.small, .medium])
+    }
+}
+
+/// Lock screen (`.medium`) or the Apple Watch Smart Stack (`.small`).
+struct SleepActivityFamilyView: View {
+    @Environment(\.activityFamily) private var family
+    let state: SleepActivityAttributes.ContentState
+    let attributes: SleepActivityAttributes
+
+    var body: some View {
+        switch family {
+        case .small:
+            VStack(alignment: .leading, spacing: 2) {
+                Label("Sleep", systemImage: "moon.zzz.fill")
+                    .font(.caption2.bold())
+                    .foregroundStyle(.purple)
+                Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
+                    .font(.title2.bold().monospacedDigit())
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+        default:
+            SleepLiveActivityView(state: state, attributes: attributes)
+                .padding()
         }
     }
 }

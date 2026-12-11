@@ -587,8 +587,8 @@ struct CategoryTests {
     }
 
     @Test("action titles and the hidden-preview placeholder follow the language", arguments: [
-        (AppLanguage.english, "Approve", "Snooze 10m", "Start Workout", "Stop Sleep", "Wellness reminder"),
-        (.hebrew, "אשר", "נודניק 10 דק׳", "התחל אימון", "עצור שינה", "תזכורת בריאות"),
+        (AppLanguage.english, "Ate it", "Snooze 10m", "Start Workout", "Stop Sleep", "Wellness reminder"),
+        (.hebrew, "אכלתי", "נודניק 10 דק׳", "התחל אימון", "עצור שינה", "תזכורת בריאות"),
     ])
     func titles(language: AppLanguage, approve: String, snooze: String, start: String, stop: String, hidden: String) {
         let rig = Rig()
@@ -610,6 +610,11 @@ struct CategoryTests {
         #expect(meal?.actions.first { $0.identifier == "meal_remove" }?.options.contains(.destructive) == true)
         #expect(meal?.actions.first { $0.identifier == "meal_approve" }?.options.contains(.destructive) == false)
         #expect(rig.center.categories.allSatisfy { $0.options.contains(.customDismissAction) })
+        // Everything but "Start workout" runs in the background, so it works from
+        // the Apple Watch without opening the iPhone app.
+        let foreground = rig.center.categories.flatMap(\.actions)
+            .filter { $0.options.contains(.foreground) }.map(\.identifier)
+        #expect(foreground == ["workout_start"])
     }
 
     @Test("requestPermission asks for alert, badge and sound and returns the answer", arguments: [true, false])

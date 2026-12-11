@@ -135,6 +135,8 @@ final class AppEnvironment {
         self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
         #endif
         BackgroundRefresh.shared.attach(stores: stores, widgetWriter: widgetWriter)
+        // Notification buttons that run without a window (Watch, lock screen).
+        NotificationActionHandler.shared.attachBackground(stores: stores)
     }
 
     /// Settings screens ask this to rebuild generated content after a profile

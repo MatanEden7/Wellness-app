@@ -10,6 +10,12 @@ import WellnessUI
 /// cold start from an action button), so work is queued until `attach` is called
 /// after the first load, then drained in order. (The tab/path router itself is
 /// `WellnessUI.AppRouter`, shared with the shell.)
+///
+/// Actions that need no screen (log / skip a meal, start / stop sleep) run in the
+/// background and are awaited by the delegate, so they work from the Apple Watch
+/// and the lock screen without opening the app. They use `backgroundStores`, set
+/// when the store opens, which can be before any view exists: a background launch
+/// never shows a window, so `attach` would never come.
 @MainActor
 final class NotificationActionHandler {
     static let shared = NotificationActionHandler()
@@ -17,6 +23,12 @@ final class NotificationActionHandler {
     private var stores: AppStores?
     private var router: AppRouter?
     private var pending: [@MainActor (AppStores, AppRouter) async -> Void] = []
+    private var backgroundStores: AppStores?
+
+    /// As soon as the store is open (`AppEnvironment.init`), with or without UI.
+    func attachBackground(stores: AppStores) {
+        backgroundStores = stores
+    }
 
     func attach(stores: AppStores, router: AppRouter) {
         self.stores = stores
@@ -40,8 +52,10 @@ final class NotificationActionHandler {
 
     /// "Approve" on a meal reminder: log the planned meal and link it to today's
     /// occurrence. A second approve for the same day is a no-op.
-    func mealApprove(eventId: String, templateId: String?, title: String?, now: Date = .now) {
-        enqueue { stores, _ in
+    func mealApprove(eventId: String, templateId: String?, title: String?, now: Date = .now) async {
+        guard let stores = backgroundStores ?? stores else { return }
+        do {
+            await stores.calendar.load()
             await stores.meals.loadFoods()
             await stores.meals.loadTemplates()
             let today = stores.calendar.eventsForDate(now)
@@ -66,10 +80,10 @@ final class NotificationActionHandler {
     }
 
     /// "Remove" on a meal reminder: skip today's occurrence only.
-    func mealRemove(eventId: String, now: Date = .now) {
-        enqueue { stores, _ in
-            try? await stores.calendar.deleteEvent(id: eventId, scope: .occurrence, on: now)
-        }
+    func mealRemove(eventId: String, now: Date = .now) async {
+        guard let stores = backgroundStores ?? stores else { return }
+        await stores.calendar.load()
+        try? await stores.calendar.deleteEvent(id: eventId, scope: .occurrence, on: now)
     }
 
     /// "Start Workout": resume the open session if there is one (never two),
@@ -90,28 +104,25 @@ final class NotificationActionHandler {
         }
     }
 
-    func sleepStart(eventId: String, now: Date = .now) {
-        enqueue { stores, router in
-            if stores.sleep.activeSleep == nil {
-                do {
-                    let entry = try await stores.sleep.startSleep()
-                    try? await stores.calendar.linkLog(eventId: eventId, on: now, logId: entry.id)
-                } catch {
-                    Log.notifications.error("sleep start failed: \(error.localizedDescription, privacy: .public)")
-                }
-            }
-            router.select(.sleep)
+    func sleepStart(eventId: String, now: Date = .now) async {
+        guard let stores = backgroundStores ?? stores else { return }
+        await stores.sleep.load()
+        guard stores.sleep.activeSleep == nil else { return }
+        do {
+            await stores.calendar.load()
+            let entry = try await stores.sleep.startSleep()
+            try? await stores.calendar.linkLog(eventId: eventId, on: now, logId: entry.id)
+        } catch {
+            Log.notifications.error("sleep start failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    func sleepStop() {
-        enqueue { stores, router in
-            if let active = stores.sleep.activeSleep {
-                do { try await stores.sleep.stopSleep(active.id) } catch {
-                    Log.notifications.error("sleep stop failed: \(error.localizedDescription, privacy: .public)")
-                }
-            }
-            router.select(.sleep)
+    func sleepStop() async {
+        guard let stores = backgroundStores ?? stores else { return }
+        await stores.sleep.load()
+        guard let active = stores.sleep.activeSleep else { return }
+        do { try await stores.sleep.stopSleep(active.id) } catch {
+            Log.notifications.error("sleep stop failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
