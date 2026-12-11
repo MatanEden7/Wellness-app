@@ -1492,7 +1492,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ח"
+            "value": "חודש"
           }
         }
       }
@@ -1509,7 +1509,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "6ח"
+            "value": "חצי שנה"
           }
         }
       }
@@ -1526,7 +1526,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ש"
+            "value": "שבוע"
           }
         }
       }
@@ -6320,7 +6320,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ג"
+            "value": "ג׳"
           }
         }
       }

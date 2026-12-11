@@ -25,7 +25,12 @@ struct FoodSelectorSheet: View {
             }
         }
         .navigationTitle(Text("addFood", bundle: .module))
-        .task { recent = await mealStore.recentFoods() }
+        .task {
+            // Opened from a long-press before Meals loaded the catalog: load it here
+            // rather than show an empty list.
+            if mealStore.foods.isEmpty { await mealStore.loadFoods() }
+            recent = await mealStore.recentFoods()
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button { dismiss() } label: { Text("cancel", bundle: .module) }

@@ -541,10 +541,7 @@ struct MacroLabel: View {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
-            HStack(spacing: 0) {
-                Text("\(rounded)")
-                Text(String(localized: "grams", bundle: .module))
-            }
+            Text(verbatim: gramsValue(rounded))
             Text(label, bundle: .module)
         }
         .foregroundStyle(.secondary)

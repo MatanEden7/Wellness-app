@@ -37,7 +37,7 @@ struct NutritionBars: View {
         if includesCalories {
             all.insert(Bar(id: "kcal", label: String(localized: "calories", bundle: .module),
                            current: Double(shown.kcal), target: targets.kcal,
-                           unit: " " + String(localized: "kcal", bundle: .module), color: .green), at: 0)
+                           unit: String(localized: "kcal", bundle: .module), color: .green), at: 0)
         }
         return all
     }
@@ -64,7 +64,7 @@ struct NutritionBars: View {
                 Text(bar.label)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Text(verbatim: "\(Int(bar.current))/\(Int(bar.target))\(bar.unit)")
+                Text(verbatim: withUnit("\(Int(bar.current))/\(Int(bar.target))", bar.unit))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -77,7 +77,7 @@ struct NutritionBars: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(bar.label))
-        .accessibilityValue(Text(verbatim: "\(Int(bar.current))/\(Int(bar.target))\(bar.unit)"))
+        .accessibilityValue(Text(verbatim: withUnit("\(Int(bar.current))/\(Int(bar.target))", bar.unit)))
     }
 }
 

@@ -57,6 +57,11 @@ public struct DebugTourSheet: View {
     public init(name: String) { self.name = name }
 
     public var body: some View {
+        // Presenters wrap these sheets in a NavigationStack (title, Cancel / Save).
+        NavigationStack { content }
+    }
+
+    @ViewBuilder private var content: some View {
         switch name {
         case "foodEditorNew": FoodEditorSheet(food: nil)
         case "foodSelector": FoodSelectorSheet(onSelect: { _ in })
@@ -66,8 +71,8 @@ public struct DebugTourSheet: View {
                          unit: "kg", onSave: { _ in }, onDelete: { _ in })
         case "exercisePicker": ExercisePickerSheet(onAdd: { _ in })
         case "exerciseEditorNew": ExerciseEditorSheet(exercise: nil)
-        case "workoutHistory": NavigationStack { WorkoutHistoryScreen() }
-        case "exerciseProgressList": NavigationStack { ExerciseProgressListScreen() }
+        case "workoutHistory": WorkoutHistoryScreen()
+        case "exerciseProgressList": ExerciseProgressListScreen()
         case "eventSchedulingNew": EventSchedulingSheet(event: nil, date: Date())
         case "addSleepNew": AddSleepSheet()
         case "bodyWeightSheet": BodyWeightSheet()
@@ -79,7 +84,7 @@ public struct DebugTourSheet: View {
 private struct MicronutrientsDayHost: View {
     @Environment(MealFeatureStore.self) private var meals
     var body: some View {
-        NavigationStack { MicronutrientsScreen(meals: meals.todayMeals, isWeek: false) }
+        MicronutrientsScreen(meals: meals.todayMeals, isWeek: false)
     }
 }
 #endif

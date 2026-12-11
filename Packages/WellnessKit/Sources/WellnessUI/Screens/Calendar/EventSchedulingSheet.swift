@@ -4,6 +4,7 @@ import WellnessStores
 import WellnessDomain
 
 struct EventSchedulingSheet: View {
+    @Environment(\.locale) private var locale
     @Environment(\.wellnessTheme) private var theme
     @Environment(CalendarFeatureStore.self) private var calendarStore
     @Environment(MealFeatureStore.self) private var mealStore
@@ -332,7 +333,7 @@ struct EventSchedulingSheet: View {
                         Label("\(String(format: "%.0f", w)) \(String(localized: "kg", bundle: .module))", systemImage: "scalemass")
                     }
                     if let r = te.defaultRestSeconds, r > 0 {
-                        Label("\(r)\(String(localized: "secondsAbbrev", bundle: .module))", systemImage: "timer")
+                        Label(withUnit(r, key: "secondsAbbrev"), systemImage: "timer")
                     } else {
                         Label(String(localized: "noRest", bundle: .module), systemImage: "timer")
                             .foregroundStyle(.tertiary)
@@ -426,7 +427,7 @@ struct EventSchedulingSheet: View {
                                 .font(.body.bold())
                                 .foregroundStyle(.secondary)
                         } else {
-                            Text("\(restVal)\(String(localized: "secondsAbbrev", bundle: .module))")
+                            Text(withUnit(restVal, key: "secondsAbbrev"))
                                 .font(.body.monospacedDigit().bold())
                         }
                     }
@@ -449,18 +450,23 @@ struct EventSchedulingSheet: View {
                 .font(.subheadline)
                 .foregroundStyle(restVal > 0 ? .primary : .secondary)
             Spacer()
-            Stepper(value: Binding(
-                get: { te.wrappedValue.defaultRestSeconds ?? 0 },
-                set: { te.wrappedValue.defaultRestSeconds = $0 }
-            ), in: 0...600, step: 15) {
+            // The value beside the stepper: `.labelsHidden()` hides a Stepper's own
+            // label, which used to leave the rest length invisible.
+            Group {
                 if restVal == 0 {
                     Text("off", bundle: .module)
                         .font(.subheadline.bold())
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("\(restVal)\(String(localized: "secondsAbbrev", bundle: .module))")
+                    Text(withUnit(restVal, key: "secondsAbbrev"))
                         .font(.subheadline.monospacedDigit())
                 }
+            }
+            Stepper(value: Binding(
+                get: { te.wrappedValue.defaultRestSeconds ?? 0 },
+                set: { te.wrappedValue.defaultRestSeconds = $0 }
+            ), in: 0...600, step: 15) {
+                Text("rest", bundle: .module)
             }
             .labelsHidden()
         }
@@ -485,8 +491,10 @@ struct EventSchedulingSheet: View {
     /// Saturday — the same convention the schedule generator and
     /// `RecurrenceMatcher` use (CAL-1). Symbols are indexed 0-based.
     private var weekdayPicker: some View {
-        let symbols = Calendar.wellnessGregorian.veryShortWeekdaySymbols
-        let names = Calendar.wellnessGregorian.weekdaySymbols
+        var calendar = Calendar.wellnessGregorian
+        calendar.locale = locale   // the app's language, not the region's
+        let symbols = calendar.veryShortWeekdaySymbols
+        let names = calendar.weekdaySymbols
         return HStack(spacing: 6) {
             ForEach(1...7, id: \.self) { weekday in
                 let on = recurrenceDays.contains(weekday)
@@ -847,7 +855,7 @@ private struct EventExerciseAdder: View {
                     HStack {
                         Text("restSeconds", bundle: .module)
                         Spacer()
-                        Text("\(restSeconds)\(String(localized: "secondsAbbrev", bundle: .module))").foregroundStyle(.secondary)
+                        Text(withUnit(restSeconds, key: "secondsAbbrev")).foregroundStyle(.secondary)
                     }
                 }
             } header: {

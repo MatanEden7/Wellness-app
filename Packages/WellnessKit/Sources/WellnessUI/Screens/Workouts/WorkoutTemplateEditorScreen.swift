@@ -157,7 +157,7 @@ public struct WorkoutTemplateEditorScreen: View {
                         Label("\(formatWeight(w)) \(weightUnitLabel(unit))", systemImage: "scalemass")
                     }
                     if let r = te.defaultRestSeconds, r > 0 {
-                        Label("\(r)\(String(localized: "secondsAbbrev", bundle: .module))", systemImage: "timer")
+                        Label(withUnit(r, key: "secondsAbbrev"), systemImage: "timer")
                     } else {
                         Label(String(localized: "noRest", bundle: .module), systemImage: "timer")
                             .foregroundStyle(.tertiary)
@@ -254,7 +254,7 @@ public struct WorkoutTemplateEditorScreen: View {
                                 .font(.body.bold())
                                 .foregroundStyle(.secondary)
                         } else {
-                            Text("\(restVal)\(String(localized: "secondsAbbrev", bundle: .module))")
+                            Text(withUnit(restVal, key: "secondsAbbrev"))
                                 .font(.body.monospacedDigit().bold())
                         }
                     }
@@ -277,18 +277,23 @@ public struct WorkoutTemplateEditorScreen: View {
                 .font(.subheadline)
                 .foregroundStyle(restVal > 0 ? .primary : .secondary)
             Spacer()
-            Stepper(value: Binding(
-                get: { te.wrappedValue.defaultRestSeconds ?? 0 },
-                set: { te.wrappedValue.defaultRestSeconds = $0 }
-            ), in: 0...600, step: 15) {
+            // The value beside the stepper: `.labelsHidden()` hides a Stepper's own
+            // label, which used to leave the rest length invisible.
+            Group {
                 if restVal == 0 {
                     Text("off", bundle: .module)
                         .font(.subheadline.bold())
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("\(restVal)\(String(localized: "secondsAbbrev", bundle: .module))")
+                    Text(withUnit(restVal, key: "secondsAbbrev"))
                         .font(.subheadline.monospacedDigit())
                 }
+            }
+            Stepper(value: Binding(
+                get: { te.wrappedValue.defaultRestSeconds ?? 0 },
+                set: { te.wrappedValue.defaultRestSeconds = $0 }
+            ), in: 0...600, step: 15) {
+                Text("rest", bundle: .module)
             }
             .labelsHidden()
         }
@@ -417,7 +422,7 @@ private struct TemplateExerciseAdder: View {
                     HStack {
                         Text("restSeconds", bundle: .module)
                         Spacer()
-                        Text("\(restSeconds)\(String(localized: "secondsAbbrev", bundle: .module))")
+                        Text(withUnit(restSeconds, key: "secondsAbbrev"))
                             .foregroundStyle(.secondary)
                     }
                 }

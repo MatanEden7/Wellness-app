@@ -184,8 +184,10 @@ struct TourSheetName: Identifiable { let id: String }
 
 extension AppContentView {
     /// `--tour <name>` (screenshot tour): push the page or present the sheet.
-    func openTourScreen() {
+    func openTourScreen() async {
         guard let name = UITestSupport.tourName else { return }
+        await stores.meals.loadTemplates()
+        await stores.meals.loadFoods()
         if DebugTour.sheetNames.contains(name) {
             tourSheet = TourSheetName(id: name)
             return
@@ -273,7 +275,7 @@ struct AppContentView: View {
             NotificationActionHandler.shared.attach(stores: stores, router: environment.router)
             environment.router.openPendingLink()
             #if DEBUG
-            openTourScreen()
+            await openTourScreen()
             #endif
             // Loaded: watch the stores from here on, end any Live Activity left
             // by a killed session, and put real data in the widgets (WID-1/2).

@@ -97,7 +97,7 @@ struct ExercisePickerSheet: View {
                     Text("rest", bundle: .module)
                     Spacer()
                     ForEach([60, 90, 120, 180], id: \.self) { sec in
-                        Button("\(sec)\(String(localized: "secondsAbbrev", bundle: .module))") { restSeconds = sec }
+                        Button(withUnit(sec, key: "secondsAbbrev")) { restSeconds = sec }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                             .tint(restSeconds == sec ? .accentColor : .secondary)

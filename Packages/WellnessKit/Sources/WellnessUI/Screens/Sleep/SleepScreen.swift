@@ -153,7 +153,7 @@ public struct SleepScreen: View {
 
 /// "7.5h" with the localized short-hours suffix (L10N-1).
 func hoursLabel(_ hours: Double) -> String {
-    String(format: "%.1f", hours) + String(localized: "hoursShort", bundle: .module)
+    withUnit(String(format: "%.1f", hours), key: "hoursShort")
 }
 
 struct SleepSummaryCard: View {

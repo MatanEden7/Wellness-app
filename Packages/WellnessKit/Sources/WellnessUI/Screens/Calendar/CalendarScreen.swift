@@ -242,10 +242,17 @@ private struct DayCell: View {
 }
 
 private struct WeekdayHeader: View {
-    private let calendar = Calendar.wellnessGregorian
+    @Environment(\.locale) private var locale
+
+    /// The app's language, not the device region's: a bare Gregorian calendar
+    /// has no locale and gave English "S M T W" in the Hebrew app.
+    private var symbols: [String] {
+        var calendar = Calendar.wellnessGregorian
+        calendar.locale = locale
+        return calendar.veryShortWeekdaySymbols   // Sunday first
+    }
 
     var body: some View {
-        let symbols = calendar.veryShortWeekdaySymbols   // Sunday first
         HStack(spacing: 0) {
             ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
                 Text(symbol)

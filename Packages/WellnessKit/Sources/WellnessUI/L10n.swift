@@ -61,9 +61,21 @@ func foodCategoryLabel(_ cat: FoodCategory) -> String {
     }
 }
 
+/// A number and its short unit. English sticks a one-letter unit on ("165g",
+/// "8.2h", "90s"); anything longer ("kcal") and every Hebrew unit gets a space
+/// ("165 ג׳"), or the unit glues onto the number and bidi moves it.
+func withUnit(_ value: String, _ unit: String) -> String {
+    guard let first = unit.first else { return value }
+    return first.isASCII && unit.count == 1 ? value + unit : value + " " + unit
+}
+
+/// `withUnit` for a localized unit key.
+func withUnit(_ value: CustomStringConvertible, key: String) -> String {
+    withUnit(value.description, String(localized: String.LocalizationValue(key), bundle: .module))
+}
+
 func gramsValue(_ n: Int) -> String {
-    let unit = String(localized: "grams", bundle: .module)
-    return "\(n)\(unit)"
+    withUnit(n, key: "grams")
 }
 
 func gramsValue(_ n: Double) -> String {
