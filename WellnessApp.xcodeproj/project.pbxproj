@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		055E2D89FA3FEA3D827CCD10 /* WellnessE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* ScreenshotTourTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5061728394A5B6C /* ScreenshotTourTests.swift */; };
 		13695602794ED35F37D5BFDB /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = A08C060B654FB815F1B7BFED /* WellnessModels */; };
 		193C75736ECB1624DB65B7D1 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18FBAC9F54A9F06D4D20889B /* RootView.swift */; };
 		1DB30FD120C6906D48D73AFE /* WellnessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F65EEECBB6D2F7D9ED5B76A /* WellnessApp.swift */; };
@@ -80,6 +81,7 @@
 		43AA15AE5C5BF99B5D696094 /* WellnessAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WellnessAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		57912EC7FF9BB49183945DDB /* Wellness.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Wellness.entitlements; sourceTree = "<group>"; };
 		5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WellnessE2ETests.swift; path = WellnessE2ETests.swift; sourceTree = "<group>"; };
+		B1C2D3E4F5061728394A5B6C /* ScreenshotTourTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScreenshotTourTests.swift; path = ScreenshotTourTests.swift; sourceTree = "<group>"; };
 		6A8A2E95F81F4C93797AD346 /* WellnessApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WellnessApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D0C2E55BCA209B0F037885E /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AB27A132D780ECF257BD3937 /* WellnessKit */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = WellnessKit; sourceTree = "<group>"; };
@@ -145,6 +147,7 @@
 			isa = PBXGroup;
 			children = (
 				5DB58217BCAA8F37BBC7A607 /* WellnessE2ETests.swift */,
+				B1C2D3E4F5061728394A5B6C /* ScreenshotTourTests.swift */,
 			);
 			name = UITests;
 			path = UITests;
@@ -396,6 +399,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				055E2D89FA3FEA3D827CCD10 /* WellnessE2ETests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* ScreenshotTourTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

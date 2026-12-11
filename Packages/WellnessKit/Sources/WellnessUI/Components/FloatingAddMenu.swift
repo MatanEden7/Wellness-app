@@ -21,6 +21,7 @@ struct FloatingAddMenu<Items: View>: View {
             }
             .menuOrder(.fixed)
             .accessibilityLabel(Text("add", bundle: .module))
+            .accessibilityIdentifier("fab.add")
             Spacer()
         }
         .padding(.horizontal, 20)

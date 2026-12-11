@@ -39,6 +39,13 @@ enum UITestSupport {
         ProcessInfo.processInfo.arguments.contains(Argument.demoSeed)
     }
 
+    /// `--tour <name>`: open that page or sheet once loaded (DebugTour).
+    static var tourName: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "--tour"), args.indices.contains(i + 1) else { return nil }
+        return args[i + 1]
+    }
+
     static var shouldSeedMinimal: Bool {
         ProcessInfo.processInfo.arguments.contains(Argument.seedMinimal)
     }

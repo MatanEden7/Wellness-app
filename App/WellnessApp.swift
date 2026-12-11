@@ -179,10 +179,40 @@ final class AppEnvironment {
     }
 }
 
+#if DEBUG
+struct TourSheetName: Identifiable { let id: String }
+
+extension AppContentView {
+    /// `--tour <name>` (screenshot tour): push the page or present the sheet.
+    func openTourScreen() {
+        guard let name = UITestSupport.tourName else { return }
+        if DebugTour.sheetNames.contains(name) {
+            tourSheet = TourSheetName(id: name)
+            return
+        }
+        let meals = stores.meals, workouts = stores.workouts
+        guard let (route, tab) = DebugTour.route(
+            named: name, mealId: meals.todayMeals.first?.id,
+            mealTemplateId: meals.mealTemplates.first?.id,
+            workoutTemplateId: workouts.templates.first?.id,
+            sessionId: workouts.activeSession?.id ?? workouts.recentSessions.first?.id)
+        else { return }
+        if [.dashboard, .meals, .workouts, .sleep].contains(route) {
+            environment.router.select(tab)
+        } else {
+            environment.router.navigate(to: route, in: tab)
+        }
+    }
+}
+#endif
+
 /// The app proper: root view, setup overlay and the launch / foreground work.
 struct AppContentView: View {
     let environment: AppEnvironment
     @Environment(\.scenePhase) private var scenePhase
+    #if DEBUG
+    @State private var tourSheet: TourSheetName?
+    #endif
 
     private var stores: AppStores { environment.stores }
 
@@ -206,6 +236,20 @@ struct AppContentView: View {
                 Task { await environment.setupCoordinator.seedIfNeeded() }
             }
         }
+        #if DEBUG
+        .sheet(item: $tourSheet) { sheet in
+            DebugTourSheet(name: sheet.id)
+                .environment(stores.profile)
+                .environment(stores.meals)
+                .environment(stores.workouts)
+                .environment(stores.sleep)
+                .environment(stores.calendar)
+                .environment(stores.analytics)
+                .environment(stores.health)
+                .environment(stores.bodyWeight)
+                .environment(environment.router)
+        }
+        #endif
         // Widget taps: wellness://tab/meals, wellness://calendar ...
         .onOpenURL { url in
             environment.router.open(url: url)
@@ -228,6 +272,9 @@ struct AppContentView: View {
             #endif
             NotificationActionHandler.shared.attach(stores: stores, router: environment.router)
             environment.router.openPendingLink()
+            #if DEBUG
+            openTourScreen()
+            #endif
             // Loaded: watch the stores from here on, end any Live Activity left
             // by a killed session, and put real data in the widgets (WID-1/2).
             environment.widgetWriter.start()

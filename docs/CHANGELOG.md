@@ -5,6 +5,21 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## Unreleased
 
+### Watch actions, three test-suite issues, a screenshot tour (2026-12-11, finish-credits run)
+
+- **Reminders work from the Apple Watch**: "Ate it" (logs the planned meal), "Skip today",
+  snoozes and start / stop sleep run in the background — no app opening, so they work
+  from the wrist and the lock screen. Only "Start workout" opens the app.
+- **Watch Smart Stack**: the workout (set, rest countdown) and sleep Live Activities have
+  a compact Watch layout.
+- **TS-4** demo data is never dated in the future; **TS-5** cancelling an event's
+  reminders can't touch another event whose id extends it; **TS-6** one calendar
+  everywhere, the occurrence store is required. `swift test` has no known issues left.
+- **L6** a big muscle never trained now shows up in the "neglected muscle" insight.
+- **ARC-9** the body-weight sheet uses the app's shared store.
+- **Screenshot tour** (`UITests/ScreenshotTourTests`, DEBUG `--tour <name>`): every page,
+  sheet, add menu and long-press menu as PNGs, for visual review.
+
 ### iCloud-ready store (2026-12-11)
 
 - Schema 2.0.0: unique constraints dropped and a default on every attribute, so the
