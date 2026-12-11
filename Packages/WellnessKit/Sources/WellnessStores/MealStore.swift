@@ -70,7 +70,7 @@ public final class MealFeatureStore {
 
     /// The 7 days ending on the selected day (GAP-6 week mode).
     public func loadWeek() async {
-        let cal = Calendar.current
+        let cal = Calendar.wellnessGregorian
         let end = cal.date(byAdding: .day, value: 1, to: Self.date(from: selectedDate)) ?? .now
         let start = cal.date(byAdding: .day, value: -7, to: end) ?? end
         weekMeals = await mealsInRange(start: start, end: end)
@@ -86,7 +86,7 @@ public final class MealFeatureStore {
     public var weekTotalFat: Double { weekMeals.reduce(0) { $0 + $1.totalFat } }
 
     public static func dateInt(from date: Date) -> Int {
-        let cal = Calendar.current
+        let cal = Calendar.wellnessGregorian
         return cal.component(.year, from: date) * 10000
             + cal.component(.month, from: date) * 100
             + cal.component(.day, from: date)
@@ -97,7 +97,7 @@ public final class MealFeatureStore {
         comps.year = dateInt / 10000
         comps.month = (dateInt / 100) % 100
         comps.day = dateInt % 100
-        return Calendar.current.date(from: comps) ?? .now
+        return Calendar.wellnessGregorian.date(from: comps) ?? .now
     }
 
     // MARK: - Meals CRUD

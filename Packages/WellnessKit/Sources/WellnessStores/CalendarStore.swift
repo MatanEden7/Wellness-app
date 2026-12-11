@@ -25,13 +25,14 @@ public final class CalendarFeatureStore {
 
     public init(
         store: any ScheduledEventStore,
-        occurrenceStore: (any EventOccurrenceStore)? = nil,
+        occurrenceStore: any EventOccurrenceStore,
         coordinator: NotificationCoordinator? = nil,
         language: @escaping @MainActor () -> AppLanguage = { Preferences().contentLanguage },
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
-        self.occurrenceStore = occurrenceStore ?? InMemoryEventOccurrenceStore()
+        // Required (TS-6): a silent in-memory fallback lost every completion on relaunch.
+        self.occurrenceStore = occurrenceStore
         self.coordinator = coordinator
         self.languageProvider = language
         self.now = now

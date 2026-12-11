@@ -55,17 +55,17 @@ held outputs only and was deleted, so the analytics rows are covered by unit tes
 
 ## Found by the test-suite rebuild (2026-10-04, branch `5.5`)
 
-New tests exposed these. TS-1…TS-3 are fixed on branch 6; TS-4 is still pinned with
-`withKnownIssue`, so `swift test` reports "1 known issue".
+New tests exposed these. TS-1…TS-3 were fixed on branch 6, TS-4…TS-6 on 2026-12-11;
+`swift test` reports no known issues.
 
 | ID | Sev | Status | Issue | Pinned by |
 |---|---|---|---|---|
 | TS-1 | Med | **[FIXED]** | `WorkoutFeatureStore.deleteSession` removes the row from `recentSessions` before the store call and never restores it when the call throws; no error is reported. The session vanishes from the list while still stored. `MealFeatureStore.deleteMeal` already restores its snapshot (DATA-11). | `WorkoutFeatureStoreTests` "a failed deleteSession leaves the session listed…" | **Branch 6:** rolls back on failure; test unpinned.
 | TS-2 | Med | **[FIXED]** | `WorkoutFeatureStore.deleteTemplate`: the same flaw. | `WorkoutFeatureStoreTests` "a failed deleteTemplate leaves the template listed…" |
 | TS-3 | Med | **[FIXED]** | `BackupService` import parses dates with `ISO8601DateFormatter`, which needs a zone designator. Zone-less timestamps from Flutter v1.4.0 backups (`2026-01-01T00:00:00.000000`) fail to parse and silently become the import time. | `GoldenLegacyReplayTests` "the legacy backup's zone-less timestamps keep their date" | **Branch 6:** zone-less timestamps are read as local time; test unpinned.
-| TS-4 | Low | **[OPEN]** | `DemoSeedService` dates today's meals and workout at fixed hours, so a seed run in the morning writes entries in the future. DEBUG-only tool. | `DemoSeedServiceTests` "seeding in the morning dates today's meals…" |
-| TS-5 | Low | **[OPEN]** | `NotificationScheduler.cancelAllRequests(forEvent:)` matches `occ_<id>_` by prefix, so cancelling event `a` would also cancel `a_b`. Real ids are UUIDs, so unreachable today. | not pinned |
-| TS-6 | Low | **[OPEN]** | Clock and calendar inconsistencies: `MealFeatureStore` uses `Calendar.current` where the rest of the app uses `Calendar.wellnessGregorian`; `DemoSeedService.generatePlan` builds the schedule without its `now`; `CalendarFeatureStore.init` falls back to an in-memory occurrence store when none is passed. | not pinned |
+| TS-4 | Low | **[FIXED]** | `DemoSeedService` dates today's meals and workout at fixed hours, so a seed run in the morning writes entries in the future. DEBUG-only tool. | `DemoSeedServiceTests` "seeding in the morning dates nothing after now" | **2026-12-11:** later meals, the evening workout, an unfinished night and a later weigh-in are dropped or clamped; test unpinned.
+| TS-5 | Low | **[FIXED]** | `NotificationScheduler.cancelAllRequests(forEvent:)` matches `occ_<id>_` by prefix, so cancelling event `a` would also cancel `a_b`. Real ids are UUIDs, so unreachable today. | `NotificationSchedulerTests` "an event whose id is another's plus _…" | **2026-12-11:** the event id is parsed from the end of the request id.
+| TS-6 | Low | **[FIXED]** | Clock and calendar inconsistencies: `MealFeatureStore` uses `Calendar.current` where the rest of the app uses `Calendar.wellnessGregorian`; `DemoSeedService.generatePlan` builds the schedule without its `now`; `CalendarFeatureStore.init` falls back to an in-memory occurrence store when none is passed. | existing suites | **2026-12-11:** `MealFeatureStore` and `DemoSeedService` use `Calendar.wellnessGregorian`; `generatePlan` gets `now`; the occurrence store is a required argument.
 
 ## Found by the feature review (2026-12-01, branch `5.5`)
 

@@ -168,14 +168,10 @@ struct DemoSeedServiceTests {
         #expect(try await datedAfterNow(s) == [])
     }
 
-    @Test("seeding in the morning dates today's meals and workout hours into the future")
-    func morningSeedIsInTheFuture() async throws {
+    @Test("seeding in the morning dates nothing after now (TS-4)")
+    func morningSeedIsNotInTheFuture() async throws {
         let s = try await Seeded.englishMorning.value
-        // Today's meals are placed at 08:00, 12:00, 16:00 and a workout at 18:00 whatever `now` is.
-        let late = try await datedAfterNow(s)
-        withKnownIssue("seedHistory stamps today's entries at fixed hours of the day without clamping them to `now`") {
-            #expect(late == [])
-        }
+        #expect(try await datedAfterNow(s) == [])
     }
 
     @Test("nothing is dated before the start of the history window")

@@ -323,6 +323,19 @@ struct CancelTests {
         #expect(rig.center.identifiers == ["rest_end"])
     }
 
+    @Test("an event whose id is another's plus \"_…\" keeps its requests (TS-5)")
+    func underscoreIdsDontCollide() async throws {
+        let rig = Rig()
+        try await occurrence(rig, "a", 11)
+        try await occurrence(rig, "a_b", 11)
+        try await snooze(rig, "a_b")
+        await rig.scheduler.cancelAllRequests(forEvent: "a")
+        let left = Set(rig.center.identifiers)
+        #expect(left.contains("occ_a_b_2026-03-11"))
+        #expect(left.contains { $0.hasPrefix("snooze_a_b_") })
+        #expect(!left.contains("occ_a_2026-03-11"))
+    }
+
     @Test("cancelAllRequests(forEvent:) removes that event's occurrences, legacy id and snoozes, and nothing of another event, even one whose id starts with it")
     func cancelAllRequestsForEvent() async throws {
         let rig = Rig()

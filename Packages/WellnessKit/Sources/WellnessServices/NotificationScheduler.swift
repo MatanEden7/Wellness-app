@@ -258,13 +258,29 @@ public struct NotificationScheduler: @unchecked Sendable {
 
     /// Cancels every pending request for one event (occurrences, legacy id and
     /// snoozes) — used when an event is deleted.
+    /// The event a request id belongs to: `occ_<event>_<yyyy-MM-dd>` or
+    /// `snooze_<event>_<UUID>`. Parsed from the end (the suffix has a fixed shape),
+    /// so an event id containing "_" can't swallow another event's requests (TS-5).
+    static func eventId(inRequest id: String) -> String? {
+        if id.hasPrefix(occurrencePrefix) {
+            let rest = id.dropFirst(occurrencePrefix.count)
+            guard let cut = rest.lastIndex(of: "_") else { return nil }
+            let date = rest[rest.index(after: cut)...]
+            guard date.count == 10, date.allSatisfy({ $0.isNumber || $0 == "-" }) else { return nil }
+            return String(rest[..<cut])
+        }
+        if id.hasPrefix(snoozePrefix) {
+            let rest = id.dropFirst(snoozePrefix.count)
+            // The suffix is a UUID (never contains "_").
+            guard let cut = rest.lastIndex(of: "_"), rest.index(after: cut) < rest.endIndex else { return nil }
+            return String(rest[..<cut])
+        }
+        return nil
+    }
+
     public func cancelAllRequests(forEvent eventId: String) async {
         let pending = await center.pendingRequestIdentifiers()
-        let ids = pending.filter {
-            $0 == eventId
-                || $0.hasPrefix("\(Self.occurrencePrefix)\(eventId)_")
-                || $0.hasPrefix("\(Self.snoozePrefix)\(eventId)_")
-        }
+        let ids = pending.filter { $0 == eventId || Self.eventId(inRequest: $0) == eventId }
         guard !ids.isEmpty else { return }
         center.removePendingRequests(withIdentifiers: ids)
     }
