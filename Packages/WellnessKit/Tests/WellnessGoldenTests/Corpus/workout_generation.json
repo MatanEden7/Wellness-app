@@ -293,7 +293,7 @@
             "orderIndex": 7
           }
         ],
-        "name": "Upper Body A",
+        "name": "Upper A",
         "notes": "Chest, back, shoulders and arms\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -372,7 +372,7 @@
             "orderIndex": 7
           }
         ],
-        "name": "Lower Body A",
+        "name": "Lower A",
         "notes": "Legs and trunk\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -451,8 +451,8 @@
             "orderIndex": 7
           }
         ],
-        "name": "Upper Body B",
-        "notes": "Upper body, second variation\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Upper B",
+        "notes": "Back first, then chest, shoulders and arms\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
       {
@@ -530,8 +530,8 @@
             "orderIndex": 7
           }
         ],
-        "name": "Lower Body B",
-        "notes": "Lower body, second variation\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Lower B",
+        "notes": "Legs and trunk\n\nLeave 2 rep(s) in reserve on every set. When you hit 14 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       }
     ]
@@ -635,7 +635,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Upper Body",
+        "name": "Upper",
         "notes": "Chest, back, shoulders and arms\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -705,7 +705,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Lower Body",
+        "name": "Lower",
         "notes": "Legs and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -775,7 +775,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Push Day",
+        "name": "Push",
         "notes": "Chest, shoulders and triceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -845,7 +845,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Pull Day",
+        "name": "Pull",
         "notes": "Back and biceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -915,7 +915,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Leg Day",
+        "name": "Legs",
         "notes": "Quads, hamstrings, glutes and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       }
@@ -1408,7 +1408,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Upper Body",
+        "name": "Upper",
         "notes": "Chest, back, shoulders and arms\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -1460,7 +1460,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Lower Body",
+        "name": "Lower",
         "notes": "Legs and trunk\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -1512,7 +1512,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Push Day",
+        "name": "Push",
         "notes": "Chest, shoulders and triceps\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -1564,7 +1564,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Pull Day",
+        "name": "Pull",
         "notes": "Back and biceps\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -1616,7 +1616,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Leg Day",
+        "name": "Legs",
         "notes": "Quads, hamstrings, glutes and trunk\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       }
@@ -1994,7 +1994,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Push Day A",
+        "name": "Push A",
         "notes": "Chest, shoulders and triceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2064,7 +2064,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Pull Day A",
+        "name": "Pull A",
         "notes": "Back and biceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2134,7 +2134,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Leg Day A",
+        "name": "Legs A",
         "notes": "Quads, hamstrings, glutes and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2204,8 +2204,8 @@
             "orderIndex": 6
           }
         ],
-        "name": "Push Day B",
-        "notes": "Push, second variation\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Push B",
+        "notes": "Chest, shoulders and triceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
       {
@@ -2274,8 +2274,8 @@
             "orderIndex": 6
           }
         ],
-        "name": "Pull Day B",
-        "notes": "Pull, second variation\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Pull B",
+        "notes": "Back and biceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
       {
@@ -2344,8 +2344,8 @@
             "orderIndex": 6
           }
         ],
-        "name": "Leg Day B",
-        "notes": "Legs, second variation\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Legs B",
+        "notes": "Quads, hamstrings, glutes and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       }
     ]
@@ -2430,7 +2430,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Upper Body A",
+        "name": "Upper A",
         "notes": "Chest, back, shoulders and arms\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2482,7 +2482,7 @@
             "orderIndex": 4
           }
         ],
-        "name": "Lower Body A",
+        "name": "Lower A",
         "notes": "Legs and trunk\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2534,8 +2534,8 @@
             "orderIndex": 4
           }
         ],
-        "name": "Upper Body B",
-        "notes": "Upper body, second variation\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Upper B",
+        "notes": "Back first, then chest, shoulders and arms\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
       {
@@ -2586,8 +2586,8 @@
             "orderIndex": 4
           }
         ],
-        "name": "Lower Body B",
-        "notes": "Lower body, second variation\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
+        "name": "Lower B",
+        "notes": "Legs and trunk\n\nLeave 2 rep(s) in reserve on every set. When you hit 8 reps on all 4 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
       {
@@ -2743,7 +2743,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Upper Body",
+        "name": "Upper",
         "notes": "Chest, back, shoulders and arms\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2813,7 +2813,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Lower Body",
+        "name": "Lower",
         "notes": "Legs and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2883,7 +2883,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Push Day",
+        "name": "Push",
         "notes": "Chest, shoulders and triceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -2953,7 +2953,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Pull Day",
+        "name": "Pull",
         "notes": "Back and biceps\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       },
@@ -3023,7 +3023,7 @@
             "orderIndex": 6
           }
         ],
-        "name": "Leg Day",
+        "name": "Legs",
         "notes": "Quads, hamstrings, glutes and trunk\n\nLeave 3 rep(s) in reserve on every set. When you hit 10 reps on all 3 sets, add 2.5kg upper body / 5kg lower body next time. Weights shown are a starting estimate -- adjust on your first set.",
         "origin": "generated"
       }
