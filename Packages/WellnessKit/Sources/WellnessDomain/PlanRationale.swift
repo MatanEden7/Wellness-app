@@ -24,15 +24,19 @@ public struct PlanRationale: Equatable, Sendable {
     public var hasTwoRests: Bool { longRestSeconds != shortRestSeconds }
 
     /// Nil when the template was not generated or holds no exercise.
+    /// - Parameter split: the split the plan was built on
+    ///   (`WorkoutTemplateGenerator.split(allExercises:)`); defaults to the one
+    ///   for the profile's number of days.
     public static func forTemplate(
-        _ template: WorkoutTemplate, exercises: [TemplateExercise], profile: UserProfile
+        _ template: WorkoutTemplate, exercises: [TemplateExercise], profile: UserProfile,
+        split planSplit: WorkoutSplit? = nil
     ) -> PlanRationale? {
         guard template.origin == .generated else { return nil }
         let rows = exercises.filter { !$0.isRest }
         guard !rows.isEmpty else { return nil }
         let scheme = WorkoutProgramming.schemeFor(template.isPhysio ? "mobility_rehab" : profile.goal)
         let rests = rows.compactMap(\.defaultRestSeconds).filter { $0 > 0 }
-        let split = template.isPhysio ? nil : WorkoutSplit.forDays(profile.trainingDaysPerWeek)
+        let split = template.isPhysio ? nil : planSplit ?? WorkoutSplit.forDays(profile.trainingDaysPerWeek)
         return PlanRationale(
             split: split,
             sessionsPerMusclePerWeek: split.map { $0.sessionsPerMuscle(days: profile.trainingDaysPerWeek) } ?? 0,
@@ -55,10 +59,14 @@ public struct PlanRationale: Equatable, Sendable {
 extension WorkoutSplit {
     /// Full body trains everything every session; the other splits reach each
     /// muscle twice a week at the days they are built for.
+    /// A broader split used for more days (when the user's equipment can't fill
+    /// the usual one) reaches each muscle more often.
     public func sessionsPerMuscle(days: Int) -> Int {
-        switch self {
-        case .fullBody: min(max(days, 1), 3)
-        case .upperLower, .upperLowerPushPullLegs, .pushPullLegs: 2
+        let training = min(max(days, 1), 6)
+        return switch self {
+        case .fullBody: training
+        case .upperLower: max(training / 2, 1)
+        case .upperLowerPushPullLegs, .pushPullLegs: 2
         }
     }
 }

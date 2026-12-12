@@ -28,7 +28,9 @@ public struct WorkoutTemplateEditorScreen: View {
     /// "Why this plan" for a generated template, read from the rows as edited (W-4).
     private var rationale: PlanRationale? {
         guard let existing, let profile = profileStore.profile else { return nil }
-        return PlanRationale.forTemplate(existing, exercises: exercises, profile: profile)
+        let split = WorkoutTemplateGenerator(profile: profile, language: .english)
+            .split(allExercises: workoutStore.allExercises)
+        return PlanRationale.forTemplate(existing, exercises: exercises, profile: profile, split: split)
     }
 
     public init(templateId: String? = nil) {
