@@ -31,7 +31,8 @@ local-first scope discipline).
 
 `docs/archive/` holds superseded documents — the original Flutter spec
 (`WELLNESS_APP_SPEC.md`), the Flutter-hybrid UI plan (`PLATFORM_UI_ARCHITECTURE.md`),
-the analytics plan (`ANALYTICS_PLAN.md`), the completed Swift migration plan
+the analytics plan (`ANALYTICS_PLAN.md`), the pre-launch engineering roadmap with its
+Flutter-era epics (`ROADMAP_2026-12.md`), the completed Swift migration plan
 (`SWIFT_MIGRATION_PLAN.md`), and the Flutter-era testing and release docs. Historical
 context only; never treat them as describing the current code.
 

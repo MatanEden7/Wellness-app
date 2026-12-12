@@ -4,6 +4,15 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-12 — Roadmap rewritten as a launch plan
+
+- `docs/ROADMAP.md` is now phased: consolidate → ready to launch → free v1.0 → learn →
+  start charging → Watch app and trainer platform. Flutter-era items removed; the old
+  file is archived as `docs/archive/ROADMAP_2026-12.md`.
+- Dropped as already done in Swift: more exercises (old I1; the catalog has 115).
+- Trainer platform pricing decided: the trainer pays per trainee, the first trainee is
+  free (`docs/TRAINER_PLATFORM_PLAN.md` D21, §1a).
+
 ## 2026-12-12 — Ready for the store: privacy, accessibility, listing
 
 - Settings → **Privacy & legal**: the privacy policy and the accessibility statement in

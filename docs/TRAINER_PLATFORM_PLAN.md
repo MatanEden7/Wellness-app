@@ -57,7 +57,7 @@ rewritten for the trainer; the roster is the only genuinely new surface.
 | D18 | Unlink | **Both parties choose** what they keep; trainer may **delete the plan they added**, leaving self-added content |
 | D19 | Dual role | **Yes** — one account can coach and be coached |
 | D20 | Scale target | **100+ trainees per trainer**, comfortably |
-| D21 | Monetization | **Free for now**, but `subscriptions` + seat concepts ship in the schema at T0 so billing is a flag flip, not a migration |
+| D21 | Monetization | **The trainer pays, per trainee; the first trainee is free** (decided 2026-12-12, see §1a). Trainees and solo users never pay for the link. `subscriptions` + `seats` ship in the schema at T0, so billing is a check, not a migration |
 | D22 | Onboarding | Epic O gains a **step 0: "Are you working with a coach?"** — coached trainees do profile steps then link; solo trainees get the full 13-step flow |
 | D23 | Phone numbers | **Opt-in per user**, visible only to actively linked partners, revoked when the link ends. No number → no WhatsApp button |
 | D24 | Safety | **Block + report + invite rate limits** |
@@ -95,6 +95,27 @@ rationale; overrule either before T4 starts.
   even though we're not building one. **Open: confirm you want no in-app clamp.**
 
 ---
+
+## 1a. Pricing model (D21, decided 2026-12-12)
+
+- **Who pays:** the trainer. Trainees link for free; solo use stays free.
+- **What is counted:** trainees linked to the trainer. **The first one is free**, so a
+  trainer can try the whole flow with one real client before paying.
+- **Count active trainees only** (logged something in the last 30 days), so a trainer
+  doesn't pay for clients who stopped coming. `seats` in `subscriptions` holds the
+  paid-for number; the roster blocks a new link past it.
+- **Tiers, not an exact per-head price.** App Store subscriptions have fixed prices,
+  so per-trainee pricing becomes seat tiers, e.g. 1 free · up to 5 · up to 15 ·
+  up to 40 · unlimited. Figures are **me** to set after trainer interviews; a first
+  guess is ₪10–15 per active trainee per month, cheaper per head in bigger tiers.
+- **Payment channel — open (me):** a subscription bought inside the iOS app must use
+  Apple's in-app purchase (15% under the Small Business Program). Selling seats on a
+  website instead needs a check against App Review guideline 3.1 before deciding.
+  Guideline 3.1.3(d) lets the *training itself* (trainer ↔ trainee) be paid outside
+  Apple, but not the app's software subscription.
+- **Gate before T1b:** 10 trainer interviews; a no-server pilot (trainer builds plans,
+  sends the backup file, trainee imports); 3+ trainers who say they will pay.
+  `docs/ROADMAP.md` Phase 5.
 
 ## 2. Client architecture
 
@@ -1114,7 +1135,7 @@ on it. Over-test both halves before T2 starts; a sync bug found at T8 is a rewri
 
 ### Relationship to Epic O
 
-Epic O (`docs/ROADMAP.md`) ships **first, on its own branch, to `main`**. This branch
+Epic O (now parked; spec in `docs/archive/ROADMAP_2026-12.md`) ships **first, on its own branch, to `main`**. This branch
 then adds D22's step 0 on top of it. Epic O must not be redesigned in anticipation of
 this plan — its 13-step flow is exactly what a solo trainee gets, and a coached trainee
 simply takes a shorter path through the same step machinery. The `steps: [OnboardingStep]`

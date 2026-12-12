@@ -59,7 +59,7 @@ below.
 | PERF-3 | Fixed (2026-12-12) | The occurrence lookup is built once per change, not on every read; the foreground reschedule is skipped when events, completions, preferences, language and day are unchanged (`rescheduleNotificationsIfChanged`). All occurrence records are still loaded (small rows). |
 | ARC-14 | Open (2026-12-12 audit) | `WellnessSync` (612 lines + tests) is used by nothing but its tests; the custom sync was for the server design that CloudKit replaced. Park it behind the trainer branch or drop it from the app's package. |
 | ARC-15 | Open (2026-12-12 audit) | `WorkoutTemplateEditorScreen` and `EventSchedulingSheet` share ~138 identical lines (exercise rows, rest rows); a fix to one misses the other. `WorkoutSessionScreen` is 1,081 lines. Extract shared rows. |
-| DOC-1 | Open (2026-12-12 audit) | `docs/ROADMAP.md` still has Flutter-era items (Epic G talks about Riverpod / `build()`; 34 such references) and calls Epic O "the active piece of work" though `SchedulePreferences` is not in the code. `docs/ISSUES.md` has 145 Flutter-era references. Rewrite Epic G for SwiftUI; close or re-scope Epic O. |
+| DOC-1 | Partly fixed (2026-12-12) — roadmap rewritten as phases, old one archived; `docs/ISSUES.md` part still open | `docs/ROADMAP.md` still has Flutter-era items (Epic G talks about Riverpod / `build()`; 34 such references) and calls Epic O "the active piece of work" though `SchedulePreferences` is not in the code. `docs/ISSUES.md` has 145 Flutter-era references. Rewrite Epic G for SwiftUI; close or re-scope Epic O. |
 | CAL-20 | Fixed (2026-12-12) | The calendar reads the month's meals, sessions and nights (`CalendarHistorySource`, `loadHistory(around:)`): a log made from a plan item marks it done (`sourceEventId` or the occurrence's `linkedLogId`); the rest show as dots and under "Logged" in the day list (`unplannedLogs`). |
 | CAL-21 | Fixed (2026-12-12) | A past occurrence not done is derived as `.missed` and shown dimmed with "Missed"; today and later stay planned. |
 | CAL-22 | Fixed (2026-12-12) | A repeating event opened on a later day asks "from this day on" or "all days". From this day on splits the series (`updateEvent(_:fromDay:)`): the old one ends the day before, later per-day records move to the new one. |
@@ -619,7 +619,7 @@ Entirely Flutter-era:
 - `:11` — says Flutter lives on `rc`/`main`; it's on the `flutter` branch.
 - The "Foundation only" Models claim is false (ActivityKit import).
 
-**DOC-6 · Med** — `docs/ROADMAP.md`
+**DOC-6 · Med** — `docs/ROADMAP.md` — **Fixed 2026-12-12:** rewritten as launch phases; the old file is `docs/archive/ROADMAP_2026-12.md`.
 - Epics A–N are written against Riverpod, SharedPreferences and AppDatabase.
 - `:827` calls Epic O "active", contradicting STATUS.
 - `:853-856` says PR/progression analytics shipped, while FR-1 says they were never built (`StrengthProgress` is unused).

@@ -235,7 +235,7 @@ Tests never depend on what the simulator happened to contain. `UITestSupport`
 The solo core loop — log a meal, run a workout session, log sleep, add a calendar event —
 has no E2E test. Layers 3 and 6 cover the stores and prove the screens build; nothing
 drives those screens. Closing it needs accessibility identifiers on those screens and an
-attended simulator session, and is tracked in `docs/ROADMAP.md` (Epic E, E3).
+attended simulator session, and is tracked in `docs/ROADMAP.md` (Parked: E2E for the solo core loop).
 
 Screens that only do something after a tap stay thin under the render suite for the same
 reason: `OnboardingScreen` (20%), `EventSchedulingSheet` (22%), `ExercisePickerSheet` (22%).

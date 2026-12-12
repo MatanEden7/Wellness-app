@@ -4,7 +4,7 @@ Snapshot only. Update when overall project status changes, not on every commit.
 See `CLAUDE.md` for the doc-tracking rules and `.claude/commands/status.md` /
 `big-status.md` / `my-status.md` for how to regenerate this.
 
-Last updated: 2026-12-11 (branch `finish-credits-20261211-1641`)
+Last updated: 2026-12-12 (branch `finish-credits-20261211-1641`)
 
 ## Current task
 
@@ -22,6 +22,12 @@ scope. Nothing pushed or merged.
 | Screenshot tour (XCUITest) | Run 2026-12-11: every page, sheet, add menu |
 | Device | Installed on the iPhone 18 Pro Max |
 | CI | Not run (nothing pushed) |
+
+## Plan
+
+`docs/ROADMAP.md` (rewritten 2026-12-12): Phase 0 consolidate → Phase 1 ready to launch
+→ free v1.0 in Israel → learn → charge for new features → Watch app and trainer
+platform (trainer pays per trainee, first one free).
 
 ## Needs you
 

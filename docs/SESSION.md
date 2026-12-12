@@ -4,6 +4,22 @@ Updated after every completed work session. Most recent first.
 
 ---
 
+## 2026-12-12 — Business plan, competitors, roadmap rewrite
+
+**Current task:** branch `finish-credits-20261211-1641`. Docs only. Nothing pushed.
+
+**Last completed:**
+- Business review: launch free in Israel, charge later for new features only; risk list;
+  analytics and feedback plan; Israeli competitor analysis (Hebrew calorie apps win on
+  food database, barcode, AI photo; Hebrew workout apps are free).
+- `docs/ROADMAP.md` rewritten as phases, Flutter-era items archived.
+- Trainer platform: per-trainee pricing, first trainee free (D21, §1a).
+
+**Next task:** Phase 0 in `docs/ROADMAP.md` (merge to `main`, device passes, Hebrew
+review), then Phase 1 (developer account, legal site, barcode Q1–Q4).
+
+---
+
 ## 2026-12-11 — Apple Health, iCloud groundwork, finish-credits run
 
 **Current task:** branch `finish-credits-20261211-1641` (from `6`, which got everything
