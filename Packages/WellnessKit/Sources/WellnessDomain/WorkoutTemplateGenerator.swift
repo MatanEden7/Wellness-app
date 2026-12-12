@@ -176,16 +176,16 @@ public struct WorkoutTemplateGenerator: Sendable {
 
     // MARK: - Progression note
 
+    /// Matches what the session screen does: +2.5 kg once every set reaches the
+    /// target, and no number on a beginner's first time (W-2, W-4).
     private func progressionNote(_ scheme: RepScheme) -> String {
         text(
             "Leave \(scheme.repsInReserve) rep(s) in reserve on every set. "
-            + "When you hit \(scheme.reps) reps on all \(scheme.sets) sets, add "
-            + "2.5kg upper body / 5kg lower body next time. "
-            + "Weights shown are a starting estimate -- adjust on your first set.",
+            + "When you hit \(scheme.reps) reps on all \(scheme.sets) sets, add 2.5 kg next time. "
+            + "First time on a lift? Start light and find your weight.",
             "השאירו \(scheme.repsInReserve) חזרות במלאי בכל סט. "
-            + "כשתגיעו ל-\(scheme.reps) חזרות בכל \(scheme.sets) הסטים, הוסיפו "
-            + "2.5 ק\"ג בפלג הגוף העליון / 5 ק\"ג בתחתון בפעם הבאה. "
-            + "המשקלים המוצגים הם הערכת פתיחה -- התאימו אותם בסט הראשון."
+            + "כשתגיעו ל-\(scheme.reps) חזרות בכל \(scheme.sets) הסטים, הוסיפו 2.5 ק״ג בפעם הבאה. "
+            + "פעם ראשונה בתרגיל? התחילו קל ומצאו את המשקל."
         )
     }
 
