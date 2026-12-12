@@ -2197,5 +2197,261 @@
     "pattern": "isolation",
     "mechanic": "isolation",
     "loadClass": "none"
+  },
+  {
+    "id": "117",
+    "name": "Dumbbell Bench Press",
+    "nameHe": "לחיצת חזה עם משקולות יד",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "kg",
+    "notes": "Lower the dumbbells to chest level, press up and slightly in",
+    "notesHe": "הורידו את המשקולות לגובה החזה ודחפו למעלה ומעט פנימה",
+    "equipment": [
+      "dumbbells"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "118",
+    "name": "Incline Dumbbell Press",
+    "nameHe": "לחיצת חזה בשיפוע עם משקולות יד",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "kg",
+    "notes": "Bench at about 30 degrees; press over the upper chest",
+    "notesHe": "ספסל בשיפוע של כ-30 מעלות; דחפו מעל החזה העליון",
+    "equipment": [
+      "dumbbells"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "119",
+    "name": "Machine Chest Press",
+    "nameHe": "מכונת לחיצת חזה",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "kg",
+    "notes": "Handles at mid-chest; press without locking the elbows",
+    "notesHe": "הידיות בגובה אמצע החזה; דחפו בלי לנעול את המרפקים",
+    "equipment": [
+      "machines"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "benchPattern"
+  },
+  {
+    "id": "120",
+    "name": "Dumbbell Floor Press",
+    "nameHe": "לחיצת רצפה עם משקולות יד",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "kg",
+    "notes": "Lying on the floor; the floor stops the elbows, easy on the shoulders",
+    "notesHe": "בשכיבה על הרצפה; הרצפה עוצרת את המרפקים ושומרת על הכתפיים",
+    "equipment": [
+      "dumbbells"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "121",
+    "name": "Dumbbell Shoulder Press",
+    "nameHe": "לחיצת כתפיים עם משקולות יד",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscleHe": "כתפיים",
+    "unit": "kg",
+    "notes": "Seated, back supported; press overhead and lower to ear level",
+    "notesHe": "בישיבה עם גב נתמך; דחפו מעל הראש והורידו לגובה האוזניים",
+    "equipment": [
+      "dumbbells"
+    ],
+    "contraindicatedFor": [
+      "neck",
+      "shoulder"
+    ],
+    "pattern": "verticalPush",
+    "mechanic": "compound",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "122",
+    "name": "Machine Shoulder Press",
+    "nameHe": "מכונת לחיצת כתפיים",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscleHe": "כתפיים",
+    "unit": "kg",
+    "notes": "Back flat on the pad; press up in a smooth line",
+    "notesHe": "הגב צמוד לריפוד; דחפו למעלה בתנועה רציפה",
+    "equipment": [
+      "machines"
+    ],
+    "contraindicatedFor": [
+      "neck",
+      "shoulder"
+    ],
+    "pattern": "verticalPush",
+    "mechanic": "compound",
+    "loadClass": "pressPattern"
+  },
+  {
+    "id": "123",
+    "name": "Band Overhead Press",
+    "nameHe": "לחיצת כתפיים עם גומייה",
+    "primaryMuscle": "Shoulders",
+    "primaryMuscleHe": "כתפיים",
+    "unit": "band",
+    "notes": "Stand on the band; press up with the core braced",
+    "notesHe": "עמדו על הגומייה ודחפו למעלה עם ליבה מכווצת",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "verticalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "124",
+    "name": "Chest-Supported Dumbbell Row",
+    "nameHe": "חתירה עם משקולות יד בשכיבה על ספסל",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "kg",
+    "notes": "Chest on an incline bench; row without loading the lower back",
+    "notesHe": "החזה על ספסל משופע; חתרו בלי עומס על הגב התחתון",
+    "equipment": [
+      "dumbbells"
+    ],
+    "pattern": "horizontalPull",
+    "mechanic": "compound",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "125",
+    "name": "Band Lat Pulldown",
+    "nameHe": "משיכת גומייה לחזה",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "band",
+    "notes": "Band anchored high; pull the elbows down to your sides",
+    "notesHe": "גומייה מעוגנת גבוה; משכו את המרפקים מטה אל צידי הגוף",
+    "equipment": [
+      "bands"
+    ],
+    "pattern": "verticalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "126",
+    "name": "Assisted Pull-up Machine",
+    "nameHe": "מכונת מתח עם עזרה",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "kg",
+    "notes": "Choose assistance that lets you finish every rep",
+    "notesHe": "בחרו עזרה שמאפשרת לסיים כל חזרה",
+    "equipment": [
+      "machines"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "verticalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "127",
+    "name": "Hack Squat",
+    "nameHe": "סקוואט במכונת האק",
+    "primaryMuscle": "Quadriceps",
+    "primaryMuscleHe": "ארבע-ראשי",
+    "unit": "kg",
+    "notes": "Feet shoulder-width on the platform; back on the pad",
+    "notesHe": "כפות הרגליים ברוחב הכתפיים על המשטח; הגב צמוד לריפוד",
+    "equipment": [
+      "machines"
+    ],
+    "contraindicatedFor": [
+      "knee"
+    ],
+    "pattern": "squat",
+    "mechanic": "compound",
+    "loadClass": "squatPattern"
+  },
+  {
+    "id": "128",
+    "name": "Leg Extension",
+    "nameHe": "פשיטת ברכיים במכונה",
+    "primaryMuscle": "Quadriceps",
+    "primaryMuscleHe": "ארבע-ראשי",
+    "unit": "kg",
+    "notes": "Straighten the knees under control; pause at the top",
+    "notesHe": "ישרו את הברכיים בשליטה ועצרו לרגע למעלה",
+    "equipment": [
+      "machines"
+    ],
+    "contraindicatedFor": [
+      "knee"
+    ],
+    "pattern": "isolation",
+    "mechanic": "isolation",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "129",
+    "name": "Lying Leg Curl",
+    "nameHe": "כפיפת ברכיים בשכיבה במכונה",
+    "primaryMuscle": "Hamstrings",
+    "primaryMuscleHe": "ירך אחורית",
+    "unit": "kg",
+    "notes": "Hips pressed into the pad; curl the heels toward the glutes",
+    "notesHe": "האגן צמוד לריפוד; קרבו את העקבים אל הישבן",
+    "equipment": [
+      "machines"
+    ],
+    "pattern": "isolation",
+    "mechanic": "isolation",
+    "loadClass": "accessory"
+  },
+  {
+    "id": "130",
+    "name": "Machine Chest Fly",
+    "nameHe": "פרפר במכונה",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "kg",
+    "notes": "Slight bend in the elbows; bring the handles together in front",
+    "notesHe": "מרפקים מעט כפופים; קרבו את הידיות זו לזו מלפנים",
+    "equipment": [
+      "machines"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "isolation",
+    "mechanic": "isolation",
+    "loadClass": "accessory"
   }
 ]

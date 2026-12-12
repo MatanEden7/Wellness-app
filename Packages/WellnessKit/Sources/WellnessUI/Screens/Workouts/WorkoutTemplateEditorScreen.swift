@@ -20,13 +20,17 @@ public struct WorkoutTemplateEditorScreen: View {
     /// a tab switch) would wipe unsaved edits (WO-7).
     @State private var hasLoaded = false
     @State private var existing: WorkoutTemplate?
+    /// The row whose exercise is being swapped for a similar one (W-3).
+    @State private var swappingRow: TemplateExercise?
 
     private var isNew: Bool { editingTemplateId == nil }
 
     /// "Why this plan" for a generated template, read from the rows as edited (W-4).
     private var rationale: PlanRationale? {
         guard let existing, let profile = profileStore.profile else { return nil }
-        return PlanRationale.forTemplate(existing, exercises: exercises, profile: profile)
+        let split = WorkoutTemplateGenerator(profile: profile, language: .english)
+            .split(allExercises: workoutStore.allExercises)
+        return PlanRationale.forTemplate(existing, exercises: exercises, profile: profile, split: split)
     }
 
     public init(templateId: String? = nil) {
@@ -59,6 +63,12 @@ public struct WorkoutTemplateEditorScreen: View {
                             compactExerciseRow(te: te)
                                 .contentShape(Rectangle())
                                 .onTapGesture { focusedExerciseId = te.id }
+                                .contextMenu {
+                                    Button { swappingRow = te } label: {
+                                        Label(String(localized: "swapExercise", bundle: .module),
+                                              systemImage: "arrow.triangle.swap")
+                                    }
+                                }
                         }
                     }
                     .onDelete { indices in
@@ -124,6 +134,20 @@ public struct WorkoutTemplateEditorScreen: View {
                 TemplateExerciseAdder(templateId: editingTemplateId ?? "") { te in
                     exercises.append(te)
                     reindex()
+                }
+            }
+        }
+        .sheet(item: $swappingRow) { row in
+            if let original = workoutStore.exercise(byId: row.exerciseId) {
+                NavigationStack {
+                    ExerciseSwapSheet(
+                        original: original,
+                        excluding: Set(exercises.filter { !$0.isRest }.map(\.exerciseId)),
+                        offersPlanChange: false
+                    ) { replacement, _ in
+                        guard let i = exercises.firstIndex(where: { $0.id == row.id }) else { return }
+                        exercises[i] = ExerciseSwap.swapped(exercises[i], to: replacement, profile: profileStore.profile)
+                    }
                 }
             }
         }
@@ -200,6 +224,16 @@ public struct WorkoutTemplateEditorScreen: View {
                 Text(exerciseName)
                     .font(.subheadline.bold())
                 Spacer()
+                if workoutStore.exercise(byId: te.wrappedValue.exerciseId) != nil {
+                    Button {
+                        swappingRow = te.wrappedValue
+                    } label: {
+                        Label(String(localized: "swapExercise", bundle: .module), systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
                 Button {
                     focusedExerciseId = nil
                 } label: {

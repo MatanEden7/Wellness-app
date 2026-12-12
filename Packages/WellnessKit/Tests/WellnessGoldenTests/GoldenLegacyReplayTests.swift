@@ -198,11 +198,11 @@ struct GoldenLanguageSwitchTests {
     func goldenCatalogRowsChanged() async throws {
         // Catalog rows only: regenerated templates and events are counted separately in
         // `ContentLanguageChange` (the Flutter export folded all three into one number).
-        #expect(Catalog.foods.count + Catalog.exercises.count == 350)
+        #expect(Catalog.foods.count + Catalog.exercises.count == 364)
         let golden = try loadGolden("content_language_switch")
         #expect(golden.count == 2)
         for entry in golden {
-            #expect(entry["catalogRowsChanged"] as? Int == 350)
+            #expect(entry["catalogRowsChanged"] as? Int == 364)
         }
     }
 }

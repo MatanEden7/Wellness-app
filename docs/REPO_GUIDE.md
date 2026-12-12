@@ -18,7 +18,7 @@ point downward only:
 |---|---|---|
 | Models | `WellnessModels` | Value types and enums: `LocalDate`, `EventOccurrence`, vocabulary enums (`MuscleGroup`, `ExerciseUnit`, `ActivityLevel`, `DietType`, each with `init(legacy:)`), `ActivityAttributes` (imports ActivityKit) |
 | Domain | `WellnessDomain` | Pure logic: `SetupEngine` targets and safety gates, workout/meal/calendar generators, `ProfileFit`, `MealPortionSolver`, `FoodNutritionMath`, `RestTimer`, `WorkoutHistory`, analytics helpers |
-| Catalog | `WellnessCatalog` | Starter foods (235) and exercises (115) as JSON resources, bilingual authoring data |
+| Catalog | `WellnessCatalog` | Starter foods (235) and exercises (129) as JSON resources, bilingual authoring data |
 | Persistence | `WellnessPersistence` | SwiftData `@Model`s, `SwiftDataStore` (`@ModelActor`), store protocols, in-memory doubles, `WellnessSchemaV1` + `WellnessMigrationPlan` |
 | Services | `WellnessServices` | `NotificationCoordinator`/`NotificationScheduler`, backup, preferences, setup flags, content language and regeneration, widget snapshot, App Intents, `Log` |
 | Stores | `WellnessStores` | `@MainActor @Observable` feature stores (meals, workouts, sleep, body weight, calendar, analytics, profile) |

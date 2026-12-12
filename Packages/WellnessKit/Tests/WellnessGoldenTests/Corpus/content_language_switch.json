@@ -1,6 +1,6 @@
 [
   {
-    "catalogRowsChanged": 350,
+    "catalogRowsChanged": 364,
     "endLanguage": "he",
     "exercisesAfter": [
       {
@@ -577,6 +577,76 @@
         "id": "116",
         "name": "מתיחת גב בשכיבה",
         "primaryMuscle": "שיקום"
+      },
+      {
+        "id": "117",
+        "name": "לחיצת חזה עם משקולות יד",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "118",
+        "name": "לחיצת חזה בשיפוע עם משקולות יד",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "119",
+        "name": "מכונת לחיצת חזה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "120",
+        "name": "לחיצת רצפה עם משקולות יד",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "121",
+        "name": "לחיצת כתפיים עם משקולות יד",
+        "primaryMuscle": "כתפיים"
+      },
+      {
+        "id": "122",
+        "name": "מכונת לחיצת כתפיים",
+        "primaryMuscle": "כתפיים"
+      },
+      {
+        "id": "123",
+        "name": "לחיצת כתפיים עם גומייה",
+        "primaryMuscle": "כתפיים"
+      },
+      {
+        "id": "124",
+        "name": "חתירה עם משקולות יד בשכיבה על ספסל",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "125",
+        "name": "משיכת גומייה לחזה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "126",
+        "name": "מכונת מתח עם עזרה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "127",
+        "name": "סקוואט במכונת האק",
+        "primaryMuscle": "ארבע-ראשי"
+      },
+      {
+        "id": "128",
+        "name": "פשיטת ברכיים במכונה",
+        "primaryMuscle": "ארבע-ראשי"
+      },
+      {
+        "id": "129",
+        "name": "כפיפת ברכיים בשכיבה במכונה",
+        "primaryMuscle": "ירך אחורית"
+      },
+      {
+        "id": "130",
+        "name": "פרפר במכונה",
+        "primaryMuscle": "חזה"
       }
     ],
     "exercisesBefore": [
@@ -1154,6 +1224,76 @@
         "id": "116",
         "name": "Prone Press-up",
         "primaryMuscle": "Rehab"
+      },
+      {
+        "id": "117",
+        "name": "Dumbbell Bench Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "118",
+        "name": "Incline Dumbbell Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "119",
+        "name": "Machine Chest Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "120",
+        "name": "Dumbbell Floor Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "121",
+        "name": "Dumbbell Shoulder Press",
+        "primaryMuscle": "Shoulders"
+      },
+      {
+        "id": "122",
+        "name": "Machine Shoulder Press",
+        "primaryMuscle": "Shoulders"
+      },
+      {
+        "id": "123",
+        "name": "Band Overhead Press",
+        "primaryMuscle": "Shoulders"
+      },
+      {
+        "id": "124",
+        "name": "Chest-Supported Dumbbell Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "125",
+        "name": "Band Lat Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "126",
+        "name": "Assisted Pull-up Machine",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "127",
+        "name": "Hack Squat",
+        "primaryMuscle": "Quadriceps"
+      },
+      {
+        "id": "128",
+        "name": "Leg Extension",
+        "primaryMuscle": "Quadriceps"
+      },
+      {
+        "id": "129",
+        "name": "Lying Leg Curl",
+        "primaryMuscle": "Hamstrings"
+      },
+      {
+        "id": "130",
+        "name": "Machine Chest Fly",
+        "primaryMuscle": "Chest"
       }
     ],
     "foodsAfter": [
@@ -3525,7 +3665,7 @@
     "workoutTemplatesGenerated": 3
   },
   {
-    "catalogRowsChanged": 350,
+    "catalogRowsChanged": 364,
     "endLanguage": "en",
     "exercisesAfter": [
       {
@@ -4102,6 +4242,76 @@
         "id": "116",
         "name": "Prone Press-up",
         "primaryMuscle": "Rehab"
+      },
+      {
+        "id": "117",
+        "name": "Dumbbell Bench Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "118",
+        "name": "Incline Dumbbell Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "119",
+        "name": "Machine Chest Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "120",
+        "name": "Dumbbell Floor Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "121",
+        "name": "Dumbbell Shoulder Press",
+        "primaryMuscle": "Shoulders"
+      },
+      {
+        "id": "122",
+        "name": "Machine Shoulder Press",
+        "primaryMuscle": "Shoulders"
+      },
+      {
+        "id": "123",
+        "name": "Band Overhead Press",
+        "primaryMuscle": "Shoulders"
+      },
+      {
+        "id": "124",
+        "name": "Chest-Supported Dumbbell Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "125",
+        "name": "Band Lat Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "126",
+        "name": "Assisted Pull-up Machine",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "127",
+        "name": "Hack Squat",
+        "primaryMuscle": "Quadriceps"
+      },
+      {
+        "id": "128",
+        "name": "Leg Extension",
+        "primaryMuscle": "Quadriceps"
+      },
+      {
+        "id": "129",
+        "name": "Lying Leg Curl",
+        "primaryMuscle": "Hamstrings"
+      },
+      {
+        "id": "130",
+        "name": "Machine Chest Fly",
+        "primaryMuscle": "Chest"
       }
     ],
     "exercisesBefore": [
@@ -4679,6 +4889,76 @@
         "id": "116",
         "name": "מתיחת גב בשכיבה",
         "primaryMuscle": "שיקום"
+      },
+      {
+        "id": "117",
+        "name": "לחיצת חזה עם משקולות יד",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "118",
+        "name": "לחיצת חזה בשיפוע עם משקולות יד",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "119",
+        "name": "מכונת לחיצת חזה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "120",
+        "name": "לחיצת רצפה עם משקולות יד",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "121",
+        "name": "לחיצת כתפיים עם משקולות יד",
+        "primaryMuscle": "כתפיים"
+      },
+      {
+        "id": "122",
+        "name": "מכונת לחיצת כתפיים",
+        "primaryMuscle": "כתפיים"
+      },
+      {
+        "id": "123",
+        "name": "לחיצת כתפיים עם גומייה",
+        "primaryMuscle": "כתפיים"
+      },
+      {
+        "id": "124",
+        "name": "חתירה עם משקולות יד בשכיבה על ספסל",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "125",
+        "name": "משיכת גומייה לחזה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "126",
+        "name": "מכונת מתח עם עזרה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "127",
+        "name": "סקוואט במכונת האק",
+        "primaryMuscle": "ארבע-ראשי"
+      },
+      {
+        "id": "128",
+        "name": "פשיטת ברכיים במכונה",
+        "primaryMuscle": "ארבע-ראשי"
+      },
+      {
+        "id": "129",
+        "name": "כפיפת ברכיים בשכיבה במכונה",
+        "primaryMuscle": "ירך אחורית"
+      },
+      {
+        "id": "130",
+        "name": "פרפר במכונה",
+        "primaryMuscle": "חזה"
       }
     ],
     "foodsAfter": [

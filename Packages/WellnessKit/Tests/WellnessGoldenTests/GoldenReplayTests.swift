@@ -264,7 +264,7 @@ struct GoldenCorpusTests {
 
         // content_language_switch: Hebrew content stores Hebrew muscle names (DOM-2), so
         // `primaryMuscle` changes with the language. `catalogRowsChanged` is the Swift
-        // count of catalog rows only (350); the Flutter export's 361 also counted the
+        // count of catalog rows only (364 since the 2026-12 exercises); the Flutter export's 361 also counted the
         // regenerated templates and events, which `ContentLanguageChange` reports separately.
         try write("content_language_switch", try await recomputedLanguageSwitchEntries())
     }
