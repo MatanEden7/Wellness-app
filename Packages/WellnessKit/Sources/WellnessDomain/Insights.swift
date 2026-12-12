@@ -13,8 +13,21 @@ public func generateInsights(_ view: AnalyticsView) -> [Insight] {
     if let i = sleepDebt(view) { found.append(i) }
     if let i = consistencyWin(view) { found.append(i) }
     if let i = neglectedMuscle(view) { found.append(i) }
-    found.sort { $0.priority > $1.priority }
-    return Array(found.prefix(maxInsights))
+    return rankInsights(found)
+}
+
+/// The top `limit` insights, best first, with a positive one (a personal best, a
+/// streak) always leading when there is one: opening on a win keeps the card
+/// encouraging (I-4). The rest follow by priority.
+public func rankInsights(_ found: [Insight], limit: Int = maxInsights) -> [Insight] {
+    let byPriority = found.sorted { $0.priority > $1.priority }
+    guard limit > 0 else { return [] }
+    guard let lead = byPriority.first(where: { $0.tone == .positive }) else {
+        return Array(byPriority.prefix(limit))
+    }
+    var rest = byPriority
+    if let i = rest.firstIndex(of: lead) { rest.remove(at: i) }
+    return [lead] + Array(rest.prefix(limit - 1))
 }
 
 private func plateauInsights(_ view: AnalyticsView) -> [Insight] {
@@ -55,7 +68,7 @@ private func calorieDrift(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.calorieGoal, goal > 0 else { return nil }
     guard let recent = view.completeCalories.tailAverage(7), view.completeCalories.observedCount >= 3 else { return nil }
     let ratio = recent / goal
-    guard ratio <= 0.85 || ratio >= 1.15 else { return nil }
+    guard ratio <= GoalScoring.lowCalorieShare || ratio >= 1.15 else { return nil }
     return Insight(kind: .calorieDrift, tone: .neutral,
                    values: ["actual": recent, "goal": goal, "direction": ratio >= 1 ? 1 : -1],
                    priority: 50)

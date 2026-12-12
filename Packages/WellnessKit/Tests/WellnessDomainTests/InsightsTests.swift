@@ -290,4 +290,63 @@ struct InsightsTests {
         #expect(result.map(\.kind) == [.personalBest, .proteinShortfall, .volumeDrop])
         #expect(result.map(\.priority) == [90, 70, 65])
     }
+
+    // MARK: - I-4: a win leads, low eating is never praised
+
+    private func stub(_ kind: InsightKind, _ tone: InsightTone, _ priority: Int) -> Insight {
+        Insight(kind: kind, tone: tone, priority: priority)
+    }
+
+    @Test("a positive insight leads even when warnings outrank it")
+    func positiveLeads() {
+        let found = [
+            stub(.plateau, .warning, 100), stub(.proteinShortfall, .warning, 70),
+            stub(.volumeDrop, .warning, 65), stub(.consistencyWin, .positive, 20),
+        ]
+        #expect(rankInsights(found).map(\.kind) == [.consistencyWin, .plateau, .proteinShortfall])
+    }
+
+    @Test("with no positive insight the order is plain priority")
+    func noPositiveKeepsPriority() {
+        let found = [stub(.calorieDrift, .neutral, 50), stub(.plateau, .warning, 74), stub(.sleepDebt, .warning, 55),
+                     stub(.neglectedMuscle, .neutral, 40)]
+        #expect(rankInsights(found).map(\.kind) == [.plateau, .sleepDebt, .calorieDrift])
+    }
+
+    @Test("the best positive leads; a second positive keeps its priority place")
+    func twoPositives() {
+        let found = [stub(.plateau, .warning, 100), stub(.consistencyWin, .positive, 85),
+                     stub(.personalBest, .positive, 90), stub(.calorieDrift, .neutral, 50)]
+        #expect(rankInsights(found).map(\.kind) == [.personalBest, .plateau, .consistencyWin])
+    }
+
+    @Test("ranking handles fewer insights than the limit, and an empty list")
+    func rankSmallLists() {
+        #expect(rankInsights([]).isEmpty)
+        #expect(rankInsights([stub(.sleepDebt, .warning, 55), stub(.consistencyWin, .positive, 85)]).map(\.kind)
+                == [.consistencyWin, .sleepDebt])
+    }
+
+    @Test("a streak leads a long plateau in the real rules")
+    func streakLeadsPlateauEndToEnd() throws {
+        let sessions = (0..<4).map { bench("p\($0)", daysAgo: 30 - $0 * 10, kg: 100) }   // 30 days flat: priority 90
+        let days = (0..<7).map { nutrition($0, protein: 150) }
+        let view = snapshotView(AnalyticsSnapshot(nutrition: days, sessions: sessions),
+                                targets: GoalTargets(proteinGoal: 150), days: 35)
+        let result = generateInsights(view)
+        #expect(result.first?.kind == .consistencyWin)
+        #expect(result.contains { $0.kind == .plateau })
+    }
+
+    @Test("eating well under the target is never a positive insight", arguments: [400.0, 900.0, 1500.0, 1700.0])
+    func lowEatingIsNeverPraised(kcal: Double) {
+        let days = (0..<7).map { nutrition($0, kcal: kcal, protein: 150) }
+        for goal in ["fat_loss", "maintenance", "muscle_gain"] {
+            let view = snapshotView(AnalyticsSnapshot(nutrition: days),
+                                    targets: GoalTargets(calorieGoal: 2000, proteinGoal: 150, profileGoal: goal))
+            let found = generateInsights(view)
+            #expect(!found.contains { $0.tone == .positive }, "goal \(goal), \(kcal) kcal")
+            #expect(found.first { $0.kind == .calorieDrift }?.values["direction"] == -1)
+        }
+    }
 }

@@ -6705,13 +6705,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calories are running low: %1$@ a day against a %2$@ goal."
+            "value": "Lately you've averaged %1$@ a day, under your %2$@ goal. Your body needs enough fuel — try adding a meal or a filling snack."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלוריות נמוכות: %1$@ ליום מול יעד של %2$@."
+            "value": "לאחרונה אכלתם בממוצע %1$@ ליום, מתחת ליעד של %2$@. הגוף צריך מספיק אנרגיה — נסו להוסיף ארוחה או חטיף משביע."
           }
         }
       }
@@ -6790,13 +6790,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein averaged %1$@ against your %2$@ goal."
+            "value": "Protein averaged %1$@ a day against your %2$@ goal — a protein source at each meal can close the gap."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלבון הסתכם בממוצע על %1$@ מול יעד של %2$@."
+            "value": "החלבון עמד בממוצע על %1$@ ליום מול יעד של %2$@ — מקור חלבון בכל ארוחה יעזור לסגור את הפער."
           }
         }
       }
