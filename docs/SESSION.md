@@ -16,7 +16,9 @@ Updated after every completed work session. Most recent first.
 - Trainer platform: per-trainee pricing, first trainee free (D21, §1a).
 
 **Next task:** Phase 0 in `docs/ROADMAP.md` (merge to `main`, device passes, Hebrew
-review), then Phase 1 (developer account, legal site, barcode Q1–Q4).
+review), then Phase 1 (quick add, copy a day, hold back theme editor + vitamins for Pro,
+one reset button, developer account, legal site, barcode Q1–Q4). AI photo logging
+dropped (not accurate enough).
 
 ---
 

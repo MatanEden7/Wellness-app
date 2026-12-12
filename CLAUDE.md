@@ -23,6 +23,8 @@ summary), `docs/RELEASE.md` (release checklist, walked by
 `/release`), `docs/TESTING.md` (test-suite and CI reference),
 `docs/UI_ALIGNMENT.md` (what is centered and what is not — check before changing alignment),
 `docs/ICLOUD_SYNC.md` (iCloud sync: what is ready, how to switch it on, schema rules),
+`docs/FEATURE_BRIEFS.md` (per-feature business brief: free or Pro, needs, metric, risk;
+**FF** = feature flag in `ReleaseScope`, paid features `pro…` = `false` until Pro),
 `docs/APP_STORE_GUIDE.md` (Apple rules, Israeli/EU legal points and store tips for the
 first release, with sources),
 `docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform — a **different

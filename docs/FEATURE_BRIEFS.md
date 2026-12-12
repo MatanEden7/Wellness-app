@@ -1,0 +1,400 @@
+# Feature briefs — what each feature needs, business-wise
+
+One brief per feature on `docs/ROADMAP.md`: why it is worth building, free or paid, what
+it needs (product, data, code, legal, money), how we know it worked, and what can go
+wrong. Written 2026-12-12. Reference only; the order of work is the roadmap's.
+
+**Owner:** unmarked = Claude; **me** = needs you.
+
+## FF — feature flags
+
+**FF** = a feature flag in `WellnessServices/ReleaseScope.swift`.
+
+- Every **paid (Pro)** feature has its own FF, named `pro…`.
+- `false` = hidden: the free app as shipped. `true` = the paid feature is on.
+- Once the subscription exists, a Pro feature shows only when its FF is `true` **and**
+  the user has Pro. Before that, `true` simply shows it (for testing).
+- Turning a feature off never deletes code, strings or tests.
+
+## The business rules behind every brief
+
+1. **Free must be good enough to beat free Hebrew apps:** logging food, workouts and
+   sleep, plans, Apple Health, widgets and reminders stay free.
+2. **Pro is decided before v1 ships.** Anything shipped free in v1 stays free (taking it
+   away brings one-star reviews). So every Pro candidate is FF `false` at launch.
+3. **Best Pro features are ones a new user doesn't miss yet:** features that need weeks
+   of data (6-month charts, adaptive target) are invisible on day 1 and valuable on
+   day 60, which is exactly when to ask for money.
+4. **Each feature has a goal:** *acquire* (more downloads), *activate* (first day works),
+   *retain* (still here after 30 days), *earn* (Pro), or *trust* (no lost data, no
+   surprises).
+
+## Summary
+
+| # | Feature | Phase | Tier | Goal | Size |
+|---|---|---|---|---|---|
+| 1 | Quick add | 1 | Free | Activate, retain | S |
+| 2 | Copy a day / meal | 1 | Free | Retain | S |
+| 3 | Barcode scanning | 1 | Free | Acquire, activate | M |
+| 4 | Israeli food catalog | 1 | Free | Activate | M |
+| 5 | One reset button | 1 | Free | Trust | S |
+| 6 | Feedback button | 1 | Free | Learn | S |
+| 7 | Weekly summary | 3 | Free | Retain | S |
+| 8 | Shabbat mode | 3 | Free | Acquire (word of mouth), trust | S |
+| 9 | Water tracking | 3 | Free | Parity | S |
+| 10 | iCloud sync | 3 | Free | Trust, retain | M |
+| 11 | Opt-in usage stats | 3 | Free | Learn | S |
+| 12 | Custom theme editor | v1 hidden → 4 | **Pro** · `proThemeEditor` | Earn | XS |
+| 13 | Vitamins & minerals | v1 hidden → 4 | **Pro** · `proMicronutrients` | Earn | XS |
+| 14 | Long analytics (6 months, year) | shipped | Free (decided) | Retain | — |
+| 15 | Adaptive calorie target | shipped | Free (decided) | Retain | — |
+| 16 | Pro subscription (the paywall) | 4 | — | Earn | M |
+| 17 | Watch app | 5 | Free (decide) | Retain, differentiate | L |
+| 18 | Trainer platform | 5 | Trainer pays | Earn (B2B) | L |
+| 19 | Onboarding improvements | 1 | Free | Activate | M |
+| 20 | Workout plan improvements | 1 / later | Free (+ Pro progression) | Trust | M |
+| 21 | Insights improvements | 1 / 3 | Free (+ Pro deep insights) | Retain | M |
+| — | AI photo logging | — | **Dropped** | Not accurate enough | — |
+
+Items 14 and 15 were proposed as Pro and **kept free** (decided 2026-12-12).
+
+---
+
+## 1. Quick add — Free
+
+**Problem.** The catalog has 235 foods; Kaloria claims about 60,000. A user who can't find
+what they ate either quits the log or quits the app.
+**What it is.** In the food picker and meal editor: "Quick add" → calories (required),
+protein / carbs / fat (optional), a short name (optional). Counts in daily totals,
+charts and insights like any food.
+**Needs.**
+- Product: one sheet, two entry points; the item shows as "Quick add" with its name.
+- Code: a meal item with no food behind it; totals and analytics accept it; backup
+  export/import carries it; Hebrew strings.
+- Data: none. Vitamins can't count it — Vitamins (Pro) must say "N items have no
+  vitamin data".
+**Metric.** Share of meal items that are quick adds. Above ~30% = the catalog is the
+problem; it also tells us which names people type most (what to add to the catalog).
+**Risk.** Users stop picking real foods → macros less exact. Acceptable: an imperfect
+log beats an empty one.
+
+## 2. Copy a day / meal — Free
+
+**Problem.** Most people eat almost the same each day; re-entering it is the top
+reason calorie apps get abandoned.
+**What it is.** "Log again today" already exists for one meal. Add: copy a whole day to
+another date, and copy a meal to any date (not only today).
+**Needs.** Day-header menu action and a date picker; reuses the meal-logging store;
+copies keep their own ids (editing the copy never edits the original).
+**Metric.** Meals logged per active user per week; day-7 retention before / after.
+**Risk.** Copying planned (not eaten) meals by mistake — copy only logged meals.
+
+## 3. Barcode scanning — Free
+
+**Problem.** Every Hebrew calorie competitor has it; "ברקוד" is a store search word.
+**What it is.** Epic Q in the roadmap: scan in Add Food → own foods first → Open Food
+Facts → editor prefilled or empty; the barcode is saved so the next scan is instant.
+**Needs.**
+- Code: schema V3 (barcode field), Open Food Facts client, VisionKit scanner.
+- Legal: **the first network call in the app.** Nothing personal is sent (only the
+  barcode), so the privacy label stays "data not collected", but the privacy policy
+  and the "everything stays on your device" store text must mention the lookup.
+- Permission: camera usage text in Hebrew.
+- Money: free (Open Food Facts). GS1 Israel would be fuller but likely paid (**me** to ask).
+**Metric.** Scan → found rate. Under ~40% found in Israel means users hit "not found"
+often; then the label-photo follow-up (Q5) moves up.
+**Risk.** Partial Israeli coverage. Mitigation: hand entry is fast and saved for next time.
+**Decisions (me).** Online result opens the editor first (proposed) or saves directly.
+
+## 4. Israeli food catalog — Free
+
+**Problem.** The starter foods are generic; Israelis eat hummus, shakshuka, ptitim,
+Bamba, cottage 5%, pita.
+**What it is.** Grow the bundled Hebrew catalog with the most-eaten Israeli foods and
+dishes, with serving sizes Israelis use (a pita, a tablespoon of tahini).
+**Needs.**
+- Data: Tzameret (Ministry of Health food composition database) — **check the licence
+  before using it (me)**. Fallback: USDA values for generic foods, product labels for
+  brands.
+- Code: the existing catalog JSON + tests (every food tagged for allergens and diets).
+- Effort: data cleaning is most of the work, not code.
+**Metric.** Quick-add share goes down; search "no results" goes down.
+**Risk.** Licence terms; nutrition values that are wrong damage trust — verify per food.
+
+## 5. One reset button — Free
+
+**Problem.** Settings has "Delete Profile" and "Delete All Data" (FR-E). Two scary
+buttons with unclear differences = accidental data loss or support emails.
+**What it is.** One "Delete all my data" under Backup, with a clear warning and an
+offer to export first.
+**Needs.** Your wording (**me**); the Hebrew text; App Review likes a clear delete.
+**Metric.** None needed — it removes a risk.
+
+## 6. Feedback button — Free
+
+**Problem.** Without analytics, users' words are the main data.
+**What it is.** Settings → "Send feedback": opens Mail with app version, iOS version and
+device model filled in (no health data).
+**Needs.** The contact email from `LegalInfo` (**me**); Hebrew strings; a fallback when
+Mail isn't set up (copy the address).
+**Metric.** Feedback per week; how many requests repeat.
+
+## 7. Weekly summary — Free
+
+**Problem.** Apps are forgotten in week 2. A good weekly message brings people back.
+**What it is.** A local notification on Saturday night (after Shabbat — see 8) or
+Sunday morning: "This week: 4 workouts, 1,850 kcal a day, weight −0.3 kg." Tapping it
+opens a one-screen summary.
+**Needs.** Built from the existing insights and analytics; scheduled by the notification
+system; on/off in Notification settings; no network.
+**Metric.** Notification open rate; week-2 and week-4 retention vs. before.
+**Risk.** Feels like nagging when the week went badly — keep the tone positive and
+skip weeks with almost no logs.
+
+## 8. Shabbat mode — Free
+
+**Problem.** A large religious and traditional public in Israel doesn't want reminders
+on Shabbat; competitors ignore it.
+**What it is.** Settings → "Shabbat mode": no reminders from Friday afternoon to
+Saturday night.
+**Needs.**
+- v1: user-set times (e.g. Friday 16:00 → Saturday 20:00). Today's quiet hours are a
+  daily window only, so this needs a weekday-aware window in the notification
+  preferences and scheduler.
+- v2 (optional): times by city from sunset, calculated on the phone (no network).
+- Hebrew copy that reads naturally to religious users (**me** to check).
+- Holidays (Yom Tov) are a later question.
+**Metric.** How many turn it on; mention it in the store text and posts — it is a
+marketing line ("the first fitness app that keeps Shabbat").
+**Risk.** Getting times wrong is worse than not having it — v1 lets the user set them.
+
+## 9. Water tracking — Free
+
+**Problem.** Expected in a calorie app (Kaloria has it); small but noticed when missing.
+**What it is.** Glasses per day vs. a goal; one-tap +1 on the dashboard and a widget.
+**Needs.** A small daily record, a dashboard tile, Apple Health water write (optional),
+backup export/import.
+**Metric.** Share of active users logging water.
+**Risk.** Clutter on the dashboard — off by default, turn on in Settings.
+
+## 10. iCloud sync — Free
+
+**Problem.** A lost or replaced phone loses everything since the last backup — the
+worst possible review.
+**What it is.** Already built and off (`syncsToICloud`). Data goes to the user's own
+iCloud, not to us.
+**Needs.** Paid developer account; **ask App Review about guideline 5.1.3(ii)** (health
+data in iCloud) before switching on (**me**); privacy policy line; the steps in
+`docs/ICLOUD_SYNC.md`.
+**Why free, not Pro.** Many apps charge for sync, but losing data costs more in reviews
+than sync could earn. Keep it free.
+**Metric.** Fewer "lost my data" messages; users on two devices.
+
+## 11. Opt-in usage stats — Free
+
+**Problem.** App Store Connect shows downloads and retention but not which features
+people use.
+**What it is.** A Settings switch "Share anonymous usage", off by default, with a
+privacy-first service (e.g. TelemetryDeck).
+**Needs.** Your decision (**me**); privacy label changes to "collected, not linked to
+you"; privacy policy update; no health values ever sent, only events like "quick add
+used".
+**Risk.** Weakens the "nothing leaves your phone" message. Only if App Store data plus
+feedback isn't enough.
+
+---
+
+## Pro features (FF `false` in v1) and the two kept free
+
+### 12. Custom theme editor — `proThemeEditor`
+
+**Today.** `AdvancedThemeScreen`: full light/dark color editing. The three preset themes
+(classic, playful, calm) and the accent color stay free.
+**Why Pro.** Personalization is a classic paid extra; nobody needs it to reach a goal.
+**Needs.** FF + hiding the entry in Appearance settings; the paywall later.
+**Risk.** Low value on its own — it is a bonus in the Pro bundle, not a reason to pay.
+
+### 13. Vitamins & minerals — `proMicronutrients`
+
+**Today.** 14 nutrients vs. age/sex goals, top food sources, a Settings switch.
+**Why Pro.** Deeper health insight for the most engaged users.
+**Needs.** FF hides the Settings switch and the Meals entry; the screen must say how many
+items have no vitamin data (quick adds, barcode foods).
+**Risk.** Incomplete data looks like a deficiency ("low iron") — the coverage note is
+required, and the "not medical advice" line stays.
+
+### 14. Long analytics (6 months, year) — **Free (decided 2026-12-12)**
+
+**Today.** Week / month / 6 months / year ranges, all free.
+**Decision.** Stays free, all four ranges. (Proposal was: 6 months and year as Pro.)
+**Business effect.** A stronger free app against free competitors; the long view keeps
+users who have months of data invested. No FF.
+
+### 15. Adaptive calorie target — **Free (decided 2026-12-12)**
+
+**Today.** After ~4 weeks of logging and weighing, offers a target based on what you
+actually burn.
+**Decision.** Stays free. It is one of the smartest features and a reason to keep
+logging past week 4; a good thing to mention in the store text. No FF.
+
+### 16. Pro subscription (the paywall)
+
+**What it is.** One "Pro" subscription that turns on every `pro…` FF for the user.
+**Needs.**
+- **Me:** osek patur registration, accountant (VAT, Apple income), Paid Apps
+  agreement, bank and tax forms, Small Business Program (Apple's cut 15%).
+- **Code:** StoreKit 2 products (monthly, yearly), a paywall screen, restore purchases,
+  entitlement check combined with each FF, a 7-day free trial on the yearly plan.
+- **Apple rules:** price, length and renewal terms on the paywall; links to terms of use
+  and privacy policy; easy cancel (Apple handles it).
+- **Early users:** anyone who installed before the Pro release gets a gift (e.g. a free
+  month or a lower price) via `AppTransaction.originalAppVersion`.
+- **Price:** about ₪14.90 / month or ₪79–99 / year (Kaloria: ₪29.90 / ₪99.90).
+**Metric.** Paywall view → trial start; trial → paid (category median about 40%); first
+yearly renewal (category median about 54%).
+**Risk.** Asking too early (day 1) annoys; show the paywall only from a locked feature
+the user tapped, never as a pop-up on launch.
+
+---
+
+## Later
+
+### 17. Watch app
+
+**Why.** Logging sets from the wrist is a real reason gym-goers choose an app; few Hebrew
+apps have a Watch app.
+**Needs.** A paired Watch (**me**); iCloud sync first (so it works without the phone);
+`HKWorkoutSession` for heart rate; Hebrew on a small screen.
+**Tier.** Free keeps the iPhone app strong; a Pro Watch app is possible. Decide at the
+time (**me**).
+
+### 18. Trainer platform
+
+**Pricing (decided).** The trainer pays per active trainee, the first one free, in tiers
+— `docs/TRAINER_PLATFORM_PLAN.md` §1a.
+**Needs.** Supabase, accounts (Sign in with Apple), account deletion, a new privacy
+policy (health data on our servers → Israeli data-security rules apply), payments
+(Apple in-app purchase unless guideline 3.1 allows a website), support time.
+**Gate.** 10 trainer interviews, a no-server pilot with backup files over WhatsApp,
+3+ trainers who say they will pay.
+**Competitor.** FitIL (free trainer + trainee app). Our edge must be nutrition and sleep
+in the same plan, and the Watch.
+
+---
+
+## Core experience — onboarding, workout plans, insights
+
+These three already exist. They decide whether a download becomes a user (onboarding),
+whether gym-goers trust the app (workout plans), and whether people come back
+(insights). Reviewed against the code 2026-12-12.
+
+### 19. Onboarding — goal: activation
+
+**Business view.** The most important funnel in the app: every extra step or confusing
+screen loses people before they see any value. Target: finished in under 2 minutes by
+80%+ of people who start, and something logged or started on day 1.
+
+**Today.** Hebrew release: 5 steps + summary (body → goal, activity, days, experience →
+equipment → diet, meals, exclusions → injuries → summary). Settings-style forms. The
+summary shows BMR and TDEE. The notification permission pops up cold when the user taps
+Finish. Apple Health is not offered. After Finish the user lands on the dashboard with
+no "here is your plan" moment. Safety gates (no fat loss under 18 or at BMI < 18.5) are in.
+
+**Recommendations.**
+| # | Change | Why (business) | Size |
+|---|---|---|---|
+| O-1 | **Welcome screen**: one line of value ("food, workouts and sleep in one plan") + "everything stays on your phone" | First impression, trust, sets the promise | S |
+| O-2 | **Goal first**, body details second | Starting with what the user wants feels personal; numbers feel like a form | S |
+| O-3 | **"Fill from Apple Health"** for sex, age, height, weight | Less typing; Health permission asked with a reason gets more yes | S |
+| O-4 | **Optional steps say "skip — you can change later"**: equipment, diet, exclusions, injuries keep good defaults | Fewer drop-offs; the rest is asked later as an "improve your plan" card | S |
+| O-5 | **Summary in plain Hebrew**: "Your day: 2,100 kcal, 140 g protein" + the week's plan; BMR / TDEE behind "how we calculated" | Jargon confuses; the plan is the reward for finishing | S |
+| O-6 | **Reminder soft-ask** before the system prompt: an example reminder and "allow" / "not now" | A cold "no" to Apple's prompt is almost permanent; reminders drive retention | S |
+| O-7 | **Plan reveal + first action**: "Today: Workout A — Start" or "Log your first meal" | Gets the first log on day 1, the strongest sign a user will stay | S |
+| O-8 | "Not medical advice" line visible on the summary | Legal protection, App Review | XS |
+
+**How to measure without analytics.** Watch 5 people do onboarding on TestFlight (the
+cheapest usability test there is); later, opt-in stats (item 11) for completion rate,
+Health and reminder opt-in, and "logged on day 1".
+
+### 20. Workout plans — goal: trust
+
+**Business view.** For gym-goers the plan **is** the product. A plan that looks
+amateur, repeats itself, or suggests unsafe weights loses them for good and invites bad
+reviews. A credible plan is also the bridge to the trainer business.
+
+**Today.** Rule-based generator: 1–6 training days → a split; sets / reps / rest by goal
+(muscle 4×8, fat loss 3×14, maintenance 3×10, rehab 2×12); a fixed **45-minute**
+session; compound then isolation exercises; equipment and injuries filter the
+catalog (115 exercises); starting weights from body weight × experience × sex × age;
+"+2.5 kg" hint when every rep is hit. No deloads, no automatic progression of the
+template; I found no "swap exercise" action.
+
+**Recommendations.**
+| # | Change | Why (business) | Size |
+|---|---|---|---|
+| W-1 | **Session length choice**: 30 / 45 / 60 minutes (the budget already exists in code) | Busy people are the biggest segment; a 45-min-only plan doesn't fit them | S |
+| W-2 | **Safer first session**: beginners see "find your weight — start light" instead of a number on the first session, and the app learns from what they log | A too-heavy suggestion is an injury risk and a liability; trust beats precision | S |
+| W-3 | **Swap exercise** in a session and a template (same pattern, available equipment) | Machine taken or exercise disliked → without swap the plan is abandoned | M |
+| W-4 | **"Why this plan"** note: split, sets, progression rule in 3 plain lines | Credibility; users stick with what they understand | S |
+| W-5 | **Known split names** in Hebrew: full body, upper / lower, push / pull / legs | Gym-goers recognise them; looks professional | XS |
+| W-6 | **Programs reviewed by an Israeli certified trainer** | Marketing line ("reviewed by…"), catches mistakes, and the first trainer relationship for the B2B pilot | **me** |
+| W-7 | **Smart progression** (later): the plan updates itself from logs — weight steps, deload weeks | A **new** feature → a fair **Pro** candidate (`proSmartProgression`) | L |
+
+**Metric.** Share who start a first workout within 3 days; session completion rate;
+how often templates are edited (many edits = poor fit); swaps per session.
+
+### 21. Insights — goal: retention
+
+**Business view.** Insights are the reason to open the app when nothing is due: "the
+app noticed something about me." They work only if they are **right**, **kind** and
+**lead to an action**.
+
+**Today.** 8 rules over the last 28 days (plateau, personal best, protein shortfall,
+calorie drift, volume drop, sleep debt, streak, neglected muscle); top 3 by priority on
+the dashboard and Analytics. Text only; only the plateau message says what to do; no
+tap action, no dismiss.
+
+**Found while reviewing — accuracy risk.** A day counts for calories and protein as
+soon as **one** meal is logged. Someone who logs only breakfast for a few days gets
+"Calories are running low" / "Protein averaged …" — wrong, and discouraging. Fix
+before launch: count only days that look complete (e.g. 2+ meals, or ≥ 50% of the
+target) or let the user mark a day complete. (`WellnessDomain/Insights.swift`
+`calorieDrift`, `proteinShortfall`.)
+
+**Recommendations.**
+| # | Change | Why (business) | Size |
+|---|---|---|---|
+| I-1 | **Fix partial-day counting** (above) | A wrong insight costs more trust than no insight | S |
+| I-2 | **One action per insight**: protein low → high-protein foods in the picker; neglected muscle → add an exercise to a template; sleep debt → bedtime reminder; plateau → open the exercise history | Turns a remark into a habit; tap rate is measurable | M |
+| I-3 | **"Getting to know you"** for new users: "log 3 more days for your first insight" | New users see nothing for weeks today; a progress goal motivates | S |
+| I-4 | **Tone rules**: lead with a positive when there is one; never praise eating far below target; low-intake messages suggest eating enough | Health-app responsibility; avoids harm to users with eating issues; App Review | S |
+| I-5 | **Cooldown + dismiss**: the same insight not shown for weeks in a row; "not relevant" hides it | Repeated text becomes noise | S |
+| I-6 | **Feed the weekly summary** (item 7) from the same engine | One engine, two retention touchpoints | — |
+| I-7 | **Deeper insights** (later): sleep vs. workout performance, protein vs. strength trend, monthly report | **New** → fair **Pro** candidate (`proDeepInsights`) | M |
+
+**Metric.** Insight tap rate; actions completed from insights; day-30 retention of users
+who saw at least one insight vs. those who didn't.
+
+---
+
+## Dropped
+
+**AI photo logging** — decided 2026-12-12: photo calorie estimates are not accurate
+enough to trust. Competitors use it as a headline; our answer is quick add + barcode +
+a good Israeli catalog.
+
+## Decisions needed from you
+
+| # | Decision |
+|---|---|
+| 3 | Barcode result: editor first, or save directly? |
+| 4 | Tzameret licence check |
+| 5 | Wording of the single delete button |
+| 6 | Contact email for feedback |
+| 8 | Default Shabbat times; Hebrew wording check |
+| 10 | Ask App Review about iCloud and health data |
+| 11 | Usage stats: yes / no |
+| 16 | Final prices, early-user gift |
+| 17 | Watch app free or Pro |
+| 20 | W-6: find an Israeli certified trainer to review the programs |
+| 20, 21 | New Pro candidates: `proSmartProgression`, `proDeepInsights` |

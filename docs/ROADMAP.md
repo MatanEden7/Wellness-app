@@ -9,10 +9,14 @@ the old engineering-only roadmap (with its Flutter-era epics) is archived in
 decision, Hebrew copy). **Priority:** P0 blocks the phase, P1 should be in it, P2 nice
 to have. **Size:** S / M / L.
 
+Each feature's business brief (free or Pro, what it needs, metric, risk) is in
+`docs/FEATURE_BRIEFS.md`. **FF** = feature flag in `ReleaseScope`; every paid feature
+has one (`pro…`), `false` = hidden in the free app, `true` = on for paid.
+
 Business context for the order: free launch in Israel first, charge later for new
 features only, trainer platform as a separate product once there is demand.
 Competitor picture: Hebrew calorie apps (Kaloria and others) win on food database size,
-barcode and AI photo logging; Hebrew workout apps (FitIL, FitShare) are free. Our edge
+barcode and AI photo logging (which we skip: not accurate enough); Hebrew workout apps (FitIL, FitShare) are free. Our edge
 is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch.
 
 ---
@@ -32,6 +36,18 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 
 | Id | Item | Pri | Size | Owner |
 |---|---|---|---|---|
+| F1 | **Quick add**: log calories (optional protein / carbs / fat) without picking a food, for anything missing from the catalog | P0 | S | |
+| F2 | **Copy a day or a meal** ("same as yesterday") into another day | P1 | S | |
+| F3 | **Hold back for Pro**: FF `proThemeEditor` and `proMicronutrients` = `false` (keep the 3 preset themes free). Long analytics and the adaptive target stay free (decided 2026-12-12). Hidden, so they can return as paid features without taking anything away | P1 | S | |
+| F4 | **One reset button** (FR-E): merge Delete Profile and Delete All Data into one clear action | P1 | S | **me** (pick wording) |
+| I-1 | **Fix insights on partly logged days** (BR-1): count only days that look complete | P0 | S | **[DONE 2026-12-12]** |
+| I-4 | Insight tone rules: positive first; never praise eating far below target | P1 | S | **[DONE 2026-12-12]** |
+| I-3 | "Log 3 more days for your first insight" for new users | P2 | S | **[DONE 2026-12-12]** |
+| O-1–O-8 | **Onboarding**: welcome screen; goal first; fill from Apple Health; skippable optional steps; plain Hebrew summary with the week's plan; reminder soft-ask; plan reveal + first action; "not medical advice" on the summary (`docs/FEATURE_BRIEFS.md` §19) | P1 | M | |
+| W-1 | Session length choice: 30 / 45 / 60 minutes | P1 | S | |
+| W-2 | Beginners' first session: "find your weight — start light" instead of a number | P1 | S | |
+| W-4, W-5 | "Why this plan" note; known split names in Hebrew | P2 | S | |
+| W-6 | An Israeli certified trainer reviews the generated programs | P2 | — | **me** |
 | L1 | Paid Apple Developer account; final bundle ID and app name | P0 | S | **me** |
 | L2 | Fill `LegalInfo` (name, email), build and publish `site/`, set privacy / accessibility URLs | P0 | S | **me** + Claude |
 | L3 | App Store Connect: privacy label, age rating, regulatory status, non-trader (Israel only), store texts from `docs/STORE_LISTING.md` | P0 | S | **me** |
@@ -57,6 +73,12 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | M2 | 5–10 user interviews; "how disappointed would you be" survey after ~14 days | P0 | S | **me** |
 | P1 | **iCloud sync on** (groundwork done, `ReleaseScope.syncsToICloud`). Ask App Review about guideline 5.1.3(ii) first; steps in `docs/ICLOUD_SYNC.md` | P1 | M | **me** (ask Apple) + Claude |
 | M3 | Optional opt-in anonymous usage stats (e.g. TelemetryDeck); privacy label and policy updated in the same release | P2 | S | **me** (decide) |
+| W1 | **Weekly summary** notification (Saturday night or Sunday morning): workouts, average kcal, weight change, from existing insights | P1 | S | |
+| W2 | **Shabbat mode**: no reminders from Friday afternoon to Saturday night (fixed times or by city), built on quiet hours | P1 | S | **me** (times) |
+| W-3 | **Swap exercise** in a session and a template (same pattern, available equipment) | P1 | M | |
+| I-2 | One action per insight (protein → high-protein foods, sleep → bedtime reminder, …) | P1 | M | **[DONE 2026-12-12]** |
+| I-5 | Insight cooldown + "not relevant" dismiss | P2 | S | **[DONE 2026-12-12]** |
+| W3 | **Water tracking**: glasses per day vs. a goal; dashboard and widget | P2 | S | |
 | Q5 | Barcode follow-ups: label photo for not-found products; contribute back to Open Food Facts | P2 | M | |
 
 ## Phase 4 — Start charging (v1.3+)
@@ -66,7 +88,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | $1 | Osek patur registration; accountant on VAT and Apple income | P0 | S | **me** |
 | $2 | Paid Apps agreement, bank and tax forms, Small Business Program (15%) | P0 | S | **me** |
 | $3 | Pro subscription with StoreKit 2 behind a `ReleaseScope` flag: paywall with terms / privacy links, restore purchases; early users kept whole via `AppTransaction.originalAppVersion` | P0 | M | |
-| $4 | Pro features — **new** ones only (candidates: AI photo logging, longer analytics, advanced insights). Never lock what free users already have | P1 | L | **me** (pick) + Claude |
+| $4 | Pro features — **new** ones only (candidates: the theme editor and Vitamins & minerals held back in F3, deeper insights `proDeepInsights` (I-7), smart progression with deloads `proSmartProgression` (W-7); long analytics and the adaptive target stay free). Never lock what free users already have | P1 | L | **me** (pick) + Claude |
 | $5 | Price around ₪14.90 / month or ₪79–99 / year (under Kaloria's ₪29.90 / ₪99.90); test with price experiments | P1 | S | **me** |
 
 ## Phase 5 — When there is demand
@@ -126,7 +148,6 @@ price-file server for fuller coverage (**me**).
 |---|---|---|
 | Stale nutrition on food edit (old A3) | Editing a food leaves logged meals with the old values (a receipt). Proposed: a notice "X meals still use the old values" with a recalculate button | **me** (decide) |
 | Onboarding schedule builder (old Epic O) | `SchedulePreferences` and the explicit schedule step are not built; the O-bugs were fixed on `5.5`. Full spec in the archived roadmap | **me** (decide) |
-| Deloads and periodization (old I2) | Templates are static; double progression only | |
 | E2E for the solo core loop (old E3) | XCUITests for meal, workout, sleep, calendar; needs attended simulator runs | **me** (go-ahead) |
 | Interaction coverage for tap-only screens (old E4) | Onboarding, event sheet, exercise picker, template editor are 20–31% covered | |
 | Code health | Open items in `docs/DEBUG.md` (e.g. ARC-14 unused `WellnessSync`, ARC-15 duplicated editor rows) | |
@@ -136,3 +157,4 @@ price-file server for fuller coverage (**me**).
 ## Out of scope
 
 Social features, Google Fit, body measurements (waist, body fat).
+**AI photo logging** — decided 2026-12-12: not accurate enough to trust for calories.
