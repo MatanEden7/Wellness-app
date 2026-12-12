@@ -53,6 +53,12 @@ Status changes to the Flutter-era open items:
 the golden corpus (`Tests/WellnessGoldenTests/Corpus`) is now replayed; `analytics.json`
 held outputs only and was deleted, so the analytics rows are covered by unit tests instead.
 
+## Found by the business review (2026-12-12)
+
+| ID | Sev | Status | Issue |
+|---|---|---|---|
+| BR-1 | Med | **[FIXED]** | **Insights count partly logged days as whole days.** `calorieDrift` and `proteinShortfall` (`WellnessDomain/Insights.swift`) averaged every day with at least one meal, so logging only breakfast gave "Calories are running low" / "Protein averaged …". `docs/FEATURE_BRIEFS.md` §21, I-1. **2026-12-12 (branch `claude/insights-fixes-d33258`):** a day counts only when it has 2+ meals or ≥ 50% of the calorie target (`DailyNutrition.isComplete`); the insights read `AnalyticsView.completeCalories` / `completeProtein`. Also: the fat-loss "calories met" floor rose from 70% to just above 85% of target, so a low week is never also a streak. Pinned by `RecentInsightsTests` (breakfast-only week is quiet, a genuinely low week still warns) and `InsightsTests.lowEatingIsNeverPraised`. |
+
 ## Found by the test-suite rebuild (2026-10-04, branch `5.5`)
 
 New tests exposed these. TS-1…TS-3 were fixed on branch 6, TS-4…TS-6 on 2026-12-11;
