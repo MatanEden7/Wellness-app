@@ -1,5 +1,8 @@
 # Release Checklist
 
+Background for every legal / store item below (Apple rules, Israeli privacy and
+accessibility law, EU trader status, tips): `docs/APP_STORE_GUIDE.md`.
+
 For the native Swift app (`WellnessApp.xcodeproj`). `/release` walks this file and
 verifies each item against the repo. The Flutter-era checklist is archived in
 `docs/archive/RELEASE_FLUTTER.md`.

@@ -1,5 +1,11 @@
 # iCloud sync — how to switch it on
 
+
+> **Check first (2026-12-12):** App Review Guideline 5.1.3(ii) is quoted as "may not
+> store personal health information in iCloud". Whether a private CloudKit database
+> counts is unclear — ask App Review before switching sync on. See
+> `docs/APP_STORE_GUIDE.md`.
+
 Status: **groundwork done, switched off.** Everything in the code is ready; what is left
 needs the paid Apple Developer account. ROADMAP Epic P1.
 
