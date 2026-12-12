@@ -14,6 +14,18 @@ import WellnessModels
 ///   workout at once.
 /// - The empty Favourites sections on Meals and Workouts (`showsEmptyFavorites`):
 ///   the section only appears once something is starred.
+/// - The two delete buttons, Profile → Delete Profile and Backup → Delete All Data
+///   (`separateDeleteButtons`, FR-E): one "Delete all my data" under Backup
+///   replaces both.
+///
+/// Paid (Pro) features — `docs/FEATURE_BRIEFS.md` "FF". Each has its own `pro…` flag:
+/// `false` = hidden (the free app as shipped), `true` = on. Once the subscription
+/// exists a Pro feature shows only when its flag is `true` and the user has Pro.
+/// Read them through `ProFeatures`, never directly in a view.
+/// - The custom theme editor (`proThemeEditor`): editing every colour in
+///   `AdvancedThemeScreen`. The preset themes and the accent colour stay free.
+/// - Vitamins & minerals (`proMicronutrients`): the Settings switch, the Meals
+///   card and `MicronutrientsScreen`.
 public enum ReleaseScope {
     /// The app runs in Hebrew only — interface and generated content.
     public static let hebrewOnly = true
@@ -26,6 +38,16 @@ public enum ReleaseScope {
 
     /// Show the Favourites section (with its "star something" hint) when it is empty.
     public static let showsEmptyFavorites = false
+
+    /// Profile → Delete Profile and the old Backup → Delete All Data, instead of the
+    /// one "Delete all my data" reset (FR-E).
+    public static let separateDeleteButtons = false
+
+    /// Pro: the custom theme editor (every colour, light and dark).
+    public static let proThemeEditor = false
+
+    /// Pro: Vitamins & minerals (Settings switch, Meals card, `MicronutrientsScreen`).
+    public static let proMicronutrients = false
 
     /// iCloud sync of all data (CloudKit private database). Off: needs the paid
     /// Apple Developer account and the iCloud capability — docs/ICLOUD_SYNC.md.

@@ -5,7 +5,11 @@ import WellnessServices
 /// Advanced Theme: pick a built-in palette or edit every themed colour, separately
 /// for light and dark appearance. Editing any colour switches to a "Custom" theme
 /// seeded from whatever was active, so presets themselves never change.
+///
+/// The colour editor is a Pro feature (`ReleaseScope.proThemeEditor`): without it the
+/// screen shows the preview and the preset themes only.
 public struct AdvancedThemeScreen: View {
+    @Environment(\.proFeatures) private var proFeatures
     @AppStorage(Preferences.themePresetKey) private var presetId = ThemePreset.classicId
     @AppStorage(Preferences.themeCustomPaletteKey) private var customJSON = ""
     @Environment(\.colorScheme) private var systemScheme
@@ -17,6 +21,7 @@ public struct AdvancedThemeScreen: View {
     private var customPalette: ThemePalette? { ThemePalette.decoded(customJSON) }
 
     private var activePalette: ThemePalette {
+        let presetId = proFeatures.effectiveThemePresetId(presetId)
         if presetId == ThemePreset.customId, let custom = customPalette { return custom }
         return ThemePreset.preset(id: presetId)?.palette ?? .systemDefault
     }
@@ -31,6 +36,28 @@ public struct AdvancedThemeScreen: View {
             presetSection(.classic, header: "themeGroupClassic")
             presetSection(.playful, header: "themeGroupPlayful", footer: "themeGroupPlayfulFooter")
             presetSection(.calm, header: "themeGroupCalm", footer: "themeGroupCalmFooter")
+            if proFeatures.themeEditor {
+                editorSections
+            }
+        }
+        .navigationTitle(Text(proFeatures.themeEditor ? "advancedTheme" : "themePresetsTitle", bundle: .module))
+        .onAppear { editingDark = systemScheme == .dark }
+        .confirmationDialog(
+            Text("themeDiscardCustomQuestion", bundle: .module),
+            isPresented: $confirmDiscard, titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                customJSON = ""
+                if presetId == ThemePreset.customId { presetId = ThemePreset.classicId }
+            } label: {
+                Text("themeDiscardCustom", bundle: .module)
+            }
+        }
+    }
+
+    /// The Custom theme and the per-colour editor (Pro).
+    @ViewBuilder
+    private var editorSections: some View {
             if customPalette != nil {
                 Section {
                     presetRow(
@@ -87,20 +114,6 @@ public struct AdvancedThemeScreen: View {
                     Text("themeReadability", bundle: .module)
                 }
             }
-        }
-        .navigationTitle(Text("advancedTheme", bundle: .module))
-        .onAppear { editingDark = systemScheme == .dark }
-        .confirmationDialog(
-            Text("themeDiscardCustomQuestion", bundle: .module),
-            isPresented: $confirmDiscard, titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                customJSON = ""
-                if presetId == ThemePreset.customId { presetId = ThemePreset.classicId }
-            } label: {
-                Text("themeDiscardCustom", bundle: .module)
-            }
-        }
     }
 
     // MARK: - Presets
@@ -127,7 +140,7 @@ public struct AdvancedThemeScreen: View {
                 Text(LocalizedStringKey(nameKey), bundle: .module)
                     .foregroundStyle(.primary)
                 Spacer()
-                if presetId == id {
+                if proFeatures.effectiveThemePresetId(presetId) == id {
                     Image(systemName: "checkmark").foregroundStyle(.tint)
                 }
             }

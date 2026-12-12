@@ -260,3 +260,15 @@ public extension EnvironmentValues {
         set { self[ContentRegeneratorKey.self] = newValue }
     }
 }
+
+private struct ProFeaturesKey: EnvironmentKey {
+    static let defaultValue = ProFeatures.current
+}
+
+public extension EnvironmentValues {
+    /// Which paid features this build shows (`ReleaseScope` `pro…` flags).
+    var proFeatures: ProFeatures {
+        get { self[ProFeaturesKey.self] }
+        set { self[ProFeaturesKey.self] = newValue }
+    }
+}

@@ -23261,6 +23261,261 @@
           }
         }
       }
+    },
+    "themePresetsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour Theme"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכת צבעים"
+          }
+        }
+      }
+    },
+    "themePresetsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a ready-made colour palette."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו ערכת צבעים מוכנה."
+          }
+        }
+      }
+    },
+    "deleteMyData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete All My Data"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת כל הנתונים שלי"
+          }
+        }
+      }
+    },
+    "deleteMyDataFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes your profile, logs, plans and settings from this iPhone, and the app starts over. Data already in Apple Health stays there."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוחק מהאייפון את הפרופיל, הרישומים, התוכניות וההגדרות, והאפליקציה מתחילה מחדש. נתונים שכבר נשמרו ב־Apple Health נשארים שם."
+          }
+        }
+      }
+    },
+    "deleteMyDataQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all your data?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את כל הנתונים שלכם?"
+          }
+        }
+      }
+    },
+    "deleteMyDataWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile, meals, workouts, sleep, weight, plans and settings will be deleted from this iPhone, and the app will start over. This can't be undone. To keep a copy, export a backup first."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרופיל, הארוחות, האימונים, השינה, המשקל, התוכניות וההגדרות יימחקו מהאייפון, והאפליקציה תתחיל מחדש. אי אפשר לבטל את הפעולה. כדי לשמור עותק, ייצאו גיבוי קודם."
+          }
+        }
+      }
+    },
+    "deleteMyDataExportFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a Backup First"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא גיבוי קודם"
+          }
+        }
+      }
+    },
+    "deleteMyDataConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Everything"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הכול"
+          }
+        }
+      }
+    },
+    "sendFeedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Feedback"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליחת משוב"
+          }
+        }
+      }
+    },
+    "feedbackFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us what works and what doesn't. Only the app version, iOS version and iPhone model are added — none of your data."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרו לנו מה עובד ומה לא. למייל נוספים רק גרסת האפליקציה, גרסת iOS ודגם האייפון — בלי אף נתון שלכם."
+          }
+        }
+      }
+    },
+    "feedbackSubject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משוב"
+          }
+        }
+      }
+    },
+    "feedbackPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your feedback here:"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתבו כאן את המשוב שלכם:"
+          }
+        }
+      }
+    },
+    "feedbackDetailsHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technical details (no personal data):"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטים טכניים (ללא מידע אישי):"
+          }
+        }
+      }
+    },
+    "feedbackCopiedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email Address Copied"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת המייל הועתקה"
+          }
+        }
+      }
+    },
+    "feedbackCopiedMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail isn't set up on this iPhone. Paste %@ into any email app to send us your feedback."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפליקציית Mail לא מוגדרת באייפון. הדביקו את %@ בכל אפליקציית מייל ושלחו לנו את המשוב."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
