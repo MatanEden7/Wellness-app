@@ -116,6 +116,17 @@ public protocol BodyWeightStore: Sendable {
     func deleteBodyWeightEntry(id: String) async throws
 }
 
+/// Water per day (W3). One record per civil day; saving a day replaces it.
+public protocol WaterStore: Sendable {
+    func allWaterDays() async throws -> [WaterDay]
+    func waterDay(on date: LocalDate) async throws -> WaterDay?
+    /// Days from `start` through `end`, both included, oldest first.
+    func waterDays(from start: LocalDate, through end: LocalDate) async throws -> [WaterDay]
+    /// Insert or replace the day's record (revives a deleted one).
+    func saveWaterDay(_ day: WaterDay) async throws
+    func deleteWaterDay(on date: LocalDate) async throws
+}
+
 public protocol ScheduledEventStore: Sendable {
     func allScheduledEvents() async throws -> [ScheduledEvent]
     func scheduledEvent(byId id: String) async throws -> ScheduledEvent?

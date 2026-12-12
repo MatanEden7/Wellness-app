@@ -71,7 +71,7 @@ public actor SwiftDataStore {
         try purge(SDFoodItem.self);          try purge(SDExercise.self)
         try purge(SDSleepEntry.self);        try purge(SDBodyWeightEntry.self)
         try purge(SDScheduledEvent.self);    try purge(SDUserProfile.self)
-        try purge(SDEventOccurrence.self)
+        try purge(SDEventOccurrence.self);   try purge(SDWaterDay.self)
         try modelContext.save()
     }
 }
@@ -102,6 +102,7 @@ extension SwiftDataStore {
         removed += try dedupe(SDBodyWeightEntry.self)
         removed += try dedupe(SDScheduledEvent.self)
         removed += try dedupe(SDEventOccurrence.self)
+        removed += try dedupe(SDWaterDay.self)
         // One profile row: keep the newest under the fixed key.
         let profiles = try modelContext.fetch(FetchDescriptor<SDUserProfile>())
             .sorted { $0.syncUpdatedAt > $1.syncUpdatedAt }
@@ -137,6 +138,7 @@ extension SDSleepEntry: UIDKeyed {}
 extension SDBodyWeightEntry: UIDKeyed {}
 extension SDScheduledEvent: UIDKeyed {}
 extension SDEventOccurrence: UIDKeyed {}
+extension SDWaterDay: UIDKeyed {}
 
 // MARK: - FoodStore
 
@@ -660,6 +662,45 @@ extension SwiftDataStore: BodyWeightStore {
     }
 }
 
+// MARK: - WaterStore
+
+extension SwiftDataStore: WaterStore {
+    public func allWaterDays() throws -> [WaterDay] {
+        try fetchLive(SDWaterDay.self).compactMap(\.asModel)
+    }
+
+    public func waterDay(on date: LocalDate) throws -> WaterDay? {
+        try find(SDWaterDay.self, uid: WaterDay.key(date))?.asModel
+    }
+
+    public func waterDays(from start: LocalDate, through end: LocalDate) throws -> [WaterDay] {
+        let lo = start.intValue, hi = end.intValue
+        let pred = #Predicate<SDWaterDay> {
+            $0.syncDeletedAt == nil && $0.dateValue >= lo && $0.dateValue <= hi
+        }
+        return try modelContext.fetch(FetchDescriptor(
+            predicate: pred, sortBy: [SortDescriptor(\.dateValue)])).compactMap(\.asModel)
+    }
+
+    public func saveWaterDay(_ day: WaterDay) throws {
+        if let existing = try findIncludingTombstoned(SDWaterDay.self, uid: day.id) {
+            existing.apply(day)
+            if existing.isTombstoned { existing.markRestored() } else { existing.markUpdated() }
+        } else {
+            let row = SDWaterDay(day)
+            row.markUpdated()
+            modelContext.insert(row)
+        }
+        try modelContext.save()
+    }
+
+    public func deleteWaterDay(on date: LocalDate) throws {
+        guard let sd = try find(SDWaterDay.self, uid: WaterDay.key(date)) else { return }
+        sd.markDeleted()
+        try modelContext.save()
+    }
+}
+
 // MARK: - ScheduledEventStore
 
 extension SwiftDataStore: ScheduledEventStore {
@@ -760,6 +801,7 @@ extension SwiftDataStore {
         try modelContext.delete(model: SDScheduledEvent.self)
         try modelContext.delete(model: SDEventOccurrence.self)
         try modelContext.delete(model: SDUserProfile.self)
+        try modelContext.delete(model: SDWaterDay.self)
         try modelContext.save()
     }
 }

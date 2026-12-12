@@ -86,6 +86,7 @@ struct SwiftDataStoreTests {
         try await s.insertScheduledEvent(Fixture.event())
         try await s.upsertEventOccurrence(Fixture.occurrence())
         try await s.saveProfile(Fixture.profile())
+        try await s.saveWaterDay(WaterDay(date: LocalDate(year: 2026, month: 3, day: 1), glasses: 3, updatedAt: at(2026, 3, 1)))
 
         try await s.deleteAllData()
 
@@ -105,6 +106,7 @@ struct SwiftDataStoreTests {
         #expect(try ctx.fetchCount(FetchDescriptor<SDScheduledEvent>()) == 0)
         #expect(try ctx.fetchCount(FetchDescriptor<SDEventOccurrence>()) == 0)
         #expect(try ctx.fetchCount(FetchDescriptor<SDUserProfile>()) == 0)
+        #expect(try ctx.fetchCount(FetchDescriptor<SDWaterDay>()) == 0)
     }
 
     // MARK: - DATA-9: versioned schema
@@ -114,11 +116,16 @@ struct SwiftDataStoreTests {
         let v1 = Schema(WellnessSchemaV1.models)
         let v2 = Schema(WellnessSchemaV2.models)
         let v3 = Schema(WellnessSchemaV3.models)
-        #expect(Set(v1.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
-        #expect(Set(v2.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
-        #expect(Set(v3.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
-        #expect(WellnessMigrationPlan.schemas.count == 3)
-        #expect(WellnessMigrationPlan.stages.count == 2)
+        let v4 = Schema(WellnessSchemaV4.models)
+        let current = Set(WellnessContainer.schema.entities.map(\.name))
+        // 4.0.0 added one table (water); every earlier version has all the others.
+        let beforeWater = current.subtracting(["SDWaterDay"])
+        #expect(Set(v1.entities.map(\.name)) == beforeWater)
+        #expect(Set(v2.entities.map(\.name)) == beforeWater)
+        #expect(Set(v3.entities.map(\.name)) == beforeWater)
+        #expect(Set(v4.entities.map(\.name)) == current)
+        #expect(WellnessMigrationPlan.schemas.count == 4)
+        #expect(WellnessMigrationPlan.stages.count == 3)
     }
 
     @Test("an on-disk store created under the migration plan reopens with its data")
@@ -203,5 +210,36 @@ struct SwiftDataStoreTests {
         scanned.barcode = "7290000000001"
         try await store.updateFood(scanned)
         #expect(try await store.food(byId: "f")?.barcode == "7290000000001")
+    }
+
+    @Test("a 3.0.0 store opens as 4.0.0: rows intact, water empty and writable")
+    func v3StoreMigratesToV4() async throws {
+        let dir = URL.temporaryDirectory.appending(path: "schema-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "V3.store")
+
+        do {
+            let v3 = Schema(versionedSchema: WellnessSchemaV3.self)
+            let old = try ModelContainer(for: v3, configurations: [ModelConfiguration(schema: v3, url: url)])
+            let context = ModelContext(old)
+            var food = Fixture.food(id: "f", name: "V3 food")
+            food.barcode = "7290000000001"
+            context.insert(WellnessSchemaV3.SDFoodItem(food))
+            context.insert(WellnessSchemaV3.SDMeal(Fixture.meal(id: "m", name: "V3 meal")))
+            try context.save()
+        }
+
+        let current = try ModelContainer(
+            for: WellnessContainer.schema, migrationPlan: WellnessMigrationPlan.self,
+            configurations: [ModelConfiguration(schema: WellnessContainer.schema, url: url)])
+        let store = SwiftDataStore(modelContainer: current)
+        #expect(try await store.food(byId: "f")?.barcode == "7290000000001")
+        #expect(try await store.allMeals().map(\.name) == ["V3 meal"])
+        #expect(try await store.allWaterDays().isEmpty)
+
+        let day = LocalDate(year: 2026, month: 3, day: 1)
+        try await store.saveWaterDay(WaterDay(date: day, glasses: 2, updatedAt: at(2026, 3, 1, 9)))
+        #expect(try await store.waterDay(on: day)?.glasses == 2)
     }
 }
