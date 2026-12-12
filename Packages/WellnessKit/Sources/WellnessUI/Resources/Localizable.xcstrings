@@ -23261,6 +23261,40 @@
           }
         }
       }
+    },
+    "startLightTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find your weight — start light"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצאו את המשקל — התחילו קל"
+          }
+        }
+      }
+    },
+    "startLightDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a weight you can lift for every rep with good form. We'll suggest the next one from what you log."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו משקל שתוכלו להרים בכל החזרות בטכניקה טובה. את הבא נציע לפי מה שתרשמו."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

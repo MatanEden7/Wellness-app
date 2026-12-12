@@ -6,6 +6,7 @@ import WellnessStores
 
 public struct WorkoutSessionScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
+    @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.restNotificationScheduler) private var restScheduler
@@ -199,6 +200,10 @@ public struct WorkoutSessionScreen: View {
             }
         }
         .onChange(of: draftKey, initial: true) {
+            syncDraft(session: session, exerciseId: currentExerciseId)
+        }
+        // History arrives after the first sync: refill from last time once it has.
+        .onChange(of: history.count) {
             syncDraft(session: session, exerciseId: currentExerciseId)
         }
     }
@@ -409,6 +414,9 @@ public struct WorkoutSessionScreen: View {
                 .foregroundStyle(.secondary)
 
             lastTimeHint(exercise: exercise, setIndex: completedCount, showsWeight: showsWeight)
+            if startsLight(exercise) {
+                startLightHint
+            }
 
             Text("\(draftReps)")
                 .font(.system(size: 80, weight: .bold, design: .rounded))
@@ -472,6 +480,30 @@ public struct WorkoutSessionScreen: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// W-2: shown instead of a weight number on a beginner's first time.
+    private var startLightHint: some View {
+        VStack(spacing: 2) {
+            Text("startLightTitle", bundle: .module)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+            Text("startLightDetail", bundle: .module)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func startsLight(_ exercise: Exercise) -> Bool {
+        LastPerformance.startsLight(
+            experience: profileStore.profile?.trainingExperience,
+            isLoaded: ExerciseUnit(legacy: exercise.unit)?.isLoaded ?? true,
+            previous: previousSets(exercise.id),
+            loggedThisSession: session?.sets.filter { $0.exerciseId == exercise.id } ?? []
+        )
     }
 
     private func setSummary(_ set: SetEntry, unit: String) -> String {
@@ -934,9 +966,11 @@ public struct WorkoutSessionScreen: View {
         let previous = previousSets(exerciseId)
         let fromLastTime = LastPerformance.comparable(previous, at: 0)
         draftReps = last?.reps ?? p?.defaultReps ?? fromLastTime?.reps ?? 10
-        draftWeight = last?.weight
-            ?? suggestedWeight(exerciseId, previous: previous)
-            ?? p?.defaultWeight ?? 0
+        let startLight = workoutStore.exercise(byId: exerciseId).map(startsLight) ?? false
+        draftWeight = LastPerformance.draftWeight(
+            lastThisSession: last, previous: previous, targetReps: p?.defaultReps,
+            planWeight: p?.defaultWeight, startLight: startLight
+        )
     }
 
     // MARK: - Helpers
