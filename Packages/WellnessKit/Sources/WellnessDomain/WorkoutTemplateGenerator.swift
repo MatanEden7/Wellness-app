@@ -1,6 +1,25 @@
 import Foundation
 import WellnessModels
 
+/// The weekly split the generator builds for a number of training days, named the
+/// way gym-goers know them (W-5).
+public enum WorkoutSplit: String, Sendable, CaseIterable {
+    case fullBody
+    case upperLower
+    /// Five days: an upper / lower pair plus push / pull / legs.
+    case upperLowerPushPullLegs
+    case pushPullLegs
+
+    public static func forDays(_ days: Int) -> WorkoutSplit {
+        switch min(max(days, 1), 7) {
+        case 1...3: .fullBody
+        case 4: .upperLower
+        case 5: .upperLowerPushPullLegs
+        default: .pushPullLegs
+        }
+    }
+}
+
 public struct WorkoutTemplateGenerator: Sendable {
     public let profile: UserProfile
     public let language: AppLanguage
@@ -157,16 +176,16 @@ public struct WorkoutTemplateGenerator: Sendable {
 
     // MARK: - Progression note
 
+    /// Matches what the session screen does: +2.5 kg once every set reaches the
+    /// target, and no number on a beginner's first time (W-2, W-4).
     private func progressionNote(_ scheme: RepScheme) -> String {
         text(
             "Leave \(scheme.repsInReserve) rep(s) in reserve on every set. "
-            + "When you hit \(scheme.reps) reps on all \(scheme.sets) sets, add "
-            + "2.5kg upper body / 5kg lower body next time. "
-            + "Weights shown are a starting estimate -- adjust on your first set.",
+            + "When you hit \(scheme.reps) reps on all \(scheme.sets) sets, add 2.5 kg next time. "
+            + "First time on a lift? Start light and find your weight.",
             "השאירו \(scheme.repsInReserve) חזרות במלאי בכל סט. "
-            + "כשתגיעו ל-\(scheme.reps) חזרות בכל \(scheme.sets) הסטים, הוסיפו "
-            + "2.5 ק\"ג בפלג הגוף העליון / 5 ק\"ג בתחתון בפעם הבאה. "
-            + "המשקלים המוצגים הם הערכת פתיחה -- התאימו אותם בסט הראשון."
+            + "כשתגיעו ל-\(scheme.reps) חזרות בכל \(scheme.sets) הסטים, הוסיפו 2.5 ק״ג בפעם הבאה. "
+            + "פעם ראשונה בתרגיל? התחילו קל ומצאו את המשקל."
         )
     }
 
@@ -191,102 +210,66 @@ public struct WorkoutTemplateGenerator: Sendable {
             self.nameHe = nameHe; self.notesHe = notesHe
             self.variant = variant
         }
+
+        private static let lettersEn = ["A", "B", "C"]
+        private static let lettersHe = ["א", "ב", "ג"]
+
+        /// "Push A" / "דחיפה א": the `index`-th variation of this session.
+        func lettered(_ index: Int, notes: String? = nil, notesHe: String? = nil) -> SessionPlan {
+            SessionPlan(
+                "\(name) \(Self.lettersEn[index])", notes ?? self.notes, patterns, muscles,
+                nameHe: "\(nameHe) \(Self.lettersHe[index])", notesHe: notesHe ?? self.notesHe, variant: index
+            )
+        }
+
+        func with(notes: String? = nil, notesHe: String? = nil, variant: Int? = nil) -> SessionPlan {
+            SessionPlan(
+                name, notes ?? self.notes, patterns, muscles,
+                nameHe: nameHe, notesHe: notesHe ?? self.notesHe, variant: variant ?? self.variant
+            )
+        }
     }
 
     private static func sessionsFor(_ days: Int) -> [SessionPlan] {
-        let count = min(max(days, 1), 7)
-        switch count {
+        let fullBody = SessionPlan("Full Body", "Every major pattern", allPatterns, allTrained,
+                                   nameHe: "גוף מלא", notesHe: "כל דפוסי התנועה המרכזיים")
+        let upper = SessionPlan("Upper", "Chest, back, shoulders and arms",
+                                pushPatterns + pullPatterns, push + pull,
+                                nameHe: "עליון", notesHe: "חזה, גב, כתפיים וידיים")
+        let upperPullFirst = SessionPlan("Upper", "Back first, then chest, shoulders and arms",
+                                         pullPatterns + pushPatterns, pull + push,
+                                         nameHe: "עליון", notesHe: "קודם גב, אחר כך חזה, כתפיים וידיים")
+        let lower = SessionPlan("Lower", "Legs and trunk", legPatterns + corePatterns, legs + core,
+                                nameHe: "תחתון", notesHe: "רגליים וליבה")
+        let pushDay = SessionPlan("Push", "Chest, shoulders and triceps", pushPatterns, push,
+                                  nameHe: "דחיפה", notesHe: "חזה, כתפיים ותלת-ראשי")
+        let pullDay = SessionPlan("Pull", "Back and biceps", pullPatterns, pull,
+                                  nameHe: "משיכה", notesHe: "גב ודו-ראשי")
+        let legDay = SessionPlan("Legs", "Quads, hamstrings, glutes and trunk",
+                                 legPatterns + corePatterns, legs + core,
+                                 nameHe: "רגליים", notesHe: "ארבע-ראשי, ירך אחורית, ישבן וליבה")
+        let coreDay = SessionPlan("Core & Mobility", "Light trunk and mobility work", corePatterns, core,
+                                  nameHe: "ליבה וניידות", notesHe: "עבודת ליבה וניידות קלה")
+
+        switch min(max(days, 1), 7) {
         case 1:
-            return [
-                SessionPlan("Full Body", "Everything, once a week", allPatterns, allTrained,
-                            nameHe: "אימון גוף מלא", notesHe: "הכול, פעם בשבוע"),
-            ]
-        case 2:
-            return [
-                SessionPlan("Full Body A", "Every major pattern", allPatterns, allTrained,
-                            nameHe: "גוף מלא א", notesHe: "כל דפוסי התנועה המרכזיים"),
-                SessionPlan("Full Body B", "Same coverage, different lifts", allPatterns, allTrained,
-                            nameHe: "גוף מלא ב", notesHe: "אותו כיסוי, תרגילים אחרים", variant: 1),
-            ]
-        case 3:
-            return [
-                SessionPlan("Full Body A", "Every major pattern", allPatterns, allTrained,
-                            nameHe: "גוף מלא א", notesHe: "כל דפוסי התנועה המרכזיים"),
-                SessionPlan("Full Body B", "Same coverage, different lifts", allPatterns, allTrained,
-                            nameHe: "גוף מלא ב", notesHe: "אותו כיסוי, תרגילים אחרים", variant: 1),
-                SessionPlan("Full Body C", "Third variation to keep it fresh", allPatterns, allTrained,
-                            nameHe: "גוף מלא ג", notesHe: "וריאציה שלישית לשמירה על גיוון", variant: 2),
-            ]
+            return [fullBody.with(notes: "Everything, once a week", notesHe: "הכול, פעם בשבוע")]
+        case 2, 3:
+            return Array([
+                fullBody.lettered(0),
+                fullBody.lettered(1, notes: "Same coverage, different lifts", notesHe: "אותו כיסוי, תרגילים אחרים"),
+                fullBody.lettered(2, notes: "Third variation to keep it fresh", notesHe: "וריאציה שלישית לשמירה על גיוון"),
+            ].prefix(days))
         case 4:
-            return [
-                SessionPlan("Upper Body A", "Chest, back, shoulders and arms",
-                            pushPatterns + pullPatterns, push + pull,
-                            nameHe: "פלג גוף עליון א", notesHe: "חזה, גב, כתפיים וידיים"),
-                SessionPlan("Lower Body A", "Legs and trunk",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "פלג גוף תחתון א", notesHe: "רגליים וליבה"),
-                SessionPlan("Upper Body B", "Upper body, second variation",
-                            pullPatterns + pushPatterns, pull + push,
-                            nameHe: "פלג גוף עליון ב", notesHe: "פלג גוף עליון, וריאציה שנייה", variant: 1),
-                SessionPlan("Lower Body B", "Lower body, second variation",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "פלג גוף תחתון ב", notesHe: "פלג גוף תחתון, וריאציה שנייה", variant: 1),
-            ]
+            return [upper.lettered(0), lower.lettered(0), upperPullFirst.lettered(1), lower.lettered(1)]
         case 5:
-            return [
-                SessionPlan("Upper Body", "Chest, back, shoulders and arms",
-                            pushPatterns + pullPatterns, push + pull,
-                            nameHe: "פלג גוף עליון", notesHe: "חזה, גב, כתפיים וידיים"),
-                SessionPlan("Lower Body", "Legs and trunk",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "פלג גוף תחתון", notesHe: "רגליים וליבה"),
-                SessionPlan("Push Day", "Chest, shoulders and triceps",
-                            pushPatterns, push,
-                            nameHe: "אימון דחיפה", notesHe: "חזה, כתפיים ותלת-ראשי"),
-                SessionPlan("Pull Day", "Back and biceps",
-                            pullPatterns, pull,
-                            nameHe: "אימון משיכה", notesHe: "גב ודו-ראשי"),
-                SessionPlan("Leg Day", "Quads, hamstrings, glutes and trunk",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "אימון רגליים", notesHe: "ארבע-ראשי, ירך אחורית, ישבן וליבה", variant: 1),
-            ]
+            return [upper, lower, pushDay, pullDay, legDay.with(variant: 1)]
         case 6:
-            return [
-                SessionPlan("Push Day A", "Chest, shoulders and triceps", pushPatterns, push,
-                            nameHe: "אימון דחיפה א", notesHe: "חזה, כתפיים ותלת-ראשי"),
-                SessionPlan("Pull Day A", "Back and biceps", pullPatterns, pull,
-                            nameHe: "אימון משיכה א", notesHe: "גב ודו-ראשי"),
-                SessionPlan("Leg Day A", "Quads, hamstrings, glutes and trunk",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "אימון רגליים א", notesHe: "ארבע-ראשי, ירך אחורית, ישבן וליבה"),
-                SessionPlan("Push Day B", "Push, second variation", pushPatterns, push,
-                            nameHe: "אימון דחיפה ב", notesHe: "דחיפה, וריאציה שנייה", variant: 1),
-                SessionPlan("Pull Day B", "Pull, second variation", pullPatterns, pull,
-                            nameHe: "אימון משיכה ב", notesHe: "משיכה, וריאציה שנייה", variant: 1),
-                SessionPlan("Leg Day B", "Legs, second variation",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "אימון רגליים ב", notesHe: "רגליים, וריאציה שנייה", variant: 1),
-            ]
+            return [pushDay.lettered(0), pullDay.lettered(0), legDay.lettered(0),
+                    pushDay.lettered(1), pullDay.lettered(1), legDay.lettered(1)]
         default:
-            return [
-                SessionPlan("Push Day A", "Chest, shoulders and triceps", pushPatterns, push,
-                            nameHe: "אימון דחיפה א", notesHe: "חזה, כתפיים ותלת-ראשי"),
-                SessionPlan("Pull Day A", "Back and biceps", pullPatterns, pull,
-                            nameHe: "אימון משיכה א", notesHe: "גב ודו-ראשי"),
-                SessionPlan("Leg Day A", "Quads, hamstrings, glutes and trunk",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "אימון רגליים א", notesHe: "ארבע-ראשי, ירך אחורית, ישבן וליבה"),
-                SessionPlan("Push Day B", "Push, second variation", pushPatterns, push,
-                            nameHe: "אימון דחיפה ב", notesHe: "דחיפה, וריאציה שנייה", variant: 1),
-                SessionPlan("Pull Day B", "Pull, second variation", pullPatterns, pull,
-                            nameHe: "אימון משיכה ב", notesHe: "משיכה, וריאציה שנייה", variant: 1),
-                SessionPlan("Leg Day B", "Legs, second variation",
-                            legPatterns + corePatterns, legs + core,
-                            nameHe: "אימון רגליים ב", notesHe: "רגליים, וריאציה שנייה", variant: 1),
-                SessionPlan("Mobility & Core", "Light trunk and mobility work",
-                            corePatterns, core,
-                            nameHe: "ניידות וליבה", notesHe: "עבודת ליבה וניידות קלה"),
-            ]
+            return [pushDay.lettered(0), pullDay.lettered(0), legDay.lettered(0),
+                    pushDay.lettered(1), pullDay.lettered(1), legDay.lettered(1), coreDay]
         }
     }
 

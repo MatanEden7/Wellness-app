@@ -1,9 +1,11 @@
 import SwiftUI
+import WellnessDomain
 import WellnessModels
 import WellnessStores
 
 public struct WorkoutTemplateEditorScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
+    @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(\.dismiss) private var dismiss
 
     let editingTemplateId: String?
@@ -21,6 +23,12 @@ public struct WorkoutTemplateEditorScreen: View {
 
     private var isNew: Bool { editingTemplateId == nil }
 
+    /// "Why this plan" for a generated template, read from the rows as edited (W-4).
+    private var rationale: PlanRationale? {
+        guard let existing, let profile = profileStore.profile else { return nil }
+        return PlanRationale.forTemplate(existing, exercises: exercises, profile: profile)
+    }
+
     public init(templateId: String? = nil) {
         self.editingTemplateId = templateId
     }
@@ -31,6 +39,10 @@ public struct WorkoutTemplateEditorScreen: View {
                 TextField(String(localized: "templateName", bundle: .module), text: $name)
                 TextField(String(localized: "notesOptional", bundle: .module), text: $notes, axis: .vertical)
                     .lineLimit(2...4)
+            }
+
+            if let rationale {
+                PlanRationaleSection(rationale: rationale)
             }
 
             Section {

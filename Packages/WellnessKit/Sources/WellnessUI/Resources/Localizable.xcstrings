@@ -23262,6 +23262,291 @@
         }
       }
     },
+    "startLightTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find your weight — start light"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצאו את המשקל — התחילו קל"
+          }
+        }
+      }
+    },
+    "startLightDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a weight you can lift for every rep with good form. We'll suggest the next one from what you log."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו משקל שתוכלו להרים בכל החזרות בטכניקה טובה. את הבא נציע לפי מה שתרשמו."
+          }
+        }
+      }
+    },
+    "whyThisPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why this plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למה התוכנית הזו"
+          }
+        }
+      }
+    },
+    "whyPlanSplit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split: %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיטת אימון: %@."
+          }
+        }
+      }
+    },
+    "whyPlanPhysio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehab work: low load, fine on a rest day."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עבודת שיקום: עומס נמוך, מתאים גם ליום מנוחה."
+          }
+        }
+      }
+    },
+    "whyPlanSetsReps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sets × %2$lld reps."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld סטים × %2$lld חזרות."
+          }
+        }
+      }
+    },
+    "whyPlanRestTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest %1$@ min on the big lifts, %2$@ min on the small ones."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה של %1$@ דק׳ בתרגילים המורכבים ו-%2$@ דק׳ בתרגילי הבידוד."
+          }
+        }
+      }
+    },
+    "whyPlanRestOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest %@ min between sets."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מנוחה של %@ דק׳ בין סטים."
+          }
+        }
+      }
+    },
+    "whyPlanProgress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave %1$lld reps in reserve. When every set reaches %2$lld reps, the app suggests adding %3$@ kg next time."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאירו %1$lld חזרות במלאי. כשכל הסטים מגיעים ל-%2$lld חזרות, האפליקציה תציע להוסיף %3$@ ק״ג בפעם הבאה."
+          }
+        }
+      }
+    },
+    "whyPlanProgressPhysio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Increase slowly, and only while it stays pain-free."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העלו בהדרגה, ורק כל עוד אין כאב."
+          }
+        }
+      }
+    },
+    "splitFullBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "full body"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גוף מלא"
+          }
+        }
+      }
+    },
+    "splitUpperLower": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "upper / lower"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עליון / תחתון"
+          }
+        }
+      }
+    },
+    "splitUpperLowerPushPullLegs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "upper / lower + push / pull / legs"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עליון / תחתון + דחיפה / משיכה / רגליים"
+          }
+        }
+      }
+    },
+    "splitPushPullLegs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "push / pull / legs"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דחיפה / משיכה / רגליים"
+          }
+        }
+      }
+    },
+    "%lld muscle sessions per week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each muscle is trained once a week."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Each muscle is trained %lld times a week."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "כל שריר מתאמן פעם בשבוע."
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "כל שריר מתאמן פעמיים בשבוע."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "כל שריר מתאמן %lld פעמים בשבוע."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "themePresetsTitle": {
       "extractionState": "manual",
       "localizations": {

@@ -55,3 +55,40 @@ struct LastPerformanceTests {
         #expect(LastPerformance.comparable([], at: 0) == nil)
     }
 }
+
+@Suite("Beginners start light (W-2)")
+struct StartLightTests {
+    private func set(_ i: Int, reps: Int, kg: Double?) -> SetEntry {
+        Fixture.setEntry(id: "s\(i)", exerciseId: "squat", orderIndex: i, reps: reps, weight: kg)
+    }
+
+    @Test("a beginner with no weighted history starts light")
+    func beginnerNoHistory() {
+        #expect(LastPerformance.startsLight(experience: "beginner", isLoaded: true, previous: []))
+        #expect(LastPerformance.startsLight(experience: nil, isLoaded: true, previous: []))
+        #expect(LastPerformance.startsLight(experience: "beginner", isLoaded: true, previous: [set(0, reps: 10, kg: nil)]))
+    }
+
+    @Test("experience, a bodyweight exercise or any weighted set turn it off")
+    func notStartLight() {
+        #expect(!LastPerformance.startsLight(experience: "intermediate", isLoaded: true, previous: []))
+        #expect(!LastPerformance.startsLight(experience: "advanced", isLoaded: true, previous: []))
+        #expect(!LastPerformance.startsLight(experience: "beginner", isLoaded: false, previous: []))
+        #expect(!LastPerformance.startsLight(experience: "beginner", isLoaded: true, previous: [set(0, reps: 8, kg: 20)]))
+        #expect(!LastPerformance.startsLight(
+            experience: "beginner", isLoaded: true, previous: [], loggedThisSession: [set(0, reps: 8, kg: 20)]))
+    }
+
+    @Test("the draft weight is empty while starting light, then follows what was logged")
+    func draftWeight() {
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: nil, previous: [], targetReps: 8, planWeight: 40, startLight: true) == 0)
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: set(0, reps: 8, kg: 20), previous: [], targetReps: 8, planWeight: 40, startLight: false) == 20)
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: nil, previous: [], targetReps: 8, planWeight: 40, startLight: false) == 40)
+        let prev = [set(0, reps: 8, kg: 20), set(1, reps: 8, kg: 20)]
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: nil, previous: prev, targetReps: 8, planWeight: 40, startLight: false) == 22.5)
+    }
+}

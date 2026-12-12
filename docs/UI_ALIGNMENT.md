@@ -51,5 +51,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Dashboard / Meals | Nutrition bars | full-width bars; label and value sit at the two ends |
 | Meals | Vitamins & minerals summary row | it is a list row with a chevron |
 | Workout session | Completed-set chips, finish-screen set lists | wrapping chips / lists |
+| Workout template editor | "Why this plan" lines (generated templates) | text paragraphs in a form |
+| Workout session | "Find your weight — start light" hint | centered, part of the current-set hero |
 | Already centered before | Quick-stat cards, sleep summary card, workout set editor, rest timer, finish and empty screens, calendar headers | — |
 | Apple Health | Health workout rows (Workouts), Health nights (Sleep) | list rows |

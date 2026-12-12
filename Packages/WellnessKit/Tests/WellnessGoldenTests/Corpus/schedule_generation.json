@@ -93,7 +93,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0007",
-        "title": "Upper Body A",
+        "title": "Upper A",
         "type": "workout"
       },
       {
@@ -105,7 +105,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0008",
-        "title": "Lower Body A",
+        "title": "Lower A",
         "type": "workout"
       },
       {
@@ -117,7 +117,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0009",
-        "title": "Upper Body B",
+        "title": "Upper B",
         "type": "workout"
       },
       {
@@ -129,7 +129,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0010",
-        "title": "Lower Body B",
+        "title": "Lower B",
         "type": "workout"
       },
       {
@@ -187,7 +187,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0014",
-        "title": "Upper Body",
+        "title": "Upper",
         "type": "workout"
       },
       {
@@ -199,7 +199,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0015",
-        "title": "Lower Body",
+        "title": "Lower",
         "type": "workout"
       },
       {
@@ -211,7 +211,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0016",
-        "title": "Push Day",
+        "title": "Push",
         "type": "workout"
       },
       {
@@ -223,7 +223,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0017",
-        "title": "Pull Day",
+        "title": "Pull",
         "type": "workout"
       },
       {
@@ -235,7 +235,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0018",
-        "title": "Leg Day",
+        "title": "Legs",
         "type": "workout"
       },
       {
@@ -411,7 +411,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0030",
-        "title": "Upper Body",
+        "title": "Upper",
         "type": "workout"
       },
       {
@@ -423,7 +423,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0031",
-        "title": "Lower Body",
+        "title": "Lower",
         "type": "workout"
       },
       {
@@ -435,7 +435,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0032",
-        "title": "Push Day",
+        "title": "Push",
         "type": "workout"
       },
       {
@@ -447,7 +447,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0033",
-        "title": "Pull Day",
+        "title": "Pull",
         "type": "workout"
       },
       {
@@ -459,7 +459,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0034",
-        "title": "Leg Day",
+        "title": "Legs",
         "type": "workout"
       },
       {
@@ -599,7 +599,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0044",
-        "title": "Push Day A",
+        "title": "Push A",
         "type": "workout"
       },
       {
@@ -611,7 +611,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0045",
-        "title": "Pull Day A",
+        "title": "Pull A",
         "type": "workout"
       },
       {
@@ -623,7 +623,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0046",
-        "title": "Leg Day A",
+        "title": "Legs A",
         "type": "workout"
       },
       {
@@ -635,7 +635,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0047",
-        "title": "Push Day B",
+        "title": "Push B",
         "type": "workout"
       },
       {
@@ -647,7 +647,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0048",
-        "title": "Pull Day B",
+        "title": "Pull B",
         "type": "workout"
       },
       {
@@ -659,7 +659,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0049",
-        "title": "Leg Day B",
+        "title": "Legs B",
         "type": "workout"
       },
       {
@@ -717,7 +717,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0053",
-        "title": "Upper Body A",
+        "title": "Upper A",
         "type": "workout"
       },
       {
@@ -729,7 +729,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0054",
-        "title": "Lower Body A",
+        "title": "Lower A",
         "type": "workout"
       },
       {
@@ -741,7 +741,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0055",
-        "title": "Upper Body B",
+        "title": "Upper B",
         "type": "workout"
       },
       {
@@ -753,7 +753,7 @@
         ],
         "recurrenceType": "weekly",
         "templateId": "parity-0056",
-        "title": "Lower Body B",
+        "title": "Lower B",
         "type": "workout"
       },
       {

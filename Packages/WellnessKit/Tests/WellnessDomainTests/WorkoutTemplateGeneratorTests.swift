@@ -119,3 +119,42 @@ struct WorkoutTemplateGeneratorTests {
         #expect(generate(p, .english).count == days, "\(days) days")
     }
 }
+
+@Suite("Known split names (W-5)")
+struct SplitNameTests {
+    private func names(days: Int, _ lang: AppLanguage) -> [String] {
+        var n = 0
+        let p = generatorProfile(equipment: ["bodyweight", "dumbbells", "barbell_rack", "cable", "machines"], days: days)
+        return WorkoutTemplateGenerator(profile: p, language: lang).generateTemplates(
+            allExercises: lang == .hebrew ? catalogExercisesHe : catalogExercisesEn
+        ) { n += 1; return "id\(n)" }.map(\.template.name)
+    }
+
+    @Test("days per week pick a known split", arguments: [
+        (1, WorkoutSplit.fullBody), (2, .fullBody), (3, .fullBody), (4, .upperLower),
+        (5, .upperLowerPushPullLegs), (6, .pushPullLegs), (7, .pushPullLegs),
+    ])
+    func splitForDays(days: Int, split: WorkoutSplit) {
+        #expect(WorkoutSplit.forDays(days) == split)
+    }
+
+    @Test("templates carry the split's session names in English")
+    func englishNames() {
+        #expect(names(days: 1, .english) == ["Full Body"])
+        #expect(names(days: 3, .english) == ["Full Body A", "Full Body B", "Full Body C"])
+        #expect(names(days: 4, .english) == ["Upper A", "Lower A", "Upper B", "Lower B"])
+        #expect(names(days: 5, .english) == ["Upper", "Lower", "Push", "Pull", "Legs"])
+        #expect(names(days: 6, .english) == ["Push A", "Pull A", "Legs A", "Push B", "Pull B", "Legs B"])
+        #expect(names(days: 7, .english).last == "Core & Mobility")
+    }
+
+    @Test("templates carry the split's session names in Hebrew")
+    func hebrewNames() {
+        #expect(names(days: 1, .hebrew) == ["גוף מלא"])
+        #expect(names(days: 2, .hebrew) == ["גוף מלא א", "גוף מלא ב"])
+        #expect(names(days: 4, .hebrew) == ["עליון א", "תחתון א", "עליון ב", "תחתון ב"])
+        #expect(names(days: 5, .hebrew) == ["עליון", "תחתון", "דחיפה", "משיכה", "רגליים"])
+        #expect(names(days: 6, .hebrew) == ["דחיפה א", "משיכה א", "רגליים א", "דחיפה ב", "משיכה ב", "רגליים ב"])
+        #expect(names(days: 7, .hebrew).last == "ליבה וניידות")
+    }
+}
