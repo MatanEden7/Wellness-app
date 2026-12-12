@@ -116,6 +116,39 @@ public enum FoodNutritionMath: Sendable {
         return String(format: "%.1f", value)
     }
 
+    // MARK: Quick add (F1)
+
+    /// Highest calories one quick-add item may carry: a typo guard (an extra zero),
+    /// well above any real single meal.
+    public static let quickAddMaxKcal: Double = 5000
+    /// Highest grams of one macro on a quick-add item.
+    public static let quickAddMaxGrams: Double = 500
+    /// Longest name kept on a quick-add item.
+    public static let quickAddNameLimit = 40
+
+    /// A quick-add meal item: the numbers the user typed, no food behind them.
+    /// Calories are required (finite, above 0, at most `quickAddMaxKcal`); a missing,
+    /// negative or non-finite macro counts as 0, and one above `quickAddMaxGrams`
+    /// rejects the item. Values are kept as typed: the display rounds them once,
+    /// like every other item. Nil when the input can't be logged.
+    public static func quickAddItem(
+        id: String, mealId: String, name: String?,
+        kcal: Double?, protein: Double? = nil, carbs: Double? = nil, fat: Double? = nil
+    ) -> MealItem? {
+        guard let kcal, kcal.isFinite, kcal > 0, kcal <= quickAddMaxKcal else { return nil }
+        var grams: [Double] = []
+        for value in [protein, carbs, fat] {
+            guard let value, value.isFinite, value > 0 else { grams.append(0); continue }
+            guard value <= quickAddMaxGrams else { return nil }
+            grams.append(value)
+        }
+        let trimmed = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return MealItem(
+            id: id, mealId: mealId, foodId: MealItem.quickAddFoodId, amount: 1,
+            kcal: kcal, protein: grams[0], carbs: grams[1], fat: grams[2],
+            quickName: trimmed.isEmpty ? nil : String(trimmed.prefix(quickAddNameLimit)))
+    }
+
     /// Nearest-integer display for kcal/grams. Rounds (not truncates) so a
     /// per-ml food at 0.6 kcal reads "1", and never traps on non-finite input
     /// (UI-3, UI-9).

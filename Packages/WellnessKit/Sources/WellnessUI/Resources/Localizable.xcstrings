@@ -11142,13 +11142,47 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick Add"
+            "value": "Quick add"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
             "value": "הוספה מהירה"
+          }
+        }
+      }
+    },
+    "quickAddHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log calories without picking a food. Protein, carbs and fat are optional."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תעדו קלוריות בלי לבחור מזון. חלבון, פחמימות ושומן הם לא חובה."
+          }
+        }
+      }
+    },
+    "quickAddMacrosOptional": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macros (optional)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאקרו (לא חובה)"
           }
         }
       }
@@ -11166,6 +11200,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "תן שם והוסף מאכלים בלי לצאת מהמסך"
+          }
+        }
+      }
+    },
+    "quickAddNamePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (optional)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שם (לא חובה)"
+          }
+        }
+      }
+    },
+    "quickAddOutOfRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to 5,000 kcal and 500 g of each macro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עד 5,000 קק\"ל ועד 500 ג' מכל מאקרו."
           }
         }
       }
@@ -21902,6 +21970,53 @@
           "stringUnit": {
             "state": "translated",
             "value": "יעדים וגבולות עליונים: ערכי הייחוס התזונתיים (DRI) של האקדמיות הלאומיות בארה״ב ו־Health Canada, לפי הגיל והמין שלך."
+          }
+        }
+      }
+    },
+    "micronutrientsItemsWithoutData %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 item has no vitamin data (quick adds and foods you added yourself)."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items have no vitamin data (quick adds and foods you added yourself)."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לפריט אחד אין נתוני ויטמינים (הוספות מהירות ומזונות שהוספתם בעצמכם)."
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לשני פריטים אין נתוני ויטמינים (הוספות מהירות ומזונות שהוספתם בעצמכם)."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ל-%lld פריטים אין נתוני ויטמינים (הוספות מהירות ומזונות שהוספתם בעצמכם)."
+                }
+              }
+            }
           }
         }
       }

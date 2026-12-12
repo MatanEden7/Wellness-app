@@ -216,7 +216,7 @@ public struct MealsScreen: View {
         .navigationTitle(Text("meals", bundle: .module))
         .sheet(item: $addingFoodTo) { meal in
             NavigationStack {
-                FoodSelectorSheet { item in addFood(item, to: meal) }
+                FoodSelectorSheet(onSelect: { item in addFood(item, to: meal) }, allowsQuickAdd: true)
             }
         }
         .confirmationDialog(

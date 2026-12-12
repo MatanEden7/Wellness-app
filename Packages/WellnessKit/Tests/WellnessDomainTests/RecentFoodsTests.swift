@@ -37,4 +37,12 @@ struct RecentFoodsTests {
         #expect(RecentFoods.rank(meals, limit: 2).map(\.foodId) == ["milk", "tea"])
         #expect(RecentFoods.rank([]).isEmpty)
     }
+
+    @Test("quick adds are never ranked: there is no food to reopen")
+    func quickAddsSkipped() {
+        var m = meal("a", day: 1, [("egg", 2)])
+        m.items.append(FoodNutritionMath.quickAddItem(id: "q1", mealId: "a", name: "Pizza", kcal: 600)!)
+        m.items.append(FoodNutritionMath.quickAddItem(id: "q2", mealId: "a", name: nil, kcal: 100)!)
+        #expect(RecentFoods.rank([m]).map(\.foodId) == ["egg"])
+    }
 }

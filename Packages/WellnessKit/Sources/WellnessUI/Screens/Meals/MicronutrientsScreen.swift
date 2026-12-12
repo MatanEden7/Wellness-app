@@ -138,6 +138,9 @@ struct MicronutrientsScreen: View {
                 if !report.isEmpty, !report.hasNoData, report.coverage < 0.995 {
                     Text("micronutrientsCoverage \(Int((report.coverage * 100).rounded()))", bundle: .module)
                 }
+                if !report.isEmpty, report.itemsWithoutData > 0 {
+                    Text("micronutrientsItemsWithoutData \(report.itemsWithoutData)", bundle: .module)
+                }
                 if !report.isEmpty, !report.hasNoData {
                     Text("micronutrientsSource \(Int((report.referenceShare * 100).rounded()))", bundle: .module)
                 }
