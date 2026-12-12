@@ -30,10 +30,10 @@ fully offline — all data stays on the device. Snapshot of branch `6`, 2026-12-
 ## 4. Workouts (tab)
 
 - **Today** — scheduled workouts, favourites, active session, weekly training time.
-- **Workout session** — exercise by exercise, log reps and weight per set, see last time's set, get a +2.5 kg hint when you hit every rep, edit/delete sets, add exercises mid-workout, finish summary.
+- **Workout session** — exercise by exercise, log reps and weight per set, see last time's set, get a +2.5 kg hint when you hit every rep, edit/delete sets, add exercises mid-workout, swap an exercise for a similar one (same movement, your equipment and injuries; today only or also in the plan), finish summary.
 - **Rest timer** — auto-starts after a set, ±15 s, skip; alert with sound when rest is over (also a notification when the app is in the background).
-- **Templates** — generated programs or your own: exercises, sets / reps / weight / rest, breaks between exercises; favourites.
-- **Exercise library** — 115 bilingual exercises + custom ones (muscle, equipment, unit, notes).
+- **Templates** — generated programs or your own: exercises, sets / reps / weight / rest, breaks between exercises, swap an exercise; favourites. Generated days fit the chosen session length and vary between A / B days.
+- **Exercise library** — 129 bilingual exercises + custom ones (muscle, equipment, unit, notes).
 - **Quick workout** — start an empty session.
 - **History & progress** — finished sessions, personal records, estimated 1RM, best set per exercise.
 
