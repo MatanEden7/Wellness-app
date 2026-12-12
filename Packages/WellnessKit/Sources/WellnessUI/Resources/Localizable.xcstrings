@@ -23210,6 +23210,23 @@
           }
         }
       }
+    },
+    "insightNotRelevant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not relevant"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא רלוונטי"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

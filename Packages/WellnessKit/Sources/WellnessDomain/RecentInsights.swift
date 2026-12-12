@@ -71,11 +71,12 @@ public enum RecentInsights {
     /// The top insights for the last `windowDays` days, independent of whatever range
     /// a chart is showing.
     public static func compute(
-        snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current
+        snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current,
+        dismissals: InsightDismissals = InsightDismissals()
     ) -> [Insight] {
         let view = AnalyticsView.compute(
             range: window(now: now, calendar: calendar), bucket: .day, targets: targets, snapshot: snapshot)
-        return generateInsights(view)
+        return generateInsights(view, hiding: dismissals, now: now)
     }
 
     /// How far a new user is from their first insight (I-3). A day counts when it

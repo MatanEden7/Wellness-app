@@ -18,6 +18,17 @@ public enum InsightRules {
 }
 
 public func generateInsights(_ view: AnalyticsView) -> [Insight] {
+    rankInsights(allInsights(view))
+}
+
+/// The top insights, leaving out any the user dismissed within the cooldown, so the
+/// next one moves up into its place (I-5).
+public func generateInsights(_ view: AnalyticsView, hiding dismissals: InsightDismissals, now: Date) -> [Insight] {
+    rankInsights(allInsights(view).filter { !dismissals.isHidden($0, now: now) })
+}
+
+/// Every insight the rules find, unranked.
+func allInsights(_ view: AnalyticsView) -> [Insight] {
     var found: [Insight] = []
     found.append(contentsOf: plateauInsights(view))
     found.append(contentsOf: personalBestInsights(view))
@@ -27,7 +38,7 @@ public func generateInsights(_ view: AnalyticsView) -> [Insight] {
     if let i = sleepDebt(view) { found.append(i) }
     if let i = consistencyWin(view) { found.append(i) }
     if let i = neglectedMuscle(view) { found.append(i) }
-    return rankInsights(found)
+    return found
 }
 
 /// The top `limit` insights, best first, with a positive one (a personal best, a

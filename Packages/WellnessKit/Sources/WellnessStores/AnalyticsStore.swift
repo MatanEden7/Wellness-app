@@ -82,11 +82,18 @@ public final class AnalyticsFeatureStore {
 
     private var insightGeneration = 0
 
+    /// Takes a dismissed insight off the card at once; the next `loadInsights`
+    /// (with the stored dismissals) fills its place.
+    public func hideInsight(_ insight: Insight) {
+        insights.removeAll { InsightDismissals.key($0) == InsightDismissals.key(insight) }
+    }
+
     /// Recomputes `insights` from the last `RecentInsights.windowDays` days. A failed
     /// read leaves the previous insights in place: they are a hint, not data the user
     /// entered, so an alert would be noise.
     public func loadInsights(
-        exercises: [Exercise], targets: GoalTargets, profile: UserProfile? = nil, now: Date = .now
+        exercises: [Exercise], targets: GoalTargets, profile: UserProfile? = nil, now: Date = .now,
+        dismissals: InsightDismissals = InsightDismissals()
     ) async {
         insightGeneration += 1
         let mine = insightGeneration
@@ -109,7 +116,7 @@ public final class AnalyticsFeatureStore {
             // Only someone who logs sleep can be short on it.
             var targets = targets
             targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
-            insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now)
+            insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now, dismissals: dismissals)
             insightReadiness = RecentInsights.readiness(snapshot: snapshot, targets: targets, now: now)
             energyEstimate = profile.flatMap {
                 AdaptiveExpenditure.estimate(meals: m, weighIns: bw, profile: $0, now: now)

@@ -10,6 +10,8 @@ import WellnessServices
 struct InsightsSection: View {
     @Environment(\.wellnessTheme) private var theme
     @Environment(WorkoutFeatureStore.self) private var workoutStore
+    @Environment(AnalyticsFeatureStore.self) private var analyticsStore
+    @Environment(ProfileFeatureStore.self) private var profileStore
     let insights: [Insight]
     var readiness: InsightReadiness? = nil
 
@@ -27,17 +29,44 @@ struct InsightsSection: View {
             ChartCard(title: "analyticsInsights", icon: "lightbulb") {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(insights, id: \.self) { insight in
-                        Label {
-                            Text(insightText(insight, exerciseName: exerciseName(insight.subjectId)))
-                                .font(.subheadline)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: icon(insight.tone))
-                                .foregroundStyle(color(insight.tone))
-                        }
+                        row(insight)
+                            .contextMenu {
+                                Button {
+                                    dismiss(insight)
+                                } label: {
+                                    Label(String(localized: "insightNotRelevant", bundle: .module),
+                                          systemImage: "hand.thumbsdown")
+                                }
+                            }
+                            .accessibilityAction(named: Text("insightNotRelevant", bundle: .module)) {
+                                dismiss(insight)
+                            }
                     }
                 }
             }
+        }
+    }
+
+    private func row(_ insight: Insight) -> some View {
+        Label {
+            Text(insightText(insight, exerciseName: exerciseName(insight.subjectId)))
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: icon(insight.tone))
+                .foregroundStyle(color(insight.tone))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    /// "Not relevant": hidden for a week (I-5), and the next insight moves up.
+    private func dismiss(_ insight: Insight) {
+        let dismissals = InsightDismissalStore().dismiss(insight, now: .now)
+        analyticsStore.hideInsight(insight)
+        Task {
+            await refreshInsights(analytics: analyticsStore, profile: profileStore.profile,
+                                  workouts: workoutStore, dismissals: dismissals)
         }
     }
 
@@ -66,7 +95,8 @@ struct InsightsSection: View {
 /// Dashboard and Analytics so both show the same three.
 @MainActor
 func refreshInsights(
-    analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore
+    analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore,
+    dismissals: InsightDismissals? = nil
 ) async {
     guard let profile else { return }
     let prefs = Preferences()
@@ -78,7 +108,8 @@ func refreshInsights(
             calorieGoal: targets.kcal, proteinGoal: targets.protein,
             trainingDaysPerWeek: profile.trainingDaysPerWeek,
             sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal),
-        profile: profile)
+        profile: profile,
+        dismissals: dismissals ?? InsightDismissalStore().load())
 }
 
 /// "Getting to know you" with the days left before the first insight (I-3).
