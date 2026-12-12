@@ -12,8 +12,11 @@ struct InsightsSection: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(AppRouter.self) private var router
     let insights: [Insight]
     var readiness: InsightReadiness? = nil
+    /// On the Analytics screen an insight that points at Analytics has nowhere to go.
+    var isOnAnalytics = false
 
     var body: some View {
         if insights.isEmpty, let readiness, readiness.isLearning {
@@ -29,7 +32,7 @@ struct InsightsSection: View {
             ChartCard(title: "analyticsInsights", icon: "lightbulb") {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(insights, id: \.self) { insight in
-                        row(insight)
+                        tappableRow(insight)
                             .contextMenu {
                                 Button {
                                     dismiss(insight)
@@ -58,6 +61,29 @@ struct InsightsSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    /// The row as a button to the place the insight can be acted on (I-2).
+    @ViewBuilder
+    private func tappableRow(_ insight: Insight) -> some View {
+        let destination = InsightDestination(insight.kind)
+        if isOnAnalytics && destination.isAnalytics {
+            row(insight)
+        } else {
+            Button {
+                router.open(destination)
+            } label: {
+                HStack(spacing: 8) {
+                    row(insight)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("insightOpenHint", bundle: .module))
+        }
     }
 
     /// "Not relevant": hidden for a week (I-5), and the next insight moves up.

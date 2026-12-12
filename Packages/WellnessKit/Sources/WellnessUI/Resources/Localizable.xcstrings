@@ -23227,6 +23227,23 @@
           }
         }
       }
+    },
+    "insightOpenHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the screen where you can act on it."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פותח את המסך שבו אפשר לפעול בעניין."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
