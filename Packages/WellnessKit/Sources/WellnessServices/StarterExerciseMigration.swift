@@ -12,10 +12,13 @@ import WellnessPersistence
 /// missing — a starter exercise the user deleted earlier stays deleted.
 public enum StarterExerciseMigration {
     /// Bump, and list the new ids, when `starter_exercises.json` gains exercises.
-    public static let currentVersion = 1
+    public static let currentVersion = 2
     public static let versionKey = "starter_exercises_version"
     static let addedIds: [Int: [String]] = [
         1: (117...130).map(String.init),
+        // Home push / pull variations (bodyweight and bands) so home plans with
+        // an injury vary from day to day.
+        2: (131...146).map(String.init),
     ]
 
     /// Returns the number of exercises inserted. On an install that hasn't
