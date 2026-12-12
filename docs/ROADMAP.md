@@ -30,7 +30,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | Z3 | Device pass on the notification system: sleep-goal alert has no action buttons; meal Approve / Remove / Snooze and workout Start act from the notification; reminder sound and vibration toggles change already-scheduled reminders; rest-timer beep audible | P1 | S | **me** |
 | Z4 | Device pass on the generated program: fresh onboarding; templates show sets × reps @ weight and rest; fat loss vs. muscle gain visibly differ; a finished set starts the prescribed rest | P1 | S | **me** |
 | Z5 | Native Hebrew review of Claude-written strings | P0 | M | **me** |
-| Z6 | Clear open `docs/DEBUG.md` doc findings (DOC-7: the status commands still run the old Flutter tools) | P2 | S | |
+| Z6 | Clear open `docs/DEBUG.md` doc findings (DOC-7: the status commands still run the old Flutter tools) | P2 | S | **[DONE 2026-12-12]** (no Flutter left in the commands) |
 
 ## Phase 1 — Ready to launch (2–4 weeks)
 
