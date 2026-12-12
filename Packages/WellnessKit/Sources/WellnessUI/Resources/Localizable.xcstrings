@@ -24631,6 +24631,210 @@
           }
         }
       }
+    },
+    "scanBarcode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan barcode"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סריקת ברקוד"
+          }
+        }
+      }
+    },
+    "barcode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barcode"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ברקוד"
+          }
+        }
+      }
+    },
+    "typeBarcode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type it"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקלדה ידנית"
+          }
+        }
+      }
+    },
+    "lookUpBarcode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look up"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש המוצר"
+          }
+        }
+      }
+    },
+    "scanHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point the camera at the barcode"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כוונו את המצלמה אל הברקוד"
+          }
+        }
+      }
+    },
+    "barcodeOnlyNumberSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the barcode number is sent to Open Food Facts to find the product."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק מספר הברקוד נשלח ל-Open Food Facts כדי למצוא את המוצר."
+          }
+        }
+      }
+    },
+    "scannerUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera can't scan on this device. Type the barcode instead."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אי אפשר לסרוק במכשיר הזה. הקלידו את מספר הברקוד במקום."
+          }
+        }
+      }
+    },
+    "barcodeLookingUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking up the product…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחפשים את המוצר…"
+          }
+        }
+      }
+    },
+    "barcodeFoundOnline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found on Open Food Facts. Check the values against the label, then save."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נמצא במאגר Open Food Facts. בדקו את הערכים מול התווית ושמרו."
+          }
+        }
+      }
+    },
+    "barcodeNotFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This product isn't in the database yet. Enter it once from the label; the next scan finds it."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המוצר עדיין לא במאגר. הזינו אותו פעם אחת מהתווית, ובסריקה הבאה הוא יימצא."
+          }
+        }
+      }
+    },
+    "barcodeOffline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection, so the product couldn't be looked up. Enter it from the label or scan again later."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין חיבור לאינטרנט, ולכן לא ניתן היה לחפש את המוצר. הזינו אותו מהתווית או סרקו שוב מאוחר יותר."
+          }
+        }
+      }
+    },
+    "barcodeAlreadySaved %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already saved this barcode as %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הברקוד הזה כבר שמור אצלכם בשם %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -44,6 +44,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>המצלמה משמשת רק לסריקת ברקוד של מוצרי מזון. התמונה לא נשמרת ולא נשלחת; רק מספר הברקוד נשלח ל-Open Food Facts כדי למצוא את המוצר.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>האפליקציה קוראת מ-Apple Health את המין, תאריך הלידה, הגובה, המשקל, השינה, הצעדים, הקלוריות הפעילות, הדופק והאימונים (גם מה-Apple Watch) כדי להציג אותם ולחשב את היעדים שלך. הנתונים נשארים במכשיר.</string>
 	<key>NSHealthUpdateUsageDescription</key>
