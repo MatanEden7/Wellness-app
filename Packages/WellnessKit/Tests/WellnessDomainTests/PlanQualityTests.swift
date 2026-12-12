@@ -9,6 +9,7 @@ import WellnessModels
 /// exercise that hurts loses them.
 @Suite("Plan quality")
 struct PlanQualityTests {
+    /// 7 days × 3 goals × 5 equipment sets × 3 lengths × 4 injury states = 1,260 plans.
     struct Combo: CustomTestStringConvertible, Sendable {
         let days: Int
         let goal: String
@@ -22,6 +23,7 @@ struct PlanQualityTests {
 
     static let equipmentSets: [String: [String]] = [
         "bodyweight": ["bodyweight"],
+        "bands": ["bodyweight", "bands"],
         "home": ["bodyweight", "dumbbells", "bands"],
         "homeBar": ["bodyweight", "dumbbells", "pullup_bar"],
         "gym": ["bodyweight", "dumbbells", "barbell_rack", "machines", "cable", "pullup_bar"],
@@ -78,8 +80,7 @@ struct PlanQualityTests {
 
     /// How many exercises the profile can do for a day of this name: its big
     /// lifts and the accessories of its muscles. A day whose pool is this small
-    /// can't be filled, or varied, by any generator — the catalog is the limit
-    /// (e.g. bodyweight only with a bad shoulder leaves one push-up variation).
+    /// can't be filled by any generator — the catalog is the limit.
     private func pool(_ dayName: String, _ profile: UserProfile, bigLiftsOnly: Bool = false) -> Int {
         let (patterns, muscles): (Set<MovementPattern>, Set<MuscleGroup>) = switch dayName.split(separator: " ").first {
         case "Push": (Self.push, [.chest, .shoulders, .triceps])
@@ -95,11 +96,6 @@ struct PlanQualityTests {
             if bigLiftsOnly, e.mechanicOrDefault != .compound || e.pattern == .coreBrace { return false }
             return e.mechanicOrDefault == .compound ? patterns.contains(e.pattern) : muscle.map(muscles.contains) ?? false
         }.count
-    }
-
-    /// Room for two different days of this kind: two full days' worth.
-    private func canVary(_ dayName: String, _ profile: UserProfile) -> Bool {
-        pool(dayName, profile) >= 6
     }
 
     private func exercises(_ rows: [TemplateExercise]) -> [Exercise] {
@@ -124,7 +120,7 @@ struct PlanQualityTests {
 
     @Test("no two days are the same workout, no exercise twice in a day", arguments: combos)
     func distinctDays(_ c: Combo) {
-        let (profile, days) = plan(c)
+        let days = plan(c).days
         for day in days {
             let ids = day.exercises.map(\.exerciseId)
             #expect(Set(ids).count == ids.count, "\(day.template.name) repeats an exercise")
@@ -133,29 +129,19 @@ struct PlanQualityTests {
             for j in days.indices where j > i {
                 let a = Set(days[i].exercises.map(\.exerciseId))
                 let b = Set(days[j].exercises.map(\.exerciseId))
-                // With one push-up variation to the user's name, Push A and B can't differ.
-                if canVary(days[i].template.name, profile) {
-                    #expect(a != b, "\(days[i].template.name) and \(days[j].template.name) are identical")
-                }
+                // Since the home push / pull exercises (2026-12) every combination has
+                // room for this — bodyweight only with a bad shoulder included.
+                #expect(a != b, "\(days[i].template.name) and \(days[j].template.name) are identical")
             }
         }
     }
 
-    /// Main lifts may repeat between "A" and "B" when the user has no others
-    /// (a bad shoulder leaves two presses); the share is checked only when there
-    /// are enough big lifts for every variation of the day.
+    /// Every combination, home ones with an injury included, has enough
+    /// exercises for its "A" and "B" days to be real variations.
     @Test("same-named variations (A / B) share at most half their exercises", arguments: combos)
     func variationsDiffer(_ c: Combo) {
-        let (profile, days) = plan(c)
-        for i in days.indices where canVary(days[i].template.name, profile) {
-            let bigLifts = exercises(days[i].exercises)
-                .filter { $0.mechanicOrDefault == .compound && $0.pattern != .coreBrace }
-            let siblings = days.filter { $0.template.name.dropLast(2) == days[i].template.name.dropLast(2) }.count
-            let roomForAll = [Self.legs, Self.push, Self.pull].allSatisfy { family in
-                let used = bigLifts.filter { family.contains($0.pattern) }.count
-                return canDo(family, profile) >= siblings * used
-            }
-            guard roomForAll else { continue }
+        let days = plan(c).days
+        for i in days.indices {
             for j in days.indices where j > i {
                 let a = Set(days[i].exercises.map(\.exerciseId))
                 let b = Set(days[j].exercises.map(\.exerciseId))
