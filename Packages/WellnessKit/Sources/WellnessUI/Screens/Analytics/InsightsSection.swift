@@ -5,28 +5,94 @@ import WellnessStores
 import WellnessServices
 
 /// Up to three short observations about the last four weeks (`RecentInsights`).
-/// Draws nothing when there is nothing worth saying.
+/// A new user with too little data sees a "getting to know you" line instead
+/// (I-3); otherwise draws nothing when there is nothing worth saying.
 struct InsightsSection: View {
     @Environment(\.wellnessTheme) private var theme
     @Environment(WorkoutFeatureStore.self) private var workoutStore
+    @Environment(AnalyticsFeatureStore.self) private var analyticsStore
+    @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(AppRouter.self) private var router
     let insights: [Insight]
+    var readiness: InsightReadiness? = nil
+    /// On the Analytics screen an insight that points at Analytics has nowhere to go.
+    var isOnAnalytics = false
 
     var body: some View {
-        if !insights.isEmpty {
+        if insights.isEmpty, let readiness, readiness.isLearning {
+            ChartCard(title: "analyticsInsights", icon: "lightbulb") {
+                Text(insightLearningText(readiness))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else if !insights.isEmpty {
             ChartCard(title: "analyticsInsights", icon: "lightbulb") {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(insights, id: \.self) { insight in
-                        Label {
-                            Text(insightText(insight, exerciseName: exerciseName(insight.subjectId)))
-                                .font(.subheadline)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: icon(insight.tone))
-                                .foregroundStyle(color(insight.tone))
-                        }
+                        tappableRow(insight)
+                            .contextMenu {
+                                Button {
+                                    dismiss(insight)
+                                } label: {
+                                    Label(String(localized: "insightNotRelevant", bundle: .module),
+                                          systemImage: "hand.thumbsdown")
+                                }
+                            }
+                            .accessibilityAction(named: Text("insightNotRelevant", bundle: .module)) {
+                                dismiss(insight)
+                            }
                     }
                 }
             }
+        }
+    }
+
+    private func row(_ insight: Insight) -> some View {
+        Label {
+            Text(insightText(insight, exerciseName: exerciseName(insight.subjectId)))
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: icon(insight.tone))
+                .foregroundStyle(color(insight.tone))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    /// The row as a button to the place the insight can be acted on (I-2).
+    @ViewBuilder
+    private func tappableRow(_ insight: Insight) -> some View {
+        let destination = InsightDestination(insight.kind)
+        if isOnAnalytics && destination.isAnalytics {
+            row(insight)
+        } else {
+            Button {
+                router.open(destination)
+            } label: {
+                HStack(spacing: 8) {
+                    row(insight)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("insightOpenHint", bundle: .module))
+        }
+    }
+
+    /// "Not relevant": hidden for a week (I-5), and the next insight moves up.
+    private func dismiss(_ insight: Insight) {
+        let dismissals = InsightDismissalStore().dismiss(insight, now: .now)
+        analyticsStore.hideInsight(insight)
+        Task {
+            await refreshInsights(analytics: analyticsStore, profile: profileStore.profile,
+                                  workouts: workoutStore, dismissals: dismissals)
         }
     }
 
@@ -55,7 +121,8 @@ struct InsightsSection: View {
 /// Dashboard and Analytics so both show the same three.
 @MainActor
 func refreshInsights(
-    analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore
+    analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore,
+    dismissals: InsightDismissals? = nil
 ) async {
     guard let profile else { return }
     let prefs = Preferences()
@@ -67,7 +134,16 @@ func refreshInsights(
             calorieGoal: targets.kcal, proteinGoal: targets.protein,
             trainingDaysPerWeek: profile.trainingDaysPerWeek,
             sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal),
-        profile: profile)
+        profile: profile,
+        dismissals: dismissals ?? InsightDismissalStore().load())
+}
+
+/// "Getting to know you" (I-3): the days left while the rules still lack their
+/// minimum data, then a line that promises no timing.
+func insightLearningText(_ readiness: InsightReadiness) -> String {
+    readiness.remainingDays > 0
+        ? String(localized: "\(readiness.remainingDays) more days to first insight", bundle: .module)
+        : String(localized: "insightLearningOngoing", bundle: .module)
 }
 
 /// The sentence for one insight. `exerciseName` resolves `subjectId` for the

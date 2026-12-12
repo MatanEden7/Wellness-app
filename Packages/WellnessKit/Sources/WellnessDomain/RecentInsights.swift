@@ -17,7 +17,8 @@ extension AnalyticsSnapshot {
         var byDay: [Int: DailyNutrition] = [:]
         for meal in meals {
             var day = byDay[meal.date]
-                ?? DailyNutrition(dateInt: meal.date, kcal: 0, protein: 0, carbs: 0, fat: 0, logged: true)
+                ?? DailyNutrition(dateInt: meal.date, kcal: 0, protein: 0, carbs: 0, fat: 0, logged: true, mealCount: 0)
+            day.mealCount = (day.mealCount ?? 0) + 1
             day.kcal += meal.totalKcal
             day.protein += meal.totalProtein
             day.carbs += meal.totalCarbs
@@ -70,12 +71,48 @@ public enum RecentInsights {
     /// The top insights for the last `windowDays` days, independent of whatever range
     /// a chart is showing.
     public static func compute(
-        snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current
+        snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current,
+        dismissals: InsightDismissals = InsightDismissals()
     ) -> [Insight] {
         let view = AnalyticsView.compute(
             range: window(now: now, calendar: calendar), bucket: .day, targets: targets, snapshot: snapshot)
-        return generateInsights(view)
+        return generateInsights(view, hiding: dismissals, now: now)
     }
+
+    /// How far a new user is from their first insight (I-3). A day counts when it
+    /// has something the rules can use: a complete day of meals, a finished
+    /// workout or a night of sleep.
+    public static func readiness(
+        snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current
+    ) -> InsightReadiness {
+        let range = window(now: now, calendar: calendar)
+        var days = Set<Date>()
+        for day in snapshot.nutrition where day.isComplete(calorieGoal: targets.calorieGoal) {
+            days.insert(calendar.startOfDay(for: DateHelpers.intToDate(day.dateInt)))
+        }
+        for session in snapshot.sessions { days.insert(calendar.startOfDay(for: session.startedAt)) }
+        for night in snapshot.sleep { days.insert(calendar.startOfDay(for: night.day)) }
+        let inWindow = days.filter { range.start <= $0 && $0 < range.endExclusive }
+        return InsightReadiness(loggedDays: inWindow.count, neededDays: InsightRules.firstInsightDays)
+    }
+}
+
+/// Logged days so far against the days the rules need before they can speak.
+public struct InsightReadiness: Equatable, Sendable {
+    public let loggedDays: Int
+    public let neededDays: Int
+    public let learningDays: Int
+
+    public init(loggedDays: Int, neededDays: Int, learningDays: Int = InsightRules.learningDays) {
+        self.loggedDays = loggedDays
+        self.neededDays = neededDays
+        self.learningDays = learningDays
+    }
+
+    /// Days left before the rules have their minimum data; 0 once they do.
+    public var remainingDays: Int { max(0, neededDays - loggedDays) }
+    /// Still early: with no insights, show "getting to know you" instead of nothing.
+    public var isLearning: Bool { loggedDays < learningDays }
 }
 
 /// The keys `generateInsights` writes into `Insight.values`.

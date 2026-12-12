@@ -54,10 +54,15 @@ public enum GoalScoring: Sendable {
         }
     }
 
+    /// At or under this share of the calorie target counts as eating too little.
+    public static let lowCalorieShare = 0.85
+
     static func caloriesMet(_ day: DailyNutrition?, _ goal: Double, _ profileGoal: String) -> Bool {
         guard let day, day.logged else { return false }
         switch profileGoal {
-        case "fat_loss":     return day.kcal <= goal * 1.02 && day.kcal >= goal * 0.7
+        // The floor matches the "calories are low" insight (85%), so a week that
+        // earns that nudge is never also celebrated as a streak (I-4).
+        case "fat_loss":     return day.kcal <= goal * 1.02 && day.kcal > goal * lowCalorieShare
         case "muscle_gain":  return day.kcal >= goal * 0.95
         default:             return day.kcal >= goal * 0.9 && day.kcal <= goal * 1.1
         }

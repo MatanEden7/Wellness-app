@@ -7,6 +7,9 @@ public struct DailyNutrition: Codable, Hashable, Sendable {
     public var carbs: Double
     public var fat: Double
     public var logged: Bool
+    /// How many meals made up the day; nil when the source doesn't know (older
+    /// snapshots), which `isComplete` treats as complete.
+    public var mealCount: Int?
 
     public init(
         dateInt: Int,
@@ -14,7 +17,8 @@ public struct DailyNutrition: Codable, Hashable, Sendable {
         protein: Double,
         carbs: Double,
         fat: Double,
-        logged: Bool
+        logged: Bool,
+        mealCount: Int? = nil
     ) {
         self.dateInt = dateInt
         self.kcal = kcal
@@ -22,7 +26,23 @@ public struct DailyNutrition: Codable, Hashable, Sendable {
         self.carbs = carbs
         self.fat = fat
         self.logged = logged
+        self.mealCount = mealCount
     }
+
+    /// Whether the day looks fully logged, so its totals can speak for what the
+    /// person ate (BR-1). A day with only breakfast logged would otherwise read as
+    /// "calories are low". Complete = two or more meals, or at least half of the
+    /// calorie target.
+    public func isComplete(calorieGoal: Double?) -> Bool {
+        guard logged else { return false }
+        guard let mealCount else { return true }
+        if mealCount >= DailyNutrition.completeDayMinMeals { return true }
+        guard let calorieGoal, calorieGoal > 0 else { return false }
+        return kcal >= calorieGoal * DailyNutrition.completeDayMinGoalShare
+    }
+
+    public static let completeDayMinMeals = 2
+    public static let completeDayMinGoalShare = 0.5
 }
 
 public struct TrainingSet: Codable, Hashable, Sendable {

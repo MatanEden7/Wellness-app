@@ -30,7 +30,8 @@ public struct AnalyticsScreen: View {
                 .padding()
 
                 LazyVStack(spacing: 16) {
-                    InsightsSection(insights: analyticsStore.insights)
+                    InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness,
+                                    isOnAnalytics: true)
                     NutritionChartSection(meals: analyticsStore.meals, range: selectedRange, targetKcal: targetKcal)
                     TrainingChartSection(sessions: analyticsStore.sessions, range: selectedRange)
                     StrengthProgressSection(allSessions: analyticsStore.allSessions, period: period)

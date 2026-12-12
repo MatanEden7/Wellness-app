@@ -18,6 +18,10 @@ public struct AnalyticsView: Sendable {
     public let carbs: MetricSeries
     public let fat: MetricSeries
     public let daysLogged: Int
+    /// Calories and protein over complete days only (`DailyNutrition.isComplete`).
+    /// Insights read these so a partly logged day never reads as eating too little.
+    public let completeCalories: MetricSeries
+    public let completeProtein: MetricSeries
 
     public let volume: MetricSeries
     public let sessionCount: MetricSeries
@@ -61,6 +65,8 @@ public struct AnalyticsView: Sendable {
             range: range, bucket: bucket, reducer: .mean
         )
 
+        let complete = snapshot.nutrition.filter { $0.isComplete(calorieGoal: targets.calorieGoal) }
+
         let strength = buildExerciseProgress(snapshot.sessions)
 
         let bodyWeight = Aggregators.bucketize(
@@ -103,6 +109,14 @@ public struct AnalyticsView: Sendable {
                 range: range, bucket: bucket, reducer: .mean
             ),
             daysLogged: snapshot.nutrition.filter(\.logged).count,
+            completeCalories: Aggregators.bucketize(
+                Aggregators.nutritionByDay(complete) { $0.kcal },
+                range: range, bucket: bucket, reducer: .mean
+            ),
+            completeProtein: Aggregators.bucketize(
+                Aggregators.nutritionByDay(complete) { $0.protein },
+                range: range, bucket: bucket, reducer: .mean
+            ),
             volume: Aggregators.bucketize(
                 Aggregators.volumeByDay(snapshot.sessions),
                 range: range, bucket: bucket, reducer: .sum

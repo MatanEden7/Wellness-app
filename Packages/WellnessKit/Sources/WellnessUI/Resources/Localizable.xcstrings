@@ -6705,13 +6705,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calories are running low: %1$@ a day against a %2$@ goal."
+            "value": "Lately you've averaged %1$@ a day, under your %2$@ goal. Your body needs enough fuel — try adding a meal or a filling snack."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקלוריות נמוכות: %1$@ ליום מול יעד של %2$@."
+            "value": "לאחרונה אכלתם בממוצע %1$@ ליום, מתחת ליעד של %2$@. הגוף צריך מספיק אנרגיה — נסו להוסיף ארוחה או חטיף משביע."
           }
         }
       }
@@ -6790,13 +6790,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein averaged %1$@ against your %2$@ goal."
+            "value": "Protein averaged %1$@ a day against your %2$@ goal — a protein source at each meal can close the gap."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "החלבון הסתכם בממוצע על %1$@ מול יעד של %2$@."
+            "value": "החלבון עמד בממוצע על %1$@ ליום מול יעד של %2$@ — מקור חלבון בכל ארוחה יעזור לסגור את הפער."
           }
         }
       }
@@ -14293,7 +14293,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עקוב אחר השינה שלך לקבלת תובנות טובות יותר"
+            "value": "עקבו אחרי השינה שלכם לקבלת תובנות טובות יותר"
           }
         }
       }
@@ -23160,6 +23160,104 @@
           "stringUnit": {
             "state": "translated",
             "value": "האפליקציה נועדה למעקב כללי אחרי אורח חיים בריא. היא אינה ייעוץ רפואי ואינה מאבחנת או מטפלת במצב רפואי כלשהו. בשאלות רפואיות יש לפנות לרופא או לאיש מקצוע מוסמך."
+          }
+        }
+      }
+    },
+    "%lld more days to first insight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Getting to know you — log one more day so insights can start."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Getting to know you — log %lld more days so insights can start."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לומדים להכיר אתכם — תעדו עוד יום אחד כדי שתובנות יוכלו להתחיל."
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לומדים להכיר אתכם — תעדו עוד יומיים כדי שתובנות יוכלו להתחיל."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לומדים להכיר אתכם — תעדו עוד %lld ימים כדי שתובנות יוכלו להתחיל."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "insightNotRelevant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not relevant"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא רלוונטי"
+          }
+        }
+      }
+    },
+    "insightOpenHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the screen where you can act on it."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פותח את המסך שבו אפשר לפעול בעניין."
+          }
+        }
+      }
+    },
+    "insightLearningOngoing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting to know you — keep logging and insights will show up here as patterns appear."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לומדים להכיר אתכם — המשיכו לתעד ותובנות יופיעו כאן כשיתגלו דפוסים."
           }
         }
       }

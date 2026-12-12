@@ -93,7 +93,7 @@ public struct DashboardScreen: View {
                 HealthActivityCard(summary: health.today)
                 HealthConnectCard()
 
-                InsightsSection(insights: analyticsStore.insights)
+                InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness)
 
                 if workoutStore.activeSession != nil {
                     activeWorkoutBanner

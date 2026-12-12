@@ -4,6 +4,22 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-12 — Insights you can trust and act on
+
+- **BR-1 fixed (I-1):** calorie and protein insights only count days that look fully
+  logged (2+ meals, or at least half the calorie target). A breakfast-only week no longer
+  says "calories are low"; a genuinely low week still does.
+- **Kind tone (I-4):** a win (personal best, streak) is always shown first. The
+  low-calorie text now encourages eating enough; a fat-loss week under 85% of target is
+  no longer counted as a "perfect" streak day.
+- **New users (I-3):** with too little data the card says "Getting to know you — log N
+  more days…" until the rules have three days, then "keep logging…" with no timing
+  promise, until 14 logged days.
+- **Not relevant (I-5):** long-press an insight to hide it for 7 days (same kind and same
+  exercise/muscle); the next insight takes its place. Stored on the device only.
+- **One tap, one action (I-2):** protein → add a meal, calories → meals, sleep → sleep
+  tab, plateau / neglected muscle → workout templates, volume → workouts, wins → analytics.
+
 ## 2026-12-12 — Roadmap rewritten as a launch plan
 
 - `docs/ROADMAP.md` is now phased: consolidate → ready to launch → free v1.0 → learn →

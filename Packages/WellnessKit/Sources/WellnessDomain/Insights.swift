@@ -3,7 +3,36 @@ import WellnessModels
 
 public let maxInsights = 3
 
+/// The least data each rule needs before it can say anything. Shared by the rules
+/// and by `InsightReadiness`, which tells a new user how long until the first one.
+public enum InsightRules {
+    /// Complete days (`DailyNutrition.isComplete`) behind a protein average.
+    public static let proteinMinDays = 2
+    /// Complete days behind a calorie average.
+    public static let calorieMinDays = 3
+    /// Buckets with training volume behind a volume comparison.
+    public static let volumeMinBuckets = 3
+    /// Logged days before insights can be expected: the calorie average and the
+    /// volume trend, the everyday rules, both need three.
+    public static let firstInsightDays = max(proteinMinDays, calorieMinDays, volumeMinBuckets)
+    /// Logged days under which an empty card still says "getting to know you":
+    /// past the minimums the rules may simply have found nothing yet, so the card
+    /// stays until two weeks of logging rather than vanishing.
+    public static let learningDays = 14
+}
+
 public func generateInsights(_ view: AnalyticsView) -> [Insight] {
+    rankInsights(allInsights(view))
+}
+
+/// The top insights, leaving out any the user dismissed within the cooldown, so the
+/// next one moves up into its place (I-5).
+public func generateInsights(_ view: AnalyticsView, hiding dismissals: InsightDismissals, now: Date) -> [Insight] {
+    rankInsights(allInsights(view).filter { !dismissals.isHidden($0, now: now) })
+}
+
+/// Every insight the rules find, unranked.
+func allInsights(_ view: AnalyticsView) -> [Insight] {
     var found: [Insight] = []
     found.append(contentsOf: plateauInsights(view))
     found.append(contentsOf: personalBestInsights(view))
@@ -13,8 +42,21 @@ public func generateInsights(_ view: AnalyticsView) -> [Insight] {
     if let i = sleepDebt(view) { found.append(i) }
     if let i = consistencyWin(view) { found.append(i) }
     if let i = neglectedMuscle(view) { found.append(i) }
-    found.sort { $0.priority > $1.priority }
-    return Array(found.prefix(maxInsights))
+    return found
+}
+
+/// The top `limit` insights, best first, with a positive one (a personal best, a
+/// streak) always leading when there is one: opening on a win keeps the card
+/// encouraging (I-4). The rest follow by priority.
+public func rankInsights(_ found: [Insight], limit: Int = maxInsights) -> [Insight] {
+    let byPriority = found.sorted { $0.priority > $1.priority }
+    guard limit > 0 else { return [] }
+    guard let lead = byPriority.first(where: { $0.tone == .positive }) else {
+        return Array(byPriority.prefix(limit))
+    }
+    var rest = byPriority
+    if let i = rest.firstIndex(of: lead) { rest.remove(at: i) }
+    return [lead] + Array(rest.prefix(limit - 1))
 }
 
 private func plateauInsights(_ view: AnalyticsView) -> [Insight] {
@@ -45,7 +87,7 @@ private func personalBestInsights(_ view: AnalyticsView) -> [Insight] {
 
 private func proteinShortfall(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.proteinGoal, goal > 0 else { return nil }
-    guard let recent = view.protein.tailAverage(7), view.protein.observedCount >= 2 else { return nil }
+    guard let recent = view.completeProtein.tailAverage(7), view.completeProtein.observedCount >= InsightRules.proteinMinDays else { return nil }
     guard recent < goal * 0.85 else { return nil }
     return Insight(kind: .proteinShortfall, tone: .warning,
                    values: ["actual": recent, "goal": goal], priority: 70)
@@ -53,9 +95,9 @@ private func proteinShortfall(_ view: AnalyticsView) -> Insight? {
 
 private func calorieDrift(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.calorieGoal, goal > 0 else { return nil }
-    guard let recent = view.calories.tailAverage(7), view.calories.observedCount >= 3 else { return nil }
+    guard let recent = view.completeCalories.tailAverage(7), view.completeCalories.observedCount >= InsightRules.calorieMinDays else { return nil }
     let ratio = recent / goal
-    guard ratio <= 0.85 || ratio >= 1.15 else { return nil }
+    guard ratio <= GoalScoring.lowCalorieShare || ratio >= 1.15 else { return nil }
     return Insight(kind: .calorieDrift, tone: .neutral,
                    values: ["actual": recent, "goal": goal, "direction": ratio >= 1 ? 1 : -1],
                    priority: 50)
@@ -69,7 +111,7 @@ private func volumeDrop(_ view: AnalyticsView) -> Insight? {
         points.removeLast()
     }
     points = points.filter(\.hasValue)
-    guard points.count >= 3, let latest = points.last?.value else { return nil }
+    guard points.count >= InsightRules.volumeMinBuckets, let latest = points.last?.value else { return nil }
     let earlier = points.dropLast().compactMap(\.value)
     let baseline = earlier.reduce(0, +) / Double(earlier.count)
     guard baseline > 0, latest < baseline * 0.7 else { return nil }

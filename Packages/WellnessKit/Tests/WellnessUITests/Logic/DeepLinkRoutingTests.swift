@@ -51,3 +51,48 @@ struct DeepLinkRoutingTests {
         #expect(!r.openPendingLink(from: store))
     }
 }
+
+// I-2: each insight opens the one place the user can act on it.
+@Suite("Insight destinations")
+struct InsightDestinationTests {
+    @Test func everyKindHasTheAgreedPlace() {
+        #expect(InsightDestination(.proteinShortfall) == .link(.newMeal))
+        #expect(InsightDestination(.calorieDrift) == .link(.meals))
+        #expect(InsightDestination(.sleepDebt) == .link(.sleep))
+        #expect(InsightDestination(.plateau) == .route(.workoutTemplates, .workouts))
+        #expect(InsightDestination(.neglectedMuscle) == .route(.workoutTemplates, .workouts))
+        #expect(InsightDestination(.volumeDrop) == .link(.workouts))
+        #expect(InsightDestination(.personalBest) == .link(.analytics))
+        #expect(InsightDestination(.consistencyWin) == .link(.analytics))
+    }
+
+    @Test @MainActor func proteinShortfallOpensTheMealEditor() {
+        let r = AppRouter()
+        r.open(InsightDestination(.proteinShortfall))
+        #expect(r.selectedTab == .meals && r.mealsPath == [.mealEdit(id: nil)])
+    }
+
+    @Test @MainActor func plateauOpensTemplatesWithoutStacking() {
+        let r = AppRouter()
+        r.navigate(to: .workoutExercises, in: .workouts)
+        r.open(InsightDestination(.plateau))
+        r.open(InsightDestination(.neglectedMuscle))
+        #expect(r.selectedTab == .workouts && r.workoutsPath == [.workoutTemplates])
+    }
+
+    @Test @MainActor func sleepAndCaloriesSelectTheirTabs() {
+        let r = AppRouter()
+        r.open(InsightDestination(.sleepDebt))
+        #expect(r.selectedTab == .sleep)
+        r.open(InsightDestination(.calorieDrift))
+        #expect(r.selectedTab == .meals && r.mealsPath.isEmpty)
+    }
+
+    @Test @MainActor func winsOpenAnalytics() {
+        let r = AppRouter()
+        r.open(InsightDestination(.personalBest))
+        #expect(r.selectedTab == .dashboard && r.dashboardPath == [.analytics])
+        #expect(InsightDestination(.consistencyWin).isAnalytics)
+        #expect(!InsightDestination(.plateau).isAnalytics)
+    }
+}
