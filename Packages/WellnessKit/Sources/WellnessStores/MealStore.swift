@@ -266,16 +266,64 @@ public final class MealFeatureStore {
     /// A fresh copy of `meal` dated today: new ids, logged now, not linked to any
     /// planned event (the copy fulfils nothing on the calendar).
     public func copyForToday(_ meal: Meal) -> Meal {
+        copy(meal, to: Self.dateInt(from: now()))
+    }
+
+    /// A fresh copy of `meal` filed under `date` (F2): new meal and item ids (editing
+    /// the copy never edits the original), quick-add items included, no planned-event
+    /// link. Copied to today it is logged now; to another day it keeps the original's
+    /// time of day on that day, so the day's history stays in eating order.
+    public func copy(_ meal: Meal, to date: Int) -> Meal {
         let id = UUID().uuidString
         let at = now()
+        let loggedAt: Date
+        if date == Self.dateInt(from: at) {
+            loggedAt = at
+        } else {
+            let cal = Calendar.wellnessGregorian
+            let source = meal.loggedAt ?? meal.createdAt
+            let time = cal.dateComponents([.hour, .minute, .second], from: source)
+            loggedAt = cal.date(
+                bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: time.second ?? 0,
+                of: Self.date(from: date)) ?? Self.date(from: date)
+        }
         return Meal(
-            id: id, date: Self.dateInt(from: at), name: meal.name, note: meal.note,
-            createdAt: at, updatedAt: at, loggedAt: at, sourceEventId: nil,
+            id: id, date: date, name: meal.name, note: meal.note,
+            createdAt: at, updatedAt: at, loggedAt: loggedAt, sourceEventId: nil,
             items: meal.items.map {
                 MealItem(id: UUID().uuidString, mealId: id, foodId: $0.foodId, amount: $0.amount,
                          kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat,
                          quickName: $0.quickName)
             })
+    }
+
+    /// Saves a copy of `meal` under `date` and returns it.
+    @discardableResult
+    public func copyMeal(_ meal: Meal, to date: Int) async throws -> Meal {
+        let copied = copy(meal, to: date)
+        try await store.insertMeal(copied)
+        await load()
+        return copied
+    }
+
+    /// The meals of `date` a day copy would take: every logged meal with at least
+    /// one item. Planned meals are calendar events, never `Meal` rows, so a day
+    /// copy can't pick up something that was only planned (F2 risk).
+    public func copyableMeals(on date: Int) async throws -> [Meal] {
+        try await store.meals(byDate: date).filter { !$0.items.isEmpty }
+    }
+
+    /// Copies every logged meal of `source` to `target` (F2). Returns how many meals
+    /// were copied; copying a day onto itself copies nothing.
+    @discardableResult
+    public func copyDay(from source: Int, to target: Int) async throws -> Int {
+        guard source != target else { return 0 }
+        let meals = try await copyableMeals(on: source)
+        for meal in meals {
+            try await store.insertMeal(copy(meal, to: target))
+        }
+        await load()
+        return meals.count
     }
 
     /// The foods logged most in the last 30 days, for the food picker.

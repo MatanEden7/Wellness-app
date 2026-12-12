@@ -475,3 +475,89 @@ struct MealQuickLogTests {
         #expect(recent.map(\.foodId) == ["egg", "rice"])
     }
 }
+
+// MARK: - Copy a day / a meal (F2)
+
+@Suite("Meals — copy a day / a meal")
+@MainActor
+struct MealCopyTests {
+    private func breakfast(id: String = "b", day: Int = 8) -> Meal {
+        Fixture.meal(
+            id: id, date: dateInt(2026, 3, day), name: "Breakfast",
+            loggedAt: at(2026, 3, day, 7, 30), sourceEventId: "ev-\(id)",
+            items: [
+                Fixture.mealItem(id: "\(id)-1", mealId: id, foodId: "oats", amount: 0.8, kcal: 300),
+                MealItem(id: "\(id)-q", mealId: id, foodId: MealItem.quickAddFoodId, amount: 1,
+                         kcal: 120, protein: 0, carbs: 30, fat: 0, quickName: "Coffee"),
+            ])
+    }
+
+    @Test("a meal copied to another day keeps its time of day, gets new ids and no event link")
+    func copyToOtherDay() throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        let copy = store.copy(breakfast(), to: dateInt(2026, 3, 12))
+        #expect(copy.id != "b")
+        #expect(copy.date == 20260312)
+        #expect(copy.loggedAt == at(2026, 3, 12, 7, 30))
+        #expect(copy.sourceEventId == nil)
+        #expect(copy.items.map(\.mealId) == [copy.id, copy.id])
+        #expect(Set(copy.items.map(\.id)).isDisjoint(with: ["b-1", "b-q"]))
+        #expect(copy.items[1].isQuickAdd)
+        #expect(copy.items[1].quickName == "Coffee")
+        #expect(copy.totalKcal == 420)
+    }
+
+    @Test("a meal copied to today is logged now")
+    func copyToTodayIsNow() throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        let copy = store.copy(breakfast(), to: dateInt(2026, 3, 10))
+        #expect(copy.loggedAt == at(2026, 3, 10, 9))
+    }
+
+    @Test("copyMeal saves the copy; editing the copy leaves the original alone")
+    func copyMealIsIndependent() async throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        try await store.addMeal(breakfast())
+        var copy = try await store.copyMeal(breakfast(), to: dateInt(2026, 3, 10))
+        #expect(store.todayMeals.map(\.id) == [copy.id])
+        copy.items[0].kcal = 999
+        try await store.updateMeal(copy)
+        let original = await store.meal(byId: "b")
+        #expect(original?.items.first { $0.id == "b-1" }?.kcal == 300)
+    }
+
+    @Test("copyDay copies every logged meal of the day with items, quick adds included")
+    func copyDayCopiesLoggedMeals() async throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        try await store.addMeal(breakfast(id: "b"))
+        try await store.addMeal(breakfast(id: "l"))
+        try await store.addMeal(Fixture.meal(id: "empty", date: dateInt(2026, 3, 8), name: "Empty"))
+        try await store.addMeal(breakfast(id: "other", day: 7))
+        let count = try await store.copyDay(from: dateInt(2026, 3, 8), to: dateInt(2026, 3, 10))
+        #expect(count == 2)
+        #expect(store.todayMeals.count == 2)
+        #expect(store.todayMeals.allSatisfy { $0.sourceEventId == nil && $0.items.count == 2 })
+        #expect(store.totalKcal == 840)
+        // The source day is untouched.
+        #expect(try await store.copyableMeals(on: dateInt(2026, 3, 8)).map(\.id).sorted() == ["b", "l"])
+    }
+
+    @Test("copying a day onto itself copies nothing")
+    func copyDayOntoItself() async throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        try await store.addMeal(breakfast(day: 10))
+        #expect(try await store.copyDay(from: dateInt(2026, 3, 10), to: dateInt(2026, 3, 10)) == 0)
+        #expect(store.todayMeals.count == 1)
+    }
+
+    @Test("copyDay through SwiftData keeps item ids unique")
+    func copyDayTwiceMakesTwoSets() async throws {
+        let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
+        try await store.addMeal(breakfast())
+        try await store.copyDay(from: dateInt(2026, 3, 8), to: dateInt(2026, 3, 10))
+        try await store.copyDay(from: dateInt(2026, 3, 8), to: dateInt(2026, 3, 10))
+        let ids = store.todayMeals.flatMap { $0.items.map(\.id) }
+        #expect(ids.count == 4)
+        #expect(Set(ids).count == 4)
+    }
+}
