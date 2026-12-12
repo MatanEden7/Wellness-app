@@ -24499,6 +24499,125 @@
           }
         }
       }
+    },
+    "swapExercise": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swap exercise"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החלפת תרגיל"
+          }
+        }
+      }
+    },
+    "swapInsteadOf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instead of %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במקום %@"
+          }
+        }
+      }
+    },
+    "swapKeepsPrescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets, reps and rest stay the same."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסטים, החזרות והמנוחה נשארים כמו שהם."
+          }
+        }
+      }
+    },
+    "swapAlsoInPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also change it in the plan"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החליפו גם בתוכנית"
+          }
+        }
+      }
+    },
+    "swapAlsoInPlanFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otherwise only today's workout changes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחרת רק האימון של היום משתנה."
+          }
+        }
+      }
+    },
+    "swapNoCandidates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No similar exercise fits your equipment and injuries."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין תרגיל דומה שמתאים לציוד ולפציעות שלכם."
+          }
+        }
+      }
+    },
+    "swapBestMatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best match"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההתאמה הטובה ביותר"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

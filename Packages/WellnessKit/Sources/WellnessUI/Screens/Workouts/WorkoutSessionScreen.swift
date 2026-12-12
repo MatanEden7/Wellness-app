@@ -33,6 +33,9 @@ public struct WorkoutSessionScreen: View {
     @State private var history: [WorkoutSession] = []
     @State private var isLogging = false
     @State private var editingSet: SetEntry?
+    /// The exercise being swapped for a similar one (W-3).
+    @State private var swapping: Exercise?
+    private let swapStore = SessionSwapStore()
 
     // Rest timer: an absolute end date, not a tick counter (WO-3).
     @State private var restTimer: RestTimer?
@@ -96,6 +99,17 @@ public struct WorkoutSessionScreen: View {
                 }
             }
         }
+        .sheet(item: $swapping) { original in
+            NavigationStack {
+                ExerciseSwapSheet(
+                    original: original,
+                    excluding: session.map { Set(orderedExerciseIds($0)) } ?? [],
+                    offersPlanChange: template != nil && isPlanRow(original.id)
+                ) { replacement, alsoInPlan in
+                    Task { await swap(original, for: replacement, alsoInPlan: alsoInPlan) }
+                }
+            }
+        }
         .sheet(item: $editingSet) { entry in
             SetEditSheet(
                 entry: entry,
@@ -130,7 +144,11 @@ public struct WorkoutSessionScreen: View {
             session = await workoutStore.session(byId: sessionId)
             if let tId = session?.templateId {
                 template = workoutStore.templates.first { $0.id == tId }
-                templateExercises = template?.exercises.sorted { $0.orderIndex < $1.orderIndex } ?? []
+                let rows = template?.exercises.sorted { $0.orderIndex < $1.orderIndex } ?? []
+                // This session's swaps (W-3) survive leaving and resuming it.
+                templateExercises = ExerciseSwap.applying(
+                    swapStore.swaps(forSession: sessionId), to: rows,
+                    exerciseById: { workoutStore.exercise(byId: $0) }, profile: profileStore.profile)
             }
             if let session { currentExerciseIndex = resumeIndex(session) }
             isReady = true
@@ -191,7 +209,8 @@ public struct WorkoutSessionScreen: View {
                     exercise: exercise,
                     plan: plan(for: exercise.id),
                     exerciseIds: exerciseIds,
-                    currentIndex: safeIndex
+                    currentIndex: safeIndex,
+                    canSwap: completedCount == 0
                 )
             } else if currentExerciseId != nil {
                 missingExerciseState(exerciseIds: exerciseIds, currentIndex: safeIndex)
@@ -281,7 +300,8 @@ public struct WorkoutSessionScreen: View {
         exercise: Exercise,
         plan: TemplateExercise?,
         exerciseIds: [String],
-        currentIndex: Int
+        currentIndex: Int,
+        canSwap: Bool
     ) -> some View {
         let completedSets = session.sets
             .filter { $0.exerciseId == exercise.id }
@@ -296,7 +316,8 @@ public struct WorkoutSessionScreen: View {
                     exerciseHeader(
                         exercise: exercise,
                         exerciseIds: exerciseIds,
-                        currentIndex: currentIndex
+                        currentIndex: currentIndex,
+                        canSwap: canSwap
                     )
                 }
 
@@ -334,7 +355,9 @@ public struct WorkoutSessionScreen: View {
     // MARK: Exercise Header Card
 
     @ViewBuilder
-    private func exerciseHeader(exercise: Exercise, exerciseIds: [String], currentIndex: Int) -> some View {
+    private func exerciseHeader(
+        exercise: Exercise, exerciseIds: [String], currentIndex: Int, canSwap: Bool
+    ) -> some View {
         // ‹ name › — the exercise centered between its previous / next buttons.
         HStack {
             previousButton(currentIndex: currentIndex)
@@ -346,6 +369,19 @@ public struct WorkoutSessionScreen: View {
                     Text(muscleLabel(muscle))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                // W-3: machine taken? Swap before the first set is logged.
+                if canSwap {
+                    Button {
+                        stopRestTimer()
+                        swapping = exercise
+                    } label: {
+                        Label(String(localized: "swapExercise", bundle: .module), systemImage: "arrow.triangle.swap")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 2)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -909,6 +945,34 @@ public struct WorkoutSessionScreen: View {
             // foreground, beep in-app and drop the now-redundant request.
             restAlert.cancelEnd(using: restScheduler)
             restAlert.fire(.current(prefs: prefs), notify: false, using: restScheduler)
+        }
+    }
+
+    // MARK: - Swap (W-3)
+
+    /// Whether `exerciseId` is one of the template's own rows (not one added today).
+    private func isPlanRow(_ exerciseId: String) -> Bool {
+        templateExercises.contains { !$0.isRest && $0.exerciseId == exerciseId }
+    }
+
+    /// Puts `replacement` in `original`'s place for this session, keeping sets,
+    /// reps and rest; with `alsoInPlan`, in the stored template too.
+    private func swap(_ original: Exercise, for replacement: Exercise, alsoInPlan: Bool) async {
+        let profile = profileStore.profile
+        if let i = templateExercises.firstIndex(where: { !$0.isRest && $0.exerciseId == original.id }) {
+            let row = templateExercises[i]
+            templateExercises[i] = ExerciseSwap.swapped(row, to: replacement, profile: profile)
+            swapStore.record(sessionId: sessionId, originalId: original.id, replacementId: replacement.id)
+            if alsoInPlan, var stored = workoutStore.templates.first(where: { $0.id == template?.id }),
+               let j = stored.exercises.firstIndex(where: { $0.id == row.id }) {
+                stored.exercises[j] = ExerciseSwap.swapped(stored.exercises[j], to: replacement, profile: profile)
+                // Edited by the user now, as the template editor marks it on save.
+                stored.origin = .user
+                let ok = await workoutStore.perform("swapInTemplate") { try await workoutStore.updateTemplate(stored) }
+                if ok { template = workoutStore.templates.first { $0.id == stored.id } ?? stored }
+            }
+        } else if let i = addedExercises.firstIndex(where: { $0.exerciseId == original.id }) {
+            addedExercises[i] = ExerciseSwap.swapped(addedExercises[i], to: replacement, profile: profile)
         }
     }
 
