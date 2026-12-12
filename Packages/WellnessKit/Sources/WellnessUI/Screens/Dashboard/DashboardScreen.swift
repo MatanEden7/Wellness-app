@@ -182,7 +182,7 @@ public struct DashboardScreen: View {
                         if isWeek {
                             Text("(\(Int(kcal / days)) \(String(localized: "dailyAvg", bundle: .module)))")
                                 .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         }
                     }
 

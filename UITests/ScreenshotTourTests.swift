@@ -50,7 +50,7 @@ final class ScreenshotTourTests: XCTestCase {
     static let pages = [
         "dashboard", "calendar", "analytics", "settings", "settingsProfile",
         "settingsNotifications", "settingsBackup", "settingsLanguage", "settingsAppearance",
-        "settingsAdvancedTheme", "settingsAbout", "settingsHealth",
+        "settingsAdvancedTheme", "settingsAbout", "settingsPrivacyPolicy", "settingsAccessibilityStatement", "settingsHealth",
         "meals", "mealNew", "mealEdit", "mealFoods", "mealTemplates", "mealTemplateNew",
         "mealTemplateEdit", "workouts", "workoutExercises", "workoutTemplates",
         "workoutTemplateNew", "workoutTemplateEdit", "workoutSession", "sleep",

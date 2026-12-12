@@ -86,8 +86,9 @@ public struct WorkoutTemplateEditorScreen: View {
                     #if os(iOS)
                     if !exercises.isEmpty {
                         EditButton()
-                            .font(.caption)
+                            .font(.subheadline)
                             .textCase(nil)
+                            .frame(minHeight: 44)
                     }
                     #endif
                 }
@@ -160,7 +161,7 @@ public struct WorkoutTemplateEditorScreen: View {
                         Label(withUnit(r, key: "secondsAbbrev"), systemImage: "timer")
                     } else {
                         Label(String(localized: "noRest", bundle: .module), systemImage: "timer")
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .font(.caption)

@@ -1,0 +1,24 @@
+import Testing
+import Foundation
+@testable import WellnessUI
+
+@Suite("Legal documents")
+struct LegalDocumentTests {
+    @Test("both documents ship in the bundle, in Hebrew, with every placeholder filled", arguments: [LegalDocument.privacy, .accessibility])
+    func documentsLoad(document: LegalDocument) {
+        let text = document.text()
+        #expect(text.hasPrefix("# "))
+        #expect(text.unicodeScalars.contains { (0x05D0...0x05EA).contains($0.value) })
+        #expect(!text.contains("{{"), "an unknown placeholder is left")
+        #expect(text.contains(LegalInfo.contactEmail))
+        #expect(text.contains(LegalInfo.updated))
+    }
+
+    @Test("the privacy policy names every Apple Health type the app reads and writes")
+    func privacyNamesHealthTypes() {
+        let text = LegalDocument.privacy.text()
+        for word in ["צעדים", "קלוריות פעילות", "דקות פעילות", "דופק במנוחה", "משקל", "שינה", "אימונים"] {
+            #expect(text.contains(word), "missing \(word)")
+        }
+    }
+}

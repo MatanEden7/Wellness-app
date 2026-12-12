@@ -46,7 +46,10 @@ xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
 | `PrivacyInfo.xcprivacy` in the app target: UserDefaults required-reason API (CA92.1, 1C8F.1), tracking = false | |
 | `ITSAppUsesNonExemptEncryption = NO` | |
 | App Store privacy "nutrition label" filled in: health & fitness data, stored on device only, not linked, not used for tracking | **me** |
-| Privacy policy URL (required for health apps) | **me** |
+| Fill `LegalInfo` (owner name, contact email) in `LegalDocumentScreen.swift`, run `python3 tools/build_legal_site.py`, publish `site/` (e.g. GitHub Pages), set `LegalInfo.privacyURL` / `accessibilityURL` | **me** (name, email, hosting) |
+| Privacy policy URL + support URL in App Store Connect (`site/privacy.html`, `site/index.html`) | **me** |
+| Store texts from `docs/STORE_LISTING.md` pasted into App Store Connect | **me** |
+| Accessibility audit (`AccessibilityAuditTests`) re-run; A11Y-20 leftovers reviewed | |
 | Health disclaimer in onboarding (not medical advice). Minors get no deficit; underweight users can't pick fat loss (PROD-1/2) | |
 | Age rating questionnaire answered (health/fitness content, 13+) | **me** |
 | Backup export warns that the file is not encrypted | |

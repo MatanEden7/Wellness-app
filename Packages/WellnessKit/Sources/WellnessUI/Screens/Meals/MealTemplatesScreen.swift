@@ -118,7 +118,7 @@ private struct MealTemplateListRow: View {
             }
             Text("\(template.items.count) items", bundle: .module)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
     }

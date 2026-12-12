@@ -84,7 +84,7 @@ public struct WorkoutsScreen: View {
                                 .foregroundStyle(.secondary)
                             Text("tapStarToFavorite", bundle: .module)
                                 .font(.caption)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)

@@ -259,7 +259,7 @@ struct SleepEntryRow: View {
                 if let note = entry.note, !note.isEmpty {
                     Text(note)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }

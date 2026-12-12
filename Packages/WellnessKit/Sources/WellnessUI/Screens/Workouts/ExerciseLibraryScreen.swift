@@ -103,7 +103,7 @@ struct ExerciseRow: View {
                 if !exercise.equipment.isEmpty {
                     Text(exercise.equipment.map { equipmentDisplayLabel($0) }.joined(separator: ", "))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
         }

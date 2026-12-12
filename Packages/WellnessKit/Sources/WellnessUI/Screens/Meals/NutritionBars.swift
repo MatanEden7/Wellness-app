@@ -56,18 +56,25 @@ struct NutritionBars: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private func row(_ bar: Bar) -> some View {
         let compact = style == .compact
         return VStack(spacing: compact ? 3 : 4) {
-            HStack(spacing: 4) {
-                Circle().fill(bar.color).frame(width: compact ? 6 : 8, height: compact ? 6 : 8)
-                Text(bar.label)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
+            // At accessibility text sizes the value goes under the label, so neither is cut off.
+            let stacked = dynamicTypeSize.isAccessibilitySize
+            let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 4))
+            layout {
+                HStack(spacing: 4) {
+                    Circle().fill(bar.color).frame(width: compact ? 6 : 8, height: compact ? 6 : 8)
+                    Text(bar.label)
+                        .lineLimit(stacked ? 2 : 1)
+                }
+                if !stacked { Spacer(minLength: 4) }
                 Text(verbatim: withUnit("\(Int(bar.current))/\(Int(bar.target))", bar.unit))
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(stacked ? 0.5 : 0.8)
             }
             .font(compact ? .caption2 : .caption)
             .foregroundStyle(.secondary)

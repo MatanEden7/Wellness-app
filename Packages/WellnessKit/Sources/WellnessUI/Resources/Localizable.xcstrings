@@ -10700,7 +10700,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Privacy policy"
           }
         },
         "he": {
@@ -23092,6 +23092,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "כל הימים, גם הקודמים"
+          }
+        }
+      }
+    },
+    "privacyAndLegal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy & legal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטיות ומידע משפטי"
+          }
+        }
+      }
+    },
+    "accessibilityStatement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility statement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצהרת נגישות"
+          }
+        }
+      }
+    },
+    "legalOpenOnWeb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on the web"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחה באתר"
+          }
+        }
+      }
+    },
+    "notMedicalAdvice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app is for general wellness tracking. It is not medical advice and does not diagnose or treat any condition. For medical questions, consult a doctor or a qualified professional."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האפליקציה נועדה למעקב כללי אחרי אורח חיים בריא. היא אינה ייעוץ רפואי ואינה מאבחנת או מטפלת במצב רפואי כלשהו. בשאלות רפואיות יש לפנות לרופא או לאיש מקצוע מוסמך."
           }
         }
       }

@@ -800,7 +800,7 @@ public struct WorkoutSessionScreen: View {
 
                 let groups = groupedSets(session.sets)
                 ForEach(groups, id: \.exerciseId) { group in
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 0) {
                         Text(group.exerciseName)
                             .font(.headline)
                         ForEach(Array(group.sets.enumerated()), id: \.element.id) { idx, set in
@@ -819,6 +819,7 @@ public struct WorkoutSessionScreen: View {
                                         .font(.subheadline)
                                     Spacer()
                                 }
+                                .frame(minHeight: 44)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

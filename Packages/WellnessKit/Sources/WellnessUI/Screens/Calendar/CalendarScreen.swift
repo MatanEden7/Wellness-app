@@ -217,7 +217,7 @@ private struct DayCell: View {
                     .foregroundStyle(
                         isSelected ? .white :
                         isToday ? Color.accentColor :
-                        dimmed ? .secondary.opacity(0.5) : .primary
+                        dimmed ? .secondary : .primary
                     )
                     .frame(width: 32, height: 32)
                     .background {
@@ -363,6 +363,8 @@ private struct MonthCalendarView: View {
             Button { changeMonth(by: -1) } label: {
                 Image(systemName: "chevron.backward")
                     .font(.body.bold())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(Text("previousMonth", bundle: .module))
             }
 
@@ -377,6 +379,8 @@ private struct MonthCalendarView: View {
             Button { changeMonth(by: 1) } label: {
                 Image(systemName: "chevron.forward")
                     .font(.body.bold())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(Text("nextMonth", bundle: .module))
             }
         }
@@ -424,6 +428,8 @@ private struct WeekStripView: View {
                 Button { shift(days: -7) } label: {
                     Image(systemName: "chevron.backward")
                         .font(.body.bold())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                         .accessibilityLabel(Text("previous", bundle: .module))
                 }
                 Spacer()
@@ -434,6 +440,8 @@ private struct WeekStripView: View {
                 Button { shift(days: 7) } label: {
                     Image(systemName: "chevron.forward")
                         .font(.body.bold())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                         .accessibilityLabel(Text("next", bundle: .module))
                 }
             }
@@ -491,6 +499,8 @@ private struct DayHeaderView: View {
             Button { shift(-1) } label: {
                 Image(systemName: "chevron.backward")
                     .font(.body.bold())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(Text("previous", bundle: .module))
             }
             Spacer()
@@ -501,6 +511,8 @@ private struct DayHeaderView: View {
             Button { shift(1) } label: {
                 Image(systemName: "chevron.forward")
                     .font(.body.bold())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityLabel(Text("next", bundle: .module))
             }
         }

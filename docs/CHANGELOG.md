@@ -4,6 +4,17 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-12 — Ready for the store: privacy, accessibility, listing
+
+- Settings → **Privacy & legal**: the privacy policy and the accessibility statement in
+  Hebrew, shown in the app (works offline), plus a "not medical advice" note (also in About).
+- `tools/build_legal_site.py` builds the same texts as web pages in `site/` (support,
+  privacy, accessibility) for the App Store links.
+- `docs/STORE_LISTING.md`: name, subtitle, keywords, description, privacy answers, review
+  notes — ready to paste into App Store Connect.
+- Accessibility: new audit test over every screen; low-contrast grey text, small tap
+  targets and cut-off nutrition values fixed (A11Y-20).
+
 ## 2026-12-12 — Faster with a year of data
 
 - Opening a meal to edit reads that meal only (was every meal ever): ~400× faster with a

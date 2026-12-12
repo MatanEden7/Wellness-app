@@ -37,6 +37,9 @@ public struct AboutScreen: View {
                 Text("aboutDescription", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Text("notMedicalAdvice", bundle: .module)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .navigationTitle(Text("about", bundle: .module))

@@ -84,7 +84,7 @@ public struct MealsScreen: View {
                                 .foregroundStyle(.secondary)
                             Text("swipeToFavorite", bundle: .module)
                                 .font(.caption)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)

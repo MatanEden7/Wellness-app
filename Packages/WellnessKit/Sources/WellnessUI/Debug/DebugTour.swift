@@ -25,6 +25,8 @@ public enum DebugTour {
         case "settingsAppearance": (.settingsAppearance, .dashboard)
         case "settingsAdvancedTheme": (.settingsAdvancedTheme, .dashboard)
         case "settingsAbout": (.settingsAbout, .dashboard)
+        case "settingsPrivacyPolicy": (.settingsPrivacyPolicy, .dashboard)
+        case "settingsAccessibilityStatement": (.settingsAccessibilityStatement, .dashboard)
         case "settingsHealth": (.settingsHealth, .dashboard)
         case "meals": (.meals, .meals)
         case "mealNew": (.mealEdit(id: nil), .meals)

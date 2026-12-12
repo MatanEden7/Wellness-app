@@ -350,7 +350,7 @@ struct EventSchedulingSheet: View {
                         Label(withUnit(r, key: "secondsAbbrev"), systemImage: "timer")
                     } else {
                         Label(String(localized: "noRest", bundle: .module), systemImage: "timer")
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .font(.caption)

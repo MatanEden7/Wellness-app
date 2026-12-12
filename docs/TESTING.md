@@ -195,6 +195,11 @@ Deliberately few tests doing many steps: each cold launch costs ~5 s.
 | 6 | `testInviteProducesACodeAndCanRegenerate` | invite screen, well-formed code, regenerate |
 | 7 | `testSeededLaunchOpensPopulatedApp` | seeded launch skips onboarding and opens the tab bar |
 
+On demand, not in CI: `ScreenshotTourTests` (PNG of every screen) and
+`AccessibilityAuditTests` (Apple's accessibility audit on every screen; prints
+`A11Y <screen> | <type> | <element> | <issue>`; needs the tour's seeded data). Run with
+`-only-testing:WellnessAppUITests/AccessibilityAuditTests`.
+
 ### State control
 
 Tests never depend on what the simulator happened to contain. `UITestSupport`

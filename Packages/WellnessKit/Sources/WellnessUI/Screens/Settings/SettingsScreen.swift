@@ -64,6 +64,19 @@ public struct SettingsScreen: View {
             }
 
             Section {
+                NavigationLink(value: AppRoute.settingsPrivacyPolicy) {
+                    Label(String(localized: "privacyPolicy", bundle: .module), systemImage: "hand.raised")
+                }
+                NavigationLink(value: AppRoute.settingsAccessibilityStatement) {
+                    Label(String(localized: "accessibilityStatement", bundle: .module), systemImage: "accessibility")
+                }
+            } header: {
+                Text("privacyAndLegal", bundle: .module)
+            } footer: {
+                Text("notMedicalAdvice", bundle: .module)
+            }
+
+            Section {
                 NavigationLink(value: AppRoute.settingsAbout) {
                     Label(String(localized: "about", bundle: .module), systemImage: "info.circle")
                 }
