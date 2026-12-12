@@ -4,6 +4,18 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-12 — Swap exercise, better plans, smoother workouts
+
+- **Swap exercise** in a workout and in the template editor: same movement, fits your
+  equipment and injuries; in a workout it can also change the plan.
+- **Plan quality:** all 1,008 days × goal × equipment × length × injury combinations
+  are tested — distinct A/B days, squat / hinge / push / pull covered, sessions fit the
+  chosen length, nothing contraindicated.
+- **14 new gym exercises** (dumbbell and machine presses, rows, hack squat, leg
+  extension and curl…), added to existing installs too.
+- **Workout session:** an overview to jump between exercises, "up next", a finish
+  recap, form cues and warm-up sets, ±2.5 kg buttons; no timed cardio inside strength days.
+
 ## 2026-12-12 — Barcode scanning, copy a day, Shabbat mode, weekly summary
 
 - **Barcode scanning** in the food picker and food editor: your own foods first, then

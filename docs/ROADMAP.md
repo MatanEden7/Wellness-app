@@ -75,7 +75,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | M3 | Optional opt-in anonymous usage stats (e.g. TelemetryDeck); privacy label and policy updated in the same release | P2 | S | **me** (decide) |
 | W1 | **Weekly summary** notification (Saturday night or Sunday morning): workouts, average kcal, weight change, from existing insights | P1 | S | **[DONE 2026-12-12]** |
 | W2 | **Shabbat mode**: no reminders from Friday afternoon to Saturday night (fixed times or by city), built on quiet hours | P1 | S | **me** (times) **[DONE 2026-12-12]** |
-| W-3 | **Swap exercise** in a session and a template (same pattern, available equipment) | P1 | M | |
+| W-3 | **Swap exercise** in a session and a template (same pattern, available equipment) | P1 | M | **[DONE 2026-12-12]** |
 | I-2 | One action per insight (protein → high-protein foods, sleep → bedtime reminder, …) | P1 | M | **[DONE 2026-12-12]** |
 | I-5 | Insight cooldown + "not relevant" dismiss | P2 | S | **[DONE 2026-12-12]** |
 | W3 | **Water tracking**: glasses per day vs. a goal; dashboard and widget | P2 | S | |
