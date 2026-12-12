@@ -15,6 +15,10 @@ public enum InsightRules {
     /// Logged days before insights can be expected: the calorie average and the
     /// volume trend, the everyday rules, both need three.
     public static let firstInsightDays = max(proteinMinDays, calorieMinDays, volumeMinBuckets)
+    /// Logged days under which an empty card still says "getting to know you":
+    /// past the minimums the rules may simply have found nothing yet, so the card
+    /// stays until two weeks of logging rather than vanishing.
+    public static let learningDays = 14
 }
 
 public func generateInsights(_ view: AnalyticsView) -> [Insight] {

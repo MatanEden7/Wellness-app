@@ -21,7 +21,7 @@ struct InsightsSection: View {
     var body: some View {
         if insights.isEmpty, let readiness, readiness.isLearning {
             ChartCard(title: "analyticsInsights", icon: "lightbulb") {
-                Text(insightLearningText(remainingDays: readiness.remainingDays))
+                Text(insightLearningText(readiness))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -138,9 +138,12 @@ func refreshInsights(
         dismissals: dismissals ?? InsightDismissalStore().load())
 }
 
-/// "Getting to know you" with the days left before the first insight (I-3).
-func insightLearningText(remainingDays: Int) -> String {
-    String(localized: "\(remainingDays) more days to first insight", bundle: .module)
+/// "Getting to know you" (I-3): the days left while the rules still lack their
+/// minimum data, then a line that promises no timing.
+func insightLearningText(_ readiness: InsightReadiness) -> String {
+    readiness.remainingDays > 0
+        ? String(localized: "\(readiness.remainingDays) more days to first insight", bundle: .module)
+        : String(localized: "insightLearningOngoing", bundle: .module)
 }
 
 /// The sentence for one insight. `exerciseName` resolves `subjectId` for the

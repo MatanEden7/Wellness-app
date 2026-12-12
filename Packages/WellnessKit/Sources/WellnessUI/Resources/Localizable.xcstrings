@@ -23173,13 +23173,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Getting to know you — log one more day and your first insights will show up here."
+                  "value": "Getting to know you — log one more day so insights can start."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Getting to know you — log %lld more days and your first insights will show up here."
+                  "value": "Getting to know you — log %lld more days so insights can start."
                 }
               }
             }
@@ -23191,19 +23191,19 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "לומדים להכיר אתכם — תעדו עוד יום אחד והתובנות הראשונות יופיעו כאן."
+                  "value": "לומדים להכיר אתכם — תעדו עוד יום אחד כדי שתובנות יוכלו להתחיל."
                 }
               },
               "two": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "לומדים להכיר אתכם — תעדו עוד יומיים והתובנות הראשונות יופיעו כאן."
+                  "value": "לומדים להכיר אתכם — תעדו עוד יומיים כדי שתובנות יוכלו להתחיל."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "לומדים להכיר אתכם — תעדו עוד %lld ימים והתובנות הראשונות יופיעו כאן."
+                  "value": "לומדים להכיר אתכם — תעדו עוד %lld ימים כדי שתובנות יוכלו להתחיל."
                 }
               }
             }
@@ -23241,6 +23241,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "פותח את המסך שבו אפשר לפעול בעניין."
+          }
+        }
+      }
+    },
+    "insightLearningOngoing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting to know you — keep logging and insights will show up here as patterns appear."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לומדים להכיר אתכם — המשיכו לתעד ותובנות יופיעו כאן כשיתגלו דפוסים."
           }
         }
       }

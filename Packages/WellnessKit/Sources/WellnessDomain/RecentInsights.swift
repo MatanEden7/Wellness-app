@@ -101,15 +101,18 @@ public enum RecentInsights {
 public struct InsightReadiness: Equatable, Sendable {
     public let loggedDays: Int
     public let neededDays: Int
+    public let learningDays: Int
 
-    public init(loggedDays: Int, neededDays: Int) {
+    public init(loggedDays: Int, neededDays: Int, learningDays: Int = InsightRules.learningDays) {
         self.loggedDays = loggedDays
         self.neededDays = neededDays
+        self.learningDays = learningDays
     }
 
+    /// Days left before the rules have their minimum data; 0 once they do.
     public var remainingDays: Int { max(0, neededDays - loggedDays) }
-    /// Too little data for insights yet: show "getting to know you" instead.
-    public var isLearning: Bool { remainingDays > 0 }
+    /// Still early: with no insights, show "getting to know you" instead of nothing.
+    public var isLearning: Bool { loggedDays < learningDays }
 }
 
 /// The keys `generateInsights` writes into `Insight.values`.

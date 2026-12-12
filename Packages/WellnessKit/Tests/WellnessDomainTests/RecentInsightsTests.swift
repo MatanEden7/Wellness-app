@@ -205,11 +205,25 @@ struct RecentInsightsTests {
         #expect(r.loggedDays == 0)
     }
 
-    @Test("a week of complete days is past learning")
-    func weekIsReady() {
+    @Test("a week of complete days has the minimum data but is still learning")
+    func weekHasMinimumButStillLearning() {
         let r = readiness(AnalyticsSnapshot(meals: week([(kcal: 1000, protein: 50), (kcal: 1000, protein: 50)]),
                                             sessions: [], sleep: [], weighIns: [], exercises: []))
-        #expect(r.loggedDays == 7 && r.remainingDays == 0 && !r.isLearning)
+        #expect(r.loggedDays == 7 && r.remainingDays == 0 && r.isLearning)
+    }
+
+    @Test("learning ends at fourteen logged days")
+    func learningEndsAtTwoWeeks() {
+        #expect(InsightRules.learningDays == 14)
+        #expect(InsightReadiness(loggedDays: 13, neededDays: 3).isLearning)
+        #expect(!InsightReadiness(loggedDays: 14, neededDays: 3).isLearning)
+        let meals = (0..<14).flatMap { offset -> [Meal] in
+            let day = Calendar.wellnessGregorian.date(byAdding: .day, value: -offset, to: referenceNow)!
+            return (0..<2).map { Fixture.meal(id: "f\(offset)-\($0)", date: DateHelpers.dateToInt(day),
+                                              items: [Fixture.mealItem(kcal: 1000, protein: 75)]) }
+        }
+        let r = readiness(AnalyticsSnapshot(meals: meals, sessions: [], sleep: [], weighIns: [], exercises: []))
+        #expect(r.loggedDays == 14 && !r.isLearning)
     }
 
     @Test("days before the four-week window don't count")
