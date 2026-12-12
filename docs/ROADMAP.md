@@ -36,25 +36,25 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 
 | Id | Item | Pri | Size | Owner |
 |---|---|---|---|---|
-| F1 | **Quick add**: log calories (optional protein / carbs / fat) without picking a food, for anything missing from the catalog | P0 | S | |
+| F1 | **Quick add**: log calories (optional protein / carbs / fat) without picking a food, for anything missing from the catalog | P0 | S | **[DONE 2026-12-12]** |
 | F2 | **Copy a day or a meal** ("same as yesterday") into another day | P1 | S | |
-| F3 | **Hold back for Pro**: FF `proThemeEditor` and `proMicronutrients` = `false` (keep the 3 preset themes free). Long analytics and the adaptive target stay free (decided 2026-12-12). Hidden, so they can return as paid features without taking anything away | P1 | S | |
-| F4 | **One reset button** (FR-E): merge Delete Profile and Delete All Data into one clear action | P1 | S | **me** (pick wording) |
+| F3 | **Hold back for Pro**: FF `proThemeEditor` and `proMicronutrients` = `false` (keep the 3 preset themes free). Long analytics and the adaptive target stay free (decided 2026-12-12). Hidden, so they can return as paid features without taking anything away | P1 | S | **[DONE 2026-12-12]** |
+| F4 | **One reset button** (FR-E): merge Delete Profile and Delete All Data into one clear action | P1 | S | **me** (pick wording) **[DONE 2026-12-12]** |
 | I-1 | **Fix insights on partly logged days** (BR-1): count only days that look complete | P0 | S | **[DONE 2026-12-12]** |
 | I-4 | Insight tone rules: positive first; never praise eating far below target | P1 | S | **[DONE 2026-12-12]** |
 | I-3 | "Log 3 more days for your first insight" for new users | P2 | S | **[DONE 2026-12-12]** |
-| O-1–O-8 | **Onboarding**: welcome screen; goal first; fill from Apple Health; skippable optional steps; plain Hebrew summary with the week's plan; reminder soft-ask; plan reveal + first action; "not medical advice" on the summary (`docs/FEATURE_BRIEFS.md` §19) | P1 | M | |
-| W-1 | Session length choice: 30 / 45 / 60 minutes | P1 | S | |
-| W-2 | Beginners' first session: "find your weight — start light" instead of a number | P1 | S | |
-| W-4, W-5 | "Why this plan" note; known split names in Hebrew | P2 | S | |
+| O-1–O-8 | **Onboarding**: welcome screen; goal first; fill from Apple Health; skippable optional steps; plain Hebrew summary with the week's plan; reminder soft-ask; plan reveal + first action; "not medical advice" on the summary (`docs/FEATURE_BRIEFS.md` §19) | P1 | M | **[DONE 2026-12-12]** |
+| W-1 | Session length choice: 30 / 45 / 60 minutes | P1 | S | **[DONE 2026-12-12]** |
+| W-2 | Beginners' first session: "find your weight — start light" instead of a number | P1 | S | **[DONE 2026-12-12]** |
+| W-4, W-5 | "Why this plan" note; known split names in Hebrew | P2 | S | **[DONE 2026-12-12]** |
 | W-6 | An Israeli certified trainer reviews the generated programs | P2 | — | **me** |
 | L1 | Paid Apple Developer account; final bundle ID and app name | P0 | S | **me** |
 | L2 | Fill `LegalInfo` (name, email), build and publish `site/`, set privacy / accessibility URLs | P0 | S | **me** + Claude |
 | L3 | App Store Connect: privacy label, age rating, regulatory status, non-trader (Israel only), store texts from `docs/STORE_LISTING.md` | P0 | S | **me** |
 | L4 | Screenshots (6.9", Hebrew) from the screenshot tour | P0 | S | |
-| Q1–Q4 | **Barcode scanning** — see Epic Q below. Biggest gap against Hebrew calorie apps | P1 | M | |
+| Q1–Q4 | **Barcode scanning** — see Epic Q below. Biggest gap against Hebrew calorie apps | P1 | M | Q1 **[DONE 2026-12-12]**, Q2–Q4 open |
 | L5 | Grow the Israeli food catalog: check Tzameret (Ministry of Health) licence, then import common Israeli foods | P1 | M | **me** (licence) + Claude |
-| L6 | Feedback button in Settings (pre-filled email or form) | P1 | S | |
+| L6 | Feedback button in Settings (pre-filled email or form) | P1 | S | **[DONE 2026-12-12]** |
 | L7 | TestFlight beta, 20–50 people, 1–2 weeks; Release build tested on the iOS 18 phone | P0 | M | **me** |
 | L8 | Review notes for App Review (no login, Apple Health, data on device, Hebrew) | P1 | S | |
 

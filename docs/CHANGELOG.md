@@ -4,6 +4,24 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-12 — Onboarding, workout plans, quick add, Pro hold-backs
+
+- **Onboarding** redesigned: welcome screen, goal first, "Fill from Apple Health",
+  skippable equipment / diet / injury steps, a plain summary ("your day: X kcal, Y g
+  protein") with the week's plan, a reminder soft-ask before the system prompt, and a
+  "your plan is ready" sheet with a first action. Equipment, foods to avoid and injuries
+  are now editable in Profile settings.
+- **Session length** 30 / 45 / 60 minutes (default 45) shapes the generated workouts.
+- **Workout plans:** beginners see "find your weight — start light" on a lift's first
+  time; templates get known split names (full body, upper / lower, push / pull / legs)
+  and three "why this plan" lines; progression advice now matches the app (+2.5 kg).
+- **Quick add:** log calories (and optional macros) without picking a food. Schema V3
+  (food barcode, quick-add name), backup format 1.7.0.
+- **Pro hold-backs (FF):** the custom theme editor (`proThemeEditor`) and Vitamins &
+  minerals (`proMicronutrients`) are hidden in the free app; preset themes stay.
+- **One "Delete all my data"** under Backup replaces the two delete buttons (FR-E).
+- **Send feedback** in Settings opens Mail with app version, iOS version and device.
+
 ## 2026-12-12 — Insights you can trust and act on
 
 - **BR-1 fixed (I-1):** calorie and protein insights only count days that look fully
