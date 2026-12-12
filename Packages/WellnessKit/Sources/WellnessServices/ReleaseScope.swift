@@ -26,6 +26,10 @@ import WellnessModels
 ///   `AdvancedThemeScreen`. The preset themes and the accent colour stay free.
 /// - Vitamins & minerals (`proMicronutrients`): the Settings switch, the Meals
 ///   card and `MicronutrientsScreen`.
+///
+/// The subscription itself (`proSubscription`, §16): StoreKit 2, the paywall, the
+/// Settings → Pro row and the early-user gift. While it is `false` the app behaves
+/// as before — each `pro…` flag alone decides whether its feature shows.
 public enum ReleaseScope {
     /// The app runs in Hebrew only — interface and generated content.
     public static let hebrewOnly = true
@@ -48,6 +52,22 @@ public enum ReleaseScope {
 
     /// Pro: Vitamins & minerals (Settings switch, Meals card, `MicronutrientsScreen`).
     public static let proMicronutrients = false
+
+    /// The Pro subscription (StoreKit 2, paywall, Settings → Pro, early-user gift).
+    /// `false`: no store code runs and each `pro…` flag alone shows its feature.
+    /// `true`: a Pro feature shows when its flag is on **and** the user has Pro;
+    /// otherwise its entry shows locked with a Pro badge that opens the paywall.
+    public static let proSubscription = false
+
+    /// Early users get Pro free for `ProGift.days` days. "Early" means the app was
+    /// first downloaded in a build whose number is below this one.
+    ///
+    /// On iOS `AppTransaction.originalAppVersion` is the **build number**
+    /// (`CFBundleVersion`, Xcode's `CURRENT_PROJECT_VERSION`) of the first download,
+    /// not the marketing version. So: keep every free build below this number and
+    /// give the first build that ships with `proSubscription = true` this number or
+    /// higher. Compared numerically, part by part ("99" < "100", "1.9" < "1.10").
+    public static let firstPaidAppVersion = "100"
 
     /// iCloud sync of all data (CloudKit private database). Off: needs the paid
     /// Apple Developer account and the iCloud capability — docs/ICLOUD_SYNC.md.
