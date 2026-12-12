@@ -49,7 +49,7 @@ public enum DebugTour {
     public static let sheetNames = [
         "foodEditorNew", "foodSelector", "micronutrientsDay", "setEdit", "exercisePicker",
         "exerciseEditorNew", "workoutHistory", "exerciseProgressList", "eventSchedulingNew",
-        "addSleepNew", "bodyWeightSheet",
+        "addSleepNew", "bodyWeightSheet", "barcodeScanner",
     ]
 }
 
@@ -78,6 +78,7 @@ public struct DebugTourSheet: View {
         case "eventSchedulingNew": EventSchedulingSheet(event: nil, date: Date())
         case "addSleepNew": AddSleepSheet()
         case "bodyWeightSheet": BodyWeightSheet()
+        case "barcodeScanner": BarcodeScannerSheet(onScan: { _ in })
         default: Text(verbatim: "Unknown tour sheet \(name)")
         }
     }

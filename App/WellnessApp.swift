@@ -418,12 +418,25 @@ struct AppStores {
     /// The single store instance behind every feature store.
     let dataStore: SwiftDataStore
 
+    /// Open Food Facts; DEBUG `--fake-scan` swaps in a fixed answer so the tour
+    /// and the simulator never go online.
+    private static var barcodeLookup: any OnlineProductLookup {
+        #if DEBUG
+        if DebugBarcode.fakeScan != nil { return DebugBarcode.Lookup() }
+        #endif
+        return OpenFoodFactsClient()
+    }
+
     init(container: ModelContainer) {
         let store = SwiftDataStore(modelContainer: container)
         dataStore = store
 
         profile = ProfileFeatureStore(store: store)
-        meals = MealFeatureStore(store: store, foodStore: store, templateStore: store)
+        // Barcode lookup: own foods first, then Open Food Facts (only the barcode is sent).
+        meals = MealFeatureStore(
+            store: store, foodStore: store, templateStore: store,
+            onlineLookup: Self.barcodeLookup
+        )
         workouts = WorkoutFeatureStore(
             templateStore: store, sessionStore: store, exerciseStore: store
         )

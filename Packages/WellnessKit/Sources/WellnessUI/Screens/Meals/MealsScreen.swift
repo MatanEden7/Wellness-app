@@ -21,6 +21,11 @@ public struct MealsScreen: View {
     @State private var addingFoodTo: Meal?
     /// A recurring planned meal waiting for "this day / every day".
     @State private var pendingPlanDelete: ScheduledEvent?
+    /// A day or a meal waiting for its target date (F2).
+    @State private var copying: MealCopySubject?
+    /// Logged meals on the day before the one shown: offered as a one-tap copy
+    /// while the shown day is still empty.
+    @State private var previousDayCount = 0
 
     public init() {}
 
@@ -50,6 +55,16 @@ public struct MealsScreen: View {
                 .onChange(of: selectedDate) { _, newDate in
                     Task {
                         await mealStore.selectDate(MealFeatureStore.dateInt(from: newDate))
+                        await refreshPreviousDay()
+                    }
+                }
+                // Copy the whole day's logged meals to another date (F2).
+                let copyable = completedMeals.filter { !$0.items.isEmpty }
+                if !copyable.isEmpty {
+                    Button {
+                        copying = .day(mealStore.selectedDate, mealCount: copyable.count)
+                    } label: {
+                        Label(String(localized: "copyDayTo", bundle: .module), systemImage: "doc.on.doc")
                     }
                 }
             }
@@ -136,11 +151,15 @@ public struct MealsScreen: View {
                 }
                 let planned = plannedMealEvents
                 if completedMeals.isEmpty && eatenEvents.isEmpty && planned.isEmpty {
-                    ContentUnavailableView(
-                        String(localized: "noMealsLogged", bundle: .module),
-                        systemImage: "fork.knife",
-                        description: Text("tapToLogMeal", bundle: .module)
-                    )
+                    ContentUnavailableView {
+                        Label(String(localized: "noMealsLogged", bundle: .module), systemImage: "fork.knife")
+                    } description: {
+                        Text("tapToLogMeal", bundle: .module)
+                    } actions: {
+                        if previousDayCount > 0 {
+                            copyPreviousDayButton
+                        }
+                    }
                 } else {
                     ForEach(completedMeals) { meal in
                         NavigationLink(value: AppRoute.mealEdit(id: meal.id)) {
@@ -163,6 +182,9 @@ public struct MealsScreen: View {
                             }
                             Button { logAgain(meal) } label: {
                                 Label(String(localized: "logAgain", bundle: .module), systemImage: "arrow.clockwise")
+                            }
+                            Button { copying = .meal(meal) } label: {
+                                Label(String(localized: "copyMealTo", bundle: .module), systemImage: "doc.on.doc")
                             }
                             Divider()
                             Button(role: .destructive) { deleteMeal(meal) } label: {
@@ -219,6 +241,11 @@ public struct MealsScreen: View {
         .sheet(item: $addingFoodTo) { meal in
             NavigationStack {
                 FoodSelectorSheet(onSelect: { item in addFood(item, to: meal) }, allowsQuickAdd: true)
+            }
+        }
+        .sheet(item: $copying) { subject in
+            NavigationStack {
+                CopyToDateSheet(subject: subject) { target in copy(subject, to: target) }
             }
         }
         .confirmationDialog(
@@ -286,6 +313,22 @@ public struct MealsScreen: View {
         }
     }
 
+    /// Same meals as the day before, in one tap (most days look alike).
+    private var copyPreviousDayButton: some View {
+        Button {
+            let target = mealStore.selectedDate
+            copy(.day(MealFeatureStore.dayBefore(target), mealCount: previousDayCount), to: target)
+        } label: {
+            Label {
+                Text("copyPreviousDay \(previousDayCount)", bundle: .module)
+            } icon: {
+                Image(systemName: "doc.on.doc")
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("copyPreviousDayButton")
+    }
+
     /// The Dashboard's four bars, for the day picked above — always one day,
     /// whatever the Day/Week mode. The sum of the meal rows listed below (UI-9).
     @ViewBuilder
@@ -299,7 +342,12 @@ public struct MealsScreen: View {
         }
     }
 
+    private func refreshPreviousDay() async {
+        previousDayCount = await mealStore.previousDayCopyableCount()
+    }
+
     private func reload() async {
+        await refreshPreviousDay()
         await mealStore.load()
         await mealStore.loadWeek()
         await mealStore.loadTemplates()
@@ -313,6 +361,19 @@ public struct MealsScreen: View {
                 try await mealStore.addMeal(mealStore.copyForToday(meal))
             }
             selectedDate = .now
+        }
+    }
+
+    /// Copies a day or a meal (F2), then shows the target day so the copy is visible.
+    private func copy(_ subject: MealCopySubject, to target: Int) {
+        Task {
+            await mealStore.attempt("copy meals") {
+                switch subject {
+                case .day(let source, _): try await mealStore.copyDay(from: source, to: target)
+                case .meal(let meal): try await mealStore.copyMeal(meal, to: target)
+                }
+            }
+            selectedDate = MealFeatureStore.date(from: target)
         }
     }
 

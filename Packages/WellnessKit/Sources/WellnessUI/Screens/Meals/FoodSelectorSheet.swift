@@ -19,6 +19,11 @@ struct FoodSelectorSheet: View {
     @State private var mealId = ""
     @State private var recent: [RecentFood] = []
     @State private var quickAdding = false
+    // Barcode scan (Q4): scanner → lookup → amount (own food) or editor (new food).
+    @State private var scanning = false
+    @State private var scannedCode: String?
+    @State private var lookingUp = false
+    @State private var draft: ScannedFoodDraft?
 
     var body: some View {
         Group {
@@ -36,6 +41,33 @@ struct FoodSelectorSheet: View {
             // rather than show an empty list.
             if mealStore.foods.isEmpty { await mealStore.loadFoods() }
             recent = await mealStore.recentFoods()
+            #if DEBUG
+            if let code = DebugBarcode.fakeScan { await handleScan(code) }
+            #endif
+        }
+        .sheet(isPresented: $scanning, onDismiss: {
+            if let code = scannedCode {
+                scannedCode = nil
+                Task { await handleScan(code) }
+            }
+        }) {
+            NavigationStack {
+                BarcodeScannerSheet { scannedCode = $0 }
+            }
+        }
+        .sheet(item: $draft) { draft in
+            NavigationStack {
+                FoodEditorSheet(draft: draft.food, notice: draft.notice) { saved in
+                    open(saved)
+                }
+            }
+        }
+        .overlay {
+            if lookingUp {
+                ProgressView { Text("barcodeLookingUp", bundle: .module) }
+                    .padding()
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -46,12 +78,18 @@ struct FoodSelectorSheet: View {
 
     private var foodListView: some View {
         List {
-            if allowsQuickAdd && searchText.isEmpty {
+            if searchText.isEmpty {
                 Section {
-                    Button { quickAdding = true } label: {
-                        Label(String(localized: "quickAdd", bundle: .module), systemImage: "bolt.fill")
+                    Button { scanning = true } label: {
+                        Label(String(localized: "scanBarcode", bundle: .module), systemImage: "barcode.viewfinder")
                     }
-                    .accessibilityIdentifier("quickAddButton")
+                    .accessibilityIdentifier("scanBarcodeRow")
+                    if allowsQuickAdd {
+                        Button { quickAdding = true } label: {
+                            Label(String(localized: "quickAdd", bundle: .module), systemImage: "bolt.fill")
+                        }
+                        .accessibilityIdentifier("quickAddButton")
+                    }
                 }
             }
             Section {
@@ -102,6 +140,47 @@ struct FoodSelectorSheet: View {
             }
         }
         .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
+        .toolbar {
+            // Beside the search field: scan instead of typing.
+            ToolbarItem(placement: .primaryAction) {
+                Button { scanning = true } label: {
+                    Label(String(localized: "scanBarcode", bundle: .module), systemImage: "barcode.viewfinder")
+                }
+                .disabled(lookingUp)
+                .accessibilityIdentifier("scanBarcodeButton")
+            }
+        }
+    }
+
+    /// Own food → its amount screen (one tap adds it). Found online → the editor
+    /// prefilled for review; not found / offline → the editor with only the barcode.
+    private func handleScan(_ code: String) async {
+        lookingUp = true
+        let result = await mealStore.lookUpBarcode(code)
+        lookingUp = false
+        switch result {
+        case .foundLocally(let food):
+            open(food)
+        case .foundOnline(let food):
+            draft = ScannedFoodDraft(food: food, notice: .foundOnline)
+        case .notFound(let code), .offline(let code):
+            let empty = FoodNutritionMath.per100gFood(
+                id: UUID().uuidString, name: "", brand: nil, barcode: code,
+                kcal: nil, protein: nil, carbs: nil, fat: nil, now: .now)
+            if case .offline = result {
+                draft = ScannedFoodDraft(food: empty, notice: .offline)
+            } else {
+                draft = ScannedFoodDraft(food: empty, notice: .notFound)
+            }
+        }
+    }
+
+    /// Opens a food's amount screen at the amount used last time, else the default.
+    private func open(_ food: FoodItem) {
+        let last = recent.first { $0.foodId == food.id }?.lastAmount
+        amount = last.map { FoodNutritionMath.displayQuantity(food, storedQuantity: $0) } ?? defaultAmount(for: food)
+        quickAdding = false
+        selectedFood = food
     }
 
     private func amountView(food: FoodItem) -> some View {

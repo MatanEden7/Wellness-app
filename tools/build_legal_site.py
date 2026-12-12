@@ -68,6 +68,7 @@ def main():
 <h2>יצירת קשר</h2><p>{inline(vals["CONTACT_EMAIL"])}</p>
 <h2>שאלות נפוצות</h2>
 <p><strong>איפה הנתונים שלי?</strong> במכשיר בלבד. אפשר לייצא גיבוי מתוך הגדרות ← גיבוי ושחזור.</p>
+<p><strong>מה נשלח כשסורקים ברקוד?</strong> רק מספר הברקוד, למאגר Open Food Facts, כדי למצוא את המוצר. מוצר ששמרתם נמצא בפעם הבאה במכשיר, בלי לשלוח דבר.</p>
 <p><strong>איך מחברים את Apple Health?</strong> הגדרות ← Apple Health.</p>
 <p><strong>איך מוחקים הכול?</strong> הגדרות ← גיבוי ושחזור ← מחק את כל הנתונים.</p>"""
     (OUT / "index.html").write_text(PAGE.format(title="תמיכה", app=html.escape(vals["APP_NAME"]), body=support), encoding="utf-8")

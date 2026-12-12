@@ -17,6 +17,7 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case setupOverlayIdle, setupOverlayRunning, setupOverlayFailed
     // Meals
     case foodEditorNew, foodEditorEdit, foodSelector, micronutrientsDay, micronutrientsWeek
+    case barcodeScanner, foodEditorScanned, foodEditorBarcodeOffline, copyDay, copyMeal
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
     case workoutHistory, exerciseProgressList, strengthProgress
@@ -36,7 +37,7 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     var datasets: [RenderDatasetKind] {
         switch self {
         case .setupOverlayIdle, .setupOverlayRunning, .setupOverlayFailed,
-             .setEdit, .setEditBodyweight:
+             .setEdit, .setEditBodyweight, .barcodeScanner, .copyDay, .copyMeal:
             [.empty]
         default:
             RenderDatasetKind.allCases
@@ -56,6 +57,19 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .foodSelector: return AnyView(FoodSelectorSheet(onSelect: { _ in }))
         case .micronutrientsDay: return AnyView(MicronutrientsScreen(meals: h.meals.todayMeals, isWeek: false))
         case .micronutrientsWeek: return AnyView(MicronutrientsScreen(meals: h.meals.weekMeals, isWeek: true))
+        case .barcodeScanner: return AnyView(BarcodeScannerSheet(onScan: { _ in }))
+        case .foodEditorScanned:
+            var food = Fixture.food(id: "scan", name: "חומוס", brand: "צבר", unit: "100g", kcal: 281, protein: 7.2, carbs: 11, fat: 23.5)
+            food.barcode = "7290000066318"
+            return AnyView(FoodEditorSheet(draft: food, notice: .foundOnline))
+        case .foodEditorBarcodeOffline:
+            var food = Fixture.food(id: "scan", name: "", unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
+            food.barcode = "7290000066318"
+            return AnyView(FoodEditorSheet(draft: food, notice: .offline))
+        case .copyDay:
+            return AnyView(CopyToDateSheet(subject: .day(Fixture.referenceDay, mealCount: 3), now: referenceNow, onCopy: { _ in }))
+        case .copyMeal:
+            return AnyView(CopyToDateSheet(subject: .meal(Fixture.meal(id: "copy")), now: referenceNow, onCopy: { _ in }))
 
         case .setEdit:
             return AnyView(SetEditSheet(entry: Fixture.setEntry(reps: 8, weight: 60), unit: "kg", onSave: { _ in }, onDelete: { _ in }))

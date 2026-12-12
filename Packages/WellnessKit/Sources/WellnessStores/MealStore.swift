@@ -5,6 +5,27 @@ import os
 import WellnessModels
 import WellnessPersistence
 import WellnessDomain
+import WellnessServices
+
+/// Where a scanned barcode was found (Q3).
+public enum BarcodeLookupResult: Equatable, Sendable {
+    /// One of the user's own foods (saved with this barcode): add it straight away.
+    case foundLocally(FoodItem)
+    /// Found online: an unsaved per-100 g food, barcode attached, for the user to
+    /// review in the editor before it is saved (decision A).
+    case foundOnline(FoodItem)
+    /// Nobody knows it: the editor opens with only the barcode filled.
+    case notFound(barcode: String)
+    /// Not saved here and the online lookup got no answer.
+    case offline(barcode: String)
+
+    public var barcode: String {
+        switch self {
+        case .foundLocally(let food), .foundOnline(let food): food.barcode ?? ""
+        case .notFound(let code), .offline(let code): code
+        }
+    }
+}
 
 @MainActor @Observable
 public final class MealFeatureStore {
@@ -25,6 +46,8 @@ public final class MealFeatureStore {
     private let store: any MealStore
     private let foodStore: any FoodStore
     private let templateStore: any MealTemplateStore
+    /// Online barcode lookup (Open Food Facts in the app); nil = never online.
+    private let onlineLookup: (any OnlineProductLookup)?
     private let now: @Sendable () -> Date
     private var explicitDate: Int?
     private static let log = Logger(subsystem: "com.matan.wellnessx", category: "meals")
@@ -33,11 +56,13 @@ public final class MealFeatureStore {
         store: any MealStore,
         foodStore: any FoodStore,
         templateStore: any MealTemplateStore,
+        onlineLookup: (any OnlineProductLookup)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.foodStore = foodStore
         self.templateStore = templateStore
+        self.onlineLookup = onlineLookup
         self.now = now
     }
 
@@ -190,6 +215,26 @@ public final class MealFeatureStore {
         foods.first { $0.id == id }
     }
 
+    // MARK: - Barcode lookup (Q3)
+
+    /// Looks a scanned barcode up: the user's own foods first (instant, offline),
+    /// then online. Only the barcode number is sent online.
+    public func lookUpBarcode(_ raw: String) async -> BarcodeLookupResult {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let code = Barcode.normalized(trimmed) else { return .notFound(barcode: trimmed) }
+        do {
+            if let own = try await foodStore.food(byBarcode: code) { return .foundLocally(own) }
+        } catch {
+            report(error, "barcode lookup")   // still worth asking online
+        }
+        guard let onlineLookup else { return .notFound(barcode: code) }
+        switch await onlineLookup.product(barcode: code) {
+        case .found(let product): return .foundOnline(product.food(id: UUID().uuidString, now: now()))
+        case .notFound: return .notFound(barcode: code)
+        case .offline: return .offline(barcode: code)
+        }
+    }
+
     // MARK: - Meal Templates
 
     public func loadTemplates() async {
@@ -266,16 +311,76 @@ public final class MealFeatureStore {
     /// A fresh copy of `meal` dated today: new ids, logged now, not linked to any
     /// planned event (the copy fulfils nothing on the calendar).
     public func copyForToday(_ meal: Meal) -> Meal {
+        copy(meal, to: Self.dateInt(from: now()))
+    }
+
+    /// A fresh copy of `meal` filed under `date` (F2): new meal and item ids (editing
+    /// the copy never edits the original), quick-add items included, no planned-event
+    /// link. Copied to today it is logged now; to another day it keeps the original's
+    /// time of day on that day, so the day's history stays in eating order.
+    public func copy(_ meal: Meal, to date: Int) -> Meal {
         let id = UUID().uuidString
         let at = now()
+        let loggedAt: Date
+        if date == Self.dateInt(from: at) {
+            loggedAt = at
+        } else {
+            let cal = Calendar.wellnessGregorian
+            let source = meal.loggedAt ?? meal.createdAt
+            let time = cal.dateComponents([.hour, .minute, .second], from: source)
+            loggedAt = cal.date(
+                bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: time.second ?? 0,
+                of: Self.date(from: date)) ?? Self.date(from: date)
+        }
         return Meal(
-            id: id, date: Self.dateInt(from: at), name: meal.name, note: meal.note,
-            createdAt: at, updatedAt: at, loggedAt: at, sourceEventId: nil,
+            id: id, date: date, name: meal.name, note: meal.note,
+            createdAt: at, updatedAt: at, loggedAt: loggedAt, sourceEventId: nil,
             items: meal.items.map {
                 MealItem(id: UUID().uuidString, mealId: id, foodId: $0.foodId, amount: $0.amount,
                          kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat,
                          quickName: $0.quickName)
             })
+    }
+
+    /// Saves a copy of `meal` under `date` and returns it.
+    @discardableResult
+    public func copyMeal(_ meal: Meal, to date: Int) async throws -> Meal {
+        let copied = copy(meal, to: date)
+        try await store.insertMeal(copied)
+        await load()
+        return copied
+    }
+
+    /// The meals of `date` a day copy would take: every logged meal with at least
+    /// one item. Planned meals are calendar events, never `Meal` rows, so a day
+    /// copy can't pick up something that was only planned (F2 risk).
+    public func copyableMeals(on date: Int) async throws -> [Meal] {
+        try await store.meals(byDate: date).filter { !$0.items.isEmpty }
+    }
+
+    /// The day before `date`, as a date int.
+    public static func dayBefore(_ date: Int) -> Int {
+        let previous = Calendar.wellnessGregorian.date(byAdding: .day, value: -1, to: Self.date(from: date))
+        return dateInt(from: previous ?? Self.date(from: date))
+    }
+
+    /// How many meals of the day before the selected one a "copy yesterday" would
+    /// take (0 on a failed read: the shortcut simply doesn't show).
+    public func previousDayCopyableCount() async -> Int {
+        (try? await copyableMeals(on: Self.dayBefore(selectedDate)).count) ?? 0
+    }
+
+    /// Copies every logged meal of `source` to `target` (F2). Returns how many meals
+    /// were copied; copying a day onto itself copies nothing.
+    @discardableResult
+    public func copyDay(from source: Int, to target: Int) async throws -> Int {
+        guard source != target else { return 0 }
+        let meals = try await copyableMeals(on: source)
+        for meal in meals {
+            try await store.insertMeal(copy(meal, to: target))
+        }
+        await load()
+        return meals.count
     }
 
     /// The foods logged most in the last 30 days, for the food picker.

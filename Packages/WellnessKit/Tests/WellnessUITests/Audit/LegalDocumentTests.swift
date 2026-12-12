@@ -21,4 +21,12 @@ struct LegalDocumentTests {
             #expect(text.contains(word), "missing \(word)")
         }
     }
+
+    @Test("the privacy policy discloses the barcode lookup: only the number, to Open Food Facts, camera image kept nowhere")
+    func privacyDisclosesBarcodeLookup() {
+        let text = LegalDocument.privacy.text()
+        for phrase in ["סריקת ברקוד", "מספר הברקוד בלבד", "Open Food Facts", "התמונה לא נשמרת ולא נשלחת"] {
+            #expect(text.contains(phrase), "missing \(phrase)")
+        }
+    }
 }

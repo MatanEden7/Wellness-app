@@ -149,6 +149,44 @@ public enum FoodNutritionMath: Sendable {
             quickName: trimmed.isEmpty ? nil : String(trimmed.prefix(quickAddNameLimit)))
     }
 
+    // MARK: Barcode products (Q2)
+
+    /// Kilocalories in one kilojoule (thermochemical calorie).
+    public static let kilojoulesPerKcal = 4.184
+    /// Highest plausible kcal per 100 g (pure fat is about 900): above it the
+    /// label was almost certainly kilojoules filed as kcal, so the value is dropped.
+    public static let maxKcalPer100g: Double = 950
+    /// Highest grams of one macro in 100 g.
+    public static let maxGramsPer100g: Double = 100
+
+    /// Kcal from kilojoules, for a product that lists only energy in kJ.
+    public static func kcal(fromKilojoules kj: Double) -> Double {
+        kj / kilojoulesPerKcal
+    }
+
+    /// A per-100 g value from a product label kept only when it is plausible:
+    /// finite, not negative and at most `limit`. Nil otherwise (the user fills it in).
+    public static func plausiblePer100g(_ value: Double?, limit: Double) -> Double? {
+        guard let value, value.isFinite, value >= 0, value <= limit else { return nil }
+        return value
+    }
+
+    /// A per-100 g food from a scanned product's label values (Q2/Q4). A missing
+    /// or implausible value becomes 0 for the user to review in the editor.
+    public static func per100gFood(
+        id: String, name: String, brand: String?, barcode: String?,
+        kcal: Double?, protein: Double?, carbs: Double?, fat: Double?,
+        now: Date
+    ) -> FoodItem {
+        FoodItem(
+            id: id, name: name, brand: brand, unit: FoodServingUnit.per100g.rawValue,
+            kcalPerUnit: plausiblePer100g(kcal, limit: maxKcalPer100g) ?? 0,
+            proteinPerUnit: plausiblePer100g(protein, limit: maxGramsPer100g) ?? 0,
+            carbsPerUnit: plausiblePer100g(carbs, limit: maxGramsPer100g) ?? 0,
+            fatPerUnit: plausiblePer100g(fat, limit: maxGramsPer100g) ?? 0,
+            createdAt: now, updatedAt: now, barcode: barcode)
+    }
+
     /// Nearest-integer display for kcal/grams. Rounds (not truncates) so a
     /// per-ml food at 0.6 kcal reads "1", and never traps on non-finite input
     /// (UI-3, UI-9).
