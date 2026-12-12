@@ -1,5 +1,6 @@
 import SwiftUI
 import WellnessModels
+import WellnessDomain
 import WellnessStores
 
 public struct CalendarScreen: View {
@@ -46,9 +47,10 @@ public struct CalendarScreen: View {
             Divider()
 
             let dayEvents = calendarStore.eventsForDate(selectedDate)
+            let dayLogs = calendarStore.unplannedLogs(on: selectedDate)
 
             List {
-                if dayEvents.isEmpty {
+                if dayEvents.isEmpty && dayLogs.isEmpty {
                     ContentUnavailableView(
                         String(localized: "noEvents", bundle: .module),
                         systemImage: "calendar",
@@ -100,10 +102,22 @@ public struct CalendarScreen: View {
                         }
                     }
                 }
+                // What was logged that day without a plan behind it (CAL-20).
+                if !dayLogs.isEmpty {
+                    Section {
+                        ForEach(dayLogs) { LoggedRow(log: $0) }
+                    } header: {
+                        Text("calendarLoggedHeader", bundle: .module)
+                    }
+                }
             }
             .listStyle(.plain)
         }
         .navigationTitle(Text("calendar", bundle: .module))
+        // The logged history of the month on screen (or the selected day's month).
+        .task(id: historyKey) {
+            await calendarStore.loadHistory(around: mode == .month ? displayedMonth : selectedDate)
+        }
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 Button { showNewEvent = true } label: {
@@ -147,6 +161,11 @@ public struct CalendarScreen: View {
         .refreshable { await calendarStore.load() }
     }
 
+    private var historyKey: String {
+        let d = LocalDate(mode == .month ? displayedMonth : selectedDate, calendar: calendar)
+        return "\(d.year)-\(d.month)"
+    }
+
     /// A one-off event is deleted straight away; a recurring one asks whether
     /// this day or the whole series should go (CAL-3).
     private func requestDelete(_ event: ScheduledEvent) {
@@ -181,12 +200,15 @@ private struct DayCell: View {
     let isToday: Bool
     let dimmed: Bool
     let events: [ScheduledEvent]
+    /// Kinds of the day's unplanned logs, drawn as dots after the plan's (CAL-20).
+    var logKinds: [EventType] = []
     let action: () -> Void
 
     private let calendar = Calendar.wellnessGregorian
 
     var body: some View {
         let weekday = date.weekday(calendar: calendar)
+        let kinds = events.map(\.type).sorted { $0.rawValue < $1.rawValue } + logKinds
         Button(action: action) {
             VStack(spacing: 2) {
                 Text("\(date.day)")
@@ -206,14 +228,13 @@ private struct DayCell: View {
                         }
                     }
 
-                if events.isEmpty {
+                if kinds.isEmpty {
                     Spacer().frame(height: 4)
                 } else {
-                    let sorted = events.sorted { $0.type.rawValue < $1.type.rawValue }
                     HStack(spacing: 0.5) {
-                        ForEach(Array(sorted.prefix(6).enumerated()), id: \.offset) { _, event in
+                        ForEach(Array(kinds.prefix(6).enumerated()), id: \.offset) { _, kind in
                             RoundedRectangle(cornerRadius: 0.5)
-                                .fill(theme.color(for: event.type))
+                                .fill(theme.color(for: kind))
                                 .frame(height: 3)
                         }
                     }
@@ -234,8 +255,8 @@ private struct DayCell: View {
     private var accessibilityText: Text {
         var text = Text(date.startOfDay(calendar: calendar).formatted(.dateTime.weekday(.wide).day().month(.wide)))
         if isToday { text = text + Text(", ") + Text("a11yCalendarToday", bundle: .module) }
-        if !events.isEmpty {
-            text = text + Text(", ") + Text("a11yCalendarEventCount \(events.count)", bundle: .module)
+        if !events.isEmpty || !logKinds.isEmpty {
+            text = text + Text(", ") + Text("a11yCalendarEventCount \(events.count + logKinds.count)", bundle: .module)
         }
         return text
     }
@@ -320,7 +341,8 @@ private struct MonthCalendarView: View {
                                     isSelected: date == selected,
                                     isToday: date == today,
                                     dimmed: date.month != shown.month,
-                                    events: map[date] ?? []
+                                    events: map[date] ?? [],
+                                    logKinds: calendarStore.unplannedLogs(on: date.startOfDay(calendar: calendar)).map(\.kind)
                                 ) {
                                     selectedDate = date.startOfDay(calendar: calendar)
                                 }
@@ -426,7 +448,8 @@ private struct WeekStripView: View {
                         isSelected: date == selected,
                         isToday: date == today,
                         dimmed: false,
-                        events: calendarStore.eventsForDate(date.startOfDay(calendar: calendar))
+                        events: calendarStore.eventsForDate(date.startOfDay(calendar: calendar)),
+                        logKinds: calendarStore.unplannedLogs(on: date.startOfDay(calendar: calendar)).map(\.kind)
                     ) {
                         selectedDate = date.startOfDay(calendar: calendar)
                     }
@@ -515,14 +538,23 @@ struct EventRow: View {
                 Text(event.title)
                     .font(.subheadline)
                     .strikethrough(event.status == .completed)
-                Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isMissed ? .secondary : .primary)
+                HStack(spacing: 4) {
+                    Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
+                    if isMissed {
+                        // A day that passed without it (CAL-21).
+                        Text(verbatim: "·")
+                        Text("calendarMissed", bundle: .module).foregroundStyle(.red)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer()
             Button(action: onToggleComplete) {
-                Image(systemName: event.status == .completed ? "checkmark.circle.fill" : "checkmark.circle")
-                    .foregroundStyle(.green)
+                Image(systemName: event.status == .completed ? "checkmark.circle.fill"
+                      : isMissed ? "xmark.circle" : "checkmark.circle")
+                    .foregroundStyle(isMissed ? .red : .green)
                     .accessibilityLabel(Text(event.status == .completed ? "markNotDone" : "markDone", bundle: .module))
             }
             .buttonStyle(.plain)
@@ -537,5 +569,64 @@ struct EventRow: View {
         }
     }
 
-    private var eventColor: Color { theme.color(for: event.type) }
+    private var isMissed: Bool { event.status == .missed }
+
+    private var eventColor: Color {
+        isMissed ? theme.color(for: event.type).opacity(0.45) : theme.color(for: event.type)
+    }
+}
+
+/// A logged meal, workout or night with no plan behind it (CAL-20). Read-only:
+/// it is edited where it was logged.
+struct LoggedRow: View {
+    @Environment(\.wellnessTheme) private var theme
+    let log: CalendarLog
+
+    var body: some View {
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(theme.color(for: log.kind))
+                .frame(width: 4, height: 36)
+            icon
+                .foregroundStyle(theme.color(for: log.kind))
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline)
+                Text(log.at.formatted(date: .omitted, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let detail {
+                Text(verbatim: detail)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var title: String {
+        if let t = log.title, !t.isEmpty { return t }
+        switch log.kind {
+        case .meal: return String(localized: "meal", bundle: .module)
+        case .workout: return String(localized: "workout", bundle: .module)
+        case .sleep: return String(localized: "sleep", bundle: .module)
+        }
+    }
+
+    private var detail: String? {
+        if let kcal = log.kcal { return withUnit(kcal, key: "kcal") }
+        guard let minutes = log.minutes else { return nil }
+        if log.kind == .sleep { return hoursLabel(Double(minutes) / 60) }
+        return withUnit(minutes, key: "minutesShort")
+    }
+
+    private var icon: Image {
+        switch log.kind {
+        case .meal: Image(systemName: "fork.knife")
+        case .workout: Image(systemName: "dumbbell")
+        case .sleep: Image(systemName: "moon.zzz")
+        }
+    }
 }

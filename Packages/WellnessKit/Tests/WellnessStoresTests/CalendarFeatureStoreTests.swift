@@ -205,15 +205,15 @@ struct CalendarOccurrenceStoreTests {
     private let daily = Fixture.event(
         id: "b", title: "Breakfast", type: .meal, scheduledAt: at(2026, 3, 1, 8), recurrence: .daily)
 
-    @Test("CAL-2: completing one day's occurrence leaves every other day planned")
+    @Test("CAL-2: completing one day's occurrence leaves every other day as it was (missed before today, planned after)")
     @MainActor func completingOneOccurrence() async throws {
         let store = try StoreHarness().calendar
         try await store.addEvent(daily)
         try await store.completeEvent("b", on: at(2026, 3, 3, 8))
 
         #expect(store.eventsForDate(at(2026, 3, 3, 8)).first?.status == .completed)
-        #expect(store.eventsForDate(at(2026, 3, 2, 8)).first?.status == .planned)
-        #expect(store.eventsForDate(at(2026, 3, 4, 8)).first?.status == .planned)
+        #expect(store.eventsForDate(at(2026, 3, 2, 8)).first?.status == .missed)    // before today (Mar 10): CAL-21
+        #expect(store.eventsForDate(at(2026, 3, 11, 8)).first?.status == .planned)
         #expect(store.events.first?.status == .planned)   // the series row is never touched
     }
 
@@ -223,7 +223,7 @@ struct CalendarOccurrenceStoreTests {
         try await store.addEvent(daily)
         try await store.completeEvent("b", on: at(2026, 3, 3, 8))
         try await store.reopenEvent("b", on: at(2026, 3, 3, 8))
-        #expect(store.eventsForDate(at(2026, 3, 3, 8)).first?.status == .planned)
+        #expect(store.eventsForDate(at(2026, 3, 3, 8)).first?.status == .missed)   // a past day, not done
     }
 
     @Test("completeEvent, reopenEvent and deleteEvent without a date act on today", arguments: dayEdges(2026, 3, 10))
@@ -233,7 +233,7 @@ struct CalendarOccurrenceStoreTests {
 
         try await store.completeEvent("b")
         #expect(store.eventsForDate(at(2026, 3, 10, 8)).first?.status == .completed)
-        #expect(store.eventsForDate(at(2026, 3, 9, 8)).first?.status == .planned)
+        #expect(store.eventsForDate(at(2026, 3, 9, 8)).first?.status == .missed)
         #expect(store.eventsForDate(at(2026, 3, 11, 8)).first?.status == .planned)
 
         try await store.reopenEvent("b")
@@ -251,7 +251,81 @@ struct CalendarOccurrenceStoreTests {
         try await store.linkLog(eventId: "b", on: at(2026, 3, 3, 8), logId: "meal-1")
         #expect(store.eventsForDate(at(2026, 3, 3, 8)).first?.status == .completed)
         try await store.unlinkLog(eventId: "b", on: at(2026, 3, 3, 8))
-        #expect(store.eventsForDate(at(2026, 3, 3, 8)).first?.status == .planned)
+        #expect(store.eventsForDate(at(2026, 3, 3, 8)).first?.status == .missed)
+    }
+
+    @Test("CAL-22: editing from a day on keeps earlier days as they were and moves later records")
+    @MainActor func editFromDaySplitsSeries() async throws {
+        let store = try StoreHarness().calendar   // now: Mar 10
+        try await store.addEvent(daily)            // Breakfast, 08:00 from Mar 1
+        try await store.completeEvent("b", on: at(2026, 3, 3, 8))
+        try await store.deleteEvent(id: "b", scope: .occurrence, on: at(2026, 3, 12, 8))   // a skipped later day
+
+        var edited = daily
+        edited.title = "Big breakfast"
+        edited.scheduledAt = at(2026, 3, 1, 9, 30)
+        try await store.updateEvent(edited, fromDay: at(2026, 3, 8, 8))
+
+        let before = try #require(store.eventsForDate(at(2026, 3, 3, 8)).first)
+        #expect(before.title == "Breakfast")
+        #expect(before.status == .completed)                                   // the past completion stays
+        #expect(store.eventsForDate(at(2026, 3, 7, 8)).map(\.title) == ["Breakfast"])
+        let after = try #require(store.eventsForDate(at(2026, 3, 8, 8)).first)
+        #expect(after.title == "Big breakfast")
+        #expect(after.id != "b")
+        #expect(Calendar.wellnessGregorian.component(.hour, from: after.scheduledAt) == 9)
+        #expect(store.eventsForDate(at(2026, 3, 8, 8)).count == 1)               // not both series
+        #expect(store.eventsForDate(at(2026, 3, 12, 8)).isEmpty)                 // the skip moved with it
+        #expect(store.eventsForDate(at(2026, 3, 13, 8)).map(\.title) == ["Big breakfast"])
+    }
+
+    @Test("CAL-22: editing on the series' first day is a plain update")
+    @MainActor func editFromFirstDayUpdates() async throws {
+        let store = try StoreHarness().calendar
+        try await store.addEvent(daily)
+        var edited = daily
+        edited.title = "Big breakfast"
+        try await store.updateEvent(edited, fromDay: at(2026, 3, 1, 8))
+        #expect(store.events.map(\.id) == ["b"])
+        #expect(store.eventsForDate(at(2026, 3, 2, 8)).first?.title == "Big breakfast")
+    }
+
+    @Test("CAL-21: a past day not done is missed, today and later stay planned, one-offs too")
+    @MainActor func missedIsDerived() async throws {
+        let store = try StoreHarness().calendar   // now: Mar 10, 12:00
+        try await store.addEvent(daily)
+        try await store.addEvent(Fixture.event(id: "once", title: "Run", type: .workout, scheduledAt: at(2026, 3, 5, 18)))
+        #expect(store.eventsForDate(at(2026, 3, 9, 8)).first?.status == .missed)
+        #expect(store.eventsForDate(at(2026, 3, 10, 8)).first?.status == .planned)   // today: still time
+        #expect(store.eventsForDate(at(2026, 3, 12, 8)).first?.status == .planned)
+        #expect(store.eventsForDate(at(2026, 3, 5, 18)).first { $0.id == "once" }?.status == .missed)
+    }
+
+    @Test("CAL-20: a meal logged from the plan completes it and is not listed twice; an off-plan one is listed")
+    @MainActor func historyMergesWithPlan() async throws {
+        let harness = try StoreHarness()
+        let store = harness.calendar
+        try await store.addEvent(daily)
+        let day = dateInt(2026, 3, 4)
+        try await harness.data.insertMeal(Fixture.meal(id: "planned", date: day, name: "Breakfast", sourceEventId: "b",
+            items: [Fixture.mealItem(id: "p1", mealId: "planned", kcal: 400, protein: 0, carbs: 0, fat: 0)]))
+        try await harness.data.insertMeal(Fixture.meal(id: "snack", date: day, name: "Snack",
+            items: [Fixture.mealItem(id: "s1", mealId: "snack", kcal: 150.4, protein: 0, carbs: 0, fat: 0)]))
+        try await harness.data.insertWorkoutSession(Fixture.session(
+            id: "w", startedAt: at(2026, 3, 4, 18), endedAt: at(2026, 3, 4, 18, 45)))
+
+        await store.loadHistory(around: at(2026, 3, 4, 8))
+
+        #expect(store.eventsForDate(at(2026, 3, 4, 8)).first?.status == .completed)   // done by the log
+        let logs = store.unplannedLogs(on: at(2026, 3, 4, 8))
+        #expect(Set(logs.map(\.id)) == ["snack", "w"])
+        #expect(logs.first { $0.id == "snack" }?.kcal == 150)
+        #expect(logs.first { $0.id == "w" }?.minutes == 45)
+        #expect(store.unplannedLogs(on: at(2026, 3, 5, 8)).isEmpty)
+        // The month's history reaches back past the first of the month, for the grid's edge days.
+        try await harness.data.insertMeal(Fixture.meal(id: "feb", date: dateInt(2026, 2, 26), name: "Late Feb"))
+        await store.loadHistory(around: at(2026, 3, 4, 8))
+        #expect(store.unplannedLogs(on: at(2026, 2, 26, 8)).map(\.id) == ["feb"])
     }
 
     @Test("a one-off event completes on its own row")

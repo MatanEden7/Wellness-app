@@ -13,6 +13,13 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - Calendar: the completion lookup is built once per change; returning to the app no
   longer rebuilds every reminder when nothing changed (PERF-3).
 - Roadmap: barcode scanning planned as Epic Q (not started).
+- Calendar shows what was logged: past days list the meals, workouts and nights you
+  logged; one made from a plan item ticks that item instead of appearing twice
+  (CAL-20).
+- Past plan items that weren't done show as "Missed" (CAL-21).
+- Editing a repeating event from a later day asks "from this day on" or "all days";
+  from this day on leaves the past as it was (CAL-22).
+- Demo data: the plan starts a year back and the logs are made from it (CAL-23).
 ## Unreleased
 
 ### Watch actions, three test-suite issues, a screenshot tour (2026-12-11, finish-credits run)

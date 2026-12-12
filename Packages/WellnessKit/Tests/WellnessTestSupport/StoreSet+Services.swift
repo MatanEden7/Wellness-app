@@ -17,7 +17,8 @@ extension StoreSet {
         DemoSeedService(
             food: foods, meal: meals, mealTemplate: mealTemplates, exercise: exercises,
             workoutTemplate: workoutTemplates, workoutSession: sessions, sleep: sleep,
-            bodyWeight: bodyWeight, event: events, profile: profile, prefs: prefs)
+            bodyWeight: bodyWeight, event: events, profile: profile,
+            occurrence: occurrences, prefs: prefs)
     }
     #endif
 }

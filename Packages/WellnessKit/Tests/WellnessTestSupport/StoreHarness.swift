@@ -40,7 +40,8 @@ public final class StoreHarness {
 
     public private(set) lazy var calendar = CalendarFeatureStore(
         store: data, occurrenceStore: data, coordinator: coordinator,
-        language: { [language] in language }, now: clock.read)
+        language: { [language] in language }, now: clock.read,
+        history: CalendarHistorySource(meals: data, sessions: data, sleep: data))
 
     public private(set) lazy var bodyWeight = BodyWeightFeatureStore(store: data, now: clock.read)
 

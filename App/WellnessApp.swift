@@ -373,7 +373,7 @@ final class DemoSeeder {
             exercise: store, workoutTemplate: store,
             workoutSession: store, sleep: store,
             bodyWeight: store, event: store,
-            profile: store, prefs: prefs
+            profile: store, occurrence: store, prefs: prefs
         )
         do {
             try await service.seed(language: Self.seedLanguage,
@@ -417,7 +417,8 @@ struct AppStores {
         calendar = CalendarFeatureStore(
             store: store,
             occurrenceStore: store,
-            coordinator: NotificationCoordinator()
+            coordinator: NotificationCoordinator(),
+            history: CalendarHistorySource(meals: store, sessions: store, sleep: store)
         )
         analytics = AnalyticsFeatureStore(
             mealStore: store, sessionStore: store,

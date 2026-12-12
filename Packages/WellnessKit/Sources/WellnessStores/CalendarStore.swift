@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WellnessModels
+import WellnessDomain
 import WellnessPersistence
 import WellnessServices
 
@@ -15,6 +16,8 @@ public final class CalendarFeatureStore {
     @ObservationIgnored private var recordsByKey: [String: EventOccurrence] = [:]
     /// What the last full reschedule was built from; an unchanged foreground skips it.
     @ObservationIgnored private var lastScheduledInputs: ScheduleInputs?
+    /// What was actually logged, by day, for the loaded window (CAL-20).
+    public private(set) var history: [LocalDate: [CalendarLog]] = [:]
     public private(set) var isLoading = false
     /// Set when a load or save failed; the UI surfaces it and clears it (ARC-7).
     public var errorMessage: String?
@@ -24,6 +27,7 @@ public final class CalendarFeatureStore {
     private let coordinator: NotificationCoordinator?
     private let languageProvider: @MainActor () -> AppLanguage
     private let now: @Sendable () -> Date
+    private let historySource: CalendarHistorySource?
 
     /// Bumped whenever `events`/`occurrenceRecords` change, invalidating the
     /// cached month map (PERF-3).
@@ -35,8 +39,10 @@ public final class CalendarFeatureStore {
         occurrenceStore: any EventOccurrenceStore,
         coordinator: NotificationCoordinator? = nil,
         language: @escaping @MainActor () -> AppLanguage = { Preferences().contentLanguage },
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        history: CalendarHistorySource? = nil
     ) {
+        self.historySource = history
         self.store = store
         // Required (TS-6): a silent in-memory fallback lost every completion on relaunch.
         self.occurrenceStore = occurrenceStore
@@ -65,16 +71,21 @@ public final class CalendarFeatureStore {
     /// (CAL-2), skipped occurrences omitted (CAL-3). Not de-duplicated by
     /// type/title: two different events sharing a title are both real (CAL-4).
     private func occurrences(on day: LocalDate, records: [String: EventOccurrence], cal: Calendar) -> [ScheduledEvent] {
+        let today = LocalDate(now(), calendar: cal)
+        let loggedFrom = Set((history[day] ?? []).compactMap(\.sourceEventId))
         let list = events.compactMap { event -> ScheduledEvent? in
             guard RecurrenceMatcher.occurs(event, on: day, calendar: cal) else { return nil }
             let record = records[EventOccurrence.key(eventId: event.id, date: day)]
             if record?.status == .skipped { return nil }
             var copy = event
-            if record?.isCompleted == true || (event.recurrenceType == .none && event.status == .completed) {
+            if record?.isCompleted == true || loggedFrom.contains(event.id)
+                || (event.recurrenceType == .none && event.status == .completed) {
+                // Done: ticked, linked to a log, or a log was made from it (CAL-20).
                 copy.status = .completed
                 copy.completedAt = event.completedAt ?? day.startOfDay(calendar: cal)
-            } else if event.recurrenceType != .none {
-                copy.status = .planned
+            } else {
+                // A day that has passed without it is missed, not still planned (CAL-21).
+                copy.status = day < today ? .missed : .planned
                 copy.completedAt = nil
             }
             return copy
@@ -83,6 +94,39 @@ public final class CalendarFeatureStore {
             let a = cal.dateComponents([.hour, .minute], from: $0.scheduledAt)
             let b = cal.dateComponents([.hour, .minute], from: $1.scheduledAt)
             return ((a.hour ?? 0), (a.minute ?? 0), $0.id) < ((b.hour ?? 0), (b.minute ?? 0), $1.id)
+        }
+    }
+
+    /// The day's logs that no planned event shown that day already stands for
+    /// (CAL-20): a meal eaten off-plan, an extra workout, a night with no plan.
+    public func unplannedLogs(on date: Date) -> [CalendarLog] {
+        let day = LocalDate(date, calendar: .wellnessGregorian)
+        let shown = eventsForDate(date)
+        let linked = Set(shown.compactMap { recordsByKey[EventOccurrence.key(eventId: $0.id, date: day)]?.linkedLogId })
+        return CalendarHistory.unplanned(history[day] ?? [], shownEventIds: Set(shown.map(\.id)), linkedLogIds: linked)
+    }
+
+    /// Loads what was logged in `date`'s month, with a week either side for the
+    /// grid's edge days and the week strip. Cheap: three range queries.
+    public func loadHistory(around date: Date) async {
+        guard let source = historySource else { return }
+        let cal = Calendar.wellnessGregorian
+        let d = LocalDate(date, calendar: cal)
+        let first = LocalDate(year: d.year, month: d.month, day: 1).adding(days: -7, calendar: cal)
+        let monthStart = LocalDate(year: d.year, month: d.month, day: 1).startOfDay(calendar: cal)
+        let nextMonth = LocalDate(cal.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart, calendar: cal)
+        let last = nextMonth.adding(days: 7, calendar: cal)
+        let start = first.startOfDay(calendar: cal), end = last.startOfDay(calendar: cal)
+        do {
+            async let meals = source.meals.mealsInRange(start: start, end: end)
+            async let sessions = source.sessions.workoutSessionsInRange(start: start, end: end)
+            async let nights = source.sleep.sleepEntriesInRange(start: start, end: end)
+            let logs = CalendarHistory.logs(meals: try await meals, sessions: try await sessions,
+                                            sleep: try await nights, calendar: cal)
+            history = logs.filter { $0.key >= first && $0.key < last }
+            dataVersion += 1
+        } catch {
+            fail("history", error)
         }
     }
 
@@ -121,6 +165,45 @@ public final class CalendarFeatureStore {
 
     public func updateEvent(_ event: ScheduledEvent) async throws {
         try await perform("update") { try await store.updateScheduledEvent(event) }
+    }
+
+    /// "From this day on" (CAL-22): a recurring series edited on `date` is split so
+    /// the days before keep exactly what they were. The old series ends the day
+    /// before; a new one with the edits (at `edited`'s time of day) starts on
+    /// `date`, keeping the old end date. That day's and later per-day records
+    /// (completions, skips) move to the new series. On or before the series' first
+    /// day there is nothing to keep, so it is a plain update.
+    public func updateEvent(_ edited: ScheduledEvent, fromDay date: Date) async throws {
+        let cal = Calendar.wellnessGregorian
+        let day = LocalDate(date, calendar: cal)
+        guard let original = events.first(where: { $0.id == edited.id }),
+              original.recurrenceType != .none,
+              day > LocalDate(original.scheduledAt, calendar: cal) else {
+            try await updateEvent(edited)
+            return
+        }
+        let time = cal.dateComponents([.hour, .minute], from: edited.scheduledAt)
+        var next = edited
+        next.id = UUID().uuidString
+        next.scheduledAt = cal.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0,
+                                    of: day.startOfDay(calendar: cal)) ?? day.startOfDay(calendar: cal)
+        next.recurrenceEndDate = original.recurrenceEndDate
+        next.status = .planned
+        next.completedAt = nil
+        var ended = original
+        ended.recurrenceEndDate = day.adding(days: -1, calendar: cal).startOfDay(calendar: cal)
+        let moving = occurrenceRecords.filter { $0.eventId == original.id && $0.date >= day }
+        try await perform("split") {
+            try await store.updateScheduledEvent(ended)
+            try await store.insertScheduledEvent(next)
+            for record in moving {
+                var moved = record
+                moved.eventId = next.id
+                try await occurrenceStore.upsertEventOccurrence(moved)
+                try await occurrenceStore.deleteEventOccurrence(eventId: original.id, date: record.date)
+            }
+        }
+        await coordinator?.cancel(forEvent: original.id)
     }
 
     /// Deletes an event. For a recurring event `scope` decides whether just the
@@ -263,5 +346,16 @@ public final class CalendarFeatureStore {
     private func fail(_ what: String, _ error: Error) {
         Log.calendar.error("calendar \(what, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
         errorMessage = error.localizedDescription
+    }
+}
+
+/// Where the calendar reads what was logged (CAL-20).
+public struct CalendarHistorySource: Sendable {
+    public let meals: any MealStore
+    public let sessions: any WorkoutSessionStore
+    public let sleep: any SleepStore
+
+    public init(meals: any MealStore, sessions: any WorkoutSessionStore, sleep: any SleepStore) {
+        self.meals = meals; self.sessions = sessions; self.sleep = sleep
     }
 }

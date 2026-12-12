@@ -188,9 +188,29 @@ struct DemoSeedServiceTests {
         #expect(sleep.allSatisfy { ($0.endedAt ?? $0.startedAt) >= start })
         #expect(sleep.allSatisfy { $0.startedAt >= start.addingTimeInterval(-24 * 3600) })
         #expect(try await s.stores.bodyWeight.allBodyWeightEntries().allSatisfy { $0.recordedAt >= start })
-        let history = try await s.stores.events.allScheduledEvents().filter { $0.recurrenceType == .none }
-        #expect(!history.isEmpty)
-        #expect(history.allSatisfy { $0.scheduledAt >= start })
+        #expect(try await s.stores.events.allScheduledEvents().allSatisfy { $0.scheduledAt >= start })
+    }
+
+    @Test("the plan starts with the history and the logs are made from it (CAL-23)")
+    func logsFollowThePlan() async throws {
+        let s = try await Seeded.hebrewEvening.value
+        let cal = Calendar.wellnessGregorian
+        let events = try await s.stores.events.allScheduledEvents()
+        // Recurring and starting on the window's first day: every past day has its plan.
+        #expect(events.allSatisfy { $0.recurrenceType != .none })
+        #expect(events.contains { cal.isDate($0.scheduledAt, inSameDayAs: s.startOfRange) })
+
+        let ids = Set(events.map(\.id))
+        let meals = try await s.stores.meals.allMeals()
+        #expect(meals.allSatisfy { $0.sourceEventId.map(ids.contains) == true })
+        #expect(try await s.stores.sessions.allWorkoutSessions().allSatisfy { $0.sourceEventId.map(ids.contains) == true })
+
+        // Each link has its occurrence record, on the log's own day.
+        let records = try await s.stores.occurrences.allEventOccurrences()
+        for meal in meals {
+            let day = LocalDate(year: meal.date / 10_000, month: meal.date / 100 % 100, day: meal.date % 100)
+            #expect(records.contains { $0.linkedLogId == meal.id && $0.eventId == meal.sourceEventId && $0.date == day })
+        }
     }
 
     // MARK: Today

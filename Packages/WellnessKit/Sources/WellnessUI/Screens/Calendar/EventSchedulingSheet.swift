@@ -26,6 +26,7 @@ struct EventSchedulingSheet: View {
     @State private var isSaving = false
     @State private var customInterval = 2
     @State private var showDeleteChoice = false
+    @State private var showSaveScope = false
     @State private var saveError: String?
 
     @State private var selectedMealTemplateId: String?
@@ -130,9 +131,19 @@ struct EventSchedulingSheet: View {
                 Button { dismiss() } label: { Text("cancel", bundle: .module) }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button { Task { await save() } } label: { Text("save", bundle: .module) }
+                Button {
+                    if asksSaveScope { showSaveScope = true } else { Task { await save(scope: .series) } }
+                } label: { Text("save", bundle: .module) }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
             }
+        }
+        .confirmationDialog(
+            Text("editRecurringEventTitle", bundle: .module),
+            isPresented: $showSaveScope, titleVisibility: .visible
+        ) {
+            Button { Task { await save(scope: .occurrence) } } label: { Text("editFromThisDayOn", bundle: .module) }
+            Button { Task { await save(scope: .series) } } label: { Text("editAllDays", bundle: .module) }
+            Button(role: .cancel) {} label: { Text("cancel", bundle: .module) }
         }
         .alert(
             Text("saveFailedTitle", bundle: .module),
@@ -168,7 +179,10 @@ struct EventSchedulingSheet: View {
             if let e = existingEvent {
                 title = e.title
                 type = e.type
-                scheduledAt = e.scheduledAt
+                // A repeating event opened from a later day shows that day, at the
+                // series' time (CAL-22): editing it then splits from there.
+                scheduledAt = e.recurrenceType == .none ? e.scheduledAt
+                    : Self.sameTime(as: e.scheduledAt, on: occurrenceDate)
                 recurrenceType = e.recurrenceType
                 recurrenceDays = Set(e.recurrenceDays)
                 customInterval = e.customInterval ?? 2
@@ -700,7 +714,22 @@ struct EventSchedulingSheet: View {
         }
     }
 
-    private func save() async {
+    /// A repeating event opened on a day after its first: the save asks whether the
+    /// change is from that day on or for every day, past ones included (CAL-22).
+    private var asksSaveScope: Bool {
+        guard let e = existingEvent, e.recurrenceType != .none else { return false }
+        let cal = Calendar.wellnessGregorian
+        return LocalDate(occurrenceDate, calendar: cal) > LocalDate(e.scheduledAt, calendar: cal)
+    }
+
+    static func sameTime(as source: Date, on day: Date) -> Date {
+        let cal = Calendar.wellnessGregorian
+        let t = cal.dateComponents([.hour, .minute], from: source)
+        return cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: 0, of: day) ?? day
+    }
+
+    /// `.occurrence` here means "from this day on"; `.series` edits every day.
+    private func save(scope: EventDeleteScope) async {
         isSaving = true
         defer { isSaving = false }
 
@@ -757,12 +786,18 @@ struct EventSchedulingSheet: View {
             event.description = notes.isEmpty ? nil : notes
             event.type = type
             event.scheduledAt = scheduledAt
+            if let e = existingEvent, asksSaveScope, scope == .series {
+                // Every day: the series keeps its first day, at the new time.
+                event.scheduledAt = Self.sameTime(as: scheduledAt, on: e.scheduledAt)
+            }
             event.recurrenceType = recurrenceType
             event.recurrenceDays = recurrenceType == .weekly ? Array(recurrenceDays).sorted() : []
             event.customInterval = recurrenceType == .custom ? customInterval : nil
             event.templateId = templateId
             if isNew {
                 try await calendarStore.addEvent(event)
+            } else if scope == .occurrence {
+                try await calendarStore.updateEvent(event, fromDay: occurrenceDate)
             } else {
                 try await calendarStore.updateEvent(event)
             }

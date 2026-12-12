@@ -16,6 +16,7 @@ public struct DemoSeedService: Sendable {
     private let bodyWeight: any BodyWeightStore
     private let event: any ScheduledEventStore
     private let profile: any UserProfileStore
+    private let occurrence: (any EventOccurrenceStore)?
     private let prefs: Preferences
 
     public static let historyDays = 183
@@ -31,13 +32,14 @@ public struct DemoSeedService: Sendable {
         bodyWeight: any BodyWeightStore,
         event: any ScheduledEventStore,
         profile: any UserProfileStore,
+        occurrence: (any EventOccurrenceStore)? = nil,
         prefs: Preferences
     ) {
         self.food = food; self.meal = meal; self.mealTemplate = mealTemplate
         self.exercise = exercise; self.workoutTemplate = workoutTemplate
         self.workoutSession = workoutSession; self.sleep = sleep
         self.bodyWeight = bodyWeight; self.event = event
-        self.profile = profile; self.prefs = prefs
+        self.profile = profile; self.prefs = prefs; self.occurrence = occurrence
     }
 
     public func seed(
@@ -52,7 +54,11 @@ public struct DemoSeedService: Sendable {
         try await profile.saveProfile(p)
 
         try await seedCatalog(language)
-        try await generatePlan(p, language: language, now: now)
+        // The plan starts where the history does, so every past day has its plan
+        // and the logs below are made from it (CAL-23).
+        let cal = Calendar.wellnessGregorian
+        let windowStart = cal.date(byAdding: .day, value: -historyDays, to: cal.startOfDay(for: now)) ?? now
+        try await generatePlan(p, language: language, now: windowStart)
         try await applyEdits(language)
         try await seedHistory(
             p, language: language, includeHistoryEvents: includeHistoryEvents, now: now, historyDays: historyDays
@@ -219,30 +225,45 @@ public struct DemoSeedService: Sendable {
     private func seedHistory(
         _ p: UserProfile, language: AppLanguage, includeHistoryEvents: Bool, now: Date, historyDays: Int
     ) async throws {
-        let templates = try await workoutTemplate.allWorkoutTemplates()
+        let workoutTemplates = try await workoutTemplate.allWorkoutTemplates()
         let mealTemplates = try await mealTemplate.allMealTemplates()
+        let plan = try await event.allScheduledEvents()
         let today = now
         let cal = Calendar.wellnessGregorian
         var rng = SeededRNG(seed: 20260809)
 
         for daysAgo in stride(from: historyDays, through: 0, by: -1) {
             let day = cal.date(byAdding: .day, value: -daysAgo, to: cal.startOfDay(for: today))!
+            let local = LocalDate(day, calendar: cal)
+            let planned = plan.filter { RecurrenceMatcher.occurs($0, on: local, calendar: cal) }
+                .sorted { $0.scheduledAt.timeIntervalSince(cal.startOfDay(for: $0.scheduledAt))
+                        < $1.scheduledAt.timeIntervalSince(cal.startOfDay(for: $1.scheduledAt)) }
             let progress = 1.0 - Double(daysAgo) / Double(historyDays)
             let isToday = daysAgo == 0
             let skipped = !isToday && rng.nextInt(bound: 14) == 0
 
-            var seededMeals = false
-            var seededWorkout = false
-
             if !skipped && !mealTemplates.isEmpty {
-                try await seedDayMeals(day, mealTemplates, p, alwaysOnTarget: isToday, now: now, rng: &rng)
-                seededMeals = true
+                try await seedDayMeals(day, planned.filter { $0.type == .meal }, mealTemplates, p,
+                                       alwaysOnTarget: isToday, link: includeHistoryEvents, now: now, rng: &rng)
             }
-            if !skipped && !templates.isEmpty && (isToday || trainsOn(day)) {
-                seededWorkout = try await seedSession(day, templates, progress, now: now, rng: &rng)
+            if !skipped && !workoutTemplates.isEmpty {
+                for ev in planned where ev.type == .workout {
+                    // Most planned workouts happen; some are missed (CAL-21 has something to show).
+                    guard isToday || rng.nextInt(bound: 8) != 0 else { continue }
+                    let template = workoutTemplates.first { $0.id == ev.templateId } ?? workoutTemplates[0]
+                    let id = try await seedSession(day, template, at: ev.scheduledAt, progress,
+                                                   source: includeHistoryEvents ? ev.id : nil, now: now, rng: &rng)
+                    if let id, includeHistoryEvents { try await link(ev.id, on: local, log: id) }
+                }
             }
             if !skipped {
-                try await seedNight(day, guaranteedGood: isToday, now: now, rng: &rng)
+                // The night ending this morning began the evening before: it is that
+                // evening's planned bedtime.
+                let eve = local.adding(days: -1, calendar: cal)
+                let bedtime = plan.first { $0.type == .sleep && RecurrenceMatcher.occurs($0, on: eve, calendar: cal) }
+                let id = try await seedNight(day, guaranteedGood: isToday,
+                                             source: includeHistoryEvents ? bedtime?.id : nil, now: now, rng: &rng)
+                if let bedtime, includeHistoryEvents { try await link(bedtime.id, on: eve, log: id) }
             }
             if cal.component(.weekday, from: day) == 2, // Monday
                let weighedAt = cal.date(bySettingHour: 7, minute: 30, second: 0, of: day), weighedAt <= now {
@@ -253,74 +274,21 @@ public struct DemoSeedService: Sendable {
                 )
                 try await bodyWeight.insertBodyWeightEntry(bw)
             }
-
-            if includeHistoryEvents && !isToday && !skipped && daysAgo <= 7 {
-                try await seedDayEvents(
-                    day, mealTemplates: mealTemplates, workoutTemplates: templates,
-                    seededMeals: seededMeals, seededWorkout: seededWorkout, language: language, rng: &rng
-                )
-            }
         }
     }
 
-    private func seedDayEvents(
-        _ day: Date, mealTemplates: [MealTemplate], workoutTemplates: [WorkoutTemplate],
-        seededMeals: Bool, seededWorkout: Bool, language: AppLanguage, rng: inout SeededRNG
-    ) async throws {
-        let cal = Calendar.wellnessGregorian
-
-        if seededMeals {
-            let mealHours = [8, 13, 19]
-            for i in 0..<3 {
-                let template = mealTemplates[rng.nextInt(bound: mealTemplates.count)]
-                let at = cal.date(bySettingHour: mealHours[i], minute: rng.nextInt(bound: 30), second: 0, of: day)!
-                let missed = rng.nextInt(bound: 8) == 0
-                try await event.insertScheduledEvent(ScheduledEvent(
-                    id: UUID().uuidString,
-                    title: template.name,
-                    type: .meal,
-                    scheduledAt: at,
-                    completedAt: missed ? nil : at.addingTimeInterval(Double(rng.nextInt(bound: 30)) * 60),
-                    status: missed ? .missed : .completed,
-                    templateId: template.id
-                ))
-            }
-        }
-
-        if seededWorkout {
-            let ref = cal.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: day).day ?? 0
-            let template = workoutTemplates[ref % workoutTemplates.count]
-            let startAt = cal.date(bySettingHour: 18, minute: rng.nextInt(bound: 40), second: 0, of: day)!
-            try await event.insertScheduledEvent(ScheduledEvent(
-                id: UUID().uuidString,
-                title: template.name,
-                type: .workout,
-                scheduledAt: startAt,
-                completedAt: startAt.addingTimeInterval(Double(45 + rng.nextInt(bound: 30)) * 60),
-                status: .completed,
-                templateId: template.id
-            ))
-        }
-
-        let bedAt = cal.date(bySettingHour: 22, minute: rng.nextInt(bound: 60), second: 0, of: day)!
-        try await event.insertScheduledEvent(ScheduledEvent(
-            id: UUID().uuidString,
-            title: language == .hebrew ? "שינה" : "Sleep",
-            type: .sleep,
-            scheduledAt: bedAt,
-            completedAt: bedAt.addingTimeInterval(Double(6 + rng.nextInt(bound: 3)) * 3600),
-            status: .completed
-        ))
+    /// The occurrence record the app writes when a log is made from a plan item.
+    private func link(_ eventId: String, on day: LocalDate, log: String) async throws {
+        try await occurrence?.upsertEventOccurrence(
+            EventOccurrence(eventId: eventId, date: day, status: .completed, linkedLogId: log))
     }
 
-    private func trainsOn(_ day: Date) -> Bool {
-        let wd = Calendar.wellnessGregorian.component(.weekday, from: day)
-        return [2, 3, 5, 6].contains(wd) // Mon, Tue, Thu, Fri
-    }
-
+    /// The day's meals, one per planned meal (a few skipped), each made from its
+    /// event's template near its time and linked to it. With no meal plan, three or
+    /// four meals from random templates.
     private func seedDayMeals(
-        _ day: Date, _ templates: [MealTemplate], _ p: UserProfile,
-        alwaysOnTarget: Bool, now: Date, rng: inout SeededRNG
+        _ day: Date, _ mealEvents: [ScheduledEvent], _ templates: [MealTemplate], _ p: UserProfile,
+        alwaysOnTarget: Bool, link linking: Bool, now: Date, rng: inout SeededRNG
     ) async throws {
         let cal = Calendar.wellnessGregorian
         let dateInt = cal.component(.year, from: day) * 10000
@@ -333,65 +301,87 @@ public struct DemoSeedService: Sendable {
             : 0.98 + rng.nextDouble() * 0.14
         let targetKcal = Double(p.calorieTarget) * factor
 
+        struct Slot { let name: String; let at: Date; let template: MealTemplate; let eventId: String? }
+        var slots: [Slot] = []
+        if mealEvents.isEmpty {
+            for i in 0..<(3 + rng.nextInt(bound: 2)) {
+                let t = templates[rng.nextInt(bound: templates.count)]
+                let at = cal.date(bySettingHour: 8 + i * 4, minute: rng.nextInt(bound: 60), second: 0, of: day)!
+                slots.append(Slot(name: t.name, at: at, template: t, eventId: nil))
+            }
+        } else {
+            for ev in mealEvents {
+                let jitter = rng.nextInt(bound: 40)
+                guard alwaysOnTarget || rng.nextInt(bound: 10) != 0 else { continue }   // a missed meal
+                let t = templates.first { $0.id == ev.templateId } ?? templates[rng.nextInt(bound: templates.count)]
+                let time = cal.dateComponents([.hour, .minute], from: ev.scheduledAt)
+                let at = cal.date(bySettingHour: time.hour ?? 12, minute: time.minute ?? 0, second: 0, of: day)!
+                    .addingTimeInterval(Double(jitter) * 60)
+                slots.append(Slot(name: ev.title, at: at, template: t, eventId: ev.id))
+            }
+        }
+
         struct PlannedItem {
-            let mealName: String; let at: Date; let food: FoodItem; let amount: Double
+            let slot: Int; let food: FoodItem; let amount: Double
         }
         var planned: [PlannedItem] = []
-        let mealCount = 3 + rng.nextInt(bound: 2)
-        for i in 0..<mealCount {
-            let template = templates[rng.nextInt(bound: templates.count)]
-            let at = cal.date(bySettingHour: 8 + i * 4, minute: rng.nextInt(bound: 60), second: 0, of: day)!
-            for item in template.items {
+        for (i, slot) in slots.enumerated() {
+            for item in slot.template.items {
                 if let f = try await food.food(byId: item.foodId) {
-                    planned.append(PlannedItem(
-                        mealName: template.name, at: at, food: f,
-                        amount: item.amount * (0.9 + rng.nextDouble() * 0.2)
-                    ))
+                    planned.append(PlannedItem(slot: i, food: f, amount: item.amount * (0.9 + rng.nextDouble() * 0.2)))
                 }
             }
         }
         // Today's later meals haven't happened yet (TS-4). Drawn first, dropped
         // after, so the random sequence (and every other day) stays the same.
-        planned.removeAll { $0.at > now }
+        planned.removeAll { slots[$0.slot].at > now }
         guard !planned.isEmpty else { return }
 
         let rawKcal = planned.reduce(0.0) { $0 + $1.food.kcalPerUnit * $1.amount }
         let scale = rawKcal <= 0 ? 1.0 : targetKcal / rawKcal
 
-        var byMeal: [Date: String] = [:]
-        for p in planned {
-            var mealId = byMeal[p.at]
+        var mealIds: [Int: String] = [:]
+        for item in planned {
+            var mealId = mealIds[item.slot]
             if mealId == nil {
-                mealId = UUID().uuidString
-                byMeal[p.at] = mealId
+                let slot = slots[item.slot]
+                let id = UUID().uuidString
+                mealId = id
+                mealIds[item.slot] = id
                 try await meal.insertMeal(Meal(
-                    id: mealId!, date: dateInt, name: p.mealName,
-                    createdAt: p.at, updatedAt: p.at, loggedAt: p.at
+                    id: id, date: dateInt, name: slot.name,
+                    createdAt: slot.at, updatedAt: slot.at, loggedAt: slot.at,
+                    sourceEventId: linking ? slot.eventId : nil
                 ))
+                if linking, let eventId = slot.eventId {
+                    try await link(eventId, on: LocalDate(day, calendar: cal), log: id)
+                }
             }
-            let amount = p.amount * scale
+            let amount = item.amount * scale
             try await meal.insertMealItem(MealItem(
                 id: UUID().uuidString, mealId: mealId!,
-                foodId: p.food.id, amount: amount,
-                kcal: p.food.kcalPerUnit * amount,
-                protein: p.food.proteinPerUnit * amount,
-                carbs: p.food.carbsPerUnit * amount,
-                fat: p.food.fatPerUnit * amount
+                foodId: item.food.id, amount: amount,
+                kcal: item.food.kcalPerUnit * amount,
+                protein: item.food.proteinPerUnit * amount,
+                carbs: item.food.carbsPerUnit * amount,
+                fat: item.food.fatPerUnit * amount
             ))
         }
     }
 
+    /// One finished session from `template`, starting near `plannedAt`'s time on
+    /// `day`. Nil when it would not have ended yet (TS-4) or the template is empty.
     private func seedSession(
-        _ day: Date, _ templates: [WorkoutTemplate],
-        _ progress: Double, now: Date, rng: inout SeededRNG
-    ) async throws -> Bool {
+        _ day: Date, _ template: WorkoutTemplate, at plannedAt: Date,
+        _ progress: Double, source: String?, now: Date, rng: inout SeededRNG
+    ) async throws -> String? {
         let cal = Calendar.wellnessGregorian
-        let ref = Calendar.wellnessGregorian.dateComponents([.day], from: Date(timeIntervalSinceReferenceDate: 0), to: day).day ?? 0
-        let template = templates[ref % templates.count]
         let rows = try await workoutTemplate.templateExercises(byTemplateId: template.id)
-        guard !rows.isEmpty else { return false }
+        guard !rows.isEmpty else { return nil }
 
-        let startedAt = cal.date(bySettingHour: 18, minute: rng.nextInt(bound: 40), second: 0, of: day)!
+        let time = cal.dateComponents([.hour, .minute], from: plannedAt)
+        let startedAt = cal.date(bySettingHour: time.hour ?? 18, minute: time.minute ?? 0, second: 0, of: day)!
+            .addingTimeInterval(Double(rng.nextInt(bound: 30)) * 60)
         let sessionId = UUID().uuidString
         var sets: [SetEntry] = []
         var order = 0
@@ -420,18 +410,21 @@ public struct DemoSeedService: Sendable {
 
         let endedAt = startedAt.addingTimeInterval(Double(45 + rng.nextInt(bound: 30)) * 60)
         // Today's evening workout hasn't happened yet (TS-4).
-        guard endedAt <= now else { return false }
+        guard endedAt <= now else { return nil }
         try await workoutSession.insertWorkoutSession(WorkoutSession(
             id: sessionId, templateId: template.id,
-            startedAt: startedAt, endedAt: endedAt, sets: sets
+            startedAt: startedAt, endedAt: endedAt, sourceEventId: source, sets: sets
         ))
         for s in sets {
             try await workoutSession.insertSetEntry(s)
         }
-        return true
+        return sessionId
     }
 
-    private func seedNight(_ day: Date, guaranteedGood: Bool, now: Date, rng: inout SeededRNG) async throws {
+    /// The night ending on `day`'s morning; returns its id.
+    @discardableResult
+    private func seedNight(_ day: Date, guaranteedGood: Bool, source: String?, now: Date,
+                           rng: inout SeededRNG) async throws -> String {
         let cal = Calendar.wellnessGregorian
         let minuteOffset = rng.nextInt(bound: 120)
         let base = cal.date(bySettingHour: 22 + minuteOffset / 60, minute: minuteOffset % 60, second: 0, of: day)!
@@ -443,9 +436,11 @@ public struct DemoSeedService: Sendable {
         let entry = SleepEntry(
             id: UUID().uuidString, startedAt: bedtime,
             endedAt: min(bedtime.addingTimeInterval(hours * 3600), now),
-            quality: 2 + rng.nextInt(bound: 4)
+            quality: 2 + rng.nextInt(bound: 4),
+            sourceEventId: source
         )
         try await sleep.insertSleepEntry(entry)
+        return entry.id
     }
 
     // MARK: - Round-trip
