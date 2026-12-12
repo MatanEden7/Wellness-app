@@ -24788,6 +24788,40 @@
           }
         }
       }
+    },
+    "a11yDecreaseWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less weight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פחות משקל"
+          }
+        }
+      }
+    },
+    "a11yIncreaseWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More weight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יותר משקל"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -512,6 +512,16 @@ public struct WorkoutSessionScreen: View {
                     Text("weight", bundle: .module)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    // One-tap steps for a sweaty thumb; the field stays for any other value.
+                    Button {
+                        draftWeight = max(draftWeight - LastPerformance.defaultIncrementKg, 0)
+                    } label: {
+                        Image(systemName: "minus.circle.fill").font(.title2)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(draftWeight > 0 ? Color.accentColor : .secondary)
+                    .disabled(draftWeight <= 0)
+                    .accessibilityLabel(Text("a11yDecreaseWeight", bundle: .module))
                     TextField("0", value: $draftWeight, format: .number)
                         .font(.title3.bold().monospacedDigit())
                         .multilineTextAlignment(.center)
@@ -522,6 +532,14 @@ public struct WorkoutSessionScreen: View {
                         #endif
                     Text(weightUnitLabel(exercise.unit))
                         .font(.title3.bold())
+                    Button {
+                        draftWeight += LastPerformance.defaultIncrementKg
+                    } label: {
+                        Image(systemName: "plus.circle.fill").font(.title2)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel(Text("a11yIncreaseWeight", bundle: .module))
                 }
                 .padding(.top, 4)
             }
