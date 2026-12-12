@@ -57,5 +57,6 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Swap exercise sheet | "Instead of …" header | centered summary; the candidates below are list rows |
 | Workout session | "Up next", total volume and personal-best lines | centered, part of the complete / finish cards |
 | Workout session | Exercise overview sheet rows | list rows |
+| Workout session | Form cue under the exercise name, warm-up hint | centered, part of the header card / current-set hero |
 | Already centered before | Quick-stat cards, sleep summary card, workout set editor, rest timer, finish and empty screens, calendar headers | — |
 | Apple Health | Health workout rows (Workouts), Health nights (Sleep) | list rows |

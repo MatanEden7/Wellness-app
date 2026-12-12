@@ -37,6 +37,8 @@ public struct WorkoutSessionScreen: View {
     @State private var swapping: Exercise?
     /// Every exercise of the workout with its progress, to jump to any of them.
     @State private var showOverview = false
+    /// The current exercise's form cue shown in full rather than two lines.
+    @State private var notesExpanded = false
     private let swapStore = SessionSwapStore()
 
     // Rest timer: an absolute end date, not a tick counter (WO-3).
@@ -231,6 +233,7 @@ public struct WorkoutSessionScreen: View {
         .onChange(of: draftKey, initial: true) {
             syncDraft(session: session, exerciseId: currentExerciseId)
         }
+        .onChange(of: currentExerciseId) { notesExpanded = false }
         // History arrives after the first sync: refill from last time once it has.
         .onChange(of: history.count) {
             syncDraft(session: session, exerciseId: currentExerciseId)
@@ -389,6 +392,18 @@ public struct WorkoutSessionScreen: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                // The catalog's form cue ("pull to your lower chest…"): two lines, tap for all.
+                if let notes = exercise.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+                    Text(notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(notesExpanded ? nil : 2)
+                        .onTapGesture { withAnimation { notesExpanded.toggle() } }
+                        .accessibilityLabel(Text("a11yHowToDoIt", bundle: .module))
+                        .accessibilityValue(Text(notes))
+                        .accessibilityAddTraits(.isButton)
+                }
                 // W-3: machine taken? Swap before the first set is logged.
                 if canSwap {
                     Button {
@@ -471,6 +486,8 @@ public struct WorkoutSessionScreen: View {
             lastTimeHint(exercise: exercise, setIndex: completedCount, showsWeight: showsWeight)
             if startsLight(exercise) {
                 startLightHint
+            } else if completedCount == 0, showsWeight, isBigLift(exercise) {
+                warmUpHint(exercise: exercise)
             }
 
             Text("\(draftReps)")
@@ -535,6 +552,29 @@ public struct WorkoutSessionScreen: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    /// Two lighter ramp sets before the first working set of a loaded big lift
+    /// (the session length already counts them); follows the weight field.
+    @ViewBuilder
+    private func warmUpHint(exercise: Exercise) -> some View {
+        let unit = weightUnitLabel(exercise.unit)
+        let ramp = WarmUp.weights(forWorkingWeight: draftWeight).map { "\(formatWeight($0)) \(unit)" }
+        if ramp.count == 1 {
+            Text(String(format: String(localized: "warmUpHint", bundle: .module), ramp[0]))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else if ramp.count >= 2 {
+            Text(String(format: String(localized: "warmUpHintTwo", bundle: .module), ramp[0], ramp[1]))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+        }
+    }
+
+    private func isBigLift(_ exercise: Exercise) -> Bool {
+        exercise.mechanicOrDefault == .compound && exercise.pattern != .coreBrace
     }
 
     /// W-2: shown instead of a weight number on a beginner's first time.

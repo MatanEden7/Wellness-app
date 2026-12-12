@@ -24737,6 +24737,57 @@
           }
         }
       }
+    },
+    "warmUpHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm up first: a light set at %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חממו קודם: סט קל ב-%@"
+          }
+        }
+      }
+    },
+    "warmUpHintTwo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm up first: light sets at %1$@, then %2$@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חממו קודם: סטים קלים ב-%1$@ ואז ב-%2$@"
+          }
+        }
+      }
+    },
+    "a11yHowToDoIt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to do it"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך מבצעים"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
