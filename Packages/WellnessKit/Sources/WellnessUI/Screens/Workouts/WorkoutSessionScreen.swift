@@ -35,6 +35,8 @@ public struct WorkoutSessionScreen: View {
     @State private var editingSet: SetEntry?
     /// The exercise being swapped for a similar one (W-3).
     @State private var swapping: Exercise?
+    /// Every exercise of the workout with its progress, to jump to any of them.
+    @State private var showOverview = false
     private let swapStore = SessionSwapStore()
 
     // Rest timer: an absolute end date, not a tick counter (WO-3).
@@ -108,6 +110,14 @@ public struct WorkoutSessionScreen: View {
                 ) { replacement, alsoInPlan in
                     Task { await swap(original, for: replacement, alsoInPlan: alsoInPlan) }
                 }
+            }
+        }
+        .sheet(isPresented: $showOverview) {
+            if let session {
+                NavigationStack {
+                    exerciseOverview(session)
+                }
+                .presentationDetents([.medium, .large])
             }
         }
         .sheet(item: $editingSet) { entry in
@@ -284,9 +294,16 @@ public struct WorkoutSessionScreen: View {
             ProgressView(value: min(progress, 1.0))
                 .tint(Color.accentColor)
 
-            Text(String(format: String(localized: "exerciseXOfY", bundle: .module), currentIndex + 1, exerciseIds.count))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+            Button {
+                showOverview = true
+            } label: {
+                Label(String(format: String(localized: "exerciseXOfY", bundle: .module), currentIndex + 1, exerciseIds.count),
+                      systemImage: "list.bullet")
+                    .font(.caption.weight(.medium))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .accessibilityHint(Text("a11yShowAllExercises", bundle: .module))
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -324,7 +341,9 @@ public struct WorkoutSessionScreen: View {
                 if let timer = restTimer {
                     restTimerView(timer)
                 } else if isExerciseComplete {
-                    exerciseCompleteCard(completedCount: completedSets.count, exerciseId: exercise.id)
+                    exerciseCompleteCard(
+                        completedCount: completedSets.count, exerciseId: exercise.id,
+                        nextName: nextUnfinishedName(session, exerciseIds: exerciseIds, after: currentIndex))
                 } else {
                     currentSetDisplay(
                         exercise: exercise,
@@ -543,7 +562,7 @@ public struct WorkoutSessionScreen: View {
     }
 
     private func setSummary(_ set: SetEntry, unit: String) -> String {
-        guard let w = set.weight, w > 0 else { return "\(set.reps) \(String(localized: "reps", bundle: .module).lowercased())" }
+        guard let w = set.weight, w > 0 else { return String(localized: "\(set.reps) reps", bundle: .module) }
         return "\(formatWeight(w)) \(weightUnitLabel(unit)) × \(set.reps)"
     }
 
@@ -558,7 +577,7 @@ public struct WorkoutSessionScreen: View {
     // MARK: Exercise Complete
 
     @ViewBuilder
-    private func exerciseCompleteCard(completedCount: Int, exerciseId: String) -> some View {
+    private func exerciseCompleteCard(completedCount: Int, exerciseId: String, nextName: String?) -> some View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 56))
@@ -568,6 +587,12 @@ public struct WorkoutSessionScreen: View {
             Text("\(completedCount) sets completed", bundle: .module)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if let nextName {
+                Text(String(format: String(localized: "upNext", bundle: .module), nextName))
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+            }
             Button {
                 extraSets[exerciseId, default: 0] += 1
             } label: {
@@ -738,7 +763,10 @@ public struct WorkoutSessionScreen: View {
         exerciseIds: [String],
         currentIndex: Int
     ) -> some View {
-        let isLast = currentIndex >= exerciseIds.count - 1
+        // "Next" goes to the next exercise with sets left — one skipped earlier
+        // included — and the workout is done when there is none.
+        let nextIndex = session.map { nextUnfinishedIndex($0, exerciseIds: exerciseIds, after: currentIndex) } ?? nil
+        let isLast = nextIndex == nil
 
         Group {
             if isResting {
@@ -768,7 +796,7 @@ public struct WorkoutSessionScreen: View {
                         // A rest row that follows this exercise in the template
                         // is honoured as a break before the next one.
                         let rest = restAfter(plan)
-                        withAnimation { currentExerciseIndex = currentIndex + 1 }
+                        withAnimation { currentExerciseIndex = nextIndex ?? currentIndex + 1 }
                         if let rest { startRestTimer(seconds: rest, exerciseName: exercise.name) }
                     }
                 }
@@ -857,6 +885,21 @@ public struct WorkoutSessionScreen: View {
                     Text("\(session.sets.count) sets completed", bundle: .module)
                         .font(.body)
                         .foregroundStyle(.secondary)
+                    let recap = SessionRecap.of(session, history: history)
+                    if recap.volumeKg > 0 {
+                        Text(String(format: String(localized: "totalVolume", bundle: .module),
+                                    "\(formatWeight(recap.volumeKg)) \(weightUnitLabel("kg"))"))
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(recap.personalBests, id: \.self) { id in
+                        Label {
+                            Text(verbatim: "\(String(localized: "newPersonalBest", bundle: .module)) · \(workoutStore.exercise(byId: id)?.name ?? "")")
+                        } icon: {
+                            Image(systemName: "trophy.fill").foregroundStyle(.yellow)
+                        }
+                        .font(.subheadline.weight(.semibold))
+                    }
                     // The Apple Watch's recording of this session, if it ran one.
                     if let watch = HealthMerge.watchRecording(of: session, in: health.workouts) {
                         HealthWorkoutRow(workout: watch)
@@ -946,6 +989,71 @@ public struct WorkoutSessionScreen: View {
             restAlert.cancelEnd(using: restScheduler)
             restAlert.fire(.current(prefs: prefs), notify: false, using: restScheduler)
         }
+    }
+
+    // MARK: - Overview
+
+    /// Every exercise in order with its sets done; tapping one goes there — for
+    /// a taken machine, do another first and come back.
+    @ViewBuilder
+    private func exerciseOverview(_ session: WorkoutSession) -> some View {
+        let ids = orderedExerciseIds(session)
+        List {
+            Section {
+                ForEach(Array(ids.enumerated()), id: \.element) { index, id in
+                    let done = session.sets.filter { $0.exerciseId == id }.count
+                    let target = targetSets(for: id, in: session)
+                    Button {
+                        stopRestTimer()
+                        currentExerciseIndex = index
+                        showOverview = false
+                    } label: {
+                        HStack {
+                            Image(systemName: done >= target ? "checkmark.circle.fill"
+                                  : index == currentExerciseIndex ? "play.circle.fill" : "circle")
+                                .foregroundStyle(done >= target ? .green
+                                                 : index == currentExerciseIndex ? Color.accentColor : .secondary)
+                            Text(workoutStore.exercise(byId: id)?.name
+                                 ?? String(localized: "unknownExercise", bundle: .module))
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Text(String(format: String(localized: "setsDoneOfTarget", bundle: .module), done, target))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } footer: {
+                Text("sessionOverviewFooter", bundle: .module)
+            }
+        }
+        .navigationTitle(Text("sessionOverviewTitle", bundle: .module))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button { showOverview = false } label: { Text("done", bundle: .module) }
+            }
+        }
+    }
+
+    /// The position of the next exercise after `index` that still has sets to
+    /// do, wrapping round to one skipped earlier; nil when everything is done.
+    private func nextUnfinishedIndex(_ session: WorkoutSession, exerciseIds: [String], after index: Int) -> Int? {
+        guard !exerciseIds.isEmpty else { return nil }
+        let count = exerciseIds.count
+        return (1..<max(count, 1)).lazy
+            .map { (index + $0) % count }
+            .first { i in
+                let id = exerciseIds[i]
+                return session.sets.filter { $0.exerciseId == id }.count < targetSets(for: id, in: session)
+            }
+    }
+
+    private func nextUnfinishedName(_ session: WorkoutSession, exerciseIds: [String], after index: Int) -> String? {
+        nextUnfinishedIndex(session, exerciseIds: exerciseIds, after: index)
+            .flatMap { workoutStore.exercise(byId: exerciseIds[$0])?.name }
     }
 
     // MARK: - Swap (W-3)
