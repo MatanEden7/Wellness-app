@@ -396,7 +396,6 @@ final class DemoSeeder {
 }
 #endif
 
-@MainActor
 extension AppStores {
     /// Rebuilds the pending weekly summary (W1) from this week's logs.
     @MainActor
@@ -406,6 +405,7 @@ extension AppStores {
     }
 }
 
+@MainActor
 struct AppStores {
     let profile: ProfileFeatureStore
     let meals: MealFeatureStore
