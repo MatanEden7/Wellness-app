@@ -75,6 +75,16 @@ struct ExerciseSwapTests {
         #expect(ids == ["b", "alsoRehabs"])
     }
 
+    @Test("timed cardio swaps only for cardio, and strength work never for cardio")
+    func cardioStaysCardio() {
+        let row = ex("row", .horizontalPull, muscle: "Back")
+        let erg = ex("erg", .horizontalPull, muscle: "Cardio", unit: "min", load: .none)
+        let pool = [row, erg, ex("bandRow", .horizontalPull, muscle: "Back", unit: "band", load: .none)]
+        #expect(ExerciseSwap.candidates(for: row, in: pool, profile: nil).map(\.exercise.id) == ["bandRow"])
+        #expect(ExerciseSwap.candidates(for: erg, in: pool + [ex("bike", .isolation, .isolation, muscle: "Cardio", unit: "min")],
+                                        profile: nil).map(\.exercise.id) == ["bike"])
+    }
+
     @Test("every catalog exercise in a generated plan has a swap for a full-gym user")
     func catalogCoverage() {
         let profile = generatorProfile(

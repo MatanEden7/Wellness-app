@@ -41,22 +41,28 @@ public enum ExerciseSwap {
         }
         let originalMuscle = muscle(original)
         let originalLoaded = isLoaded(original)
-        // Rehab work only swaps for rehab work, and the other way round.
+        // Rehab work only swaps for rehab work, timed cardio for cardio, and the
+        // other way round.
         let originalIsRehab = originalMuscle == .rehab
+        let originalIsCardio = WorkoutTemplateGenerator.isTimedCardio(original, canonicalMuscle(original))
 
         var ranked: [(candidate: Candidate, score: Int, index: Int)] = []
         for (index, exercise) in pool.enumerated() {
             guard exercise.id != original.id, !excluding.contains(exercise.id) else { continue }
             let exerciseMuscle = muscle(exercise)
             let samePattern = exercise.pattern == original.pattern
-            if original.pattern == .isolation {
+            if originalIsCardio {
+                // Any cardio stands in for cardio: a bike for a rowing machine.
+            } else if original.pattern == .isolation {
                 // "Isolation" is a catch-all pattern: a curl is not a calf raise,
                 // but a face pull can stand in for a rear-delt raise.
                 guard originalMuscle != nil, exerciseMuscle == originalMuscle else { continue }
             } else {
                 guard samePattern else { continue }
             }
-            guard (exerciseMuscle == .rehab) == originalIsRehab else { continue }
+            guard (exerciseMuscle == .rehab) == originalIsRehab,
+                  WorkoutTemplateGenerator.isTimedCardio(exercise, canonicalMuscle(exercise)) == originalIsCardio
+            else { continue }
             if let profile, !ProfileFit.exerciseFits(exercise, profile) { continue }
 
             let sameMuscle = originalMuscle != nil && exerciseMuscle == originalMuscle

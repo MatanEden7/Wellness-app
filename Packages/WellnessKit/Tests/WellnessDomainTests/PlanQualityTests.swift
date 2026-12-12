@@ -223,6 +223,9 @@ struct PlanQualityTests {
             for exercise in list {
                 let muscle = exercise.primaryMuscle.flatMap { MuscleGroup(legacy: $0) }
                 #expect(muscle != .rehab, "\(day.template.name): rehab drill \(exercise.name) in a training day")
+                // A timed cardio piece (rowing machine, burpees for minutes) can't take sets × reps.
+                #expect(muscle != .cardio && ExerciseUnit(legacy: exercise.unit) != .minutes,
+                        "\(day.template.name): cardio \(exercise.name) in a strength day")
             }
         }
     }

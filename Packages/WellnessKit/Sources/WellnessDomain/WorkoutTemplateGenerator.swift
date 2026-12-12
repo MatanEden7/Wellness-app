@@ -74,6 +74,7 @@ public struct WorkoutTemplateGenerator: Sendable {
     ) -> [(template: WorkoutTemplate, exercises: [TemplateExercise])] {
         let available = allExercises.filter { ProfileFit.exerciseFits($0, profile) }
         if available.isEmpty { return [] }
+        let strength = available.filter { !Self.isTimedCardio($0, catalogMuscleById[$0.id] ?? $0.primaryMuscle) }
 
         func canonicalMuscle(_ exercise: Exercise) -> String? {
             catalogMuscleById[exercise.id] ?? exercise.primaryMuscle
@@ -82,7 +83,7 @@ public struct WorkoutTemplateGenerator: Sendable {
         let scheme = WorkoutProgramming.schemeFor(profile.goal)
         var results: [(WorkoutTemplate, [TemplateExercise])] = []
 
-        for (day, fitted) in trainingDays(available: available, canonicalMuscle: canonicalMuscle).days {
+        for (day, fitted) in trainingDays(available: strength, canonicalMuscle: canonicalMuscle).days {
             let picks = fitted.exercises
 
             let templateId = makeId()
@@ -176,7 +177,9 @@ public struct WorkoutTemplateGenerator: Sendable {
     /// exercises — then a broader split (upper / lower, then full body), which
     /// keeps every day a real workout.
     public func split(allExercises: [Exercise], catalogMuscleById: [String: String] = [:]) -> WorkoutSplit {
-        let available = allExercises.filter { ProfileFit.exerciseFits($0, profile) }
+        let available = allExercises.filter {
+            ProfileFit.exerciseFits($0, profile) && !Self.isTimedCardio($0, catalogMuscleById[$0.id] ?? $0.primaryMuscle)
+        }
         return trainingDays(available: available) { catalogMuscleById[$0.id] ?? $0.primaryMuscle }.split
     }
 
@@ -268,6 +271,12 @@ public struct WorkoutTemplateGenerator: Sendable {
             if !result.contains(chosen) { result.append(chosen) }
         }
         return result
+    }
+
+    /// A rowing machine or burpees for minutes: cardio, which can't take sets ×
+    /// reps, so never part of a strength day.
+    static func isTimedCardio(_ exercise: Exercise, _ muscle: String?) -> Bool {
+        muscle.flatMap { MuscleGroup(legacy: $0) } == .cardio || ExerciseUnit(legacy: exercise.unit) == .minutes
     }
 
     // MARK: - Progression note
