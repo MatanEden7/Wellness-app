@@ -76,6 +76,9 @@ public struct NotificationScheduler: @unchecked Sendable {
     public static let workoutCategoryId = "workout_category"
     public static let sleepCategoryId = "sleep_category"
     public static let sleepStopCategoryId = "sleep_stop_category"
+    /// No actions; registered so the weekly summary's numbers (weight included)
+    /// hide behind the placeholder on a locked screen, like every reminder (SEC-4).
+    public static let weeklySummaryCategoryId = "weekly_summary_category"
 
     public func registerCategories(language: AppLanguage = .english) {
         // Lock-screen previews would otherwise spell out health activity (SEC-4).
@@ -109,7 +112,8 @@ public struct NotificationScheduler: @unchecked Sendable {
         let sleepStop = category(Self.sleepStopCategoryId, [
             action("sleep_stop", "Stop Sleep", "עצרו שינה", []),
         ])
-        center.setCategories([meal, workout, sleep, sleepStop])
+        let weekly = category(Self.weeklySummaryCategoryId, [])
+        center.setCategories([meal, workout, sleep, sleepStop, weekly])
     }
 
     // MARK: - Permission
@@ -330,7 +334,7 @@ public struct NotificationScheduler: @unchecked Sendable {
         guard fireDate > now else { return }
         try await schedule(
             identifier: Self.weeklySummaryIdentifier(week: week), fireDate: fireDate,
-            title: title, body: body, categoryId: "",
+            title: title, body: body, categoryId: Self.weeklySummaryCategoryId,
             soundEnabled: soundEnabled,
             userInfo: [Self.deepLinkKey: WellnessDeepLink.analytics.url.absoluteString]
         )

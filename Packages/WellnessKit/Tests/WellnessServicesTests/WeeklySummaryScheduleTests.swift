@@ -86,6 +86,7 @@ struct WeeklySummaryRequestTests {
         #expect(r.body == "B")
         #expect(r.triggerComponents == DateComponents(year: 2026, month: 3, day: 14, hour: 21, minute: 0, second: 0))
         #expect(r.userInfo == ["deepLink": "wellness://analytics"])
+        #expect(r.category == NotificationScheduler.weeklySummaryCategoryId)   // hidden on a locked screen
         #expect(NotificationScheduler.deepLink(in: ["deepLink": "wellness://analytics"]) == .analytics)
         #expect(NotificationScheduler.deepLink(in: ["eventId": "x"]) == nil)
     }

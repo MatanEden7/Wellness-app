@@ -575,9 +575,10 @@ struct CategoryTests {
         Expected(category: "workout_category", actions: ["workout_start", "workout_snooze"]),
         Expected(category: "sleep_category", actions: ["sleep_start", "sleep_snooze"]),
         Expected(category: "sleep_stop_category", actions: ["sleep_stop"]),
+        Expected(category: "weekly_summary_category", actions: []),
     ]
 
-    @Test("registerCategories registers the four categories with their actions", arguments: [AppLanguage.english, .hebrew])
+    @Test("registerCategories registers the five categories with their actions", arguments: [AppLanguage.english, .hebrew])
     func categoriesAndActions(language: AppLanguage) {
         let rig = Rig()
         rig.scheduler.registerCategories(language: language)
