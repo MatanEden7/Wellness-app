@@ -19,6 +19,9 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
         HKQuantityType(.heartRate),
         HKQuantityType(.restingHeartRate),
         HKQuantityType(.bodyMass),
+        HKQuantityType(.height),
+        HKCharacteristicType(.biologicalSex),
+        HKCharacteristicType(.dateOfBirth),
         HKCategoryType(.sleepAnalysis),
         HKObjectType.workoutType(),
     ]
@@ -93,6 +96,25 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
                 id: $0.uuid.uuidString, date: $0.startDate,
                 kg: $0.quantity.doubleValue(for: .gramUnit(with: .kilo)),
                 isFromThisApp: $0.sourceRevision.source.bundleIdentifier == me) }
+    }
+
+    /// Each value on its own: a refused type throws or reads empty and must not
+    /// hide the others.
+    public func bodyProfile() async throws -> HealthBodyProfile {
+        var out = HealthBodyProfile()
+        if let sex = try? store.biologicalSex().biologicalSex {
+            switch sex {
+            case .male: out.sex = "male"
+            case .female: out.sex = "female"
+            case .other: out.sex = "other"
+            default: out.sex = nil
+            }
+        }
+        out.dateOfBirth = try? store.dateOfBirthComponents()
+        let now = Date()
+        out.heightCm = try? await latest(.height, unit: .meterUnit(with: .centi), .distantPast, now)
+        out.weightKg = try? await latest(.bodyMass, unit: .gramUnit(with: .kilo), .distantPast, now)
+        return out
     }
 
     // MARK: - Writes

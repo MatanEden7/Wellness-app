@@ -194,7 +194,13 @@ public struct CalendarScheduleGenerator: Sendable {
     private static let weekdayFillOrder = [1, 2, 3, 4, 5, 6, 7]
 
     private func getScheduleDays() -> [Int] {
-        let count = min(max(profile.trainingDaysPerWeek, 1), 7)
+        Self.workoutWeekdays(trainingDays: profile.trainingDaysPerWeek)
+    }
+
+    /// The weekdays (1 = Sunday) workouts land on for `trainingDays` a week.
+    /// Public so onboarding's summary can show the week before anything is built.
+    public static func workoutWeekdays(trainingDays: Int) -> [Int] {
+        let count = min(max(trainingDays, 1), 7)
         switch count {
         case 1: return [1] // Sunday
         case 2: return [1, 4] // Sun, Wed

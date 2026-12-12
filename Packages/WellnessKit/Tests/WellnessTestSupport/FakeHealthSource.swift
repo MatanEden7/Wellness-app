@@ -10,6 +10,7 @@ public final class FakeHealthSource: HealthDataSource, @unchecked Sendable {
     public var healthWorkouts: [HealthWorkout] = []
     public var sleep: [HealthSleepSample] = []
     public var weights: [HealthWeightSample] = []
+    public var body: HealthBodyProfile = .empty
 
     public private(set) var authorizationRequests = 0
     public private(set) var savedWorkouts: [(start: Date, end: Date)] = []
@@ -27,6 +28,7 @@ public final class FakeHealthSource: HealthDataSource, @unchecked Sendable {
     public func workouts(from start: Date, to end: Date) async throws -> [HealthWorkout] { healthWorkouts }
     public func sleepSamples(from start: Date, to end: Date) async throws -> [HealthSleepSample] { sleep }
     public func weightSamples(from start: Date, to end: Date) async throws -> [HealthWeightSample] { weights }
+    public func bodyProfile() async throws -> HealthBodyProfile { body }
 
     public func saveWorkout(start: Date, end: Date) async throws { savedWorkouts.append((start, end)) }
     public func saveWeight(kg: Double, at date: Date) async throws { savedWeights.append((kg, date)) }

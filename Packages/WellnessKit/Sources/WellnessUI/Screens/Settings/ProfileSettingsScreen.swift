@@ -18,6 +18,10 @@ public struct ProfileSettingsScreen: View {
     @State private var activityLevel = "moderate"
     @State private var trainingDays = 3
     @State private var experience = "beginner"
+    @State private var sessionMinutes = Preferences.defaultSessionLengthMinutes
+    @State private var equipment: Set<Equipment> = []
+    @State private var exclusions: Set<String> = []
+    @State private var injuries: Set<BodyPart> = []
     @State private var dietType = "omnivore"
     @State private var mealCount = "3"
     @State private var isSaving = false
@@ -87,6 +91,7 @@ public struct ProfileSettingsScreen: View {
                     Text("intermediate", bundle: .module).tag("intermediate")
                     Text("advanced", bundle: .module).tag("advanced")
                 }
+                SessionLengthPicker(minutes: $sessionMinutes)
             } header: {
                 Text("goalsAndTraining", bundle: .module)
             } footer: {
@@ -112,6 +117,14 @@ public struct ProfileSettingsScreen: View {
                 }
             } header: {
                 Text("diet", bundle: .module)
+            }
+
+            // Skipped in onboarding → changed here (O-4).
+            Section {
+                ProfileDetailsEditor(
+                    equipment: $equipment, exclusions: $exclusions, injuries: $injuries,
+                    language: SetupFlags.resolvedContentLanguage()
+                )
             }
 
             let targets = SetupEngine.calculateTargets(
@@ -194,8 +207,12 @@ public struct ProfileSettingsScreen: View {
                 experience = p.trainingExperience
                 dietType = p.dietType
                 mealCount = p.mealCountPerDay
+                equipment = Set(p.equipment.compactMap(Equipment.forProfileId))
+                exclusions = Set(p.exclusions)
+                injuries = Set(p.injuries.compactMap(BodyPart.forProfileId))
             }
             let prefs = Preferences()
+            sessionMinutes = prefs.sessionLengthMinutes
             useCustomGoals = [prefs.calorieOverride, prefs.proteinOverride, prefs.carbsOverride, prefs.fatOverride].contains { $0 != nil }
             kcalText = prefs.calorieOverride.map { String(Int($0)) } ?? ""
             proteinText = prefs.proteinOverride.map { String(Int($0)) } ?? ""
@@ -268,6 +285,9 @@ public struct ProfileSettingsScreen: View {
             || old.trainingDaysPerWeek != new.trainingDaysPerWeek
             || old.trainingExperience != new.trainingExperience
             || old.dietType != new.dietType || old.mealCountPerDay != new.mealCountPerDay
+            || Set(old.equipment) != Set(new.equipment)
+            || Set(old.exclusions) != Set(new.exclusions)
+            || Set(old.injuries) != Set(new.injuries)
     }
 
     private func save() async {
@@ -278,9 +298,10 @@ public struct ProfileSettingsScreen: View {
             sex: sex, ageYears: ageYears, heightCm: heightCm, weightKg: weightKg,
             goal: goal, activityLevel: activityLevel,
             trainingDaysPerWeek: trainingDays, trainingExperience: experience,
-            equipment: existing.equipment, dietType: dietType,
-            mealCountPerDay: mealCount, exclusions: existing.exclusions,
-            injuries: existing.injuries
+            equipment: ProfileDetailsMerge.equipment(existing.equipment, edited: equipment),
+            dietType: dietType, mealCountPerDay: mealCount,
+            exclusions: ProfileDetailsMerge.ids(existing.exclusions, edited: exclusions),
+            injuries: ProfileDetailsMerge.injuries(existing.injuries, edited: injuries)
         )
         do {
             try await profileStore.save(profile)
@@ -291,6 +312,10 @@ public struct ProfileSettingsScreen: View {
         }
 
         let prefs = Preferences()
+        // Session length lives in preferences, not the profile (W-1); it must be
+        // stored before regeneration reads it.
+        let sessionLengthChanged = prefs.sessionLengthMinutes != sessionMinutes
+        prefs.sessionLengthMinutes = sessionMinutes
         if useCustomGoals {
             prefs.calorieOverride = GoalOverride.parse(kcalText, in: Preferences.calorieOverrideRange)
             prefs.proteinOverride = GoalOverride.parse(proteinText, in: Preferences.macroOverrideRange)
@@ -302,7 +327,7 @@ public struct ProfileSettingsScreen: View {
 
         // Changing training days, diet or meals per day must change the plan,
         // not just the numbers (SET-5).
-        if generationInputsChanged(existing, profile) {
+        if generationInputsChanged(existing, profile) || sessionLengthChanged {
             if !(await regenerator.profileChanged(profile)) {
                 Log.setup.error("plan regeneration after profile edit did not complete")
             }

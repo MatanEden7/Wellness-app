@@ -201,6 +201,27 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue.rawValue, forKey: Self.workoutMetricKey) }
     }
 
+    // MARK: - Workout session length (W-1)
+
+    /// How long a generated workout may take, in minutes. Lives here, not in the
+    /// profile: the SwiftData schema stays untouched, and the generator only
+    /// needs it when templates are rebuilt.
+    public static let sessionLengthMinutesKey = "workout_session_minutes"
+    public static let sessionLengthOptions = [30, 45, 60]
+    public static let defaultSessionLengthMinutes = 45
+
+    /// One of `sessionLengthOptions`; anything else stored reads as the default.
+    public var sessionLengthMinutes: Int {
+        get {
+            let v = defaults.integer(forKey: Self.sessionLengthMinutesKey)
+            return Self.sessionLengthOptions.contains(v) ? v : Self.defaultSessionLengthMinutes
+        }
+        set {
+            let v = Self.sessionLengthOptions.contains(newValue) ? newValue : Self.defaultSessionLengthMinutes
+            defaults.set(v, forKey: Self.sessionLengthMinutesKey)
+        }
+    }
+
     // MARK: - Rest timer
 
     private static let defaultRestTimeKey = "default_rest_time"
@@ -247,6 +268,7 @@ public final class Preferences: @unchecked Sendable {
         (globalTimeframeKey, .string),
         (workoutMetricKey, .string),
         (defaultRestTimeKey, .int),
+        (sessionLengthMinutesKey, .int),
         (restTimerSoundKey, .bool), (restTimerVolumeKey, .double),
         (appearanceModeKey, .string), (accentColorHexKey, .string),
         (themePresetKey, .string), (themeCustomPaletteKey, .string),

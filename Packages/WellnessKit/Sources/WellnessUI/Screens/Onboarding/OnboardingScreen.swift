@@ -4,13 +4,17 @@ import WellnessStores
 import WellnessDomain
 import WellnessServices
 
+/// First run (docs/FEATURE_BRIEFS.md §19): welcome → goal and training → body
+/// details (or Apple Health) → optional equipment / diet / injuries → the plan
+/// in plain words → reminder soft-ask, which finishes.
 public struct OnboardingScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(HealthFeatureStore.self) private var health
     @Environment(\.dismiss) private var dismiss
 
     /// The language step is skipped when the release runs in one language (ReleaseScope).
-    private static let firstStep = ReleaseScope.fixedLanguage == nil ? 0 : 1
-    @State private var step = OnboardingScreen.firstStep
+    private static let steps = OnboardingStep.steps(fixedLanguage: ReleaseScope.fixedLanguage)
+    @State private var step = OnboardingScreen.steps[0]
     @State private var language: AppLanguage = ReleaseScope.fixedLanguage
         ?? (Locale.preferredLanguages.first?.hasPrefix("he") == true ? .hebrew : .english)
     @State private var sex = "male"
@@ -21,62 +25,67 @@ public struct OnboardingScreen: View {
     @State private var activityLevel = "moderate"
     @State private var trainingDays = 3
     @State private var experience = "beginner"
-    @State private var selectedEquipment: Set<Equipment> = []
-    @State private var dietType = "omnivore"
-    @State private var mealCount = "3"
-    @State private var exclusions: Set<String> = []
-    @State private var injuries: Set<BodyPart> = []
+    @State private var sessionMinutes = Preferences.defaultSessionLengthMinutes
+    @State private var selectedEquipment = OnboardingDefaults.equipment
+    @State private var dietType = OnboardingDefaults.dietType
+    @State private var mealCount = OnboardingDefaults.mealCount
+    @State private var exclusions = OnboardingDefaults.exclusions
+    @State private var injuries = OnboardingDefaults.injuries
     @State private var generateSchedule = true
     @State private var isSaving = false
     @State private var weightValid = true
     @State private var saveError: String?
+    /// Fat loss was picked first, then the body details ruled it out (O-2).
+    @State private var fatLossWasReset = false
+    @State private var healthFill: HealthFillResult?
+    /// Bumped when Health fills the weight so the field shows the new value.
+    @State private var weightFieldID = 0
 
-    private let totalSteps = 7
+    enum HealthFillResult { case filled, nothing }
 
     public init() {}
 
+    private var stepIndex: Int { Self.steps.firstIndex(of: step) ?? 0 }
+    private var isFirstStep: Bool { stepIndex == 0 }
+
+    /// Progress counts the questions, not the welcome screen.
+    private var progressSteps: [OnboardingStep] { Self.steps.filter { $0 != .welcome } }
+
     public var body: some View {
         VStack(spacing: 0) {
-            ProgressView(value: Double(step + 1 - Self.firstStep), total: Double(totalSteps - Self.firstStep))
-                .padding(.horizontal)
-                .padding(.top, 8)
+            if step != .welcome, let index = progressSteps.firstIndex(of: step) {
+                ProgressView(value: Double(index + 1), total: Double(progressSteps.count))
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+            }
 
             Group {
                 switch step {
-                case 0: languageStep
-                case 1: physicalStep
-                case 2: goalStep
-                case 3: equipmentStep
-                case 4: dietStep
-                case 5: injuryStep
-                default: summaryStep
+                case .language: languageStep
+                case .welcome: welcomeStep
+                case .goal: goalStep
+                case .body: bodyStep
+                case .equipment: equipmentStep
+                case .diet: dietStep
+                case .injuries: injuryStep
+                case .summary: summaryStep
+                case .reminders: remindersStep
                 }
             }
             .animation(.default, value: step)
 
-            HStack {
-                if step > Self.firstStep {
-                    Button { step -= 1 } label: { Text("back", bundle: .module) }
-                        .buttonStyle(.bordered)
-                }
-                Spacer()
-                if step < totalSteps - 1 {
-                    Button { step += 1 } label: { Text("next", bundle: .module) }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(step == 1 && !weightValid)
-                } else {
-                    Button { Task { await save() } } label: { Text("onboardingComplete", bundle: .module) }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isSaving || !weightValid)
-                }
+            if step != .welcome {
+                bottomBar
             }
-            .padding()
         }
-        .navigationTitle(Text("welcome", bundle: .module))
+        .navigationTitle(step == .welcome ? Text(verbatim: "") : Text("welcome", bundle: .module))
         .interactiveDismissDisabled()
         .onChange(of: fatLossRestriction == nil) { _, allowed in
             // The goal can't stay on a choice the person is no longer offered.
-            if !allowed && goal == "fat_loss" { goal = "maintenance" }
+            if !allowed && goal == "fat_loss" {
+                goal = "maintenance"
+                fatLossWasReset = true
+            }
         }
         .alert(
             Text("saveFailedTitle", bundle: .module),
@@ -88,7 +97,59 @@ public struct OnboardingScreen: View {
         }
     }
 
-    // MARK: - Step 0: Language
+    // MARK: - Navigation
+
+    private func go(_ delta: Int) {
+        let next = stepIndex + delta
+        guard Self.steps.indices.contains(next) else { return }
+        step = Self.steps[next]
+    }
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        VStack(spacing: 4) {
+            if step.isSkippable {
+                // Optional details keep a working default (O-4).
+                Button { skipCurrentStep() } label: {
+                    Text("skipChangeLater", bundle: .module)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("onboarding.skip")
+            }
+            HStack {
+                if !isFirstStep {
+                    Button { go(-1) } label: { Text("back", bundle: .module) }
+                        .buttonStyle(.bordered)
+                        .disabled(isSaving)
+                }
+                Spacer()
+                // The reminder step finishes with its own two buttons (O-6).
+                if step != .reminders {
+                    Button { go(1) } label: { Text("next", bundle: .module) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(step == .body && !weightValid)
+                        .accessibilityIdentifier("onboarding.next")
+                }
+            }
+        }
+        .padding()
+    }
+
+    private func skipCurrentStep() {
+        switch step {
+        case .equipment: selectedEquipment = OnboardingDefaults.equipment
+        case .diet:
+            dietType = OnboardingDefaults.dietType
+            mealCount = OnboardingDefaults.mealCount
+            exclusions = OnboardingDefaults.exclusions
+        case .injuries: injuries = OnboardingDefaults.injuries
+        default: break
+        }
+        go(1)
+    }
+
+    // MARK: - Language (only when the release offers a choice)
 
     private var languageStep: some View {
         Form {
@@ -105,38 +166,45 @@ public struct OnboardingScreen: View {
         }
     }
 
-    // MARK: - Step 1: Physical
+    // MARK: - Welcome (O-1)
 
-    private var physicalStep: some View {
-        Form {
-            Section {
-                Picker(String(localized: "onboardingSex", bundle: .module), selection: $sex) {
-                    Text("onboardingMale", bundle: .module).tag("male")
-                    Text("onboardingFemale", bundle: .module).tag("female")
-                    Text("onboardingSexOther", bundle: .module).tag("other")
-                }
-                Stepper(value: $ageYears, in: 13...100) {
-                    HStack {
-                        Text("age", bundle: .module)
-                        Spacer()
-                        Text("\(ageYears)").foregroundStyle(.secondary)
-                    }
-                }
-                Stepper(value: $heightCm, in: 100...250) {
-                    HStack {
-                        Text("height", bundle: .module)
-                        Spacer()
-                        Text("\(heightCm) \(String(localized: "heightUnit", bundle: .module))").foregroundStyle(.secondary)
-                    }
-                }
-                WeightInput(weightKg: $weightKg, isValid: $weightValid)
-            } header: {
-                Text("aboutYou", bundle: .module)
+    private var welcomeStep: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "heart.text.square.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text("wellnessX", bundle: .module)
+                .font(.largeTitle.bold())
+            Text("welcomeValueLine", bundle: .module)
+                .font(.title3)
+                .multilineTextAlignment(.center)
+            Label {
+                Text("welcomePrivacyLine", bundle: .module)
+            } icon: {
+                Image(systemName: "lock.fill")
             }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            Spacer()
+            Button { go(1) } label: {
+                Text("welcomeStart", bundle: .module)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .accessibilityIdentifier("onboarding.start")
+            Text("welcomeTimeHint", bundle: .module)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
+        .multilineTextAlignment(.center)
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - Step 2: Goals + Training
+    // MARK: - Goal + training (O-2, W-1)
 
     private var goalStep: some View {
         Form {
@@ -182,33 +250,91 @@ public struct OnboardingScreen: View {
                     Text("intermediate", bundle: .module).tag("intermediate")
                     Text("advanced", bundle: .module).tag("advanced")
                 }
+                SessionLengthPicker(minutes: $sessionMinutes)
             } header: {
                 Text("training", bundle: .module)
             }
         }
     }
 
-    // MARK: - Step 3: Equipment
+    // MARK: - Body details (O-3)
 
-    private var equipmentStep: some View {
+    private var bodyStep: some View {
         Form {
-            Section {
-                Text("selectEquipment", bundle: .module)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                ForEach(Equipment.allCases, id: \.self) { item in
-                    Toggle(equipmentLabel(item), isOn: Binding(
-                        get: { selectedEquipment.contains(item) },
-                        set: { on in
-                            if on { selectedEquipment.insert(item) }
-                            else { selectedEquipment.remove(item) }
+            if health.isAvailable {
+                Section {
+                    Button { Task { await fillFromHealth() } } label: {
+                        HStack {
+                            Label {
+                                Text("fillFromAppleHealth", bundle: .module)
+                            } icon: {
+                                Image(systemName: "heart.fill").foregroundStyle(.pink)
+                            }
+                            if health.isConnecting {
+                                Spacer()
+                                ProgressView()
+                            }
                         }
-                    ))
+                    }
+                    .disabled(health.isConnecting)
+                    .accessibilityIdentifier("onboarding.fillFromHealth")
+                } footer: {
+                    switch healthFill {
+                    case .filled: Text("healthFilledNote", bundle: .module)
+                    case .nothing: Text("healthNothingToFillNote", bundle: .module)
+                    case nil: Text("fillFromAppleHealthFooter", bundle: .module)
+                    }
                 }
+            }
+            Section {
+                Picker(String(localized: "onboardingSex", bundle: .module), selection: $sex) {
+                    Text("onboardingMale", bundle: .module).tag("male")
+                    Text("onboardingFemale", bundle: .module).tag("female")
+                    Text("onboardingSexOther", bundle: .module).tag("other")
+                }
+                Stepper(value: $ageYears, in: OnboardingBody.ageRange) {
+                    HStack {
+                        Text("age", bundle: .module)
+                        Spacer()
+                        Text("\(ageYears)").foregroundStyle(.secondary)
+                    }
+                }
+                Stepper(value: $heightCm, in: OnboardingBody.heightRange) {
+                    HStack {
+                        Text("height", bundle: .module)
+                        Spacer()
+                        Text("\(heightCm) \(String(localized: "heightUnit", bundle: .module))").foregroundStyle(.secondary)
+                    }
+                }
+                WeightInput(weightKg: $weightKg, isValid: $weightValid)
+                    .id(weightFieldID)
             } header: {
-                Text("onboardingEquipment", bundle: .module)
+                Text("aboutYou", bundle: .module)
+            } footer: {
+                if fatLossWasReset, let restriction = fatLossRestriction {
+                    Text(restriction == .underEighteen ? "fatLossUnderEighteenNote" : "fatLossUnderweightNote", bundle: .module)
+                }
             }
         }
+    }
+
+    /// Asks Health only now, when the person tapped for it (O-3). Manual entry
+    /// stays; whatever Health lacks keeps what is already in the fields.
+    private func fillFromHealth() async {
+        guard let profile = await health.readBodyProfile() else {
+            healthFill = .nothing
+            return
+        }
+        var body = OnboardingBody(sex: sex, ageYears: ageYears, heightCm: heightCm, weightKg: weightKg)
+        let filled = body.apply(profile, now: Date())
+        sex = body.sex
+        ageYears = body.ageYears
+        heightCm = body.heightCm
+        if body.weightKg != weightKg {
+            weightKg = body.weightKg
+            weightFieldID += 1
+        }
+        healthFill = filled > 0 ? .filled : .nothing
     }
 
     private var fatLossRestriction: GoalEligibility.Restriction? {
@@ -223,33 +349,24 @@ public struct OnboardingScreen: View {
         }
     }
 
-    private func equipmentLabel(_ e: Equipment) -> String {
-        switch e {
-        case .bodyweight:  String(localized: "onboardingEquipmentBodyweight", bundle: .module)
-        case .dumbbells:   String(localized: "onboardingEquipmentDumbbells", bundle: .module)
-        case .barbellRack: String(localized: "onboardingEquipmentBarbell", bundle: .module)
-        case .machines:    String(localized: "onboardingEquipmentMachines", bundle: .module)
-        case .bands:       String(localized: "onboardingEquipmentBands", bundle: .module)
-        case .kettlebells: String(localized: "onboardingEquipmentKettlebells", bundle: .module)
-        case .cable:       String(localized: "onboardingEquipmentCable", bundle: .module)
-        case .pullupBar:   String(localized: "onboardingEquipmentPullup", bundle: .module)
+    // MARK: - Equipment (optional, O-4)
+
+    private var equipmentStep: some View {
+        Form {
+            Section {
+                Text("selectEquipment", bundle: .module)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                EquipmentToggles(selection: $selectedEquipment)
+            } header: {
+                Text("onboardingEquipment", bundle: .module)
+            } footer: {
+                Text("onboardingEquipmentDefaultNote", bundle: .module)
+            }
         }
     }
 
-    private func exclusionLabel(_ id: String) -> String {
-        switch id {
-        case "dairy":     String(localized: "onboardingExclusionsDairy", bundle: .module)
-        case "gluten":    String(localized: "onboardingExclusionsGluten", bundle: .module)
-        case "nuts":      String(localized: "onboardingExclusionsNuts", bundle: .module)
-        case "eggs":      String(localized: "onboardingExclusionsEggs", bundle: .module)
-        case "shellfish": String(localized: "onboardingExclusionsShellfish", bundle: .module)
-        case "soy":       String(localized: "onboardingExclusionsSoy", bundle: .module)
-        case "sesame":    String(localized: "onboardingExclusionsSesame", bundle: .module)
-        default:          id.capitalized
-        }
-    }
-
-    // MARK: - Step 4: Diet
+    // MARK: - Diet (optional, O-4)
 
     private var dietStep: some View {
         Form {
@@ -277,26 +394,14 @@ public struct OnboardingScreen: View {
                 Text("onboardingMealsPerDay", bundle: .module)
             }
             Section {
-                ForEach(FoodTag.allergens, id: \.self) { tag in
-                    if let exId = tag.exclusionId {
-                        Toggle(isOn: Binding(
-                            get: { exclusions.contains(exId) },
-                            set: { on in
-                                if on { exclusions.insert(exId) }
-                                else { exclusions.remove(exId) }
-                            }
-                        )) {
-                            Text(exclusionLabel(exId))
-                        }
-                    }
-                }
+                ExclusionToggles(selection: $exclusions)
             } header: {
                 Text("onboardingExclusions", bundle: .module)
             }
         }
     }
 
-    // MARK: - Step 5: Injuries
+    // MARK: - Injuries (optional, O-4)
 
     private var injuryStep: some View {
         Form {
@@ -304,70 +409,119 @@ public struct OnboardingScreen: View {
                 Text("selectInjuries", bundle: .module)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                ForEach(BodyPart.allCases, id: \.self) { part in
-                    Toggle(part.label(language), isOn: Binding(
-                        get: { injuries.contains(part) },
-                        set: { on in
-                            if on { injuries.insert(part) }
-                            else { injuries.remove(part) }
-                        }
-                    ))
-                }
+                InjuryToggles(selection: $injuries, language: language)
             } header: {
                 Text("onboardingInjuries", bundle: .module)
             }
         }
     }
 
-    // MARK: - Step 6: Summary
+    // MARK: - Summary (O-5, O-8)
 
-    private var summaryStep: some View {
-        let targets = SetupEngine.calculateTargets(
+    private var targets: NutritionTargets {
+        SetupEngine.calculateTargets(
             sex: sex, weightKg: weightKg, heightCm: heightCm,
             ageYears: ageYears, goal: goal, activityLevel: activityLevel,
             dietType: dietType
         )
+    }
+
+    private var summaryStep: some View {
+        let targets = targets
+        let week = OnboardingWeekPlan(trainingDays: trainingDays, sessionMinutes: sessionMinutes, mealCount: mealCount)
         return Form {
             Section {
-                LabeledContent(String(localized: "onboardingSummarySex", bundle: .module), value: sexLabel(sex))
-                LabeledContent(String(localized: "onboardingSummaryAge", bundle: .module), value: "\(ageYears)")
-                LabeledContent(String(localized: "onboardingSummaryHeight", bundle: .module), value: "\(heightCm) \(String(localized: "heightUnit", bundle: .module))")
-                LabeledContent(String(localized: "onboardingSummaryWeight", bundle: .module), value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", weightKg))
-            } header: {
-                Text("yourProfile", bundle: .module)
+                PlanDayCard(kcal: Int(targets.calorieTarget), proteinG: Int(targets.proteinG))
+                    .frame(maxWidth: .infinity)
             }
             Section {
-                LabeledContent(String(localized: "onboardingBMR", bundle: .module), value: "\(Int(targets.bmr)) \(String(localized: "kcal", bundle: .module))")
-                LabeledContent(String(localized: "onboardingTDEE", bundle: .module), value: "\(Int(targets.tdee)) \(String(localized: "kcal", bundle: .module))")
-                LabeledContent(String(localized: "calorieTarget", bundle: .module), value: "\(Int(targets.calorieTarget)) \(String(localized: "kcal", bundle: .module))")
-                LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(Int(targets.proteinG)))
-                LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(Int(targets.fatG)))
-                LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(Int(targets.carbsG)))
+                PlanWeekCard(week: week)
+                    .frame(maxWidth: .infinity)
             } header: {
-                Text("computedTargets", bundle: .module)
+                Text("yourWeek", bundle: .module)
+            }
+            Section {
+                DisclosureGroup {
+                    LabeledContent(String(localized: "onboardingBMR", bundle: .module), value: "\(Int(targets.bmr)) \(String(localized: "kcal", bundle: .module))")
+                    LabeledContent(String(localized: "onboardingTDEE", bundle: .module), value: "\(Int(targets.tdee)) \(String(localized: "kcal", bundle: .module))")
+                    LabeledContent(String(localized: "calorieTarget", bundle: .module), value: "\(Int(targets.calorieTarget)) \(String(localized: "kcal", bundle: .module))")
+                    LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(Int(targets.proteinG)))
+                    LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(Int(targets.fatG)))
+                    LabeledContent(String(localized: "carbs", bundle: .module), value: gramsValue(Int(targets.carbsG)))
+                    Text("howWeCalculatedExplanation", bundle: .module)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    LabeledContent(String(localized: "onboardingSummarySex", bundle: .module), value: sexLabel(sex))
+                    LabeledContent(String(localized: "onboardingSummaryAge", bundle: .module), value: "\(ageYears)")
+                    LabeledContent(String(localized: "onboardingSummaryHeight", bundle: .module), value: "\(heightCm) \(String(localized: "heightUnit", bundle: .module))")
+                    LabeledContent(String(localized: "onboardingSummaryWeight", bundle: .module), value: String(format: "%.1f \(String(localized: "kg", bundle: .module))", weightKg))
+                } label: {
+                    Text("howWeCalculated", bundle: .module)
+                }
+                .accessibilityIdentifier("onboarding.howWeCalculated")
             }
             Section {
                 Toggle(String(localized: "generateSchedule", bundle: .module), isOn: $generateSchedule)
-            }
-            if isSaving {
-                Section {
-                    HStack {
-                        ProgressView()
-                        Text("settingUpPlan", bundle: .module)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            } footer: {
+                // Not medical advice, on the screen that gives the numbers (O-8).
+                Text("notMedicalAdvice", bundle: .module)
+                    .accessibilityIdentifier("onboarding.notMedicalAdvice")
             }
         }
     }
 
+    // MARK: - Reminder soft-ask (O-6)
+
+    private var remindersStep: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "bell.badge.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text("remindersAskTitle", bundle: .module)
+                .font(.title2.bold())
+            Text("remindersAskBody", bundle: .module)
+                .foregroundStyle(.secondary)
+            ExampleReminderCard(minutes: sessionMinutes)
+            Spacer()
+            if isSaving {
+                HStack {
+                    ProgressView()
+                    Text("settingUpPlan", bundle: .module)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Button { Task { await save(askForReminders: true) } } label: {
+                Text("allowReminders", bundle: .module)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(isSaving || !weightValid)
+            .accessibilityIdentifier("onboarding.allowReminders")
+            Button { Task { await save(askForReminders: false) } } label: {
+                Text("notNow", bundle: .module)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderless)
+            .disabled(isSaving || !weightValid)
+            .accessibilityIdentifier("onboarding.notNow")
+        }
+        .multilineTextAlignment(.center)
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     // MARK: - Save
 
-    private func save() async {
+    private func save(askForReminders: Bool) async {
         isSaving = true
         defer { isSaving = false }
         SetupFlags.applyLanguage(language)
         UserDefaults.standard.set(generateSchedule, forKey: SetupFlags.wantsScheduleKey)
+        // Setup builds the templates from this as soon as the profile exists (W-1).
+        Preferences().sessionLengthMinutes = sessionMinutes
         let profile = SetupEngine.createUserProfile(
             sex: sex,
             ageYears: ageYears,
@@ -383,17 +537,125 @@ public struct OnboardingScreen: View {
             exclusions: Array(exclusions),
             injuries: injuries.map(\.profileId)
         )
-        // Ask before the plan exists: reminders are scheduled as soon as setup
-        // finishes, and requests added without permission are dropped (NTF-3).
+        // Only after the soft-ask said yes (O-6), and before the plan exists:
+        // reminders are scheduled as soon as setup finishes, and requests added
+        // without permission are dropped (NTF-3).
         #if canImport(UserNotifications)
-        _ = try? await NotificationScheduler().requestPermission()
+        if askForReminders {
+            _ = try? await NotificationScheduler().requestPermission()
+        }
         #endif
+        SetupFlags.setPlanRevealPending(true)
         do {
             try await profileStore.save(profile)
             dismiss()
         } catch {
+            SetupFlags.setPlanRevealPending(false)
             Log.setup.error("profile save failed: \(error.localizedDescription, privacy: .public)")
             saveError = error.localizedDescription
         }
+    }
+}
+
+// MARK: - Plain-language plan cards (O-5, reused by the plan reveal)
+
+/// "Your day: 2,100 kcal, 140 g protein" — the numbers that matter, no jargon.
+struct PlanDayCard: View {
+    let kcal: Int
+    let proteinG: Int
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("yourDayHeader", bundle: .module)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text("yourDayTargets \(kcal.formatted()) \(proteinG.formatted())", bundle: .module)
+                .font(.title3.bold())
+                .multilineTextAlignment(.center)
+        }
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("plan.day")
+    }
+}
+
+/// The week at a glance: workout days, minutes, meals and sleep.
+struct PlanWeekCard: View {
+    let week: OnboardingWeekPlan
+    var sleepHours = Int(Preferences.defaultSleepGoalHours)
+
+    var body: some View {
+        VStack(spacing: 10) {
+            WeekdayStrip(highlighted: Set(week.workoutWeekdays))
+            Text("\(week.workoutsPerWeek) workouts a week", bundle: .module)
+                .font(.headline)
+            Text("\(week.sessionMinutes) min per workout", bundle: .module)
+                .foregroundStyle(.secondary)
+            if let meals = week.mealsPerDay {
+                Text("\(meals) meals a day", bundle: .module)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("if168", bundle: .module)
+                    .foregroundStyle(.secondary)
+            }
+            Text("\(sleepHours) hours of sleep a night", bundle: .module)
+                .foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("plan.week")
+    }
+}
+
+/// Seven day initials, Sunday first; workout days filled.
+struct WeekdayStrip: View {
+    let highlighted: Set<Int>
+    @Environment(\.locale) private var locale
+
+    private var symbols: [String] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.locale = locale
+        return cal.veryShortWeekdaySymbols
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(symbols.enumerated()), id: \.offset) { index, symbol in
+                let on = highlighted.contains(index + 1)
+                Text(symbol)
+                    .font(.caption.bold())
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(on ? Color.accentColor : Color.secondary.opacity(0.15)))
+                    .foregroundStyle(on ? Color.white : Color.secondary)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// What a reminder looks like, so "allow" is an informed yes (O-6).
+struct ExampleReminderCard: View {
+    let minutes: Int
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "figure.strengthtraining.traditional")
+                .font(.title3)
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.accentColor))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("wellnessX", bundle: .module)
+                    .font(.footnote.bold())
+                Text("exampleWorkoutReminder \(minutes)", bundle: .module)
+                    .font(.footnote)
+                    .multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(.thinMaterial))
+        .accessibilityElement(children: .combine)
     }
 }

@@ -68,6 +68,23 @@ public final class HealthFeatureStore {
         return true
     }
 
+    /// "Fill from Apple Health" in onboarding (O-3): asks for permission (the
+    /// system sheet shows only the first time) and reads sex, birth date, height
+    /// and weight. Doesn't turn on the ongoing connection — that stays a choice
+    /// in Settings. Nil when Health is unavailable or the request failed.
+    public func readBodyProfile() async -> HealthBodyProfile? {
+        guard let source, source.isAvailable else { return nil }
+        isConnecting = true
+        defer { isConnecting = false }
+        do {
+            try await source.requestAuthorization()
+            return try await source.bodyProfile()
+        } catch {
+            Self.log.error("health body profile failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     /// Stops reading and writing. Data already written to Health stays there (the
     /// user manages it in the Health app); imports disappear from the app.
     public func disconnect() {
