@@ -17,7 +17,8 @@ extension AnalyticsSnapshot {
         var byDay: [Int: DailyNutrition] = [:]
         for meal in meals {
             var day = byDay[meal.date]
-                ?? DailyNutrition(dateInt: meal.date, kcal: 0, protein: 0, carbs: 0, fat: 0, logged: true)
+                ?? DailyNutrition(dateInt: meal.date, kcal: 0, protein: 0, carbs: 0, fat: 0, logged: true, mealCount: 0)
+            day.mealCount = (day.mealCount ?? 0) + 1
             day.kcal += meal.totalKcal
             day.protein += meal.totalProtein
             day.carbs += meal.totalCarbs

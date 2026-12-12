@@ -45,7 +45,7 @@ private func personalBestInsights(_ view: AnalyticsView) -> [Insight] {
 
 private func proteinShortfall(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.proteinGoal, goal > 0 else { return nil }
-    guard let recent = view.protein.tailAverage(7), view.protein.observedCount >= 2 else { return nil }
+    guard let recent = view.completeProtein.tailAverage(7), view.completeProtein.observedCount >= 2 else { return nil }
     guard recent < goal * 0.85 else { return nil }
     return Insight(kind: .proteinShortfall, tone: .warning,
                    values: ["actual": recent, "goal": goal], priority: 70)
@@ -53,7 +53,7 @@ private func proteinShortfall(_ view: AnalyticsView) -> Insight? {
 
 private func calorieDrift(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.calorieGoal, goal > 0 else { return nil }
-    guard let recent = view.calories.tailAverage(7), view.calories.observedCount >= 3 else { return nil }
+    guard let recent = view.completeCalories.tailAverage(7), view.completeCalories.observedCount >= 3 else { return nil }
     let ratio = recent / goal
     guard ratio <= 0.85 || ratio >= 1.15 else { return nil }
     return Insight(kind: .calorieDrift, tone: .neutral,

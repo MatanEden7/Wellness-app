@@ -77,4 +77,89 @@ struct RecentInsightsTests {
         #expect(protein.values["actual"] == 80)
         #expect(protein.values["goal"] == 150)
     }
+
+    // MARK: - BR-1: partly logged days never read as eating too little
+
+    private let targets = GoalTargets(calorieGoal: 2000, proteinGoal: 150)
+
+    /// One meal per item list on each of the last seven days.
+    private func week(_ meals: [(kcal: Double, protein: Double)]) -> [Meal] {
+        (0..<7).flatMap { offset -> [Meal] in
+            let day = Calendar.wellnessGregorian.date(byAdding: .day, value: -offset, to: referenceNow)!
+            return meals.enumerated().map { i, m in
+                Fixture.meal(id: "m\(offset)-\(i)", date: DateHelpers.dateToInt(day),
+                             items: [Fixture.mealItem(kcal: m.kcal, protein: m.protein)])
+            }
+        }
+    }
+
+    private func insights(_ meals: [Meal]) -> [Insight] {
+        let snap = AnalyticsSnapshot(meals: meals, sessions: [], sleep: [], weighIns: [], exercises: [])
+        return RecentInsights.compute(snapshot: snap, targets: targets, now: referenceNow, calendar: .wellnessGregorian)
+    }
+
+    @Test("a week with only breakfast logged gives no calorie or protein warning")
+    func breakfastOnlyWeekIsQuiet() {
+        let found = insights(week([(kcal: 400, protein: 20)])).map(\.kind)
+        #expect(!found.contains(.calorieDrift))
+        #expect(!found.contains(.proteinShortfall))
+    }
+
+    @Test("a genuinely low week (several meals a day) still gets both nudges")
+    func genuinelyLowWeekStillWarns() throws {
+        let found = insights(week([(kcal: 400, protein: 20), (kcal: 500, protein: 25), (kcal: 300, protein: 15)]))
+        let calories = try #require(found.first { $0.kind == .calorieDrift })
+        #expect(calories.values["actual"] == 1200 && calories.values["direction"] == -1)
+        let protein = try #require(found.first { $0.kind == .proteinShortfall })
+        #expect(protein.values["actual"] == 60)
+    }
+
+    @Test("one big meal worth half the target counts as a complete day")
+    func oneBigMealIsComplete() throws {
+        let found = insights(week([(kcal: 1100, protein: 60)]))
+        #expect(found.contains { $0.kind == .calorieDrift })
+        #expect(found.contains { $0.kind == .proteinShortfall })
+    }
+
+    @Test("partial days are left out of the average, complete ones still count")
+    func partialDaysAreSkipped() throws {
+        // Four complete on-target days plus three breakfast-only days.
+        var meals = week([(kcal: 1000, protein: 75), (kcal: 1000, protein: 75)])
+        let breakfastDays = Set((0..<3).map { offset in
+            DateHelpers.dateToInt(Calendar.wellnessGregorian.date(byAdding: .day, value: -offset, to: referenceNow)!)
+        })
+        meals.removeAll { breakfastDays.contains($0.date) && $0.id.hasSuffix("-1") }
+        meals = meals.map { m in
+            guard breakfastDays.contains(m.date) else { return m }
+            return Fixture.meal(id: m.id, date: m.date, items: [Fixture.mealItem(kcal: 300, protein: 15)])
+        }
+        let found = insights(meals).map(\.kind)
+        #expect(!found.contains(.calorieDrift))
+        #expect(!found.contains(.proteinShortfall))
+    }
+
+    @Test("the snapshot counts meals per day")
+    func snapshotCountsMeals() {
+        let snap = AnalyticsSnapshot(meals: week([(kcal: 1, protein: 1), (kcal: 1, protein: 1)]),
+                                     sessions: [], sleep: [], weighIns: [], exercises: [])
+        #expect(snap.nutrition.allSatisfy { $0.mealCount == 2 })
+    }
+
+    @Test("complete day rule", arguments: [
+        (1, 999.0, false), (1, 1000.0, true), (2, 100.0, true), (0, 0.0, false),
+    ])
+    func completeDayRule(meals: Int, kcal: Double, complete: Bool) {
+        let day = DailyNutrition(dateInt: 1, kcal: kcal, protein: 0, carbs: 0, fat: 0, logged: true, mealCount: meals)
+        #expect(day.isComplete(calorieGoal: 2000) == complete)
+    }
+
+    @Test("without a calorie target one meal is not a complete day; unknown counts are trusted")
+    func completeDayEdgeCases() {
+        let one = DailyNutrition(dateInt: 1, kcal: 3000, protein: 0, carbs: 0, fat: 0, logged: true, mealCount: 1)
+        #expect(!one.isComplete(calorieGoal: nil))
+        let unknown = DailyNutrition(dateInt: 1, kcal: 10, protein: 0, carbs: 0, fat: 0, logged: true)
+        #expect(unknown.isComplete(calorieGoal: 2000))
+        let notLogged = DailyNutrition(dateInt: 1, kcal: 0, protein: 0, carbs: 0, fat: 0, logged: false, mealCount: 3)
+        #expect(!notLogged.isComplete(calorieGoal: 2000))
+    }
 }
