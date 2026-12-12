@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import WellnessModels
+import WellnessDomain
 import WellnessTestSupport
 @testable import WellnessStores
 
@@ -42,5 +43,38 @@ struct AnalyticsLoadTests {
         await h.analytics.loadInsights(exercises: [], targets: GoalTargets(calorieGoal: 2000), now: referenceNow)
         #expect(h.analytics.insights.isEmpty)
         #expect(h.analytics.insightReadiness?.remainingDays == 3)
+    }
+
+    /// A week of low-protein meals (two a day, so the days are complete).
+    @MainActor private func lowProteinWeek(_ h: StoreHarness) async throws {
+        for offset in 0..<7 {
+            let day = Calendar.wellnessGregorian.date(byAdding: .day, value: -offset, to: referenceNow)!
+            for i in 0..<2 {
+                try await h.data.insertMeal(Fixture.meal(
+                    id: "m\(offset)-\(i)", date: DateHelpers.dateToInt(day),
+                    items: [Fixture.mealItem(id: "i\(offset)-\(i)", mealId: "m\(offset)-\(i)", kcal: 1000, protein: 30)]))
+            }
+        }
+    }
+
+    @Test("a dismissed insight leaves at once and stays out on the next load (I-5)")
+    @MainActor func dismissedInsightStaysHidden() async throws {
+        let h = try StoreHarness()
+        try await lowProteinWeek(h)
+        let targets = GoalTargets(calorieGoal: 2000, proteinGoal: 150)
+        await h.analytics.loadInsights(exercises: [], targets: targets, now: referenceNow)
+        let protein = try #require(h.analytics.insights.first { $0.kind == .proteinShortfall })
+
+        h.analytics.hideInsight(protein)
+        #expect(!h.analytics.insights.contains { $0.kind == .proteinShortfall })
+
+        var dismissals = InsightDismissals()
+        dismissals.dismiss(protein, now: referenceNow)
+        await h.analytics.loadInsights(exercises: [], targets: targets, now: referenceNow, dismissals: dismissals)
+        #expect(!h.analytics.insights.contains { $0.kind == .proteinShortfall })
+
+        let weekLater = referenceNow.addingTimeInterval(InsightDismissals.cooldown)
+        await h.analytics.loadInsights(exercises: [], targets: targets, now: weekLater, dismissals: dismissals)
+        #expect(h.analytics.insights.contains { $0.kind == .proteinShortfall }, "back after the cooldown")
     }
 }

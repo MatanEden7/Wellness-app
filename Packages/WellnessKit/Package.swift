@@ -105,7 +105,7 @@ let package = Package(
         ),
         .testTarget(
             name: "WellnessStoresTests",
-            dependencies: ["WellnessStores", "WellnessModels", "WellnessPersistence", "WellnessServices", "WellnessTestSupport"]
+            dependencies: ["WellnessStores", "WellnessModels", "WellnessDomain", "WellnessPersistence", "WellnessServices", "WellnessTestSupport"]
         ),
         .testTarget(
             name: "WellnessUITests",
