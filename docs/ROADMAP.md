@@ -37,7 +37,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | Id | Item | Pri | Size | Owner |
 |---|---|---|---|---|
 | F1 | **Quick add**: log calories (optional protein / carbs / fat) without picking a food, for anything missing from the catalog | P0 | S | **[DONE 2026-12-12]** |
-| F2 | **Copy a day or a meal** ("same as yesterday") into another day | P1 | S | |
+| F2 | **Copy a day or a meal** ("same as yesterday") into another day | P1 | S | **[DONE 2026-12-12]** |
 | F3 | **Hold back for Pro**: FF `proThemeEditor` and `proMicronutrients` = `false` (keep the 3 preset themes free). Long analytics and the adaptive target stay free (decided 2026-12-12). Hidden, so they can return as paid features without taking anything away | P1 | S | **[DONE 2026-12-12]** |
 | F4 | **One reset button** (FR-E): merge Delete Profile and Delete All Data into one clear action | P1 | S | **me** (pick wording) **[DONE 2026-12-12]** |
 | I-1 | **Fix insights on partly logged days** (BR-1): count only days that look complete | P0 | S | **[DONE 2026-12-12]** |
@@ -52,7 +52,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | L2 | Fill `LegalInfo` (name, email), build and publish `site/`, set privacy / accessibility URLs | P0 | S | **me** + Claude |
 | L3 | App Store Connect: privacy label, age rating, regulatory status, non-trader (Israel only), store texts from `docs/STORE_LISTING.md` | P0 | S | **me** |
 | L4 | Screenshots (6.9", Hebrew) from the screenshot tour | P0 | S | |
-| Q1–Q4 | **Barcode scanning** — see Epic Q below. Biggest gap against Hebrew calorie apps | P1 | M | Q1 **[DONE 2026-12-12]**, Q2–Q4 open |
+| Q1–Q4 | **Barcode scanning** — see Epic Q below. Biggest gap against Hebrew calorie apps | P1 | M | **[DONE 2026-12-12]** |
 | L5 | Grow the Israeli food catalog: check Tzameret (Ministry of Health) licence, then import common Israeli foods | P1 | M | **me** (licence) + Claude |
 | L6 | Feedback button in Settings (pre-filled email or form) | P1 | S | **[DONE 2026-12-12]** |
 | L7 | TestFlight beta, 20–50 people, 1–2 weeks; Release build tested on the iOS 18 phone | P0 | M | **me** |
@@ -73,8 +73,8 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | M2 | 5–10 user interviews; "how disappointed would you be" survey after ~14 days | P0 | S | **me** |
 | P1 | **iCloud sync on** (groundwork done, `ReleaseScope.syncsToICloud`). Ask App Review about guideline 5.1.3(ii) first; steps in `docs/ICLOUD_SYNC.md` | P1 | M | **me** (ask Apple) + Claude |
 | M3 | Optional opt-in anonymous usage stats (e.g. TelemetryDeck); privacy label and policy updated in the same release | P2 | S | **me** (decide) |
-| W1 | **Weekly summary** notification (Saturday night or Sunday morning): workouts, average kcal, weight change, from existing insights | P1 | S | |
-| W2 | **Shabbat mode**: no reminders from Friday afternoon to Saturday night (fixed times or by city), built on quiet hours | P1 | S | **me** (times) |
+| W1 | **Weekly summary** notification (Saturday night or Sunday morning): workouts, average kcal, weight change, from existing insights | P1 | S | **[DONE 2026-12-12]** |
+| W2 | **Shabbat mode**: no reminders from Friday afternoon to Saturday night (fixed times or by city), built on quiet hours | P1 | S | **me** (times) **[DONE 2026-12-12]** |
 | W-3 | **Swap exercise** in a session and a template (same pattern, available equipment) | P1 | M | |
 | I-2 | One action per insight (protein → high-protein foods, sleep → bedtime reminder, …) | P1 | M | **[DONE 2026-12-12]** |
 | I-5 | Insight cooldown + "not relevant" dismiss | P2 | S | **[DONE 2026-12-12]** |

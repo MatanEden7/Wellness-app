@@ -4,6 +4,21 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-12 — Barcode scanning, copy a day, Shabbat mode, weekly summary
+
+- **Barcode scanning** in the food picker and food editor: your own foods first, then
+  Open Food Facts (only the barcode number is sent); a product found online opens the
+  editor for review; not found or offline → manual entry with the barcode saved. Privacy
+  policy, site and store listing updated. Editing a food no longer drops its barcode.
+- **Copy a day or a meal** to any date; an empty day offers to copy the previous day.
+- **Shabbat mode** (off by default): no reminders Friday 16:00 → Saturday 20:00,
+  editable; reminders inside are skipped, the rest timer isn't affected.
+- **Weekly summary** (on by default) Saturday 21:00, after Shabbat: workouts, average
+  calories on complete days, weight change; skipped in weeks with under 3 logged days;
+  numbers hidden on the lock screen.
+- Notification settings: lead times and rest time through catalog keys, plural Hebrew
+  action buttons, accurate quiet-hours text.
+
 ## 2026-12-12 — Onboarding, workout plans, quick add, Pro hold-backs
 
 - **Onboarding** redesigned: welcome screen, goal first, "Fill from Apple Health",
