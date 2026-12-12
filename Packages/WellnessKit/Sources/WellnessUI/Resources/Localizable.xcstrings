@@ -3911,7 +3911,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זמן מנוחה ברירת מחדל"
+            "value": "זמן מנוחה קבוע"
           }
         }
       }
@@ -4704,13 +4704,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable Notifications"
+            "value": "Notifications are off. Turn them on in Settings to get your reminders."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל התראות"
+            "value": "ההתראות כבויות. הפעילו אותן בהגדרות כדי לקבל תזכורות."
           }
         }
       }
@@ -11674,13 +11674,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Don't send notifications during these hours"
+            "value": "Reminders that fall in these hours arrive when they end."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אל תשלח התראות בשעות אלו"
+            "value": "תזכורות שחלות בשעות אלו יגיעו בסיומן."
           }
         }
       }
@@ -13714,13 +13714,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play sound for notifications"
+            "value": "Play a sound with reminders"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השמע צליל להתראות"
+            "value": "השמעת צליל עם התזכורות"
           }
         }
       }
@@ -16593,7 +16593,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל שעות שקטות"
+            "value": "הפעלת שעות שקטות"
           }
         }
       }
@@ -24496,6 +24496,376 @@
           "stringUnit": {
             "state": "translated",
             "value": "אפליקציית Mail לא מוגדרת באייפון. הדביקו את %@ בכל אפליקציית מייל ושלחו לנו את המשוב."
+          }
+        }
+      }
+    },
+    "weeklySummaryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע שלכם"
+          }
+        }
+      }
+    },
+    "weeklySummaryTitleGoalMet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You hit your training goal this week 💪"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמדתם ביעד האימונים השבוע 💪"
+          }
+        }
+      }
+    },
+    "weeklySummaryWorkouts %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 workout"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workouts"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "אימון אחד"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שני אימונים"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld אימונים"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "weeklySummaryKcal %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kcal a day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ קק\"ל ביום"
+          }
+        }
+      }
+    },
+    "weeklySummaryWeight %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weight %@ kg"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל %@ ק\"ג"
+          }
+        }
+      }
+    },
+    "weeklySummaryWeightSteady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weight steady"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל יציב"
+          }
+        }
+      }
+    },
+    "weeklySummaryBody %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week: %@. Tap to see the full picture."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע: %@. הקישו לתמונה המלאה."
+          }
+        }
+      }
+    },
+    "weeklySummary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly Summary"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיכום שבועי"
+          }
+        }
+      }
+    },
+    "weeklySummaryToggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly summary"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיכום שבועי"
+          }
+        }
+      }
+    },
+    "weeklySummaryDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saturday night, after Shabbat: a short look back at your week. Weeks with almost no logs are skipped."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במוצאי שבת: מבט קצר על השבוע שלכם. בשבוע כמעט בלי תיעוד לא נשלח סיכום."
+          }
+        }
+      }
+    },
+    "shabbatMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shabbat Mode"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצב שבת"
+          }
+        }
+      }
+    },
+    "shabbatModeToggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reminders on Shabbat"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלי תזכורות בשבת"
+          }
+        }
+      }
+    },
+    "shabbatStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shabbat begins (Friday)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כניסת שבת (שישי)"
+          }
+        }
+      }
+    },
+    "shabbatEnd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shabbat ends (Saturday)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צאת שבת (שבת)"
+          }
+        }
+      }
+    },
+    "shabbatModeDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reminders from Shabbat's start until it ends. Reminders in that time are skipped, not sent afterwards. The workout rest timer is not affected."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח תזכורות מכניסת השבת ועד צאתה. תזכורות שחלות בזמן הזה לא יישלחו גם אחר כך. טיימר המנוחה באימון לא מושפע."
+          }
+        }
+      }
+    },
+    "reminderLeadTime %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld min before"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld דק׳ לפני"
+          }
+        }
+      }
+    },
+    "reminderOnTime %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: on time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: בזמן"
+          }
+        }
+      }
+    },
+    "restSeconds %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld שנ׳"
+          }
+        }
+      }
+    },
+    "timingDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long before each event its reminder arrives."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כמה זמן לפני כל אירוע תגיע התזכורת."
+          }
+        }
+      }
+    },
+    "openSystemSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ההגדרות"
           }
         }
       }

@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 import Testing
 import WellnessModels
+import WellnessServices
 import WellnessStores
 import WellnessTestSupport
 @testable import WellnessUI
@@ -23,6 +24,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case eventSchedulingNew, eventSchedulingEdit, addSleepNew, addSleepEdit, bodyWeightSheet
     // Pro features switched on (ReleaseScope `pro…` flags are false in the shipped build)
     case settingsPro, appearancePro, advancedThemePro, mealsPro
+    // Notification settings with Shabbat mode on (its time pickers showing)
+    case notificationsShabbat
 
     var testDescription: String { rawValue }
 
@@ -84,6 +87,11 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .appearancePro: return AnyView(AppearanceSettingsScreen().environment(\.proFeatures, .allOn))
         case .advancedThemePro: return AnyView(AdvancedThemeScreen().environment(\.proFeatures, .allOn))
         case .mealsPro: return AnyView(MealsScreen().environment(\.proFeatures, .allOn))
+        case .notificationsShabbat:
+            let store = NotificationPreferencesStore(defaults: TestDefaults.make())
+            store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
+            return AnyView(NotificationSettingsScreen(
+                prefsStore: store, scheduler: NotificationScheduler(center: RecordingNotificationCenter())))
         }
     }
 

@@ -76,6 +76,9 @@ public struct NotificationScheduler: @unchecked Sendable {
     public static let workoutCategoryId = "workout_category"
     public static let sleepCategoryId = "sleep_category"
     public static let sleepStopCategoryId = "sleep_stop_category"
+    /// No actions; registered so the weekly summary's numbers (weight included)
+    /// hide behind the placeholder on a locked screen, like every reminder (SEC-4).
+    public static let weeklySummaryCategoryId = "weekly_summary_category"
 
     public func registerCategories(language: AppLanguage = .english) {
         // Lock-screen previews would otherwise spell out health activity (SEC-4).
@@ -95,21 +98,22 @@ public struct NotificationScheduler: @unchecked Sendable {
         // opens the app: it needs the session screen.
         let meal = category(Self.mealCategoryId, [
             action("meal_approve", "Ate it", "אכלתי", []),
-            action("meal_remove", "Skip today", "דלג היום", [.destructive]),
+            action("meal_remove", "Skip today", "דלגו היום", [.destructive]),
             action("meal_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
         ])
         let workout = category(Self.workoutCategoryId, [
-            action("workout_start", "Start Workout", "התחל אימון"),
+            action("workout_start", "Start Workout", "התחילו אימון"),
             action("workout_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
         ])
         let sleep = category(Self.sleepCategoryId, [
-            action("sleep_start", "Start Sleep", "התחל שינה", []),
+            action("sleep_start", "Start Sleep", "התחילו שינה", []),
             action("sleep_snooze", "Snooze 30m", "נודניק 30 דק׳", []),
         ])
         let sleepStop = category(Self.sleepStopCategoryId, [
-            action("sleep_stop", "Stop Sleep", "עצור שינה", []),
+            action("sleep_stop", "Stop Sleep", "עצרו שינה", []),
         ])
-        center.setCategories([meal, workout, sleep, sleepStop])
+        let weekly = category(Self.weeklySummaryCategoryId, [])
+        center.setCategories([meal, workout, sleep, sleepStop, weekly])
     }
 
     // MARK: - Permission
@@ -138,7 +142,7 @@ public struct NotificationScheduler: @unchecked Sendable {
     /// Rather than dropping a quiet-hours notification outright, defer it to
     /// the end of the quiet window on the same relative day.
     static func adjustForQuietHours(_ fireDate: Date, prefs: NotificationPrefs, cal: Calendar = .current) -> Date {
-        guard prefs.isQuietTime(fireDate) else { return fireDate }
+        guard prefs.isQuietTime(fireDate, calendar: cal) else { return fireDate }
         var comps = cal.dateComponents([.year, .month, .day], from: fireDate)
         comps.hour = prefs.quietHoursEndHour
         comps.minute = prefs.quietHoursEndMinute
@@ -308,6 +312,46 @@ public struct NotificationScheduler: @unchecked Sendable {
         center.removePendingRequests(withIdentifiers: [Self.restEndIdentifier])
     }
 
+    // MARK: - Weekly summary (W1)
+
+    /// One pending summary at a time: `weekly_<yyyy-MM-dd>` of the Saturday it
+    /// sums up. Not an event request, so `cancelEventRequests` leaves it.
+    public static let weeklySummaryPrefix = "weekly_"
+    /// `userInfo` key carrying a `wellness://` link the tap opens.
+    public static let deepLinkKey = "deepLink"
+
+    public static func weeklySummaryIdentifier(week: LocalDate) -> String {
+        "\(weeklySummaryPrefix)\(week)"
+    }
+
+    /// Replaces any pending weekly summary with this one. Copy comes from the
+    /// caller (the UI layer owns the string catalog); a tap opens Analytics.
+    public func scheduleWeeklySummary(
+        week: LocalDate, at fireDate: Date, title: String, body: String,
+        soundEnabled: Bool, now: Date = .now
+    ) async throws {
+        await cancelWeeklySummary()
+        guard fireDate > now else { return }
+        try await schedule(
+            identifier: Self.weeklySummaryIdentifier(week: week), fireDate: fireDate,
+            title: title, body: body, categoryId: Self.weeklySummaryCategoryId,
+            soundEnabled: soundEnabled,
+            userInfo: [Self.deepLinkKey: WellnessDeepLink.analytics.url.absoluteString]
+        )
+    }
+
+    public func cancelWeeklySummary() async {
+        let ids = await center.pendingRequestIdentifiers().filter { $0.hasPrefix(Self.weeklySummaryPrefix) }
+        guard !ids.isEmpty else { return }
+        center.removePendingRequests(withIdentifiers: ids)
+    }
+
+    /// The link a tapped notification asks to open, if any (the weekly summary's).
+    public static func deepLink(in userInfo: [AnyHashable: Any]) -> WellnessDeepLink? {
+        guard let raw = userInfo[deepLinkKey] as? String, let url = URL(string: raw) else { return nil }
+        return WellnessDeepLink(url: url)
+    }
+
     public func cancelAll() {
         center.removeAllPendingRequests()
     }
@@ -368,8 +412,16 @@ public struct NotificationScheduler: @unchecked Sendable {
         templateId: String?,
         delayMinutes: Int,
         soundEnabled: Bool = true,
-        language: AppLanguage
+        language: AppLanguage,
+        quietWindow: WeeklyWindow? = nil,
+        now: Date = .now
     ) async throws {
+        // Shabbat mode (W2): a snooze that would come back inside the window is
+        // dropped, like any other reminder there.
+        let delay = max(60, Double(delayMinutes * 60))
+        if let quietWindow, quietWindow.contains(now.addingTimeInterval(delay), calendar: calendar ?? .current) {
+            return
+        }
         let content = UNMutableNotificationContent()
         content.title = notificationTitle(for: eventType, eventTitle: eventTitle, language: language)
         content.body = notificationBody(for: eventType, eventTitle: eventTitle, language: language)
@@ -383,9 +435,7 @@ public struct NotificationScheduler: @unchecked Sendable {
             "eventTitle": eventTitle,
         ]
 
-        let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: max(60, Double(delayMinutes * 60)), repeats: false
-        )
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
         let request = UNNotificationRequest(
             identifier: "\(Self.snoozePrefix)\(eventId)_\(UUID().uuidString)", content: content, trigger: trigger
         )

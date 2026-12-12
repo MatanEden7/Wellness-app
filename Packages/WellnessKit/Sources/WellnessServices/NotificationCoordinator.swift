@@ -86,9 +86,72 @@ public struct NotificationCoordinator: Sendable {
         return scheduled
     }
 
+    // MARK: - Weekly summary (W1)
+
+    /// Saturday 21:00: after Shabbat ends for most of the year.
+    public static let weeklySummaryHour = 21
+
+    public struct WeeklySummarySlot: Equatable, Sendable {
+        /// The Saturday whose week the summary covers.
+        public let saturday: LocalDate
+        public let fireDate: Date
+    }
+
+    /// The next weekly summary strictly after `now`: Saturday 21:00, moved to the
+    /// end of quiet hours if they cover it, and never inside the Shabbat window
+    /// (a later end of Shabbat moves it to that end). nil when the summary is off.
+    public static func nextWeeklySummary(
+        after now: Date, prefs: NotificationPrefs, cal: Calendar = .wellnessGregorian
+    ) -> WeeklySummarySlot? {
+        guard prefs.weeklySummaryEnabled else { return nil }
+        var match = DateComponents()
+        match.weekday = 7; match.hour = weeklySummaryHour; match.minute = 0; match.second = 0
+        guard let saturday = cal.nextDate(
+            after: now, matching: match, matchingPolicy: .nextTime, direction: .forward
+        ) else { return nil }
+        // Every adjustment below only moves the time later, so it stays after `now`.
+        var fire = saturday
+        if prefs.shabbatModeEnabled {
+            fire = prefs.shabbatWindow.firstMomentOutside(after: fire, calendar: cal)
+        }
+        fire = NotificationScheduler.adjustForQuietHours(fire, prefs: prefs, cal: cal)
+        if prefs.isShabbatTime(fire, calendar: cal) {
+            fire = prefs.shabbatWindow.firstMomentOutside(after: fire, calendar: cal)
+        }
+        return WeeklySummarySlot(saturday: LocalDate(saturday, calendar: cal), fireDate: fire)
+    }
+
+    /// The next weekly summary slot under the saved preferences; nil when it is off.
+    public func nextWeeklySummary(now: Date = .now, cal: Calendar = .wellnessGregorian) -> WeeklySummarySlot? {
+        Self.nextWeeklySummary(after: now, prefs: prefsStore.load(), cal: cal)
+    }
+
+    /// Replaces the pending weekly summary with `copy` at `slot`, or leaves none
+    /// pending when either is nil (summary off, or a week with too little to say).
+    /// Returns whether one was scheduled.
+    @discardableResult
+    public func scheduleWeeklySummary(
+        _ slot: WeeklySummarySlot?, title: String?, body: String?, now: Date = .now
+    ) async -> Bool {
+        guard let slot, let title, let body else {
+            await scheduler.cancelWeeklySummary()
+            return false
+        }
+        do {
+            try await scheduler.scheduleWeeklySummary(
+                week: slot.saturday, at: slot.fireDate, title: title, body: body,
+                soundEnabled: prefsStore.load().soundEnabled, now: now
+            )
+            return true
+        } catch {
+            Log.notifications.error("weekly summary failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
     /// Pure expansion, exposed for testing: which occurrences within the horizon
-    /// should fire and when, honoring per-type enablement, lead time, quiet hours
-    /// and per-occurrence completion/skip records — without touching
+    /// should fire and when, honoring per-type enablement, lead time, quiet hours,
+    /// Shabbat mode and per-occurrence completion/skip records — without touching
     /// `UNUserNotificationCenter`.
     public static func expand(
         events: [ScheduledEvent],
@@ -132,6 +195,12 @@ public struct NotificationCoordinator: Sendable {
                       let fire = NotificationScheduler.effectiveFireDate(scheduledAt: at, leadTimeMinutes: lead, now: now)
                 else { continue }
                 let adjusted = NotificationScheduler.adjustForQuietHours(fire, prefs: prefs, cal: cal)
+                // Shabbat mode (W2): a reminder that would appear inside the window
+                // is skipped, not delayed — whether it lands there on its own or
+                // quiet hours pushed it in.
+                if prefs.isShabbatTime(fire, calendar: cal) || prefs.isShabbatTime(adjusted, calendar: cal) {
+                    continue
+                }
                 results.append(Occurrence(event: event, day: day, fireDate: adjusted))
             }
         }

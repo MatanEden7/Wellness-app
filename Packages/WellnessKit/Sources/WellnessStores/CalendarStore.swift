@@ -299,6 +299,24 @@ public final class CalendarFeatureStore {
         #endif
     }
 
+    /// Replaces the pending weekly summary (W1) through this store's coordinator,
+    /// so tests and previews (no coordinator, or a recording one) never reach the
+    /// real notification center. `content` returns nil to leave none pending.
+    @discardableResult
+    public func rescheduleWeeklySummary(
+        content: (LocalDate) async -> (title: String, body: String)?
+    ) async -> Bool {
+        #if canImport(UserNotifications)
+        guard let coordinator else { return false }
+        let date = now()
+        let slot = coordinator.nextWeeklySummary(now: date)
+        let copy: (title: String, body: String)? = if let slot { await content(slot.saturday) } else { nil }
+        return await coordinator.scheduleWeeklySummary(slot, title: copy?.title, body: copy?.body, now: date)
+        #else
+        return false
+        #endif
+    }
+
     /// The foreground path (NTF-6): reschedules only when events, completions,
     /// preferences, language or the day changed since the last full reschedule —
     /// otherwise the pending requests are already right (PERF-3).

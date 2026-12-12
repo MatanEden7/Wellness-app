@@ -303,11 +303,16 @@ struct AppContentView: View {
                     await stores.health.refresh()
                     await stores.calendar.load()
                     await stores.calendar.rescheduleNotificationsIfChanged()
+                    await stores.refreshWeeklySummary()
                     await environment.widgetWriter.refresh()
                 }
             case .background:
                 BackgroundRefresh.shared.schedule()
-                Task { await environment.widgetWriter.refresh() }
+                Task {
+                    await environment.widgetWriter.refresh()
+                    // Everything logged in this visit reaches Saturday's summary (W1).
+                    await stores.refreshWeeklySummary()
+                }
             default:
                 break
             }
@@ -338,6 +343,7 @@ struct AppContentView: View {
             Log.setup.error("catalog tag migration failed: \(error.localizedDescription, privacy: .public)")
         }
         await stores.calendar.rescheduleNotifications()
+        await stores.refreshWeeklySummary()
     }
 }
 
@@ -389,6 +395,15 @@ final class DemoSeeder {
     }
 }
 #endif
+
+extension AppStores {
+    /// Rebuilds the pending weekly summary (W1) from this week's logs.
+    @MainActor
+    func refreshWeeklySummary() async {
+        await WeeklySummaryNotifier.refresh(
+            analytics: analytics, profile: profile.profile, workouts: workouts, calendar: calendar)
+    }
+}
 
 @MainActor
 struct AppStores {

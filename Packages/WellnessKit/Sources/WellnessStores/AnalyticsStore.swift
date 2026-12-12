@@ -126,6 +126,25 @@ public final class AnalyticsFeatureStore {
         }
     }
 
+    /// The analytics input for one range, read fresh and without touching what the
+    /// screen shows — the weekly summary (W1) builds on it. nil when a read fails.
+    public func snapshot(in range: DateRange, exercises: [Exercise]) async -> AnalyticsSnapshot? {
+        do {
+            let m = try await mealStore.mealsInRange(start: range.start, end: range.endExclusive)
+            let s = try await sessionStore.workoutSessionsInRange(start: range.start, end: range.endExclusive)
+            let sl = mergedSleep(
+                try await sleepStore.sleepEntriesInRange(start: range.start, end: range.endExclusive),
+                range.start, range.endExclusive)
+            let bw = mergedWeighIns(
+                try await bodyWeightStore.bodyWeightEntriesInRange(start: range.start, end: range.endExclusive),
+                range.start, range.endExclusive)
+            return AnalyticsSnapshot(meals: m, sessions: s, sleep: sl, weighIns: bw, exercises: exercises)
+        } catch {
+            Self.log.error("weekly snapshot failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     private func mergedSleep(_ logged: [SleepEntry], _ start: Date, _ end: Date) -> [SleepEntry] {
         let imported = importedSleep.filter { $0.startedAt >= start && $0.startedAt < end }
         return HealthMerge.sleep(logged: logged, imported: imported).sorted { $0.startedAt < $1.startedAt }
