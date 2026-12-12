@@ -26,6 +26,9 @@ public struct BackupSettingsScreen: View {
     @State private var exportedURL: URL?
     @State private var showImporter = false
     @State private var showDeleteConfirm = false
+    /// "Export a backup first" was chosen: ask about deleting again once the share
+    /// sheet closes.
+    @State private var deleteAfterExport = false
     @State private var result: ResultMessage?
 
     private static let log = Logger(subsystem: "com.matan.wellnessx", category: "backup")
@@ -72,15 +75,30 @@ public struct BackupSettingsScreen: View {
                 Text("import", bundle: .module)
             }
 
-            Section {
-                Button(role: .destructive) {
-                    showDeleteConfirm = true
-                } label: {
-                    Label(String(localized: "deleteAllData", bundle: .module), systemImage: "trash")
+            if ReleaseScope.separateDeleteButtons {
+                // The old button, parked with Profile → Delete Profile (FR-E).
+                Section {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label(String(localized: "deleteAllData", bundle: .module), systemImage: "trash")
+                    }
+                    .disabled(isWorking)
+                } header: {
+                    Text("dangerZone", bundle: .module)
                 }
-                .disabled(isWorking)
-            } header: {
-                Text("dangerZone", bundle: .module)
+            } else {
+                Section {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label(String(localized: "deleteMyData", bundle: .module), systemImage: "trash")
+                    }
+                    .disabled(isWorking)
+                    .accessibilityIdentifier("backup.deleteMyData")
+                } footer: {
+                    Text("deleteMyDataFooter", bundle: .module)
+                }
             }
         }
         .navigationTitle(Text("backupAndRestore", bundle: .module))
@@ -100,12 +118,25 @@ public struct BackupSettingsScreen: View {
                 result = ResultMessage(title: "importData", message: "backupImportFailed")
             }
         }
-        .confirmationDialog(Text("deleteAllDataQuestion", bundle: .module), isPresented: $showDeleteConfirm) {
-            Button(role: .destructive) {
-                Task { await deleteEverything() }
-            } label: { Text("deleteEverything", bundle: .module) }
+        .confirmationDialog(
+            Text(ReleaseScope.separateDeleteButtons ? "deleteAllDataQuestion" : "deleteMyDataQuestion", bundle: .module),
+            isPresented: $showDeleteConfirm, titleVisibility: .visible
+        ) {
+            if ReleaseScope.separateDeleteButtons {
+                Button(role: .destructive) {
+                    Task { await deleteEverything() }
+                } label: { Text("deleteEverything", bundle: .module) }
+            } else {
+                Button {
+                    deleteAfterExport = true
+                    Task { await export() }
+                } label: { Text("deleteMyDataExportFirst", bundle: .module) }
+                Button(role: .destructive) {
+                    Task { await resetApp() }
+                } label: { Text("deleteMyDataConfirm", bundle: .module) }
+            }
         } message: {
-            Text("deleteAllWarning", bundle: .module)
+            Text(ReleaseScope.separateDeleteButtons ? "deleteAllWarning" : "deleteMyDataWarning", bundle: .module)
         }
         .alert(item: $result) { r in
             Alert(title: Text(r.title, bundle: .module),
@@ -138,6 +169,7 @@ public struct BackupSettingsScreen: View {
             exportedURL = url
             shareItem = ShareItem(url: url)
         } catch {
+            deleteAfterExport = false
             Self.log.error("export failed: \(String(describing: error), privacy: .public)")
             result = ResultMessage(title: "exportData", message: "backupExportFailed")
         }
@@ -147,6 +179,10 @@ public struct BackupSettingsScreen: View {
     private func removeSharedFile() {
         if let url = exportedURL { BackupService.removeExportFile(url) }
         exportedURL = nil
+        if deleteAfterExport {
+            deleteAfterExport = false
+            showDeleteConfirm = true
+        }
     }
 
     private func importBackup(from url: URL) async {
@@ -191,6 +227,33 @@ public struct BackupSettingsScreen: View {
             Self.log.error("delete failed: \(String(describing: error), privacy: .public)")
             result = ResultMessage(title: "deleteAllData", message: "backupDeleteFailed")
         }
+    }
+
+    /// "Delete all my data" (FR-E): the database, every setting, the widgets'
+    /// snapshot and every pending reminder. With no profile left, the root view
+    /// shows onboarding — a fresh install.
+    private func resetApp() async {
+        guard !isWorking else { return }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await makeStore().deleteAllData()
+        } catch {
+            Self.log.error("reset failed: \(String(describing: error), privacy: .public)")
+            result = ResultMessage(title: "deleteMyData", message: "backupDeleteFailed")
+            return
+        }
+        AppReset.clearSettings()
+        await calendarStore.cancelAllNotifications()
+        clearPendingNotifications()
+        clearDeliveredNotifications()
+        await reloadStores()
+    }
+
+    private func clearDeliveredNotifications() {
+        #if canImport(UserNotifications)
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        #endif
     }
 
     private func clearPendingNotifications() {

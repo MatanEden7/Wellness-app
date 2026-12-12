@@ -132,11 +132,14 @@ public struct ProfileSettingsScreen: View {
 
             goalOverrideSection(derived: targets)
 
-            Section {
-                Button(role: .destructive) {
-                    showDeleteConfirm = true
-                } label: {
-                    Text("deleteProfile", bundle: .module)
+            // Parked: one "Delete all my data" under Backup replaces it (FR-E).
+            if ReleaseScope.separateDeleteButtons {
+                Section {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Text("deleteProfile", bundle: .module)
+                    }
                 }
             }
         }

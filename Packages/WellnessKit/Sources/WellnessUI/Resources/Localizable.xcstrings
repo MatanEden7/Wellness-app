@@ -23295,6 +23295,108 @@
           }
         }
       }
+    },
+    "deleteMyData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete All My Data"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת כל הנתונים שלי"
+          }
+        }
+      }
+    },
+    "deleteMyDataFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes your profile, logs, plans and settings from this iPhone, and the app starts over. Data already in Apple Health stays there."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוחק מהאייפון את הפרופיל, הרישומים, התוכניות וההגדרות, והאפליקציה מתחילה מחדש. נתונים שכבר נשמרו ב־Apple Health נשארים שם."
+          }
+        }
+      }
+    },
+    "deleteMyDataQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all your data?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את כל הנתונים שלכם?"
+          }
+        }
+      }
+    },
+    "deleteMyDataWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile, meals, workouts, sleep, weight, plans and settings will be deleted from this iPhone, and the app will start over. This can't be undone. To keep a copy, export a backup first."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפרופיל, הארוחות, האימונים, השינה, המשקל, התוכניות וההגדרות יימחקו מהאייפון, והאפליקציה תתחיל מחדש. אי אפשר לבטל את הפעולה. כדי לשמור עותק, ייצאו גיבוי קודם."
+          }
+        }
+      }
+    },
+    "deleteMyDataExportFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a Backup First"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ייצוא גיבוי קודם"
+          }
+        }
+      }
+    },
+    "deleteMyDataConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Everything"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחיקת הכול"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

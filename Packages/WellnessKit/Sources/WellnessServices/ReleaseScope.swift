@@ -14,6 +14,9 @@ import WellnessModels
 ///   workout at once.
 /// - The empty Favourites sections on Meals and Workouts (`showsEmptyFavorites`):
 ///   the section only appears once something is starred.
+/// - The two delete buttons, Profile → Delete Profile and Backup → Delete All Data
+///   (`separateDeleteButtons`, FR-E): one "Delete all my data" under Backup
+///   replaces both.
 ///
 /// Paid (Pro) features — `docs/FEATURE_BRIEFS.md` "FF". Each has its own `pro…` flag:
 /// `false` = hidden (the free app as shipped), `true` = on. Once the subscription
@@ -35,6 +38,10 @@ public enum ReleaseScope {
 
     /// Show the Favourites section (with its "star something" hint) when it is empty.
     public static let showsEmptyFavorites = false
+
+    /// Profile → Delete Profile and the old Backup → Delete All Data, instead of the
+    /// one "Delete all my data" reset (FR-E).
+    public static let separateDeleteButtons = false
 
     /// Pro: the custom theme editor (every colour, light and dark).
     public static let proThemeEditor = false
