@@ -10,7 +10,7 @@ public enum BackupError: Error, Equatable, Sendable {
 }
 
 public struct BackupService: Sendable {
-    public static let currentVersion = "1.6.0"
+    public static let currentVersion = "1.7.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore
@@ -314,6 +314,7 @@ private func encode(_ f: FoodItem) -> [String: Any] {
         "updatedAt": isoString(f.updatedAt),
     ]
     if let b = f.brand { d["brand"] = b }
+    if let code = f.barcode { d["barcode"] = code }
     return d
 }
 
@@ -330,9 +331,12 @@ private func encodeMeal(_ m: Meal) -> [String: Any] {
 }
 
 private func encode(_ mi: MealItem) -> [String: Any] {
-    ["id": mi.id, "mealId": mi.mealId, "foodId": mi.foodId,
-     "amount": mi.amount, "kcal": mi.kcal, "protein": mi.protein,
-     "carbs": mi.carbs, "fat": mi.fat]
+    var d: [String: Any] = [
+        "id": mi.id, "mealId": mi.mealId, "foodId": mi.foodId,
+        "amount": mi.amount, "kcal": mi.kcal, "protein": mi.protein,
+        "carbs": mi.carbs, "fat": mi.fat]
+    if let name = mi.quickName { d["quickName"] = name }
+    return d
 }
 
 private func encodeMealTemplate(_ t: MealTemplate) -> [String: Any] {
@@ -475,7 +479,8 @@ private func decodeFoodItem(_ d: [String: Any]) -> FoodItem? {
         tags: Set((d["tags"] as? [String] ?? []).compactMap(FoodTag.init(rawValue:))),
         category: (d["category"] as? String).flatMap(FoodCategory.init(rawValue:)) ?? .other,
         createdAt: date(d, "createdAt") ?? .now,
-        updatedAt: date(d, "updatedAt") ?? .now
+        updatedAt: date(d, "updatedAt") ?? .now,
+        barcode: d["barcode"] as? String
     )
 }
 
@@ -500,7 +505,8 @@ private func decodeMealItem(_ d: [String: Any]) -> MealItem? {
         kcal: d["kcal"] as? Double ?? 0,
         protein: d["protein"] as? Double ?? 0,
         carbs: d["carbs"] as? Double ?? 0,
-        fat: d["fat"] as? Double ?? 0
+        fat: d["fat"] as? Double ?? 0,
+        quickName: d["quickName"] as? String
     )
 }
 

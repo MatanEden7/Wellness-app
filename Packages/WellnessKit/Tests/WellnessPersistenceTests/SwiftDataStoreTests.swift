@@ -113,10 +113,12 @@ struct SwiftDataStoreTests {
     func versionedSchemaMatchesContainerSchema() {
         let v1 = Schema(WellnessSchemaV1.models)
         let v2 = Schema(WellnessSchemaV2.models)
+        let v3 = Schema(WellnessSchemaV3.models)
         #expect(Set(v1.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
         #expect(Set(v2.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
-        #expect(WellnessMigrationPlan.schemas.count == 2)
-        #expect(WellnessMigrationPlan.stages.count == 1)
+        #expect(Set(v3.entities.map(\.name)) == Set(WellnessContainer.schema.entities.map(\.name)))
+        #expect(WellnessMigrationPlan.schemas.count == 3)
+        #expect(WellnessMigrationPlan.stages.count == 2)
     }
 
     @Test("an on-disk store created under the migration plan reopens with its data")
@@ -166,5 +168,40 @@ struct SwiftDataStoreTests {
         // Still writable after the upgrade.
         try await store.insertMeal(Fixture.meal(id: "m2", name: "New meal"))
         #expect(try await store.allMeals().count == 2)
+    }
+
+    @Test("a 2.0.0 store opens as 3.0.0: rows intact, barcode and quick-add name empty until set")
+    func v2StoreMigratesToV3() async throws {
+        let dir = URL.temporaryDirectory.appending(path: "schema-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "V2.store")
+
+        do {
+            let v2 = Schema(versionedSchema: WellnessSchemaV2.self)
+            let old = try ModelContainer(for: v2, configurations: [ModelConfiguration(schema: v2, url: url)])
+            let context = ModelContext(old)
+            context.insert(WellnessSchemaV2.SDMeal(Fixture.meal(id: "m", name: "V2 meal")))
+            context.insert(WellnessSchemaV2.SDMealItem(MealItem(
+                id: "i", mealId: "m", foodId: "f", amount: 100, kcal: 120, protein: 3, carbs: 20, fat: 2)))
+            context.insert(WellnessSchemaV2.SDFoodItem(Fixture.food(id: "f", name: "V2 food")))
+            try context.save()
+        }
+
+        let current = try ModelContainer(
+            for: WellnessContainer.schema, migrationPlan: WellnessMigrationPlan.self,
+            configurations: [ModelConfiguration(schema: WellnessContainer.schema, url: url)])
+        let store = SwiftDataStore(modelContainer: current)
+        let food = try #require(try await store.food(byId: "f"))
+        #expect(food.name == "V2 food")
+        #expect(food.barcode == nil)
+        let items = try await store.allMeals().flatMap(\.items)
+        #expect(items.map(\.kcal) == [120])
+        #expect(items.first?.quickName == nil)
+
+        var scanned = food
+        scanned.barcode = "7290000000001"
+        try await store.updateFood(scanned)
+        #expect(try await store.food(byId: "f")?.barcode == "7290000000001")
     }
 }

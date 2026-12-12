@@ -159,6 +159,14 @@ extension SwiftDataStore: FoodStore {
         try find(SDFoodItem.self, uid: id)?.asModel
     }
 
+    public func food(byBarcode barcode: String) throws -> FoodItem? {
+        let code: String? = barcode.trimmingCharacters(in: .whitespaces)
+        guard code?.isEmpty == false else { return nil }
+        let pred = #Predicate<SDFoodItem> { $0.barcode == code }
+        return try fetchLive(FetchDescriptor(predicate: pred))
+            .max { $0.updatedAt < $1.updatedAt }?.asModel
+    }
+
     public func insertFood(_ food: FoodItem) throws {
         try upsert(food.id, { SDFoodItem(food) }, { $0.apply(food) })
         try modelContext.save()
