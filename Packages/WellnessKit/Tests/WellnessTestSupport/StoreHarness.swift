@@ -30,8 +30,11 @@ public final class StoreHarness {
         self.coordinator = coordinator
     }
 
+    /// The online barcode lookup behind `meals`: knows nothing until a test adds products.
+    public let onlineProducts = FakeOnlineProductLookup()
+
     public private(set) lazy var meals = MealFeatureStore(
-        store: data, foodStore: data, templateStore: data, now: clock.read)
+        store: data, foodStore: data, templateStore: data, onlineLookup: onlineProducts, now: clock.read)
 
     public private(set) lazy var workouts = WorkoutFeatureStore(
         templateStore: data, sessionStore: data, exerciseStore: data, now: clock.read)

@@ -5,6 +5,27 @@ import os
 import WellnessModels
 import WellnessPersistence
 import WellnessDomain
+import WellnessServices
+
+/// Where a scanned barcode was found (Q3).
+public enum BarcodeLookupResult: Equatable, Sendable {
+    /// One of the user's own foods (saved with this barcode): add it straight away.
+    case foundLocally(FoodItem)
+    /// Found online: an unsaved per-100 g food, barcode attached, for the user to
+    /// review in the editor before it is saved (decision A).
+    case foundOnline(FoodItem)
+    /// Nobody knows it: the editor opens with only the barcode filled.
+    case notFound(barcode: String)
+    /// Not saved here and the online lookup got no answer.
+    case offline(barcode: String)
+
+    public var barcode: String {
+        switch self {
+        case .foundLocally(let food), .foundOnline(let food): food.barcode ?? ""
+        case .notFound(let code), .offline(let code): code
+        }
+    }
+}
 
 @MainActor @Observable
 public final class MealFeatureStore {
@@ -25,6 +46,8 @@ public final class MealFeatureStore {
     private let store: any MealStore
     private let foodStore: any FoodStore
     private let templateStore: any MealTemplateStore
+    /// Online barcode lookup (Open Food Facts in the app); nil = never online.
+    private let onlineLookup: (any OnlineProductLookup)?
     private let now: @Sendable () -> Date
     private var explicitDate: Int?
     private static let log = Logger(subsystem: "com.matan.wellnessx", category: "meals")
@@ -33,11 +56,13 @@ public final class MealFeatureStore {
         store: any MealStore,
         foodStore: any FoodStore,
         templateStore: any MealTemplateStore,
+        onlineLookup: (any OnlineProductLookup)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.foodStore = foodStore
         self.templateStore = templateStore
+        self.onlineLookup = onlineLookup
         self.now = now
     }
 
@@ -188,6 +213,26 @@ public final class MealFeatureStore {
 
     public func food(byId id: String) -> FoodItem? {
         foods.first { $0.id == id }
+    }
+
+    // MARK: - Barcode lookup (Q3)
+
+    /// Looks a scanned barcode up: the user's own foods first (instant, offline),
+    /// then online. Only the barcode number is sent online.
+    public func lookUpBarcode(_ raw: String) async -> BarcodeLookupResult {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let code = Barcode.normalized(trimmed) else { return .notFound(barcode: trimmed) }
+        do {
+            if let own = try await foodStore.food(byBarcode: code) { return .foundLocally(own) }
+        } catch {
+            report(error, "barcode lookup")   // still worth asking online
+        }
+        guard let onlineLookup else { return .notFound(barcode: code) }
+        switch await onlineLookup.product(barcode: code) {
+        case .found(let product): return .foundOnline(product.food(id: UUID().uuidString, now: now()))
+        case .notFound: return .notFound(barcode: code)
+        case .offline: return .offline(barcode: code)
+        }
     }
 
     // MARK: - Meal Templates

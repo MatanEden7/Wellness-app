@@ -408,7 +408,11 @@ struct AppStores {
         dataStore = store
 
         profile = ProfileFeatureStore(store: store)
-        meals = MealFeatureStore(store: store, foodStore: store, templateStore: store)
+        // Barcode lookup: own foods first, then Open Food Facts (only the barcode is sent).
+        meals = MealFeatureStore(
+            store: store, foodStore: store, templateStore: store,
+            onlineLookup: OpenFoodFactsClient()
+        )
         workouts = WorkoutFeatureStore(
             templateStore: store, sessionStore: store, exerciseStore: store
         )

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import WellnessModels
 import WellnessTestSupport
+import WellnessServices
 @testable import WellnessStores
 
 /// 08:00 and 23:30 of one day: day-dependent behaviour is asserted at both, so a store
@@ -559,5 +560,97 @@ struct MealCopyTests {
         let ids = store.todayMeals.flatMap { $0.items.map(\.id) }
         #expect(ids.count == 4)
         #expect(Set(ids).count == 4)
+    }
+}
+
+// MARK: - Barcode lookup order (Q3)
+
+@Suite("Meals — barcode lookup order")
+@MainActor
+struct BarcodeLookupTests {
+    private let hummus = OnlineFoodProduct(
+        barcode: "7290000066318", name: "חומוס", brand: "צבר",
+        kcalPer100g: 281, proteinPer100g: 7.2, carbsPer100g: 11, fatPer100g: 23.5)
+
+    @Test("an own food with the barcode wins and nothing goes online")
+    func ownFoodFirst() async throws {
+        let h = try StoreHarness()
+        h.onlineProducts.products[hummus.barcode] = hummus
+        var own = Fixture.food(id: "mine", name: "My hummus")
+        own.barcode = "7290000066318"
+        try await h.meals.insertFood(own)
+        let result = await h.meals.lookUpBarcode(" 7290000066318\n")
+        #expect(result == .foundLocally(own))
+        #expect(h.onlineProducts.lookups.isEmpty)
+    }
+
+    @Test("unknown here, known online: an unsaved prefilled per-100 g food with the barcode")
+    func foundOnline() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 9))
+        h.onlineProducts.products[hummus.barcode] = hummus
+        let result = await h.meals.lookUpBarcode("7290000066318")
+        guard case .foundOnline(let food) = result else {
+            Issue.record("expected foundOnline, got \(result)")
+            return
+        }
+        #expect(food.name == "חומוס")
+        #expect(food.brand == "צבר")
+        #expect(food.barcode == "7290000066318")
+        #expect(food.kcalPerUnit == 281)
+        #expect(food.unit == FoodServingUnit.per100g.rawValue)
+        #expect(food.createdAt == at(2026, 3, 10, 9))
+        await h.meals.loadFoods()
+        #expect(h.meals.foods.isEmpty)   // not saved until the user reviews it
+        #expect(h.onlineProducts.lookups == ["7290000066318"])
+    }
+
+    @Test("saved once, the next scan is found locally")
+    func savedThenLocal() async throws {
+        let h = try StoreHarness()
+        h.onlineProducts.products[hummus.barcode] = hummus
+        guard case .foundOnline(let food) = await h.meals.lookUpBarcode("7290000066318") else {
+            Issue.record("expected foundOnline")
+            return
+        }
+        try await h.meals.insertFood(food)
+        #expect(await h.meals.lookUpBarcode("7290000066318") == .foundLocally(food))
+        #expect(h.onlineProducts.lookups.count == 1)
+    }
+
+    @Test("unknown everywhere is not found; no connection is offline")
+    func notFoundAndOffline() async throws {
+        let h = try StoreHarness()
+        #expect(await h.meals.lookUpBarcode("12345670") == .notFound(barcode: "12345670"))
+        h.onlineProducts.offline = true
+        #expect(await h.meals.lookUpBarcode("12345670") == .offline(barcode: "12345670"))
+    }
+
+    @Test("something that isn't a barcode never goes online")
+    func invalidNeverOnline() async throws {
+        let h = try StoreHarness()
+        #expect(await h.meals.lookUpBarcode("abc") == .notFound(barcode: "abc"))
+        #expect(h.onlineProducts.lookups.isEmpty)
+    }
+
+    @Test("a store without an online lookup answers not found")
+    func noOnlineLookup() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        #expect(await store.lookUpBarcode("12345670") == .notFound(barcode: "12345670"))
+    }
+
+    @Test("a failing local lookup is reported and still asks online")
+    func localFailureStillOnline() async throws {
+        let h = try StoreHarness()
+        let store = MealFeatureStore(
+            store: h.flaky, foodStore: h.flaky, templateStore: h.flaky,
+            onlineLookup: h.onlineProducts, now: h.clock.read)
+        h.onlineProducts.products[hummus.barcode] = hummus
+        h.flaky.failing = true
+        guard case .foundOnline = await store.lookUpBarcode("7290000066318") else {
+            Issue.record("expected foundOnline")
+            return
+        }
+        #expect(store.didFail)
     }
 }
