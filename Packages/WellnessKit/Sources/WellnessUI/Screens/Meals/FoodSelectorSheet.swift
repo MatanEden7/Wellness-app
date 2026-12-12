@@ -8,6 +8,9 @@ struct FoodSelectorSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let onSelect: (MealItem) -> Void
+    /// Offer "Quick add" (calories without a food). Off for templates and plans,
+    /// whose items must point at a real food.
+    var allowsQuickAdd = false
 
     @State private var searchText = ""
     @State private var selectedCategory: FoodCategory?
@@ -15,10 +18,13 @@ struct FoodSelectorSheet: View {
     @State private var amount: Double = 100
     @State private var mealId = ""
     @State private var recent: [RecentFood] = []
+    @State private var quickAdding = false
 
     var body: some View {
         Group {
-            if let food = selectedFood {
+            if quickAdding {
+                QuickAddForm(onAdd: onSelect, onBack: { quickAdding = false })
+            } else if let food = selectedFood {
                 amountView(food: food)
             } else {
                 foodListView
@@ -40,6 +46,14 @@ struct FoodSelectorSheet: View {
 
     private var foodListView: some View {
         List {
+            if allowsQuickAdd && searchText.isEmpty {
+                Section {
+                    Button { quickAdding = true } label: {
+                        Label(String(localized: "quickAdd", bundle: .module), systemImage: "bolt.fill")
+                    }
+                    .accessibilityIdentifier("quickAddButton")
+                }
+            }
             Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {

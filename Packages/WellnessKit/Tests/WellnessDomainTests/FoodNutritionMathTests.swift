@@ -102,3 +102,44 @@ func hebrewUnitWithoutTranslationIsUnchanged(unit: String) {
 func englishUnitsAreUnchanged(unit: String) {
     #expect(FoodNutritionMath.localizedUnit(language: .english, unit: unit) == unit)
 }
+
+@Suite("Quick add (F1)")
+struct QuickAddTests {
+    @Test("calories required; optional macros default to 0; name trimmed and capped")
+    func builds() throws {
+        let item = try #require(FoodNutritionMath.quickAddItem(
+            id: "q", mealId: "m", name: "  Shawarma in pita  ", kcal: 650, protein: 35, carbs: nil, fat: 28.5))
+        #expect(item.isQuickAdd)
+        #expect(item.foodId == MealItem.quickAddFoodId)
+        #expect(item.amount == 1)
+        #expect(item.kcal == 650 && item.protein == 35 && item.carbs == 0 && item.fat == 28.5)
+        #expect(item.quickName == "Shawarma in pita")
+
+        let unnamed = try #require(FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: "   ", kcal: 1))
+        #expect(unnamed.quickName == nil)
+        let long = String(repeating: "א", count: 60)
+        let capped = try #require(FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: long, kcal: 10))
+        #expect(capped.quickName?.count == FoodNutritionMath.quickAddNameLimit)
+    }
+
+    @Test("bad calories or an absurd macro log nothing; negative macros count as 0",
+          arguments: [nil, 0, -5, .nan, .infinity, 5001] as [Double?])
+    func rejectsBadCalories(kcal: Double?) {
+        #expect(FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: "x", kcal: kcal) == nil)
+    }
+
+    @Test("macro guards")
+    func macroGuards() {
+        #expect(FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: nil, kcal: 100, protein: 501) == nil)
+        let item = FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: nil, kcal: 100, protein: -3, fat: .nan)
+        #expect(item?.protein == 0 && item?.fat == 0)
+        // Displayed like any item: rounded once.
+        let shown = DisplayedMacros(FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: nil, kcal: 99.6, protein: 10.4)!)
+        #expect(shown.kcal == 100 && shown.protein == 10)
+    }
+
+    @Test("a regular item is not a quick add")
+    func regularItem() {
+        #expect(!MealItem(id: "i", mealId: "m", foodId: "egg", amount: 1, kcal: 70, protein: 6, carbs: 0, fat: 5).isQuickAdd)
+    }
+}

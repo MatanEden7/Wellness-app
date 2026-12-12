@@ -14,6 +14,8 @@ public struct FoodItem: Identifiable, Codable, Hashable, Sendable {
     public var category: FoodCategory
     public var createdAt: Date
     public var updatedAt: Date
+    /// Product barcode (EAN-13/8, UPC-A/E digits). Nil for most foods.
+    public var barcode: String?
 
     public init(
         id: String,
@@ -28,11 +30,13 @@ public struct FoodItem: Identifiable, Codable, Hashable, Sendable {
         tags: Set<FoodTag> = [],
         category: FoodCategory = .other,
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        barcode: String? = nil
     ) {
         self.id = id
         self.name = name
         self.brand = brand
+        self.barcode = barcode
         self.unit = unit
         self.kcalPerUnit = kcalPerUnit
         self.proteinPerUnit = proteinPerUnit
@@ -55,6 +59,16 @@ public struct MealItem: Identifiable, Codable, Hashable, Sendable {
     public var protein: Double
     public var carbs: Double
     public var fat: Double
+    /// Set only on a quick-add item: the short name the user typed (may be nil
+    /// when they typed none). See `isQuickAdd`.
+    public var quickName: String?
+
+    /// The `foodId` of a quick-add item: calories (and optional macros) logged
+    /// without a catalog food behind them.
+    public static let quickAddFoodId = "quick-add"
+
+    /// True when no food is behind this item: its numbers are what the user typed.
+    public var isQuickAdd: Bool { foodId == Self.quickAddFoodId }
 
     public init(
         id: String,
@@ -64,8 +78,10 @@ public struct MealItem: Identifiable, Codable, Hashable, Sendable {
         kcal: Double,
         protein: Double,
         carbs: Double,
-        fat: Double
+        fat: Double,
+        quickName: String? = nil
     ) {
+        self.quickName = quickName
         self.id = id
         self.mealId = mealId
         self.foodId = foodId

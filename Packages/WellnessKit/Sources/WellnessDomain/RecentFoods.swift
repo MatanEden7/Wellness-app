@@ -16,7 +16,8 @@ public enum RecentFoods {
         var stats: [String: (count: Int, lastDate: Int, lastAt: Date, amount: Double)] = [:]
         for meal in meals {
             let at = meal.loggedAt ?? meal.createdAt
-            for item in meal.items {
+            // Quick adds have no food to reopen.
+            for item in meal.items where !item.isQuickAdd {
                 var s = stats[item.foodId] ?? (0, .min, .distantPast, item.amount)
                 s.count += 1
                 if (meal.date, at) >= (s.lastDate, s.lastAt) {

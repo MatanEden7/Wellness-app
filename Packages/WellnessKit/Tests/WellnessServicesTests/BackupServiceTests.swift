@@ -164,6 +164,27 @@ struct BackupExportFileTests {
 
 @Suite("Backup completeness")
 struct BackupCompletenessTests {
+    @Test("barcode on a food and a quick-add item survive a round trip")
+    func barcodeAndQuickAddRoundTrip() async throws {
+        let src = try newStore().0
+        try await src.insertFood(FoodItem(id: "milk", name: "Milk", unit: "100g", kcalPerUnit: 60,
+                                          proteinPerUnit: 3.3, carbsPerUnit: 4.7, fatPerUnit: 3,
+                                          createdAt: t0, updatedAt: t0, barcode: "7290004131074"))
+        try await src.insertMeal(Meal(id: "m", date: 20260601, name: "Lunch", createdAt: t0, updatedAt: t0, loggedAt: t0))
+        let quick = MealItem(id: "q", mealId: "m", foodId: MealItem.quickAddFoodId, amount: 1,
+                             kcal: 450, protein: 20, carbs: 50, fat: 15, quickName: "פלאפל")
+        try await src.insertMealItem(quick)
+
+        let data = try await makeService(src).exportToJSON()
+        let dst = try newStore().0
+        try await makeService(dst).importFromJSON(data)
+
+        #expect(try await dst.food(byBarcode: "7290004131074")?.id == "milk")
+        let items = try await dst.mealItems(byMealId: "m")
+        #expect(items == [quick])
+        #expect(items.first?.isQuickAdd == true)
+    }
+
     @Test("a full round trip preserves content, not just counts")
     func fullContentRoundTrip() async throws {
         let src = try newStore().0

@@ -119,6 +119,11 @@ public struct MicronutrientReport: Equatable, Sendable {
     /// covered calories rest on estimates).
     public let referenceKcal: Double
     public let days: Int
+    /// Logged items with no vitamin data behind them: quick adds and foods you
+    /// added yourself. The report can say "N items have no vitamin data".
+    public var itemsWithoutData = 0
+    /// How many of `itemsWithoutData` are quick adds.
+    public var quickAddItems = 0
 
     /// Share of the covered calories backed by USDA reference data.
     public var referenceShare: Double { coveredKcal > 0 ? referenceKcal / coveredKcal : 0 }
@@ -167,9 +172,11 @@ public enum MicronutrientIntake {
         var totals: [Micronutrient: Double] = [:]
         var retinol = 0.0
         var covered = 0.0, total = 0.0, reference = 0.0
+        var withoutData = 0, quickAdds = 0
         for item in items {
             total += item.kcal
-            guard let food = data(item.foodId) else { continue }
+            if item.isQuickAdd { quickAdds += 1 }
+            guard !item.isQuickAdd, let food = data(item.foodId) else { withoutData += 1; continue }
             covered += item.kcal
             if food.isReferenceData { reference += item.kcal }
             retinol += food.retinol(forKcal: item.kcal)
@@ -186,7 +193,8 @@ public enum MicronutrientIntake {
                 status: status(amount: amount, target: target, amountTowardLimit: towardLimit))
         }
         return MicronutrientReport(rows: rows, coveredKcal: covered, totalKcal: total,
-                                   referenceKcal: reference, days: dayCount)
+                                   referenceKcal: reference, days: dayCount,
+                                   itemsWithoutData: withoutData, quickAddItems: quickAdds)
     }
 
     /// Foods richest in `nutrient` per calorie — the practical "eat more of this"

@@ -3,7 +3,7 @@ import SwiftData
 
 public enum WellnessContainer {
     /// Every persisted model (current schema). Add new models here; `schema` and
-    /// `WellnessSchemaV2` read this list. CloudKit rules apply: optional or
+    /// `WellnessSchemaV3` read this list. CloudKit rules apply: optional or
     /// defaulted attributes, no `.unique`, no relationships.
     static let modelTypes: [any PersistentModel.Type] = [
         SDFoodItem.self, SDMeal.self, SDMealItem.self,
@@ -49,19 +49,36 @@ enum WellnessSchemaV1: VersionedSchema {
     }
 }
 
-/// 2.0.0, the current models: CloudKit-ready. Unique constraints dropped (CloudKit
-/// can't enforce them; `SwiftDataStore` upserts by id and `deduplicate()` merges
-/// copies two devices made) and every attribute has a default.
+/// 2.0.0: CloudKit-ready. Unique constraints dropped (CloudKit can't enforce them;
+/// `SwiftDataStore` upserts by id and `deduplicate()` merges copies two devices
+/// made) and every attribute has a default. Frozen in SchemaV2Models.swift.
 enum WellnessSchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [SDFoodItem.self, SDMeal.self, SDMealItem.self,
+         SDMealTemplate.self, SDMealTemplateItem.self,
+         SDExercise.self, SDWorkoutTemplate.self, SDTemplateExercise.self,
+         SDWorkoutSession.self, SDSetEntry.self,
+         SDSleepEntry.self, SDBodyWeightEntry.self,
+         SDScheduledEvent.self, SDEventOccurrence.self, SDUserProfile.self]
+    }
+}
+
+/// 3.0.0, the current models: optional `SDFoodItem.barcode` (barcode scanning) and
+/// `SDMealItem.quickName` (quick add). Both optional, so CloudKit-safe.
+enum WellnessSchemaV3: VersionedSchema {
+    static let versionIdentifier = Schema.Version(3, 0, 0)
     static var models: [any PersistentModel.Type] { WellnessContainer.modelTypes }
 }
 
 enum WellnessMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [WellnessSchemaV1.self, WellnessSchemaV2.self] }
-    /// Dropping a constraint and adding defaults are both lightweight: no data is
-    /// rewritten, existing stores open as 2.0.0.
+    static var schemas: [any VersionedSchema.Type] {
+        [WellnessSchemaV1.self, WellnessSchemaV2.self, WellnessSchemaV3.self]
+    }
+    /// Every stage is lightweight: dropping a constraint, adding defaults (V1→V2)
+    /// and adding optional attributes (V2→V3) rewrite no data.
     static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: WellnessSchemaV1.self, toVersion: WellnessSchemaV2.self)]
+        [.lightweight(fromVersion: WellnessSchemaV1.self, toVersion: WellnessSchemaV2.self),
+         .lightweight(fromVersion: WellnessSchemaV2.self, toVersion: WellnessSchemaV3.self)]
     }
 }

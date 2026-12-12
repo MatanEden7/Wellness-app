@@ -9,6 +9,19 @@ public protocol FoodStore: Sendable {
     func insertFood(_ food: FoodItem) async throws
     func updateFood(_ food: FoodItem) async throws
     func deleteFood(id: String) async throws
+    /// The live food saved with this barcode, if any (barcode scanning, Q1).
+    func food(byBarcode barcode: String) async throws -> FoodItem?
+}
+
+extension FoodStore {
+    /// Fallback for doubles: a scan over every food. `SwiftDataStore` queries instead.
+    public func food(byBarcode barcode: String) async throws -> FoodItem? {
+        let code = barcode.trimmingCharacters(in: .whitespaces)
+        guard !code.isEmpty else { return nil }
+        return try await allFoods()
+            .filter { $0.barcode == code }
+            .max { $0.updatedAt < $1.updatedAt }
+    }
 }
 
 public protocol MealStore: Sendable {

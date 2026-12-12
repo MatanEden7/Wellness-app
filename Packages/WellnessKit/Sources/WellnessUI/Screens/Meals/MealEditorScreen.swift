@@ -14,6 +14,7 @@ public struct MealEditorScreen: View {
     @State private var date: Date = .now
     @State private var items: [MealItem] = []
     @State private var showFoodSelector = false
+    @State private var showQuickAdd = false
     @State private var isSaving = false
     @State private var saveFailed = false
     /// The stored meal when editing: the edit starts from this, so `createdAt`,
@@ -49,7 +50,7 @@ public struct MealEditorScreen: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(items) { item in
-                        MealItemRow(item: item, food: mealStore.food(byId: item.foodId))
+                        MealItemRow(item: item, food: item.isQuickAdd ? nil : mealStore.food(byId: item.foodId))
                     }
                     .onDelete { indices in
                         items.remove(atOffsets: indices)
@@ -60,6 +61,12 @@ public struct MealEditorScreen: View {
                 } label: {
                     Label(String(localized: "addFood", bundle: .module), systemImage: "plus.circle")
                 }
+                Button {
+                    showQuickAdd = true
+                } label: {
+                    Label(String(localized: "quickAdd", bundle: .module), systemImage: "bolt.fill")
+                }
+                .accessibilityIdentifier("mealEditorQuickAdd")
             } header: {
                 Text("foods", bundle: .module)
             }
@@ -75,9 +82,19 @@ public struct MealEditorScreen: View {
         }
         .sheet(isPresented: $showFoodSelector) {
             NavigationStack {
-                FoodSelectorSheet { item in
+                FoodSelectorSheet(onSelect: { item in
                     items.append(item)
-                }
+                }, allowsQuickAdd: true)
+            }
+        }
+        .sheet(isPresented: $showQuickAdd) {
+            NavigationStack {
+                QuickAddForm { item in items.append(item) }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { showQuickAdd = false } label: { Text("cancel", bundle: .module) }
+                        }
+                    }
             }
         }
         .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
@@ -162,12 +179,23 @@ struct MealItemRow: View {
     let item: MealItem
     let food: FoodItem?
 
+    private var title: String {
+        if item.isQuickAdd {
+            return item.quickName ?? String(localized: "quickAdd", bundle: .module)
+        }
+        return food?.name ?? String(localized: "unknownFood", bundle: .module)
+    }
+
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(food?.name ?? String(localized: "unknownFood", bundle: .module))
+                Text(title)
                     .font(.body)
-                if let food {
+                if item.isQuickAdd {
+                    Label(String(localized: "quickAdd", bundle: .module), systemImage: "bolt.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let food {
                     Text(FoodNutritionMath.formatAmountLine(
                         food, storedQuantity: item.amount, language: currentUnitLanguage()))
                         .font(.caption)

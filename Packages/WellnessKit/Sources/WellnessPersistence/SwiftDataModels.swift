@@ -26,6 +26,8 @@ import WellnessModels
     var categoryValue: String = ""
     var createdAt: Date = Date.distantPast
     var updatedAt: Date = Date.distantPast
+    /// Product barcode (EAN/UPC digits), schema 3.0.0. Optional: most foods have none.
+    var barcode: String?
 
     init(_ m: FoodItem) {
         uid = m.id; name = m.name; brand = m.brand; unit = m.unit
@@ -35,6 +37,7 @@ import WellnessModels
         tagValues = m.tags.map(\.rawValue).sorted()
         categoryValue = m.category.rawValue
         createdAt = m.createdAt; updatedAt = m.updatedAt
+        barcode = m.barcode
     }
 
     var asModel: FoodItem {
@@ -45,7 +48,8 @@ import WellnessModels
             isStarter: isStarter,
             tags: Set(tagValues.compactMap(FoodTag.init(rawValue:))),
             category: FoodCategory(rawValue: categoryValue) ?? .other,
-            createdAt: createdAt, updatedAt: updatedAt
+            createdAt: createdAt, updatedAt: updatedAt,
+            barcode: barcode
         )
     }
 
@@ -57,6 +61,7 @@ import WellnessModels
         tagValues = m.tags.map(\.rawValue).sorted()
         categoryValue = m.category.rawValue
         createdAt = m.createdAt; updatedAt = m.updatedAt
+        barcode = m.barcode
     }
 }
 
@@ -130,22 +135,25 @@ import WellnessModels
     var protein: Double = 0
     var carbs: Double = 0
     var fat: Double = 0
+    /// Name of a quick-add item (no food behind it), schema 3.0.0.
+    var quickName: String?
 
     init(_ m: MealItem) {
         uid = m.id; mealId = m.mealId; foodId = m.foodId
         amount = m.amount; kcal = m.kcal; protein = m.protein
-        carbs = m.carbs; fat = m.fat
+        carbs = m.carbs; fat = m.fat; quickName = m.quickName
     }
 
     var asModel: MealItem {
         MealItem(id: uid, mealId: mealId, foodId: foodId, amount: amount,
-                 kcal: kcal, protein: protein, carbs: carbs, fat: fat)
+                 kcal: kcal, protein: protein, carbs: carbs, fat: fat,
+                 quickName: quickName)
     }
 
     func apply(_ m: MealItem) {
         uid = m.id; mealId = m.mealId; foodId = m.foodId
         amount = m.amount; kcal = m.kcal; protein = m.protein
-        carbs = m.carbs; fat = m.fat
+        carbs = m.carbs; fat = m.fat; quickName = m.quickName
     }
 }
 

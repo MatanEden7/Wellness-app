@@ -273,7 +273,8 @@ public final class MealFeatureStore {
             createdAt: at, updatedAt: at, loggedAt: at, sourceEventId: nil,
             items: meal.items.map {
                 MealItem(id: UUID().uuidString, mealId: id, foodId: $0.foodId, amount: $0.amount,
-                         kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat)
+                         kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat,
+                         quickName: $0.quickName)
             })
     }
 

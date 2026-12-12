@@ -123,6 +123,25 @@ struct MicronutrientTests {
         let custom = MicronutrientIntake.report(items: [item("mine", kcal: 500)], days: 1, targets: targets) { _ in nil }
         #expect(custom.hasNoData && !custom.isEmpty)
         #expect(!r.hasNoData)
+        #expect(r.itemsWithoutData == 1 && r.quickAddItems == 0)
+    }
+
+    @Test("quick adds count as calories with no vitamin data, and the report says how many")
+    func quickAddsHaveNoData() {
+        let data: [String: FoodMicronutrients] = [
+            "milk": FoodMicronutrients(per100: [.calcium: 120], kcalPer100: 50),
+            // Even if some data were keyed on the quick-add id, it must not be used.
+            MealItem.quickAddFoodId: FoodMicronutrients(per100: [.calcium: 1000], kcalPer100: 50),
+        ]
+        let targets = MicronutrientTargets.targets(ageYears: 30, sex: "male")
+        let quick = FoodNutritionMath.quickAddItem(id: "q", mealId: "m", name: "Falafel", kcal: 375)!
+        let r = MicronutrientIntake.report(
+            items: [item("milk", kcal: 125), quick, item("mine", kcal: 100)],
+            days: 1, targets: targets) { data[$0] }
+        #expect(r.itemsWithoutData == 2)
+        #expect(r.quickAddItems == 1)
+        #expect(abs(r.coverage - 125.0 / 600) < 0.001)
+        #expect(abs((r.rows.first { $0.nutrient == .calcium }?.amount ?? 0) - 300) < 0.001)
     }
 
     // MARK: Catalog data

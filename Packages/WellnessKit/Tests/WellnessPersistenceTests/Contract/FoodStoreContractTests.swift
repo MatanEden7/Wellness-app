@@ -22,6 +22,26 @@ struct FoodStoreContractTests {
         #expect(try await foods.food(byId: "missing") == nil)
     }
 
+    @Test("barcode is stored and found; deleted foods and blank codes are not", arguments: StoreBackend.allCases)
+    func barcodeLookup(backend: StoreBackend) async throws {
+        let foods = try backend.makeStores().foods
+        var milk = Fixture.food(id: "milk", name: "Milk 3%")
+        milk.barcode = "7290004131074"
+        var gone = Fixture.food(id: "gone", name: "Old yogurt")
+        gone.barcode = "7290000000002"
+        try await foods.insertFood(milk)
+        try await foods.insertFood(gone)
+        try await foods.insertFood(Fixture.food(id: "plain", name: "Plain"))
+        try await foods.deleteFood(id: "gone")
+
+        #expect(try await foods.food(byId: "milk")?.barcode == "7290004131074")
+        #expect(try await foods.food(byBarcode: "7290004131074")?.id == "milk")
+        #expect(try await foods.food(byBarcode: " 7290004131074 ")?.id == "milk")
+        #expect(try await foods.food(byBarcode: "7290000000002") == nil)
+        #expect(try await foods.food(byBarcode: "") == nil)
+        #expect(try await foods.food(byBarcode: "123") == nil)
+    }
+
     @Test("insert of an existing id upserts instead of duplicating", arguments: StoreBackend.allCases)
     func insertUpserts(backend: StoreBackend) async throws {
         let foods = try backend.makeStores().foods
