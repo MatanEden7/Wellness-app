@@ -14,6 +14,24 @@ public enum SetupFlags {
     /// Explicit content-language choice; absent means "never chosen" (SET-3).
     public static let contentLanguageKey = "content_language"
 
+    /// Set when onboarding finishes; the plan reveal (O-7) shows once setup has
+    /// built the plan, then clears it. Absent means nothing to reveal.
+    public static let planRevealPendingKey = "plan_reveal_pending"
+
+    public static func isPlanRevealPending(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: planRevealPendingKey)
+    }
+
+    public static func setPlanRevealPending(_ pending: Bool, _ defaults: UserDefaults = .standard) {
+        if pending { defaults.set(true, forKey: planRevealPendingKey) }
+        else { defaults.removeObject(forKey: planRevealPendingKey) }
+    }
+
+    /// Show the reveal only for a plan that exists.
+    public static func shouldRevealPlan(_ defaults: UserDefaults = .standard) -> Bool {
+        isPlanRevealPending(defaults) && isSetupComplete(defaults)
+    }
+
     public static func isSetupComplete(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.integer(forKey: versionKey) >= currentVersion
     }

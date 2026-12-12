@@ -15,8 +15,15 @@ public protocol HealthDataSource: Sendable {
     func workouts(from start: Date, to end: Date) async throws -> [HealthWorkout]
     func sleepSamples(from start: Date, to end: Date) async throws -> [HealthSleepSample]
     func weightSamples(from start: Date, to end: Date) async throws -> [HealthWeightSample]
+    /// Sex, birth date, latest height and weight (O-3). Read-only.
+    func bodyProfile() async throws -> HealthBodyProfile
 
     func saveWorkout(start: Date, end: Date) async throws
     func saveWeight(kg: Double, at date: Date) async throws
     func saveSleep(start: Date, end: Date) async throws
+}
+
+extension HealthDataSource {
+    /// Sources that can't read the body profile report nothing.
+    public func bodyProfile() async throws -> HealthBodyProfile { .empty }
 }

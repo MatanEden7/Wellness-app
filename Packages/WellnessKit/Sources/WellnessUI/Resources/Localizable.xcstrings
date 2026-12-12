@@ -1,6 +1,164 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld hours of sleep a night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 hour of sleep a night"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hours of sleep a night"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שעת שינה אחת בלילה"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שעתיים שינה בלילה"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld שעות שינה בלילה"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld meals a day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 meal a day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld meals a day"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ארוחה אחת ביום"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שתי ארוחות ביום"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ארוחות ביום"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld min per workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min per workout"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld דקות לאימון"
+          }
+        }
+      }
+    },
+    "%lld workouts a week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 workout a week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workouts a week"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "אימון אחד בשבוע"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שני אימונים בשבוע"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld אימונים בשבוע"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "a11yChartAverage": {
       "extractionState": "manual",
       "localizations": {
@@ -796,6 +954,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "סדר יום"
+          }
+        }
+      }
+    },
+    "allowReminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow reminders"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישור תזכורות"
           }
         }
       }
@@ -4965,6 +5140,23 @@
         }
       }
     },
+    "exampleWorkoutReminder %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workout starts in 15 minutes — %lld min today. You've got this."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימון שלכם מתחיל בעוד 15 דקות — %lld דקות היום. אתם על זה."
+          }
+        }
+      }
+    },
     "excellent": {
       "extractionState": "manual",
       "localizations": {
@@ -5577,6 +5769,40 @@
         }
       }
     },
+    "fillFromAppleHealth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill from Apple Health"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מילוי מ-Apple Health"
+          }
+        }
+      }
+    },
+    "fillFromAppleHealthFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads your sex, age, height and weight once. You can still edit everything."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נקרא פעם אחת מין, גיל, גובה ומשקל. אפשר לערוך הכול."
+          }
+        }
+      }
+    },
     "filter": {
       "extractionState": "manual",
       "localizations": {
@@ -5675,6 +5901,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "סיים אימון"
+          }
+        }
+      }
+    },
+    "firstMealPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start with what you ate today."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחילו ממה שאכלתם היום."
           }
         }
       }
@@ -6359,6 +6602,40 @@
         }
       }
     },
+    "healthFilledNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filled from Apple Health — check the details below."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מולא מ-Apple Health — בדקו את הפרטים למטה."
+          }
+        }
+      }
+    },
+    "healthNothingToFillNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Health had nothing to fill. Enter the details below."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצאו נתונים ב-Apple Health. הזינו את הפרטים למטה."
+          }
+        }
+      }
+    },
     "healthSection": {
       "extractionState": "manual",
       "localizations": {
@@ -6542,6 +6819,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "איך ישנת?"
+          }
+        }
+      }
+    },
+    "howWeCalculated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How we calculated"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "איך חישבנו"
+          }
+        }
+      }
+    },
+    "howWeCalculatedExplanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BMR is what your body burns at rest. TDEE adds your daily activity. Your calorie target adjusts TDEE for your goal."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BMR הוא מה שהגוף שלכם שורף במנוחה. TDEE מוסיף את הפעילות היומית. יעד הקלוריות מתאים את ה-TDEE למטרה שלכם."
           }
         }
       }
@@ -7171,6 +7482,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "רשום שינה"
+          }
+        }
+      }
+    },
+    "lookAroundFirst": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'll look around first"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קודם נסתכל מסביב"
           }
         }
       }
@@ -8399,6 +8727,23 @@
         }
       }
     },
+    "notNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא עכשיו"
+          }
+        }
+      }
+    },
     "noWorkoutTemplates": {
       "extractionState": "manual",
       "localizations": {
@@ -9194,6 +9539,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "מכונת כבלים"
+          }
+        }
+      }
+    },
+    "onboardingEquipmentDefaultNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing selected means bodyweight workouts."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלי בחירה — אימונים עם משקל גוף."
           }
         }
       }
@@ -10354,6 +10716,23 @@
         }
       }
     },
+    "planReadyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan is ready"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית שלכם מוכנה"
+          }
+        }
+      }
+    },
     "pleaseAddAtLeastOneFood": {
       "extractionState": "manual",
       "localizations": {
@@ -11370,6 +11749,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "רענן"
+          }
+        }
+      }
+    },
+    "remindersAskBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We'll remind you of the workouts, meals and bedtime in your plan. You can turn reminders off any time in Settings."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נזכיר לכם את האימונים, הארוחות ושעת השינה שבתוכנית. אפשר לכבות תזכורות בכל רגע בהגדרות."
+          }
+        }
+      }
+    },
+    "remindersAskTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want a nudge at the right time?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רוצים תזכורת בזמן הנכון?"
           }
         }
       }
@@ -12445,6 +12858,23 @@
         }
       }
     },
+    "sessionLength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout length"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משך אימון"
+          }
+        }
+      }
+    },
     "setNumberLabel": {
       "extractionState": "manual",
       "localizations": {
@@ -12679,6 +13109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "דלג"
+          }
+        }
+      }
+    },
+    "skipChangeLater": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip — you can change this later"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דילוג — אפשר לשנות אחר כך"
           }
         }
       }
@@ -14196,6 +14643,23 @@
         }
       }
     },
+    "todayWorkoutLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום: %@"
+          }
+        }
+      }
+    },
     "tomorrow": {
       "extractionState": "manual",
       "localizations": {
@@ -14995,6 +15459,74 @@
         }
       }
     },
+    "welcomePrivacyLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything stays on your phone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הכול נשאר בטלפון שלכם."
+          }
+        }
+      }
+    },
+    "welcomeStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let's start"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בואו נתחיל"
+          }
+        }
+      }
+    },
+    "welcomeTimeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About 2 minutes to your plan."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כ־2 דקות ותוכנית מוכנה."
+          }
+        }
+      }
+    },
+    "welcomeValueLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food, workouts and sleep — in one plan made for you."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אוכל, אימונים ושינה — בתוכנית אחת שמותאמת לכם."
+          }
+        }
+      }
+    },
     "wellRested": {
       "extractionState": "manual",
       "localizations": {
@@ -15467,6 +15999,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "כן"
+          }
+        }
+      }
+    },
+    "yourDayHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום שלכם"
+          }
+        }
+      }
+    },
+    "yourDayTargets %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kcal, %2$@ g protein"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ קק״ל, %2$@ ג׳ חלבון"
+          }
+        }
+      }
+    },
+    "yourWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your week"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השבוע שלכם"
           }
         }
       }

@@ -99,3 +99,33 @@ public struct HealthWeightSample: Hashable, Sendable {
         self.id = id; self.date = date; self.kg = kg; self.isFromThisApp = isFromThisApp
     }
 }
+
+/// What Apple Health knows about the person, for "Fill from Apple Health" in
+/// onboarding (O-3). Every field is optional: Health may not have it, or the
+/// user may have refused that type.
+public struct HealthBodyProfile: Codable, Hashable, Sendable {
+    /// "male" / "female" / "other", the profile's spelling.
+    public var sex: String?
+    public var dateOfBirth: DateComponents?
+    public var heightCm: Double?
+    public var weightKg: Double?
+
+    public init(sex: String? = nil, dateOfBirth: DateComponents? = nil,
+                heightCm: Double? = nil, weightKg: Double? = nil) {
+        self.sex = sex; self.dateOfBirth = dateOfBirth
+        self.heightCm = heightCm; self.weightKg = weightKg
+    }
+
+    public static let empty = HealthBodyProfile()
+
+    public var isEmpty: Bool { sex == nil && dateOfBirth == nil && heightCm == nil && weightKg == nil }
+
+    /// Whole years old on `date`, or nil without a full birth date.
+    public func ageYears(on date: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> Int? {
+        guard let dob = dateOfBirth, dob.year != nil, dob.month != nil, dob.day != nil else { return nil }
+        var components = dob
+        components.calendar = calendar
+        guard let birth = calendar.date(from: components) else { return nil }
+        return calendar.dateComponents([.year], from: birth, to: date).year
+    }
+}

@@ -4,10 +4,16 @@ import WellnessModels
 public struct WorkoutTemplateGenerator: Sendable {
     public let profile: UserProfile
     public let language: AppLanguage
+    /// The time one session may take (W-1: 30 / 45 / 60 minutes).
+    public let sessionSeconds: Int
 
-    public init(profile: UserProfile, language: AppLanguage) {
+    public init(
+        profile: UserProfile, language: AppLanguage,
+        sessionSeconds: Int = WorkoutProgramming.targetSessionSeconds
+    ) {
         self.profile = profile
         self.language = language
+        self.sessionSeconds = sessionSeconds
     }
 
     private func text(_ english: String, _ hebrew: String) -> String {
@@ -55,7 +61,7 @@ public struct WorkoutTemplateGenerator: Sendable {
         }
 
         let scheme = WorkoutProgramming.schemeFor(profile.goal)
-        let perSession = WorkoutProgramming.exerciseBudget(scheme)
+        let perSession = WorkoutProgramming.exerciseBudget(scheme, budgetSeconds: sessionSeconds)
 
         var results: [(WorkoutTemplate, [TemplateExercise])] = []
 

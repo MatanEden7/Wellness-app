@@ -16,6 +16,7 @@ public struct ContentRegenerationService: Sendable {
     private let workoutTemplate: any WorkoutTemplateStore
     private let exercise: any ExerciseStore
     private let event: (any ScheduledEventStore)?
+    private let preferences: Preferences
 
     /// - Parameter event: When supplied, calendar events that pointed at a
     ///   replaced template are rebuilt against the new templates instead of
@@ -25,8 +26,10 @@ public struct ContentRegenerationService: Sendable {
         mealTemplate: any MealTemplateStore,
         workoutTemplate: any WorkoutTemplateStore,
         exercise: any ExerciseStore,
-        event: (any ScheduledEventStore)? = nil
+        event: (any ScheduledEventStore)? = nil,
+        preferences: Preferences = Preferences()
     ) {
+        self.preferences = preferences
         self.food = food
         self.mealTemplate = mealTemplate
         self.workoutTemplate = workoutTemplate
@@ -107,7 +110,10 @@ public struct ContentRegenerationService: Sendable {
             counter += 1
         }
 
-        let workoutGen = WorkoutTemplateGenerator(profile: profile, language: language)
+        let workoutGen = WorkoutTemplateGenerator(
+            profile: profile, language: language,
+            sessionSeconds: preferences.sessionLengthMinutes * 60
+        )
         let workoutResults = workoutGen.generateTemplates(
             allExercises: allExercises,
             makeId: makeId

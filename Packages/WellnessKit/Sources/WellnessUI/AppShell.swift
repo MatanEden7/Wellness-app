@@ -32,6 +32,8 @@ public struct AppShell: View {
         }
         .tabViewStyle(.tabBarOnly)
         .modifier(AppearanceModifier())
+        // "Your plan is ready" once, after onboarding's setup (O-7).
+        .modifier(PlanRevealPresenter())
     }
 }
 
