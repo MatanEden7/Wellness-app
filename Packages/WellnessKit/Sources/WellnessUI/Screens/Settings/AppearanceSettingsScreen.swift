@@ -10,9 +10,11 @@ struct AppearanceModifier: ViewModifier {
     @AppStorage("accentColorHex") private var accentColorHex = "007AFF"
     @AppStorage(Preferences.themePresetKey) private var themePresetId = ThemePreset.classicId
     @AppStorage(Preferences.themeCustomPaletteKey) private var customPaletteJSON = ""
+    @Environment(\.proFeatures) private var proFeatures
 
     private var theme: WellnessTheme {
         let palette: ThemePalette
+        let themePresetId = proFeatures.effectiveThemePresetId(themePresetId)
         if themePresetId == ThemePreset.customId, let custom = ThemePalette.decoded(customPaletteJSON) {
             palette = custom
         } else {
@@ -65,9 +67,11 @@ public struct AppearanceSettingsScreen: View {
     @AppStorage("accentColorHex") private var accentColorHex = "007AFF"
     @AppStorage(Preferences.themePresetKey) private var themePresetId = ThemePreset.classicId
     @AppStorage(Preferences.themeCustomPaletteKey) private var customPaletteJSON = ""
+    @Environment(\.proFeatures) private var proFeatures
 
     /// The quick accent only applies to Classic; every other theme brings its own.
     private var themeHasOwnAccent: Bool {
+        let themePresetId = proFeatures.effectiveThemePresetId(themePresetId)
         let palette = themePresetId == ThemePreset.customId
             ? ThemePalette.decoded(customPaletteJSON) ?? .systemDefault
             : ThemePreset.preset(id: themePresetId)?.palette ?? .systemDefault
@@ -75,7 +79,8 @@ public struct AppearanceSettingsScreen: View {
     }
 
     private var themeNameKey: String {
-        themePresetId == ThemePreset.customId
+        let themePresetId = proFeatures.effectiveThemePresetId(themePresetId)
+        return themePresetId == ThemePreset.customId
             ? "themePresetCustom"
             : ThemePreset.preset(id: themePresetId)?.nameKey ?? "themePresetClassic"
     }
@@ -116,12 +121,15 @@ public struct AppearanceSettingsScreen: View {
                     LabeledContent {
                         Text(LocalizedStringKey(themeNameKey), bundle: .module)
                     } label: {
-                        Label { Text("advancedTheme", bundle: .module) } icon: { Image(systemName: "paintpalette") }
+                        // Without the Pro editor the screen only picks a preset theme.
+                        Label {
+                            Text(proFeatures.themeEditor ? "advancedTheme" : "themePresetsTitle", bundle: .module)
+                        } icon: { Image(systemName: "paintpalette") }
                     }
                 }
                 .accessibilityIdentifier("settings.advancedTheme")
             } footer: {
-                Text("advancedThemeFooter", bundle: .module)
+                Text(proFeatures.themeEditor ? "advancedThemeFooter" : "themePresetsFooter", bundle: .module)
             }
 
             if !themeHasOwnAccent {

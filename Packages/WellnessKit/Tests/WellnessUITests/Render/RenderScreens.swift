@@ -21,6 +21,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case workoutHistory, exerciseProgressList, strengthProgress
     // Calendar, sleep, weight
     case eventSchedulingNew, eventSchedulingEdit, addSleepNew, addSleepEdit, bodyWeightSheet
+    // Pro features switched on (ReleaseScope `pro…` flags are false in the shipped build)
+    case settingsPro, appearancePro, advancedThemePro, mealsPro
 
     var testDescription: String { rawValue }
 
@@ -77,6 +79,11 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .addSleepEdit:
             return AnyView(AddSleepSheet(entry: Fixture.sleep(id: "edit", startedAt: at(2026, 3, 9, 23), endedAt: at(2026, 3, 10, 7), quality: 4)))
         case .bodyWeightSheet: return AnyView(BodyWeightSheet())
+
+        case .settingsPro: return AnyView(SettingsScreen().environment(\.proFeatures, .allOn))
+        case .appearancePro: return AnyView(AppearanceSettingsScreen().environment(\.proFeatures, .allOn))
+        case .advancedThemePro: return AnyView(AdvancedThemeScreen().environment(\.proFeatures, .allOn))
+        case .mealsPro: return AnyView(MealsScreen().environment(\.proFeatures, .allOn))
         }
     }
 

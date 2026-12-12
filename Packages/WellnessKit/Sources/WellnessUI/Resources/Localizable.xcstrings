@@ -23261,6 +23261,40 @@
           }
         }
       }
+    },
+    "themePresetsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour Theme"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכת צבעים"
+          }
+        }
+      }
+    },
+    "themePresetsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a ready-made colour palette."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו ערכת צבעים מוכנה."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

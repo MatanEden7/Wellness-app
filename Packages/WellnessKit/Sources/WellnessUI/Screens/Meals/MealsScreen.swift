@@ -12,6 +12,7 @@ public struct MealsScreen: View {
 
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
+    @Environment(\.proFeatures) private var proFeatures
     @Environment(ProfileFeatureStore.self) private var profileStore
     @State private var selectedDate: Date = .now
     @State private var loggingEventIds: Set<String> = []
@@ -57,8 +58,9 @@ public struct MealsScreen: View {
                 summaryBars
             }
 
-            // Vitamins & minerals: only when switched on in Settings.
-            if micronutrientsEnabled {
+            // Vitamins & minerals: a Pro feature (ReleaseScope.proMicronutrients),
+            // shown only when switched on in Settings.
+            if proFeatures.showsMicronutrients(enabledByUser: micronutrientsEnabled) {
                 let isWeek = timeframeRaw == "week"
                 let periodMeals = isWeek ? mealStore.weekMeals : mealStore.todayMeals
                 Section {

@@ -7,6 +7,7 @@ public struct SettingsScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
+    @Environment(\.proFeatures) private var proFeatures
 
     public init() {}
 
@@ -34,6 +35,8 @@ public struct SettingsScreen: View {
                 .pickerStyle(.segmented)
             }
 
+            // Vitamins & minerals is a Pro feature (ReleaseScope.proMicronutrients).
+            if proFeatures.micronutrients {
             Section {
                 Toggle(isOn: $micronutrientsEnabled) {
                     Label(String(localized: "micronutrientsToggle", bundle: .module), systemImage: "pills")
@@ -43,6 +46,7 @@ public struct SettingsScreen: View {
                 Text("nutrition", bundle: .module)
             } footer: {
                 Text("micronutrientsToggleFooter", bundle: .module)
+            }
             }
 
             Section {
