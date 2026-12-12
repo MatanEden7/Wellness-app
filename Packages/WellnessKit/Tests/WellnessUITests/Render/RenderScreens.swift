@@ -18,6 +18,7 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case foodEditorNew, foodEditorEdit, foodSelector, micronutrientsDay, micronutrientsWeek
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
+    case exerciseSwap, exerciseSwapInSession
     case workoutHistory, exerciseProgressList, strengthProgress
     // Calendar, sleep, weight
     case eventSchedulingNew, eventSchedulingEdit, addSleepNew, addSleepEdit, bodyWeightSheet
@@ -59,6 +60,14 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .setEditBodyweight:
             return AnyView(SetEditSheet(entry: Fixture.setEntry(reps: 12), unit: "bodyweight", onSave: { _ in }, onDelete: { _ in }))
         case .exercisePicker: return AnyView(ExercisePickerSheet(onAdd: { _ in }))
+        case .exerciseSwap:
+            return AnyView(ExerciseSwapSheet(
+                original: Fixture.exercise(id: "swap", name: "Bench", primaryMuscle: "Chest", equipment: [.barbellRack]),
+                excluding: [], offersPlanChange: false, onSwap: { _, _ in }))
+        case .exerciseSwapInSession:
+            return AnyView(ExerciseSwapSheet(
+                original: Fixture.exercise(id: "swap", name: "Bench", primaryMuscle: "Chest", equipment: [.barbellRack]),
+                excluding: [], offersPlanChange: true, onSwap: { _, _ in }))
         case .exerciseEditorNew: return AnyView(ExerciseEditorSheet(exercise: nil))
         case .exerciseEditorEdit:
             return AnyView(ExerciseEditorSheet(exercise: Fixture.exercise(id: "edit", name: "Squat", primaryMuscle: "legs", equipment: [.barbellRack])))
