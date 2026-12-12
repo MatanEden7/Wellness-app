@@ -40,7 +40,7 @@ public struct NotificationSettingsScreen: View {
                             .font(.subheadline)
                     }
                     #if os(iOS)
-                    Button(String(localized: "notifications", bundle: .module)) {
+                    Button(String(localized: "openSystemSettings", bundle: .module)) {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)
                         }
@@ -59,25 +59,27 @@ public struct NotificationSettingsScreen: View {
 
             Section {
                 Stepper(
-                    String(localized: "mealReminders", bundle: .module) + ": \(prefs.mealLeadTime) " + String(localized: "minutesShort", bundle: .module),
+                    leadTimeLabel("mealReminders", prefs.mealLeadTime),
                     value: $prefs.mealLeadTime,
                     in: 0...60,
                     step: 5
                 )
                 Stepper(
-                    String(localized: "workoutReminders", bundle: .module) + ": \(prefs.workoutLeadTime) " + String(localized: "minutesShort", bundle: .module),
+                    leadTimeLabel("workoutReminders", prefs.workoutLeadTime),
                     value: $prefs.workoutLeadTime,
                     in: 0...60,
                     step: 5
                 )
                 Stepper(
-                    String(localized: "sleepReminders", bundle: .module) + ": \(prefs.sleepLeadTime) " + String(localized: "minutesShort", bundle: .module),
+                    leadTimeLabel("sleepReminders", prefs.sleepLeadTime),
                     value: $prefs.sleepLeadTime,
                     in: 0...60,
                     step: 5
                 )
             } header: {
                 Text("timing", bundle: .module)
+            } footer: {
+                Text("timingDesc", bundle: .module)
             }
 
             Section {
@@ -192,7 +194,7 @@ public struct NotificationSettingsScreen: View {
                 Toggle(String(localized: "vibration", bundle: .module), isOn: $prefs.vibrationEnabled)
                 Stepper(value: $restSeconds, in: 15...600, step: 15) {
                     LabeledContent(String(localized: "defaultRestTime", bundle: .module),
-                                   value: "\(restSeconds) \(String(localized: "secondsShort", bundle: .module))")
+                                   value: String(localized: "restSeconds \(restSeconds)", bundle: .module))
                 }
             } header: {
                 Text("restTimer", bundle: .module)
@@ -217,6 +219,14 @@ public struct NotificationSettingsScreen: View {
         .task {
             await checkPermission()
         }
+    }
+
+    /// "Meal Reminders: 10 min before", or "…: on time" at 0 — units from the catalog.
+    private func leadTimeLabel(_ key: String.LocalizationValue, _ minutes: Int) -> String {
+        let name = String(localized: key, bundle: .module)
+        return minutes == 0
+            ? String(localized: "reminderOnTime \(name)", bundle: .module)
+            : String(localized: "reminderLeadTime \(name) \(minutes)", bundle: .module)
     }
 
     /// A wall-clock time picker over two `prefs` fields (hour, minute).

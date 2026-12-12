@@ -95,19 +95,19 @@ public struct NotificationScheduler: @unchecked Sendable {
         // opens the app: it needs the session screen.
         let meal = category(Self.mealCategoryId, [
             action("meal_approve", "Ate it", "אכלתי", []),
-            action("meal_remove", "Skip today", "דלג היום", [.destructive]),
+            action("meal_remove", "Skip today", "דלגו היום", [.destructive]),
             action("meal_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
         ])
         let workout = category(Self.workoutCategoryId, [
-            action("workout_start", "Start Workout", "התחל אימון"),
+            action("workout_start", "Start Workout", "התחילו אימון"),
             action("workout_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
         ])
         let sleep = category(Self.sleepCategoryId, [
-            action("sleep_start", "Start Sleep", "התחל שינה", []),
+            action("sleep_start", "Start Sleep", "התחילו שינה", []),
             action("sleep_snooze", "Snooze 30m", "נודניק 30 דק׳", []),
         ])
         let sleepStop = category(Self.sleepStopCategoryId, [
-            action("sleep_stop", "Stop Sleep", "עצור שינה", []),
+            action("sleep_stop", "Stop Sleep", "עצרו שינה", []),
         ])
         center.setCategories([meal, workout, sleep, sleepStop])
     }

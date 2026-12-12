@@ -3911,7 +3911,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "זמן מנוחה ברירת מחדל"
+            "value": "זמן מנוחה קבוע"
           }
         }
       }
@@ -4704,13 +4704,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable Notifications"
+            "value": "Notifications are off. Turn them on in Settings to get your reminders."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל התראות"
+            "value": "ההתראות כבויות. הפעילו אותן בהגדרות כדי לקבל תזכורות."
           }
         }
       }
@@ -11674,13 +11674,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Don't send notifications during these hours"
+            "value": "Reminders that fall in these hours arrive when they end."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אל תשלח התראות בשעות אלו"
+            "value": "תזכורות שחלות בשעות אלו יגיעו בסיומן."
           }
         }
       }
@@ -13714,13 +13714,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play sound for notifications"
+            "value": "Play a sound with reminders"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השמע צליל להתראות"
+            "value": "השמעת צליל עם התזכורות"
           }
         }
       }
@@ -16593,7 +16593,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעל שעות שקטות"
+            "value": "הפעלת שעות שקטות"
           }
         }
       }
@@ -24781,6 +24781,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "לא נשלח תזכורות מכניסת השבת ועד צאתה. תזכורות שחלות בזמן הזה לא יישלחו גם אחר כך. טיימר המנוחה באימון לא מושפע."
+          }
+        }
+      }
+    },
+    "reminderLeadTime %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld min before"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld דק׳ לפני"
+          }
+        }
+      }
+    },
+    "reminderOnTime %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: on time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: בזמן"
+          }
+        }
+      }
+    },
+    "restSeconds %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld שנ׳"
+          }
+        }
+      }
+    },
+    "timingDesc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long before each event its reminder arrives."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כמה זמן לפני כל אירוע תגיע התזכורת."
+          }
+        }
+      }
+    },
+    "openSystemSettings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתיחת ההגדרות"
           }
         }
       }

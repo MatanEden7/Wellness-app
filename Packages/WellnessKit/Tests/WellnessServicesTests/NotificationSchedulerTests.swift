@@ -601,7 +601,7 @@ struct CategoryTests {
 
     @Test("action titles and the hidden-preview placeholder follow the language", arguments: [
         (AppLanguage.english, "Ate it", "Snooze 10m", "Start Workout", "Stop Sleep", "Wellness reminder"),
-        (.hebrew, "אכלתי", "נודניק 10 דק׳", "התחל אימון", "עצור שינה", "תזכורת בריאות"),
+        (.hebrew, "אכלתי", "נודניק 10 דק׳", "התחילו אימון", "עצרו שינה", "תזכורת בריאות"),
     ])
     func titles(language: AppLanguage, approve: String, snooze: String, start: String, stop: String, hidden: String) {
         let rig = Rig()
