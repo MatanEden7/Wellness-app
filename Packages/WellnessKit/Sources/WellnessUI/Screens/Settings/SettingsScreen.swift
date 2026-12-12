@@ -81,9 +81,12 @@ public struct SettingsScreen: View {
             }
 
             Section {
+                FeedbackButton()
                 NavigationLink(value: AppRoute.settingsAbout) {
                     Label(String(localized: "about", bundle: .module), systemImage: "info.circle")
                 }
+            } footer: {
+                Text("feedbackFooter", bundle: .module)
             }
         }
         .navigationTitle(Text("settings", bundle: .module))

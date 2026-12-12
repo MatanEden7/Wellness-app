@@ -23397,6 +23397,125 @@
           }
         }
       }
+    },
+    "sendFeedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Feedback"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שליחת משוב"
+          }
+        }
+      }
+    },
+    "feedbackFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us what works and what doesn't. Only the app version, iOS version and iPhone model are added — none of your data."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ספרו לנו מה עובד ומה לא. למייל נוספים רק גרסת האפליקציה, גרסת iOS ודגם האייפון — בלי אף נתון שלכם."
+          }
+        }
+      }
+    },
+    "feedbackSubject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משוב"
+          }
+        }
+      }
+    },
+    "feedbackPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your feedback here:"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתבו כאן את המשוב שלכם:"
+          }
+        }
+      }
+    },
+    "feedbackDetailsHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technical details (no personal data):"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטים טכניים (ללא מידע אישי):"
+          }
+        }
+      }
+    },
+    "feedbackCopiedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email Address Copied"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כתובת המייל הועתקה"
+          }
+        }
+      }
+    },
+    "feedbackCopiedMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mail isn't set up on this iPhone. Paste %@ into any email app to send us your feedback."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפליקציית Mail לא מוגדרת באייפון. הדביקו את %@ בכל אפליקציית מייל ושלחו לנו את המשוב."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
