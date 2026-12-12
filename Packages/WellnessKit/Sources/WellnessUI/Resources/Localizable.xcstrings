@@ -23163,6 +23163,53 @@
           }
         }
       }
+    },
+    "%lld more days to first insight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Getting to know you — log one more day and your first insights will show up here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Getting to know you — log %lld more days and your first insights will show up here."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לומדים להכיר אתכם — תעדו עוד יום אחד והתובנות הראשונות יופיעו כאן."
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לומדים להכיר אתכם — תעדו עוד יומיים והתובנות הראשונות יופיעו כאן."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "לומדים להכיר אתכם — תעדו עוד %lld ימים והתובנות הראשונות יופיעו כאן."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

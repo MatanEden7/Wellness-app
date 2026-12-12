@@ -3,6 +3,20 @@ import WellnessModels
 
 public let maxInsights = 3
 
+/// The least data each rule needs before it can say anything. Shared by the rules
+/// and by `InsightReadiness`, which tells a new user how long until the first one.
+public enum InsightRules {
+    /// Complete days (`DailyNutrition.isComplete`) behind a protein average.
+    public static let proteinMinDays = 2
+    /// Complete days behind a calorie average.
+    public static let calorieMinDays = 3
+    /// Buckets with training volume behind a volume comparison.
+    public static let volumeMinBuckets = 3
+    /// Logged days before insights can be expected: the calorie average and the
+    /// volume trend, the everyday rules, both need three.
+    public static let firstInsightDays = max(proteinMinDays, calorieMinDays, volumeMinBuckets)
+}
+
 public func generateInsights(_ view: AnalyticsView) -> [Insight] {
     var found: [Insight] = []
     found.append(contentsOf: plateauInsights(view))
@@ -58,7 +72,7 @@ private func personalBestInsights(_ view: AnalyticsView) -> [Insight] {
 
 private func proteinShortfall(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.proteinGoal, goal > 0 else { return nil }
-    guard let recent = view.completeProtein.tailAverage(7), view.completeProtein.observedCount >= 2 else { return nil }
+    guard let recent = view.completeProtein.tailAverage(7), view.completeProtein.observedCount >= InsightRules.proteinMinDays else { return nil }
     guard recent < goal * 0.85 else { return nil }
     return Insight(kind: .proteinShortfall, tone: .warning,
                    values: ["actual": recent, "goal": goal], priority: 70)
@@ -66,7 +80,7 @@ private func proteinShortfall(_ view: AnalyticsView) -> Insight? {
 
 private func calorieDrift(_ view: AnalyticsView) -> Insight? {
     guard let goal = view.targets.calorieGoal, goal > 0 else { return nil }
-    guard let recent = view.completeCalories.tailAverage(7), view.completeCalories.observedCount >= 3 else { return nil }
+    guard let recent = view.completeCalories.tailAverage(7), view.completeCalories.observedCount >= InsightRules.calorieMinDays else { return nil }
     let ratio = recent / goal
     guard ratio <= GoalScoring.lowCalorieShare || ratio >= 1.15 else { return nil }
     return Insight(kind: .calorieDrift, tone: .neutral,
@@ -82,7 +96,7 @@ private func volumeDrop(_ view: AnalyticsView) -> Insight? {
         points.removeLast()
     }
     points = points.filter(\.hasValue)
-    guard points.count >= 3, let latest = points.last?.value else { return nil }
+    guard points.count >= InsightRules.volumeMinBuckets, let latest = points.last?.value else { return nil }
     let earlier = points.dropLast().compactMap(\.value)
     let baseline = earlier.reduce(0, +) / Double(earlier.count)
     guard baseline > 0, latest < baseline * 0.7 else { return nil }

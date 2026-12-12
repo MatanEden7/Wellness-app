@@ -17,6 +17,8 @@ public final class AnalyticsFeatureStore {
     /// Top insights over the last four weeks (`RecentInsights`), whatever range the
     /// charts show.
     public private(set) var insights: [Insight] = []
+    /// How close a new user is to their first insight; nil until loaded.
+    public private(set) var insightReadiness: InsightReadiness?
     /// Real expenditure from the same four weeks (`AdaptiveExpenditure`); nil until
     /// there is enough logging and weighing to trust it.
     public private(set) var energyEstimate: EnergyEstimate?
@@ -108,6 +110,7 @@ public final class AnalyticsFeatureStore {
             var targets = targets
             targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
             insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now)
+            insightReadiness = RecentInsights.readiness(snapshot: snapshot, targets: targets, now: now)
             energyEstimate = profile.flatMap {
                 AdaptiveExpenditure.estimate(meals: m, weighIns: bw, profile: $0, now: now)
             }

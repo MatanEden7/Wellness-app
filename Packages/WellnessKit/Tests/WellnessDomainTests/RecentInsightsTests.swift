@@ -162,4 +162,60 @@ struct RecentInsightsTests {
         let notLogged = DailyNutrition(dateInt: 1, kcal: 0, protein: 0, carbs: 0, fat: 0, logged: false, mealCount: 3)
         #expect(!notLogged.isComplete(calorieGoal: 2000))
     }
+
+    // MARK: - I-3: readiness for new users
+
+    private func readiness(_ snap: AnalyticsSnapshot) -> InsightReadiness {
+        RecentInsights.readiness(snapshot: snap, targets: targets, now: referenceNow, calendar: .wellnessGregorian)
+    }
+
+    @Test("the first insight needs the rules' minimum: three logged days")
+    func firstInsightDaysFromRules() {
+        #expect(InsightRules.firstInsightDays == 3)
+        #expect(InsightRules.firstInsightDays >= InsightRules.calorieMinDays)
+        #expect(InsightRules.firstInsightDays >= InsightRules.volumeMinBuckets)
+    }
+
+    @Test("a brand new user is three days away")
+    func emptyIsLearning() {
+        let r = readiness(AnalyticsSnapshot())
+        #expect(r.loggedDays == 0 && r.remainingDays == 3 && r.isLearning)
+    }
+
+    @Test("complete meal days, workouts and sleep each count once per day")
+    func daysCountOncePerDay() {
+        let day0 = DateHelpers.dateToInt(referenceNow)
+        let meals = [
+            Fixture.meal(id: "a", date: day0, items: [Fixture.mealItem(kcal: 600, protein: 30)]),
+            Fixture.meal(id: "b", date: day0, items: [Fixture.mealItem(kcal: 600, protein: 30)]),
+        ]
+        let yesterday = Calendar.wellnessGregorian.date(byAdding: .day, value: -1, to: referenceNow)!
+        let session = Fixture.session(id: "s", startedAt: yesterday, endedAt: yesterday.addingTimeInterval(3600))
+        let night = Fixture.sleep(id: "n", startedAt: referenceNow.addingTimeInterval(-8 * 3600), endedAt: referenceNow)
+        let snap = AnalyticsSnapshot(meals: meals, sessions: [session], sleep: [night], weighIns: [], exercises: [])
+        let r = readiness(snap)
+        #expect(r.loggedDays == 2)
+        #expect(r.remainingDays == 1 && r.isLearning)
+    }
+
+    @Test("breakfast-only days don't count toward readiness")
+    func partialDaysDontCount() {
+        let r = readiness(AnalyticsSnapshot(meals: week([(kcal: 300, protein: 10)]), sessions: [], sleep: [],
+                                            weighIns: [], exercises: []))
+        #expect(r.loggedDays == 0)
+    }
+
+    @Test("a week of complete days is past learning")
+    func weekIsReady() {
+        let r = readiness(AnalyticsSnapshot(meals: week([(kcal: 1000, protein: 50), (kcal: 1000, protein: 50)]),
+                                            sessions: [], sleep: [], weighIns: [], exercises: []))
+        #expect(r.loggedDays == 7 && r.remainingDays == 0 && !r.isLearning)
+    }
+
+    @Test("days before the four-week window don't count")
+    func oldDaysDontCount() {
+        let old = Calendar.wellnessGregorian.date(byAdding: .day, value: -40, to: referenceNow)!
+        let meals = [Fixture.meal(id: "o", date: DateHelpers.dateToInt(old), items: [Fixture.mealItem(kcal: 2000, protein: 100)])]
+        #expect(readiness(AnalyticsSnapshot(meals: meals, sessions: [], sleep: [], weighIns: [], exercises: [])).loggedDays == 0)
+    }
 }

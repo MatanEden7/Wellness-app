@@ -12,6 +12,7 @@ struct PluralCatalogTests {
     private static let countKeys = [
         "%lld reps", "%lld sessions", "%lld workouts", "%lld sets completed",
         "%lld foods", "%lld items", "%lld sets", "%lld exercises",
+        "%lld more days to first insight",
     ]
 
     private func plural(_ key: String, _ language: String) throws -> [String: String] {

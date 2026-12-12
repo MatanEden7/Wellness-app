@@ -34,4 +34,13 @@ struct AnalyticsLoadTests {
         #expect(store.bodyWeightEntries.map(\.id) == ["w"])
         #expect(store.isLoading == false)
     }
+
+    @Test("insight readiness is published with the insights (I-3)")
+    @MainActor func readinessPublished() async throws {
+        let h = try StoreHarness()
+        #expect(h.analytics.insightReadiness == nil)
+        await h.analytics.loadInsights(exercises: [], targets: GoalTargets(calorieGoal: 2000), now: referenceNow)
+        #expect(h.analytics.insights.isEmpty)
+        #expect(h.analytics.insightReadiness?.remainingDays == 3)
+    }
 }

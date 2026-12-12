@@ -5,14 +5,25 @@ import WellnessStores
 import WellnessServices
 
 /// Up to three short observations about the last four weeks (`RecentInsights`).
-/// Draws nothing when there is nothing worth saying.
+/// A new user with too little data sees a "getting to know you" line instead
+/// (I-3); otherwise draws nothing when there is nothing worth saying.
 struct InsightsSection: View {
     @Environment(\.wellnessTheme) private var theme
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     let insights: [Insight]
+    var readiness: InsightReadiness? = nil
 
     var body: some View {
-        if !insights.isEmpty {
+        if insights.isEmpty, let readiness, readiness.isLearning {
+            ChartCard(title: "analyticsInsights", icon: "lightbulb") {
+                Text(insightLearningText(remainingDays: readiness.remainingDays))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else if !insights.isEmpty {
             ChartCard(title: "analyticsInsights", icon: "lightbulb") {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(insights, id: \.self) { insight in
@@ -68,6 +79,11 @@ func refreshInsights(
             trainingDaysPerWeek: profile.trainingDaysPerWeek,
             sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal),
         profile: profile)
+}
+
+/// "Getting to know you" with the days left before the first insight (I-3).
+func insightLearningText(remainingDays: Int) -> String {
+    String(localized: "\(remainingDays) more days to first insight", bundle: .module)
 }
 
 /// The sentence for one insight. `exerciseName` resolves `subjectId` for the

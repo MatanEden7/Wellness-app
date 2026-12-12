@@ -77,6 +77,38 @@ public enum RecentInsights {
             range: window(now: now, calendar: calendar), bucket: .day, targets: targets, snapshot: snapshot)
         return generateInsights(view)
     }
+
+    /// How far a new user is from their first insight (I-3). A day counts when it
+    /// has something the rules can use: a complete day of meals, a finished
+    /// workout or a night of sleep.
+    public static func readiness(
+        snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current
+    ) -> InsightReadiness {
+        let range = window(now: now, calendar: calendar)
+        var days = Set<Date>()
+        for day in snapshot.nutrition where day.isComplete(calorieGoal: targets.calorieGoal) {
+            days.insert(calendar.startOfDay(for: DateHelpers.intToDate(day.dateInt)))
+        }
+        for session in snapshot.sessions { days.insert(calendar.startOfDay(for: session.startedAt)) }
+        for night in snapshot.sleep { days.insert(calendar.startOfDay(for: night.day)) }
+        let inWindow = days.filter { range.start <= $0 && $0 < range.endExclusive }
+        return InsightReadiness(loggedDays: inWindow.count, neededDays: InsightRules.firstInsightDays)
+    }
+}
+
+/// Logged days so far against the days the rules need before they can speak.
+public struct InsightReadiness: Equatable, Sendable {
+    public let loggedDays: Int
+    public let neededDays: Int
+
+    public init(loggedDays: Int, neededDays: Int) {
+        self.loggedDays = loggedDays
+        self.neededDays = neededDays
+    }
+
+    public var remainingDays: Int { max(0, neededDays - loggedDays) }
+    /// Too little data for insights yet: show "getting to know you" instead.
+    public var isLearning: Bool { remainingDays > 0 }
 }
 
 /// The keys `generateInsights` writes into `Insight.values`.
