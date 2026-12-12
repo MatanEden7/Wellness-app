@@ -56,6 +56,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let userInfo = response.notification.request.content.userInfo
+        if let link = NotificationScheduler.deepLink(in: userInfo) {
+            await MainActor.run { NotificationActionHandler.shared.open(link: link) }
+            return
+        }
         guard let payload = NotificationScheduler.parsePayload(userInfo) else { return }
         let eventId = payload.eventId
         let templateId = payload.templateId
@@ -77,7 +81,8 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                     eventId: eventId, eventType: type,
                     eventTitle: title ?? "", templateId: templateId,
                     delayMinutes: minutes, soundEnabled: prefs.soundEnabled,
-                    language: Preferences().contentLanguage
+                    language: Preferences().contentLanguage,
+                    quietWindow: prefs.shabbatModeEnabled ? prefs.shabbatWindow : nil
                 )
             } catch {
                 Log.notifications.error("snooze failed: \(error.localizedDescription, privacy: .public)")

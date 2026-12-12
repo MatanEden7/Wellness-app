@@ -58,6 +58,7 @@ final class BackgroundRefresh {
         await stores.calendar.load()
         guard !Task.isCancelled else { return }
         await stores.calendar.rescheduleNotifications()
+        await stores.refreshWeeklySummary()
         await widgetWriter?.refresh()
     }
 }

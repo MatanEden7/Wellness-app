@@ -127,6 +127,11 @@ final class NotificationActionHandler {
     }
 
     /// Tapping the notification body opens the relevant tab.
+    /// A tapped notification that carries its own link (the weekly summary → Analytics).
+    func open(link: WellnessDeepLink) {
+        enqueue { _, router in router.open(link) }
+    }
+
     func tapped(type: EventType) {
         enqueue { _, router in
             switch type {

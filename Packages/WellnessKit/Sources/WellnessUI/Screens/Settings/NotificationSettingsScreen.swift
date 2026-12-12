@@ -8,6 +8,9 @@ import WellnessStores
 
 public struct NotificationSettingsScreen: View {
     @Environment(CalendarFeatureStore.self) private var calendarStore
+    @Environment(AnalyticsFeatureStore.self) private var analytics
+    @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(WorkoutFeatureStore.self) private var workouts
     @State private var prefs: NotificationPrefs
     @State private var permissionGranted = false
     @State private var restSound = Preferences().restTimerSoundEnabled
@@ -117,6 +120,34 @@ public struct NotificationSettingsScreen: View {
                 Text("quietHoursDesc", bundle: .module)
             }
 
+            // Shabbat mode (W2): a weekly window, Friday afternoon to Saturday night.
+            Section {
+                Toggle(String(localized: "shabbatModeToggle", bundle: .module), isOn: $prefs.shabbatModeEnabled)
+                    .accessibilityIdentifier("shabbatModeToggle")
+                if prefs.shabbatModeEnabled {
+                    DatePicker(String(localized: "shabbatStart", bundle: .module),
+                               selection: timeBinding(\.shabbatWindow.startHour, \.shabbatWindow.startMinute),
+                               displayedComponents: .hourAndMinute)
+                    DatePicker(String(localized: "shabbatEnd", bundle: .module),
+                               selection: timeBinding(\.shabbatWindow.endHour, \.shabbatWindow.endMinute),
+                               displayedComponents: .hourAndMinute)
+                }
+            } header: {
+                Text("shabbatMode", bundle: .module)
+            } footer: {
+                Text("shabbatModeDesc", bundle: .module)
+            }
+
+            // Weekly summary (W1): Saturday night, after Shabbat.
+            Section {
+                Toggle(String(localized: "weeklySummaryToggle", bundle: .module), isOn: $prefs.weeklySummaryEnabled)
+                    .accessibilityIdentifier("weeklySummaryToggle")
+            } header: {
+                Text("weeklySummary", bundle: .module)
+            } footer: {
+                Text("weeklySummaryDesc", bundle: .module)
+            }
+
             if prefs.sleepEnabled {
                 Section {
                     let reminder = Binding<Date>(
@@ -180,10 +211,30 @@ public struct NotificationSettingsScreen: View {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             await calendarStore.rescheduleNotifications()
+            await WeeklySummaryNotifier.refresh(
+                analytics: analytics, profile: profileStore.profile, workouts: workouts, calendar: calendarStore)
         }
         .task {
             await checkPermission()
         }
+    }
+
+    /// A wall-clock time picker over two `prefs` fields (hour, minute).
+    private func timeBinding(
+        _ hour: WritableKeyPath<NotificationPrefs, Int>, _ minute: WritableKeyPath<NotificationPrefs, Int>
+    ) -> Binding<Date> {
+        Binding<Date>(
+            get: {
+                Calendar.wellnessGregorian.date(
+                    bySettingHour: prefs[keyPath: hour], minute: prefs[keyPath: minute], second: 0, of: .now
+                ) ?? .now
+            },
+            set: { date in
+                let cal = Calendar.wellnessGregorian
+                prefs[keyPath: hour] = cal.component(.hour, from: date)
+                prefs[keyPath: minute] = cal.component(.minute, from: date)
+            }
+        )
     }
 
     private func checkPermission() async {
