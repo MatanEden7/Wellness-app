@@ -24835,6 +24835,53 @@
           }
         }
       }
+    },
+    "copyPreviousDay %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Copy the previous day's meal"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Copy the previous day's %lld meals"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "העתיקו את הארוחה מהיום הקודם"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "העתיקו את שתי הארוחות מהיום הקודם"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "העתיקו את %lld הארוחות מהיום הקודם"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

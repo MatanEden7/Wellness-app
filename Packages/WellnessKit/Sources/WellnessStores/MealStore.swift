@@ -358,6 +358,18 @@ public final class MealFeatureStore {
         try await store.meals(byDate: date).filter { !$0.items.isEmpty }
     }
 
+    /// The day before `date`, as a date int.
+    public static func dayBefore(_ date: Int) -> Int {
+        let previous = Calendar.wellnessGregorian.date(byAdding: .day, value: -1, to: Self.date(from: date))
+        return dateInt(from: previous ?? Self.date(from: date))
+    }
+
+    /// How many meals of the day before the selected one a "copy yesterday" would
+    /// take (0 on a failed read: the shortcut simply doesn't show).
+    public func previousDayCopyableCount() async -> Int {
+        (try? await copyableMeals(on: Self.dayBefore(selectedDate)).count) ?? 0
+    }
+
     /// Copies every logged meal of `source` to `target` (F2). Returns how many meals
     /// were copied; copying a day onto itself copies nothing.
     @discardableResult

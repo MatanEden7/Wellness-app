@@ -543,6 +543,18 @@ struct MealCopyTests {
         #expect(try await store.copyableMeals(on: dateInt(2026, 3, 8)).map(\.id).sorted() == ["b", "l"])
     }
 
+    @Test("the previous day's copyable meals are counted from the selected day, across a month edge")
+    func previousDayCount() async throws {
+        let store = try StoreHarness(now: at(2026, 3, 1, 9)).meals
+        #expect(MealFeatureStore.dayBefore(20260301) == 20260228)
+        #expect(await store.previousDayCopyableCount() == 0)
+        try await store.addMeal(breakfast(id: "x", day: 1).with(date: 20260228))
+        try await store.addMeal(Fixture.meal(id: "empty", date: 20260228))
+        #expect(await store.previousDayCopyableCount() == 1)
+        try await store.copyDay(from: MealFeatureStore.dayBefore(store.selectedDate), to: store.selectedDate)
+        #expect(store.todayMeals.count == 1)
+    }
+
     @Test("copying a day onto itself copies nothing")
     func copyDayOntoItself() async throws {
         let store = try StoreHarness(now: at(2026, 3, 10, 9)).meals
@@ -653,4 +665,8 @@ struct BarcodeLookupTests {
         }
         #expect(store.didFail)
     }
+}
+
+private extension Meal {
+    func with(date: Int) -> Meal { var m = self; m.date = date; return m }
 }
