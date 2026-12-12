@@ -33,6 +33,8 @@ WellnessX עוזרת לנהל את ההרגלים היומיים — אוכל, �
 • יומן ארוחות עם קלוריות, חלבון, פחמימות ושומן
 • תפריט יומי ותבניות ארוחות לשימוש חוזר
 • מאגר מזונות בעברית, ואפשרות להוסיף מזונות משלך
+• סריקת ברקוד: מוצר מוכר נוסף מיד, מוצר חדש מגיע עם הערכים מהמאגר הפתוח Open Food Facts
+• העתקת ארוחה או יום שלם לתאריך אחר, והוספה מהירה של קלוריות
 
 אימונים
 • תוכניות אימון לפי המטרה והציוד שלך
@@ -54,6 +56,7 @@ Apple Health
 
 פרטיות
 • כל הנתונים נשמרים במכשיר שלך בלבד
+• בסריקת ברקוד נשלח רק מספר הברקוד, כדי למצוא את המוצר
 • בלי חשבון, בלי פרסומות, בלי מעקב
 • גיבוי ידני ומחיקה מלאה בהקשה
 
@@ -77,10 +80,14 @@ Apple Health
 ## App privacy (questionnaire answers)
 
 - "Do you or your third-party partners collect data from this app?" → **No.**
-  Collection in Apple's sense means data leaves the device; nothing does. Health data
-  read from Apple Health and kept on the device is not "collected".
-- If the barcode lookup (Epic Q) or iCloud sync (Epic P) ships later, revisit this
-  before that release.
+  Collection in Apple's sense means data leaves the device and is kept. The one thing
+  that leaves it is a scanned **barcode number** (Epic Q), sent to Open Food Facts to
+  look the product up: it is not linked to the user, identifies no one, carries no
+  device id or cookie, and is not used for tracking — product lookup data, not user
+  data. Health data read from Apple Health and kept on the device is not "collected".
+- The camera is used only to read barcodes (`NSCameraUsageDescription`); no image is
+  stored or sent.
+- If iCloud sync (Epic P) ships later, revisit this before that release.
 
 ## Export compliance
 
@@ -96,7 +103,12 @@ Distribute in **Israel only** for v1 → declare **not a trader**.
 ```
 No account or login is needed. The app opens to a short onboarding; any answers work.
 
-All data stays on the device: there is no server, no analytics and no ads.
+All user data stays on the device: there is no server, no analytics and no ads.
+The only network call is the optional barcode lookup: when the user scans a food
+barcode that is not saved yet, only the barcode number is sent to Open Food Facts
+(openfoodfacts.org) to fetch the product's name and nutrition. The camera is used
+only for that scan. In the simulator, Add food → Scan barcode falls back to typing
+the number.
 
 Apple Health is optional: Settings → Apple Health → Connect. The app reads steps,
 active energy, exercise minutes, heart rate, resting heart rate, body weight, sleep
