@@ -589,7 +589,7 @@ struct PlanWeekCard: View {
             WeekdayStrip(highlighted: Set(week.workoutWeekdays))
             Text("\(week.workoutsPerWeek) workouts a week", bundle: .module)
                 .font(.headline)
-            Text("\(week.sessionMinutes) min per workout", bundle: .module)
+            Text("sessionMinutesPerWorkout \(week.sessionMinutes)", bundle: .module)
                 .foregroundStyle(.secondary)
             if let meals = week.mealsPerDay {
                 Text("\(meals) meals a day", bundle: .module)

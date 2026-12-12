@@ -9,7 +9,7 @@ struct SessionLengthPicker: View {
     var body: some View {
         Picker(String(localized: "sessionLength", bundle: .module), selection: $minutes) {
             ForEach(Preferences.sessionLengthOptions, id: \.self) { option in
-                Text("\(option) min", bundle: .module).tag(option)
+                Text("sessionLengthOption \(option)", bundle: .module).tag(option)
             }
         }
         .accessibilityIdentifier("onboarding.sessionLength")

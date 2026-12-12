@@ -95,7 +95,7 @@
         }
       }
     },
-    "%lld min per workout": {
+    "sessionMinutesPerWorkout %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -6852,7 +6852,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "BMR הוא מה שהגוף שלכם שורף במנוחה. TDEE מוסיף את הפעילות היומית. יעד הקלוריות מתאים את ה-TDEE למטרה שלכם."
+            "value": "הגוף שלכם שורף אנרגיה גם במנוחה — זה ה-BMR. ה-TDEE מוסיף את הפעילות היומית. יעד הקלוריות מתאים את ה-TDEE למטרה שלכם."
           }
         }
       }
@@ -18545,7 +18545,7 @@
         }
       }
     },
-    "%lld min": {
+    "sessionLengthOption %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
