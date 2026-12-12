@@ -330,6 +330,8 @@ struct AppContentView: View {
         do {
             // Existing installs pick up catalog tags added after they seeded (keto/paleo, sesame).
             try await CatalogTagMigration.runIfNeeded(foods: stores.dataStore)
+            // …and the starter exercises added after they seeded (loaded press / row / machine variations).
+            try await StarterExerciseMigration.runIfNeeded(exercises: stores.dataStore)
             // Sheet-created weekly events from before 5.5 used 0-based weekdays.
             try await WeekdayConventionMigration.runIfNeeded(
                 events: stores.dataStore, workoutTemplates: stores.dataStore, mealTemplates: stores.dataStore
