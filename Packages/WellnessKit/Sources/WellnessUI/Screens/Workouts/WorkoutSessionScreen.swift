@@ -131,9 +131,13 @@ public struct WorkoutSessionScreen: View {
                 template = workoutStore.templates.first { $0.id == tId }
                 templateExercises = template?.exercises.sorted { $0.orderIndex < $1.orderIndex } ?? []
             }
-            history = await workoutStore.allSessions()
             if let session { currentExerciseIndex = resumeIndex(session) }
             isReady = true
+        }
+        // "Last time" for just this workout's exercises; reloads when one is added.
+        .task(id: historyKey) {
+            guard !historyKey.isEmpty else { return }
+            history = await workoutStore.history(forExercises: historyKey)
         }
         // Wakes at the rest end date; a re-created view or tab switch can't freeze it.
         .task(id: restTimer?.endDate) {
@@ -969,6 +973,11 @@ public struct WorkoutSessionScreen: View {
         if let s = session, newCount < targetSets(for: exercise.id, in: s), restSec > 0 {
             startRestTimer(seconds: restSec, exerciseName: exercise.name)
         }
+    }
+
+    private var historyKey: Set<String> {
+        guard let session else { return [] }
+        return Set(orderedExerciseIds(session))
     }
 
     private func orderedExerciseIds(_ session: WorkoutSession) -> [String] {

@@ -34,6 +34,7 @@ public struct FailingStores: FoodStore, MealStore, MealTemplateStore, ExerciseSt
     public func updateMealItem(_ item: MealItem) async throws { throw InjectedFailure() }
     public func deleteMealItem(id: String) async throws { throw InjectedFailure() }
     public func mealsInRange(start: Date, end: Date) async throws -> [Meal] { throw InjectedFailure() }
+    public func meal(byId id: String) async throws -> Meal? { throw InjectedFailure() }
     public func allMealTemplates() async throws -> [MealTemplate] { throw InjectedFailure() }
     public func mealTemplate(byId id: String) async throws -> MealTemplate? { throw InjectedFailure() }
     public func insertMealTemplate(_ template: MealTemplate) async throws { throw InjectedFailure() }
@@ -70,6 +71,7 @@ public struct FailingStores: FoodStore, MealStore, MealTemplateStore, ExerciseSt
     public func updateSetEntry(_ entry: SetEntry) async throws { throw InjectedFailure() }
     public func deleteSetEntry(id: String) async throws { throw InjectedFailure() }
     public func workoutSessionsInRange(start: Date, end: Date) async throws -> [WorkoutSession] { throw InjectedFailure() }
+    public func workoutSessions(containingExercises exerciseIds: Set<String>) async throws -> [WorkoutSession] { throw InjectedFailure() }
     public func allSleepEntries() async throws -> [SleepEntry] { throw InjectedFailure() }
     public func recentSleepEntries(limit: Int) async throws -> [SleepEntry] { throw InjectedFailure() }
     public func sleepEntry(byId id: String) async throws -> SleepEntry? { throw InjectedFailure() }
@@ -138,6 +140,7 @@ public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, Exercis
     public func updateMealItem(_ item: MealItem) async throws { try gate(); try await base.updateMealItem(item) }
     public func deleteMealItem(id: String) async throws { try gate(); try await base.deleteMealItem(id: id) }
     public func mealsInRange(start: Date, end: Date) async throws -> [Meal] { try gate(); return try await base.mealsInRange(start: start, end: end) }
+    public func meal(byId id: String) async throws -> Meal? { try gate(); return try await base.meal(byId: id) }
     public func allMealTemplates() async throws -> [MealTemplate] { try gate(); return try await base.allMealTemplates() }
     public func mealTemplate(byId id: String) async throws -> MealTemplate? { try gate(); return try await base.mealTemplate(byId: id) }
     public func insertMealTemplate(_ template: MealTemplate) async throws { try gate(); try await base.insertMealTemplate(template) }
@@ -174,6 +177,7 @@ public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, Exercis
     public func updateSetEntry(_ entry: SetEntry) async throws { try gate(); try await base.updateSetEntry(entry) }
     public func deleteSetEntry(id: String) async throws { try gate(); try await base.deleteSetEntry(id: id) }
     public func workoutSessionsInRange(start: Date, end: Date) async throws -> [WorkoutSession] { try gate(); return try await base.workoutSessionsInRange(start: start, end: end) }
+    public func workoutSessions(containingExercises exerciseIds: Set<String>) async throws -> [WorkoutSession] { try gate(); return try await base.workoutSessions(containingExercises: exerciseIds) }
     public func allSleepEntries() async throws -> [SleepEntry] { try gate(); return try await base.allSleepEntries() }
     public func recentSleepEntries(limit: Int) async throws -> [SleepEntry] { try gate(); return try await base.recentSleepEntries(limit: limit) }
     public func sleepEntry(byId id: String) async throws -> SleepEntry? { try gate(); return try await base.sleepEntry(byId: id) }

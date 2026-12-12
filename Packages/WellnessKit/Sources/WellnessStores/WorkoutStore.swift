@@ -256,6 +256,12 @@ public final class WorkoutFeatureStore {
         (try? await sessionStore.allWorkoutSessions()) ?? []
     }
 
+    /// Past sessions trimmed to `exerciseIds` — what "last time" and the next-weight
+    /// hint need, without every set ever (PERF-2). Empty on failure, like `allSessions`.
+    public func history(forExercises exerciseIds: Set<String>) async -> [WorkoutSession] {
+        (try? await sessionStore.workoutSessions(containingExercises: exerciseIds)) ?? []
+    }
+
     public func sessionsInRange(start: Date, end: Date) async -> [WorkoutSession] {
         (try? await sessionStore.workoutSessionsInRange(start: start, end: end)) ?? []
     }

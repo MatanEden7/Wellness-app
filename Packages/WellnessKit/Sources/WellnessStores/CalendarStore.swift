@@ -7,7 +7,14 @@ import WellnessServices
 @MainActor @Observable
 public final class CalendarFeatureStore {
     public private(set) var events: [ScheduledEvent] = []
-    public private(set) var occurrenceRecords: [EventOccurrence] = []
+    public private(set) var occurrenceRecords: [EventOccurrence] = [] {
+        didSet { recordsByKey = Dictionary(occurrenceRecords.map { ($0.id, $0) }, uniquingKeysWith: { $1 }) }
+    }
+    /// Built once per change, not on every read (it was rebuilt from every record
+    /// ever on each `eventsForDate` call: PERF-3).
+    @ObservationIgnored private var recordsByKey: [String: EventOccurrence] = [:]
+    /// What the last full reschedule was built from; an unchanged foreground skips it.
+    @ObservationIgnored private var lastScheduledInputs: ScheduleInputs?
     public private(set) var isLoading = false
     /// Set when a load or save failed; the UI surfaces it and clears it (ARC-7).
     public var errorMessage: String?
@@ -52,9 +59,6 @@ public final class CalendarFeatureStore {
 
     // MARK: - Reading
 
-    private var recordsByKey: [String: EventOccurrence] {
-        Dictionary(occurrenceRecords.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
-    }
 
     /// The event as it appears on `day`: one copy per event whose rule lands on
     /// that day, with `status`/`completedAt` reflecting *that day's* occurrence
@@ -193,6 +197,7 @@ public final class CalendarFeatureStore {
 
     /// Remove every pending reminder and all events' requests (delete-all-data, NTF-7).
     public func cancelAllNotifications() async {
+        lastScheduledInputs = nil   // the next foreground must rebuild them
         await coordinator?.cancelAllEventRequests()
     }
 
@@ -203,11 +208,39 @@ public final class CalendarFeatureStore {
     public func rescheduleNotifications() async {
         #if canImport(UserNotifications)
         guard let coordinator else { return }
+        let date = now()
+        lastScheduledInputs = inputs(at: date, coordinator: coordinator)
         _ = await coordinator.rescheduleAll(
-            events: events, occurrences: occurrenceRecords, language: languageProvider(), now: now()
+            events: events, occurrences: occurrenceRecords, language: languageProvider(), now: date
         )
         #endif
     }
+
+    /// The foreground path (NTF-6): reschedules only when events, completions,
+    /// preferences, language or the day changed since the last full reschedule —
+    /// otherwise the pending requests are already right (PERF-3).
+    public func rescheduleNotificationsIfChanged() async {
+        #if canImport(UserNotifications)
+        guard let coordinator else { return }
+        if inputs(at: now(), coordinator: coordinator) == lastScheduledInputs { return }
+        await rescheduleNotifications()
+        #endif
+    }
+
+    struct ScheduleInputs: Equatable {
+        let events: [ScheduledEvent]
+        let records: [EventOccurrence]
+        let prefs: NotificationPrefs
+        let language: AppLanguage
+        let day: LocalDate
+    }
+
+    #if canImport(UserNotifications)
+    private func inputs(at date: Date, coordinator: NotificationCoordinator) -> ScheduleInputs {
+        ScheduleInputs(events: events, records: occurrenceRecords, prefs: coordinator.currentPrefs(),
+                       language: languageProvider(), day: LocalDate(date))
+    }
+    #endif
 
     // MARK: - Plumbing
 

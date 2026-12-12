@@ -186,6 +186,11 @@ extension SwiftDataStore: MealStore {
         return try mealsWithItems(meals)
     }
 
+    public func meal(byId id: String) throws -> Meal? {
+        guard let sd = try find(SDMeal.self, uid: id) else { return nil }
+        return try mealsWithItems([sd]).first
+    }
+
     public func meals(byDate date: Int) throws -> [Meal] {
         let pred = #Predicate<SDMeal> { $0.date == date }
         let meals = try fetchLive(FetchDescriptor(predicate: pred))
@@ -473,6 +478,20 @@ extension SwiftDataStore: WorkoutSessionStore {
         d.fetchLimit = limit
         let sessions = try fetchLive(d)
         return try sessionsWithSets(sessions)
+    }
+
+    public func workoutSessions(containingExercises exerciseIds: Set<String>) throws -> [WorkoutSession] {
+        guard !exerciseIds.isEmpty else { return [] }
+        let ids = Array(exerciseIds)
+        let setPred = #Predicate<SDSetEntry> { $0.syncDeletedAt == nil && ids.contains($0.exerciseId) }
+        let sets = try fetchLive(FetchDescriptor(predicate: setPred)).map(\.asModel)
+            .sorted { $0.orderIndex < $1.orderIndex }
+        guard !sets.isEmpty else { return [] }
+        let grouped = Dictionary(grouping: sets, by: \.sessionId)
+        let sessionIds = Array(grouped.keys)
+        let sessionPred = #Predicate<SDWorkoutSession> { sessionIds.contains($0.uid) }
+        return try fetchLive(FetchDescriptor(predicate: sessionPred))
+            .map { $0.asModel(sets: grouped[$0.uid] ?? []) }
     }
 
     public func workoutSession(byId id: String) throws -> WorkoutSession? {

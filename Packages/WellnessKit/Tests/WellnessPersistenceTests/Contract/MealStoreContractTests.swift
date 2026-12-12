@@ -243,4 +243,20 @@ struct MealStoreContractTests {
             start: createdToday.addingTimeInterval(-3600), end: createdToday.addingTimeInterval(3600))
         #expect(aroundCreated.isEmpty)
     }
+
+    @Test("meal(byId:) returns that meal with its items, and nil for a deleted or unknown id (PERF-1)",
+          arguments: StoreBackend.allCases)
+    func mealById(backend: StoreBackend) async throws {
+        let meals = try backend.makeStores().meals
+        let items = [Fixture.mealItem(id: "a-1", mealId: "a", kcal: 10, protein: 1, carbs: 1, fat: 1)]
+        try await meals.insertMeal(Fixture.meal(id: "a", name: "A", items: items))
+        try await meals.insertMeal(Fixture.meal(id: "b", name: "B"))
+
+        let a = try #require(try await meals.meal(byId: "a"))
+        #expect(a.name == "A")
+        #expect(a.items.map(\.id) == ["a-1"])
+        #expect(try await meals.meal(byId: "missing") == nil)
+        try await meals.deleteMeal(id: "b")
+        #expect(try await meals.meal(byId: "b") == nil)
+    }
 }

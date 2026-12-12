@@ -162,4 +162,25 @@ struct WorkoutSessionStoreContractTests {
         #expect(Set(found.map(\.id)) == ["atStart", "inside", "justBeforeEnd"])
         #expect(found.first { $0.id == "inside" }?.sets.map(\.id) == ["inside-s"])
     }
+
+    @Test("workoutSessions(containingExercises:) returns only sessions with those exercises, trimmed to their sets (PERF-2)",
+          arguments: StoreBackend.allCases)
+    func sessionsContainingExercises(backend: StoreBackend) async throws {
+        let sessions = try backend.makeStores().sessions
+        func s(_ id: String, _ sets: [(String, String)]) -> WorkoutSession {
+            Fixture.session(id: id, startedAt: at(2026, 3, 1, 9), endedAt: at(2026, 3, 1, 10),
+                            sets: sets.enumerated().map { i, p in
+                                Fixture.setEntry(id: p.0, sessionId: id, exerciseId: p.1, orderIndex: i) })
+        }
+        try await sessions.insertWorkoutSession(s("x", [("x1", "bench"), ("x2", "squat")]))
+        try await sessions.insertWorkoutSession(s("y", [("y1", "row")]))
+        try await sessions.insertWorkoutSession(s("z", [("z1", "bench")]))
+        try await sessions.deleteWorkoutSession(id: "z")
+
+        let found = try await sessions.workoutSessions(containingExercises: ["bench"])
+        #expect(found.map(\.id) == ["x"])
+        #expect(found.first?.sets.map(\.id) == ["x1"])
+        #expect(found.first?.endedAt == at(2026, 3, 1, 10))
+        #expect(try await sessions.workoutSessions(containingExercises: []).isEmpty)
+    }
 }

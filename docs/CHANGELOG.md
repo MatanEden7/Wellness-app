@@ -3,6 +3,16 @@
 Notable completed work, most recent first. Update when a feature or fix ships —
 see `CLAUDE.md` for the full doc-tracking rules.
 
+
+## 2026-12-12 — Faster with a year of data
+
+- Opening a meal to edit reads that meal only (was every meal ever): ~400× faster with a
+  year of data (PERF-1).
+- A workout's "last time" reads only that workout's exercises (~5× faster); Analytics
+  reads all-time history once per visit, not on every range switch (PERF-2).
+- Calendar: the completion lookup is built once per change; returning to the app no
+  longer rebuilds every reminder when nothing changed (PERF-3).
+- Roadmap: barcode scanning planned as Epic Q (not started).
 ## Unreleased
 
 ### Watch actions, three test-suite issues, a screenshot tour (2026-12-11, finish-credits run)

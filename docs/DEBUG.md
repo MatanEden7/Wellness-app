@@ -54,6 +54,12 @@ below.
 | GAP-11, GAP-12 | Deferred (decision) | Primary dashboard metric; imperial units (lbs folded into kg instead). |
 | FR-1 remainder | Open | Weekly volume per muscle against `WorkoutProgramming` landmarks. |
 | L6 | Fixed (2026-12-11) | `neglectedMuscle` adds untrained major muscles at 0 sets. |
+| PERF-1 | Fixed (2026-12-12) | `meal(byId:)` on every store: one meal by predicate. A year of data (1,825 meals): 0.25 s → 0.0006 s. |
+| PERF-2 | Fixed (2026-12-12) | The session screen loads only its exercises' history (`workoutSessions(containingExercises:)`, 0.13 s → 0.025 s for 250 sessions); Analytics reads all-time history once per visit, not per range switch. |
+| PERF-3 | Fixed (2026-12-12) | The occurrence lookup is built once per change, not on every read; the foreground reschedule is skipped when events, completions, preferences, language and day are unchanged (`rescheduleNotificationsIfChanged`). All occurrence records are still loaded (small rows). |
+| ARC-14 | Open (2026-12-12 audit) | `WellnessSync` (612 lines + tests) is used by nothing but its tests; the custom sync was for the server design that CloudKit replaced. Park it behind the trainer branch or drop it from the app's package. |
+| ARC-15 | Open (2026-12-12 audit) | `WorkoutTemplateEditorScreen` and `EventSchedulingSheet` share ~138 identical lines (exercise rows, rest rows); a fix to one misses the other. `WorkoutSessionScreen` is 1,081 lines. Extract shared rows. |
+| DOC-1 | Open (2026-12-12 audit) | `docs/ROADMAP.md` still has Flutter-era items (Epic G talks about Riverpod / `build()`; 34 such references) and calls Epic O "the active piece of work" though `SchedulePreferences` is not in the code. `docs/ISSUES.md` has 145 Flutter-era references. Rewrite Epic G for SwiftUI; close or re-scope Epic O. |
 | REPO-3 | **me** | Disk cleanup: `.dart_tool/` (31 GB), the untracked `ios/ android/ macos/ lib/ .fvm/` folders, and the Flutter parts of `build/`. Deleting them is irreversible, so it's left to you. From the repo root: `rm -rf .dart_tool ios android macos lib .fvm build/ios build/*.dill build/test_cache build/unit_test_assets build/native_assets`. The Xcode archive and IPA in `build/` stay. The old worktree's unique commit is saved as branch `archive/flutter-renderflex-fix`. |
 | REPO-12 | **me** | `main`/`rc` are far behind; decide when `5.5` merges to `main`. |
 | REPO-13 | **me** | `.claude/settings.local.json` allows keychain reads. |

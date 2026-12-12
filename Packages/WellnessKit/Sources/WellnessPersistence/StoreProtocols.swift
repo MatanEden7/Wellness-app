@@ -23,6 +23,8 @@ public protocol MealStore: Sendable {
     func updateMealItem(_ item: MealItem) async throws
     func deleteMealItem(id: String) async throws
     func mealsInRange(start: Date, end: Date) async throws -> [Meal]
+    /// One meal with its items (PERF-1: not every meal ever, filtered).
+    func meal(byId id: String) async throws -> Meal?
 }
 
 public protocol MealTemplateStore: Sendable {
@@ -75,6 +77,10 @@ public protocol WorkoutSessionStore: Sendable {
     func updateSetEntry(_ entry: SetEntry) async throws
     func deleteSetEntry(id: String) async throws
     func workoutSessionsInRange(start: Date, end: Date) async throws -> [WorkoutSession]
+    /// Sessions that include any of `exerciseIds`, each carrying only those
+    /// exercises' sets — enough for "last time" without loading every set ever
+    /// (PERF-2).
+    func workoutSessions(containingExercises exerciseIds: Set<String>) async throws -> [WorkoutSession]
 }
 
 public protocol SleepStore: Sendable {

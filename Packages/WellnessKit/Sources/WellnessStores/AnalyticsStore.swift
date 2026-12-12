@@ -53,7 +53,9 @@ public final class AnalyticsFeatureStore {
     /// Loads all four series for `range` and publishes them together. A newer
     /// call (or a cancelled task) supersedes this one, so quickly switching
     /// Year -> Week can never leave year data under "Week" (UI-6).
-    public func load(range: ClosedRange<Date>) async {
+    /// `includeAllTime: false` keeps the loaded all-time history (the strength
+    /// baseline): switching Week / Month / Year doesn't reread every session (PERF-2).
+    public func load(range: ClosedRange<Date>, includeAllTime: Bool = true) async {
         generation += 1
         let mine = generation
         isLoading = true
@@ -64,7 +66,7 @@ public final class AnalyticsFeatureStore {
             let sl = try await sleepStore.sleepEntriesInRange(start: range.lowerBound, end: range.upperBound)
             let bw = try await bodyWeightStore.bodyWeightEntriesInRange(
                 start: range.lowerBound, end: range.upperBound)
-            let all = try await sessionStore.allWorkoutSessions()
+            let all = includeAllTime ? try await sessionStore.allWorkoutSessions() : allSessions
             guard mine == generation, !Task.isCancelled else { return }
             meals = m; sessions = s; allSessions = all
             sleepEntries = mergedSleep(sl, range.lowerBound, range.upperBound)

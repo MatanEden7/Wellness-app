@@ -139,7 +139,7 @@ public final class MealFeatureStore {
 
     public func meal(byId id: String) async -> Meal? {
         do {
-            return try await store.allMeals().first { $0.id == id }
+            return try await store.meal(byId: id)
         } catch {
             report(error, "load meal")
             return nil

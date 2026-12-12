@@ -449,4 +449,19 @@ struct CalendarNotificationTests {
 
         #expect(rig.ids(prefix: "occ_ev1_").count == dailyCount)
     }
+    @Test("the foreground reschedule skips when nothing changed, and rebuilds after a cancel-all (PERF-3)")
+    @MainActor func rescheduleIfChanged() async throws {
+        let rig = try NotifiedCalendar()
+        try await rig.store.addEvent(dailyReminder("ev1"))
+        await rig.store.rescheduleNotifications()
+        // Same inputs: the pending requests are trusted, not rebuilt.
+        rig.center.removeAllPendingRequests()
+        await rig.store.rescheduleNotificationsIfChanged()
+        #expect(rig.center.requests.isEmpty)
+
+        // A cancel-all forgets the last inputs, so the next foreground rebuilds.
+        await rig.store.cancelAllNotifications()
+        await rig.store.rescheduleNotificationsIfChanged()
+        #expect(rig.ids(prefix: "occ_ev1_").count == dailyCount)
+    }
 }

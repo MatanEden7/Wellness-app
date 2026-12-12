@@ -11,6 +11,7 @@ public struct AnalyticsScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @State private var allTimeLoaded = false
     @State private var selectedRange: AnalyticsRange = .week
     @State private var showWeightSheet = false
 
@@ -50,6 +51,7 @@ public struct AnalyticsScreen: View {
         // store publishes all four series together, so a quick Year -> Week can't
         // leave year data under "Week" (UI-6).
         .task(id: selectedRange) { await loadRange() }
+        .onDisappear { allTimeLoaded = false }
         .task {
             await workoutStore.loadExercises()
             await loadInsights()
@@ -76,9 +78,11 @@ public struct AnalyticsScreen: View {
         return DateInterval(start: start, end: end)
     }
 
+    /// All-time history is read once per visit, not on every range switch (PERF-2).
     private func loadRange() async {
         let p = period
-        await analyticsStore.load(range: p.start...p.end)
+        await analyticsStore.load(range: p.start...p.end, includeAllTime: !allTimeLoaded)
+        allTimeLoaded = true
     }
 
     private func loadInsights() async {

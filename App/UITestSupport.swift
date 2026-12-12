@@ -39,6 +39,15 @@ enum UITestSupport {
         ProcessInfo.processInfo.arguments.contains(Argument.demoSeed)
     }
 
+    /// `--demo-days <n>` with `--demo-seed`: how many days of history (default
+    /// `DemoSeedService.historyDays`). `--demo-days 365` seeds a year for load testing.
+    static var demoDays: Int? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "--demo-days"), args.indices.contains(i + 1),
+              let n = Int(args[i + 1]), n > 0 else { return nil }
+        return n
+    }
+
     /// `--tour <name>`: open that page or sheet once loaded (DebugTour).
     static var tourName: String? {
         let args = ProcessInfo.processInfo.arguments

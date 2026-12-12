@@ -38,6 +38,9 @@ public struct NotificationCoordinator: Sendable {
 
     /// Drops every pending request this pipeline owns — used when all data is
     /// deleted (NTF-7).
+    /// The saved reminder preferences, so a caller can tell whether they changed.
+    public func currentPrefs() -> NotificationPrefs { prefsStore.load() }
+
     public func cancelAllEventRequests() async {
         await scheduler.cancelEventRequests()
     }

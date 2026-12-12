@@ -86,6 +86,9 @@ public final class InMemoryMealStore: MealStore, @unchecked Sendable {
     }
 
     public func allMeals() async throws -> [Meal] { meals.live.map(joined) }
+    public func meal(byId id: String) async throws -> Meal? {
+        meals.live.first { $0.id == id }.map(joined)
+    }
     public func meals(byDate date: Int) async throws -> [Meal] {
         meals.live.filter { $0.date == date }.map(joined)
     }
@@ -253,6 +256,13 @@ public final class InMemoryWorkoutSessionStore: WorkoutSessionStore, @unchecked 
     public func insertSetEntry(_ entry: SetEntry) async throws { entries.upsert(entry.id, entry) }
     public func updateSetEntry(_ entry: SetEntry) async throws { entries.edit(entry.id) { $0 = entry } }
     public func deleteSetEntry(id: String) async throws { entries.softDelete(id) }
+    public func workoutSessions(containingExercises exerciseIds: Set<String>) async throws -> [WorkoutSession] {
+        sessions.live.map(joined).compactMap { s in
+            var s = s
+            s.sets = s.sets.filter { exerciseIds.contains($0.exerciseId) }
+            return s.sets.isEmpty ? nil : s
+        }
+    }
     public func workoutSessionsInRange(start: Date, end: Date) async throws -> [WorkoutSession] {
         sessions.live.filter { $0.startedAt >= start && $0.startedAt < end }.map(joined)
     }

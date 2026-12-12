@@ -2,8 +2,8 @@
 
 Scope discipline: **same features, same goals** (meals, workouts, sleep, calendar,
 local-first, Hebrew/English). Nothing here adds a feature area the app doesn't already
-have (no barcode scanning — out of scope, as in the original spec's "Phase 2"; iCloud
-sync, Apple Health and the Watch moved in, see Epic P). Everything below either makes an
+have (iCloud sync, Apple Health and the Watch moved in, see Epic P; barcode scanning
+moved in as a planned feature, see Epic Q). Everything below either makes an
 existing feature actually work end-to-end, or makes the existing UI more consistent and
 usable. Verified against the current code, not against the original audit — several
 things assumed broken are already fixed as of the last pass.
@@ -873,6 +873,44 @@ Crown, rest haptics, live heart rate via `HKWorkoutSession`), today's planned me
 the same iCloud data over Wi-Fi / cellular. Before P1, it would sync via
 WatchConnectivity and need the phone nearby.
 
+## Epic Q — Barcode scanning — **planned, not started**
+
+Added 2026-12-12 at the user's request; on hold until the user says to start. Scan a
+product in Add Food; if it is known, add it; if not, enter it by hand.
+
+**Data sources (researched 2026-12-12).** No free source covers Israel fully with
+nutrition. Open Food Facts: free, no key, per-100 g nutrition, partial Israeli coverage.
+The chains' legally required price files: barcode + Hebrew name + size for almost every
+product, **no nutrition**, need a server job. GS1 Israel (issuer of the 729 prefix): the
+fullest, not public, likely paid (**me** to ask). Scraping supermarket sites: no
+(terms of use, fragile).
+
+**Q1. Barcode on foods.** — P1, S. Optional `barcode` on `FoodItem` and the stored
+food record: schema V3 with a lightweight V2→V3 stage (optional + default, stays
+CloudKit-safe); carried by backup export/import; store lookup by barcode.
+
+**Q2. Open Food Facts client.** — P1, S. `WellnessServices`, behind a protocol (tests
+use a recorded fake). One product by barcode → a per-100 g food: Hebrew name if present,
+brand, kcal / protein / carbs / fat. Generic app name, no personal data, short timeout.
+
+**Q3. Lookup order.** — P1, S. `MealFeatureStore` barcode lookup: own foods first, then
+Open Food Facts → found locally / found online / not found / offline.
+
+**Q4. Scanner UI.** — P1, M. VisionKit scanner sheet (EAN-13/8, UPC), camera usage
+string; a scan button in the food picker (beside search) and the new-food editor.
+Found locally → added to the meal. Found online → editor prefilled → Save. Not found /
+offline → editor with only the barcode filled, manual entry. The barcode is saved with
+the food so the next scan is instant. Hebrew + RTL; a DEBUG launch argument fakes a scan
+for the screenshot tour (no camera in the simulator).
+
+**Q5. Later.** Label photo (on-device text reading) for the not-found path; contributing
+hand-entered products back to Open Food Facts (needs an OFF account); GS1 Israel or a
+price-file server for fuller coverage (**me**).
+
+**Open decisions (me):** A — a product found online opens the editor for review first
+(proposed) or saves straight away; B — contribute back to Open Food Facts later
+(proposed) or now.
+
 ## Suggested sequencing
 
 **Epic O (onboarding opt-in setup) is the active piece of work** — it is fully
@@ -897,7 +935,7 @@ capacity allows.
 
 ## Explicitly out of scope
 
-Google Fit integration, barcode scanning, social
+Google Fit integration, social
 features, body-*measurement* history (waist, body fat). These were out of scope in
 the original spec's "Phase 2" and stay there — this plan is about making the
 *current* feature set solid, not growing it.

@@ -265,7 +265,7 @@ struct AppContentView: View {
             await switchContentToReleaseLanguageIfNeeded()
             #if DEBUG
             if UITestSupport.shouldDemoSeed {
-                await environment.demoSeeder.seedDemoData()
+                await environment.demoSeeder.seedDemoData(days: UITestSupport.demoDays)
             } else {
                 await launchSetupAndNotifications()
             }
@@ -302,7 +302,7 @@ struct AppContentView: View {
                 Task {
                     await stores.health.refresh()
                     await stores.calendar.load()
-                    await stores.calendar.rescheduleNotifications()
+                    await stores.calendar.rescheduleNotificationsIfChanged()
                     await environment.widgetWriter.refresh()
                 }
             case .background:
@@ -358,7 +358,7 @@ final class DemoSeeder {
     // Change to .english for English seed data
     static let seedLanguage: AppLanguage = .hebrew
 
-    func seedDemoData() async {
+    func seedDemoData(days: Int? = nil) async {
         isSeeding = true
         defer { isSeeding = false }
         await appStores.calendar.cancelAllNotifications()
@@ -376,7 +376,8 @@ final class DemoSeeder {
             profile: store, prefs: prefs
         )
         do {
-            try await service.seed(language: Self.seedLanguage)
+            try await service.seed(language: Self.seedLanguage,
+                                   historyDays: days ?? DemoSeedService.historyDays)
             SetupFlags.markSetupComplete()
             WeekdayConventionMigration.markDone()   // demo data is already 1–7
             Log.app.debug("demo: seed completed")
