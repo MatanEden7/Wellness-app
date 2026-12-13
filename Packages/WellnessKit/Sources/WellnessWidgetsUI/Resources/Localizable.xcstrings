@@ -969,6 +969,42 @@
           }
         }
       }
+    },
+    "widgetLeft %@": {
+      "comment": "Home widget: what is left to the goal, e.g. '48 g left'.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותרו %@"
+          }
+        }
+      }
+    },
+    "widgetGoalReached": {
+      "comment": "Home widget: the value reached the goal.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal reached"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היעד הושג"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

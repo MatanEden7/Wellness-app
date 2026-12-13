@@ -1,5 +1,6 @@
 import SwiftUI
 import WellnessServices
+import WidgetKit
 
 // The Lock Screen / Watch-face forms of a Home widget (F6 §25 H5): the same reading
 // as `HomeWidgetView`, drawn for WidgetKit's accessory families. Plain SwiftUI, so the
@@ -33,31 +34,62 @@ public struct HomeWidgetAccessoryView: View {
             switch style {
             case .circular: circular
             case .rectangular: rectangular
-            case .inline: Text(inlineText)
+            case .inline:
+                if let fast = liveFast {
+                    Text(verbatim: HomeWidgetCopy.title(kind) + " ") + Text(fast.start, style: .timer)
+                } else {
+                    Text(inlineText)
+                }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(inlineText))
     }
 
+    /// A running fast: start time and target, drawn live by the system.
+    private var liveFast: (start: Date, end: Date?)? {
+        guard kind == .fasting, reading.empty == nil, let start = reading.date else { return nil }
+        return (start, reading.goal.map { start.addingTimeInterval($0 * 60) })
+    }
+
     @ViewBuilder
     private var circular: some View {
-        if let progress = reading.progress, reading.empty == nil {
+        if let fast = liveFast, let end = fast.end {
+            ProgressView(timerInterval: fast.start...end, countsDown: false) {
+                Image(systemName: HomeWidgetCopy.icon(kind))
+            } currentValueLabel: {
+                Text(fast.start, style: .timer).monospacedDigit().minimumScaleFactor(0.4)
+            }
+            .progressViewStyle(.circular)
+            .widgetAccentable()
+        } else if let progress = reading.progress, reading.empty == nil {
             Gauge(value: progress) {
                 Image(systemName: HomeWidgetCopy.icon(kind))
             } currentValueLabel: {
                 Text(shortValue).monospacedDigit().minimumScaleFactor(0.5)
             }
             .gaugeStyle(.accessoryCircularCapacity)
+            .widgetAccentable()
         } else {
             ZStack {
+                #if os(iOS)
+                AccessoryWidgetBackground()
+                #else
                 Circle().fill(.fill.tertiary)
+                #endif
                 VStack(spacing: 0) {
                     Image(systemName: HomeWidgetCopy.icon(kind)).font(.caption2)
-                    Text(reading.empty == nil ? shortValue : "—")
-                        .font(.system(.body, design: .rounded).bold())
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.5)
+                    Group {
+                        if let fast = liveFast {
+                            Text(fast.start, style: .timer)
+                        } else {
+                            Text(reading.empty == nil ? shortValue : "—")
+                        }
+                    }
+                    .font(.system(.body, design: .rounded).bold())
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.5)
+                    .widgetAccentable()
                 }
                 .padding(4)
             }
@@ -78,7 +110,12 @@ public struct HomeWidgetAccessoryView: View {
                 Text(text).font(.headline).lineLimit(2).minimumScaleFactor(0.7)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(shortValue).font(.system(.title3, design: .rounded).bold()).monospacedDigit()
+                    Group {
+                        if let fast = liveFast { Text(fast.start, style: .timer) } else { Text(shortValue) }
+                    }
+                    .font(.system(.title3, design: .rounded).bold())
+                    .monospacedDigit()
+                    .widgetAccentable()
                     if let unit = unitText { Text(unit).font(.caption) }
                     if let goal = reading.goal, reading.progress != nil {
                         Text(String(localized: "widgetOfGoal \(format(goal))", bundle: .module))
@@ -87,8 +124,13 @@ public struct HomeWidgetAccessoryView: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                if let progress = reading.progress {
-                    ProgressView(value: progress).progressViewStyle(.linear)
+                if let fast = liveFast, let end = fast.end {
+                    ProgressView(timerInterval: fast.start...end, countsDown: false) { EmptyView() }
+                        currentValueLabel: { EmptyView() }
+                        .progressViewStyle(.linear)
+                        .widgetAccentable()
+                } else if let progress = reading.progress {
+                    ProgressView(value: progress).progressViewStyle(.linear).widgetAccentable()
                 }
             }
         }

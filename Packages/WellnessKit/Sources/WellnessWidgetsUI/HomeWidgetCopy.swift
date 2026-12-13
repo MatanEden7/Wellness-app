@@ -165,4 +165,8 @@ public struct HomeWidgetPalette {
 
 extension EnvironmentValues {
     @Entry public var homeWidgetPalette: HomeWidgetPalette = .standard
+    /// Drawn inside a WidgetKit widget: fill the size the system gives (no slot
+    /// height), count a running fast live (`Text(_, style: .timer)`), and keep accents
+    /// readable in tinted / accented rendering. The app leaves it off.
+    @Entry public var homeWidgetIsWidgetKitHost: Bool = false
 }
