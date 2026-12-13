@@ -41,7 +41,7 @@ wrong. Written 2026-12-12. Reference only; the order of work is the roadmap's.
 | 6 | Feedback button | 1 | Free | Learn | S |
 | 7 | Weekly summary | 3 | Free | Retain | S |
 | 8 | Shabbat mode | 3 | Free | Acquire (word of mouth), trust | S |
-| 9 | Water tracking | 3 | Free | Parity | S |
+| 9 | Water tracking | 3 · built, hidden · `showsWaterTracking` | Free | Parity | S |
 | 10 | iCloud sync | 3 | Free | Trust, retain | M |
 | 11 | Opt-in usage stats | 3 | Free | Learn | S |
 | 12 | Custom theme editor | v1 hidden → 4 | **Pro** · `proThemeEditor` | Earn | XS |
@@ -105,6 +105,12 @@ Facts → editor prefilled or empty; the barcode is saved so the next scan is in
 often; then the label-photo follow-up (Q5) moves up.
 **Risk.** Partial Israeli coverage. Mitigation: hand entry is fast and saved for next time.
 **Decisions (me).** Online result opens the editor first (proposed) or saves directly.
+**Label photo (Q5, 2026-12-13).** Built and hidden behind FF `ReleaseScope.showsLabelScan`:
+after "not found" / offline, "photograph the nutrition label" reads the table on the
+device (Vision, no network) into the editor per 100 g. **Risk:** Apple's on-device text
+reading lists no Hebrew (checked on macOS; check on an iPhone, **me**), so a Hebrew-only
+label can read nothing — the editor then says so and the user types. English/bilingual
+labels read fully.
 
 ## 4. Israeli food catalog — Free
 
@@ -176,6 +182,10 @@ marketing line ("the first fitness app that keeps Shabbat").
 backup export/import.
 **Metric.** Share of active users logging water.
 **Risk.** Clutter on the dashboard — off by default, turn on in Settings.
+**Status (2026-12-13).** Built and hidden behind FF `ReleaseScope.showsWaterTracking`
+(free feature, plain flag). Schema 4.0.0 (`SDWaterDay`), Dashboard card (−1 / +1), Settings
+switch + glass size (250 ml) + goal (8) + "write water to Apple Health", Today widget line,
+backup 1.8.0. Flip the flag to ship; the user still switches it on in Settings.
 
 ## 10. iCloud sync — Free
 

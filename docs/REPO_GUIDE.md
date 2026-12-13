@@ -43,9 +43,11 @@ Both app and widget carry the App Group `group.com.matan.wellnessx123`.
 container from `WellnessContainer.create()` in `App/WellnessApp.swift`. A failure to open
 the store shows a recovery screen instead of crashing.
 
-- **Schema:** `WellnessContainer.modelTypes` is the single model list. `WellnessSchemaV1`
-  reads it, and `WellnessMigrationPlan` holds future stages. New attributes must be
-  optional or have a literal default.
+- **Schema:** `WellnessContainer.modelTypes` is the single model list; the current
+  version (`WellnessSchemaV4`, 4.0.0) reads it. 1.0.0–3.0.0 are frozen copies
+  (`SchemaV1Models.swift` … `SchemaV3Models.swift`) and `WellnessMigrationPlan` holds a
+  lightweight stage for each step (V3→V4 added the `SDWaterDay` table, one row per day,
+  keyed `water:yyyy-MM-dd`). New attributes must be optional or have a literal default.
 - **Sync metadata and tombstones:** every row is `SyncTracked`. Deletes are soft
   (`syncDeletedAt`). The tombstone filter sits *inside* fetch predicates, before
   `fetchLimit`. `purgeTombstones` runs from the Backup screen.
