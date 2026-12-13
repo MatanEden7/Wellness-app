@@ -18,7 +18,7 @@ enum MicronutrientReporting {
         let days = Set(meals.map(\.date)).count
         return MicronutrientIntake.report(
             items: meals.flatMap(\.items), days: days, targets: targets
-        ) { Catalog.micronutrients[$0] }
+        ) { Catalog.micronutrients(forFoodId: $0) }
     }
 }
 
@@ -124,7 +124,7 @@ struct MicronutrientsScreen: View {
                             MicronutrientRowView(
                                 row: row,
                                 sources: row.status == .low
-                                    ? MicronutrientIntake.topSources(of: row.nutrient, among: foods) { Catalog.micronutrients[$0] }
+                                    ? MicronutrientIntake.topSources(of: row.nutrient, among: foods) { Catalog.micronutrients(forFoodId: $0) }
                                     : []
                             )
                         }

@@ -143,6 +143,8 @@ struct FoodEditorSheet: View {
                 numberField(String(localized: "fat", bundle: .module), value: $fatPerUnit)
             } header: {
                 Text("nutritionPerUnit", bundle: .module)
+            } footer: {
+                FoodSourceCredit(foodId: existingFood?.id)
             }
 
             Section {

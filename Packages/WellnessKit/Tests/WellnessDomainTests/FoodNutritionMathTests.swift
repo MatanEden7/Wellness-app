@@ -143,3 +143,13 @@ struct QuickAddTests {
         #expect(!MealItem(id: "i", mealId: "m", foodId: "egg", amount: 1, kcal: 70, protein: 6, carbs: 0, fat: 5).isQuickAdd)
     }
 }
+
+@Test("household measures convert to grams; a zero, negative or non-finite count logs nothing")
+func gramsOfHouseholdMeasures() {
+    #expect(FoodNutritionMath.grams(ofMeasures: 2, gramsPerMeasure: 30) == 60)
+    #expect(FoodNutritionMath.grams(ofMeasures: 0.5, gramsPerMeasure: 240) == 120)
+    #expect(FoodNutritionMath.grams(ofMeasures: 0, gramsPerMeasure: 30) == 0)
+    #expect(FoodNutritionMath.grams(ofMeasures: -1, gramsPerMeasure: 30) == 0)
+    #expect(FoodNutritionMath.grams(ofMeasures: .nan, gramsPerMeasure: 30) == 0)
+    #expect(FoodNutritionMath.grams(ofMeasures: 1, gramsPerMeasure: 0) == 0)
+}

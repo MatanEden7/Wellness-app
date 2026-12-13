@@ -3,6 +3,7 @@ import WellnessModels
 import WellnessStores
 import WellnessDomain
 import WellnessServices
+import WellnessCatalog
 
 struct FoodSelectorSheet: View {
     @Environment(MealFeatureStore.self) private var mealStore
@@ -326,6 +327,12 @@ struct FoodSelectorSheet: View {
             } header: {
                 Text("amount", bundle: .module)
             }
+            // Tzameret household measures (slice, cup, spoon…) for per-100 g foods.
+            if food.servingKind == .per100g {
+                HouseholdMeasureSection(measures: Catalog.householdMeasures(forFoodId: food.id),
+                                        grams: $amount)
+                    .id(food.id)
+            }
             Section {
                 LabeledContent(String(localized: "calories", bundle: .module), value: "\(FoodNutritionMath.roundedInt(macros.kcal)) \(String(localized: "kcal", bundle: .module))")
                 LabeledContent(String(localized: "protein", bundle: .module), value: gramsValue(macros.protein.rounded()))
@@ -333,6 +340,8 @@ struct FoodSelectorSheet: View {
                 LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(macros.fat.rounded()))
             } header: {
                 Text("nutrition", bundle: .module)
+            } footer: {
+                FoodSourceCredit(foodId: food.id)
             }
             Section {
                 Button {
@@ -368,15 +377,12 @@ struct FoodSelectorSheet: View {
         recent.compactMap { r in mealStore.food(byId: r.foodId).map { ($0, r.lastAmount) } }
     }
 
+    /// Best match first (indexed, Hebrew-normalised — L5); own foods first when empty.
     private var filteredFoods: [FoodItem] {
-        var result = mealStore.foods
+        var result = mealStore.searchFoods(searchText)
         if let excludedFoodId { result = result.filter { $0.id != excludedFoodId } }
         if let cat = selectedCategory {
             result = result.filter { $0.category == cat }
-        }
-        if !searchText.isEmpty {
-            let query = searchText.lowercased()
-            result = result.filter { $0.name.lowercased().contains(query) }
         }
         return result
     }

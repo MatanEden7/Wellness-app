@@ -174,6 +174,41 @@ extension SwiftDataStore: FoodStore {
         try modelContext.save()
     }
 
+    /// One fetch of the table and one save for the whole batch: inserting the
+    /// ~4,000 Tzameret foods one `insertFood` at a time (a fetch and a save each)
+    /// took seconds at setup.
+    public func insertFoods(_ foods: [FoodItem]) throws {
+        guard !foods.isEmpty else { return }
+        var existing: [String: SDFoodItem] = [:]
+        for row in try modelContext.fetch(FetchDescriptor<SDFoodItem>()) where existing[row.uid] == nil {
+            existing[row.uid] = row
+        }
+        for food in foods {
+            if let row = existing[food.id] {
+                row.apply(food)
+                row.markRestored()
+            } else {
+                let row = SDFoodItem(food)
+                row.markUpdated()
+                modelContext.insert(row)
+                existing[food.id] = row
+            }
+        }
+        try modelContext.save()
+    }
+
+    public func updateFoods(_ foods: [FoodItem]) throws {
+        guard !foods.isEmpty else { return }
+        var live: [String: SDFoodItem] = [:]
+        for row in try fetchLive(SDFoodItem.self) where live[row.uid] == nil { live[row.uid] = row }
+        for food in foods {
+            guard let row = live[food.id] else { continue }
+            row.apply(food)
+            row.markUpdated()
+        }
+        try modelContext.save()
+    }
+
     public func updateFood(_ food: FoodItem) throws {
         guard let sd = try find(SDFoodItem.self, uid: food.id) else { return }
         sd.apply(food)

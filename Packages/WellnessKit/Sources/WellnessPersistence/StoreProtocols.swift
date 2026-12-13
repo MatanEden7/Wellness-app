@@ -11,9 +11,23 @@ public protocol FoodStore: Sendable {
     func deleteFood(id: String) async throws
     /// The live food saved with this barcode, if any (barcode scanning, Q1).
     func food(byBarcode barcode: String) async throws -> FoodItem?
+    /// Inserts many foods at once (same upsert semantics as `insertFood`). Seeding and
+    /// the Tzameret migration add ~4,000 catalog foods; one save instead of one per row.
+    func insertFoods(_ foods: [FoodItem]) async throws
+    /// Updates many existing foods at once (same semantics as `updateFood`).
+    func updateFoods(_ foods: [FoodItem]) async throws
 }
 
 extension FoodStore {
+    /// Fallback for doubles: one call per food. `SwiftDataStore` saves once.
+    public func insertFoods(_ foods: [FoodItem]) async throws {
+        for food in foods { try await insertFood(food) }
+    }
+
+    public func updateFoods(_ foods: [FoodItem]) async throws {
+        for food in foods { try await updateFood(food) }
+    }
+
     /// Fallback for doubles: a scan over every food. `SwiftDataStore` queries instead.
     public func food(byBarcode barcode: String) async throws -> FoodItem? {
         let code = barcode.trimmingCharacters(in: .whitespaces)

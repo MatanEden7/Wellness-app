@@ -23609,13 +23609,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Food values: USDA FoodData Central lab data for %lld%% of these calories; the rest are estimates for foods USDA doesn't list."
+            "value": "Food values: lab data (USDA FoodData Central, and Tzameret of Israel's Ministry of Health) for %lld%% of these calories; the rest are estimates."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ערכי המזון: נתוני מעבדה של USDA FoodData Central עבור %lld%% מהקלוריות האלה; השאר הערכות למזונות שאינם ברשימת USDA."
+            "value": "ערכי המזון: נתוני מעבדה (USDA FoodData Central ומאגר צמרת, משרד הבריאות) עבור %lld%% מהקלוריות האלה; השאר הערכות."
           }
         }
       }
@@ -27562,6 +27562,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "התקדמות חכמה מעדכנת משקלים וחזרות אחרי כל אימון, לפי מה שרשמתם."
+          }
+        }
+      }
+    },
+    "foodSourceTzameret": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data source: Tzameret, Israel Ministry of Health (מאגר צמרת, משרד הבריאות)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקור הנתונים: מאגר צמרת, משרד הבריאות"
+          }
+        }
+      }
+    },
+    "dataSources": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data sources"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מקורות הנתונים"
+          }
+        }
+      }
+    },
+    "dataSourcesTzameret": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Israeli foods and dishes: Tzameret, the national nutrition database of Israel's Ministry of Health (מאגר צמרת, משרד הבריאות), published on data.gov.il under an open licence."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזונות ומנות ישראליים: מאגר צמרת, משרד הבריאות — מאגר התזונה הלאומי, שמתפרסם ב־data.gov.il ברישיון פתוח."
+          }
+        }
+      }
+    },
+    "dataSourcesUSDA": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitamins and minerals of the basic foods: USDA FoodData Central (U.S. Department of Agriculture)."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ויטמינים ומינרלים של מזונות הבסיס: מאגר FoodData Central של משרד החקלאות האמריקאי (USDA)."
+          }
+        }
+      }
+    },
+    "householdMeasures": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Household measures"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידות ביתיות"
+          }
+        }
+      }
+    },
+    "householdMeasure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידה"
+          }
+        }
+      }
+    },
+    "measureGrams": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grams"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גרמים"
+          }
+        }
+      }
+    },
+    "measureCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כמות"
+          }
+        }
+      }
+    },
+    "measureTotal %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סה״כ: %@"
           }
         }
       }

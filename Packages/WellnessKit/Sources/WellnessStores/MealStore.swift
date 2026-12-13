@@ -40,7 +40,13 @@ public final class MealFeatureStore {
     /// True after a failed load/save; screens show a localized alert and reset it
     /// (ARC-7). The technical detail goes to os.Logger.
     public var didFail = false
-    public private(set) var foods: [FoodItem] = []
+    public private(set) var foods: [FoodItem] = [] {
+        didSet { foodsIndex = FoodSearchIndex(foods: foods); foodsById = Self.byId(foods) }
+    }
+    /// Prebuilt name index over `foods` (~4,400 with the Tzameret catalog): searching
+    /// on every keystroke must not re-normalise every name (L5).
+    @ObservationIgnored public private(set) var foodsIndex = FoodSearchIndex(foods: [])
+    @ObservationIgnored private var foodsById: [String: FoodItem] = [:]
     /// Meal templates the user picks from; recipe rows (`origin == .recipe`) are
     /// kept apart in `recipes`.
     public private(set) var mealTemplates: [MealTemplate] = []
@@ -223,7 +229,16 @@ public final class MealFeatureStore {
     }
 
     public func food(byId id: String) -> FoodItem? {
-        foods.first { $0.id == id }
+        foodsById[id]
+    }
+
+    /// Foods matching `query`, best match first; every food (own foods first) when empty.
+    public func searchFoods(_ query: String) -> [FoodItem] {
+        foodsIndex.search(query)
+    }
+
+    private static func byId(_ foods: [FoodItem]) -> [String: FoodItem] {
+        Dictionary(foods.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     // MARK: - Barcode lookup (Q3)
