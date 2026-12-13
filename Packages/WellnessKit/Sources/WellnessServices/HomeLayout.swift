@@ -137,11 +137,21 @@ public struct HomeContext: Equatable, Sendable {
     public var pro: ProFeatures
     /// Water tracking is built in (`LaterFeatures.waterTracking`).
     public var waterBuiltIn: Bool
+    /// The user's water switch under "What to show" (`Preferences.waterTrackingEnabled`).
+    public var waterShown: Bool
+    /// The user's fasting switch under "What to show" (`Preferences.fastingShown`); read
+    /// only while fasting is available.
+    public var fastingShown: Bool
 
-    public init(areas: AreaChoices = .allOn, pro: ProFeatures = .current, waterBuiltIn: Bool = false) {
+    public init(
+        areas: AreaChoices = .allOn, pro: ProFeatures = .current, waterBuiltIn: Bool = false,
+        waterShown: Bool = true, fastingShown: Bool = true
+    ) {
         self.areas = areas
         self.pro = pro
         self.waterBuiltIn = waterBuiltIn
+        self.waterShown = waterShown
+        self.fastingShown = fastingShown
     }
 
     /// Whether a card of `kind` may appear on Home and in the gallery.
@@ -151,9 +161,11 @@ public struct HomeContext: Equatable, Sendable {
         case .quickStats:
             return areas.workouts || areas.sleep || areas.bodyWeight ? .available : .hidden
         case .water:
-            return waterBuiltIn ? .available : .hidden
+            // Off under "What to show": the card leaves Home (kept in the layout), so it
+            // never draws as an empty slot.
+            return waterBuiltIn && waterShown ? .available : .hidden
         case .fasting:
-            if pro.fasting { return .available }
+            if pro.fasting { return fastingShown ? .available : .hidden }
             return pro.isLocked(.fasting) ? .locked(.fasting) : .hidden
         default:
             return .available

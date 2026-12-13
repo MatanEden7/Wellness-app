@@ -79,7 +79,20 @@ public struct DashboardScreen: View {
     private var homeContext: HomeContext {
         var pro = proFeatures
         pro.customHome = pro.customHome && editorOn
-        return HomeContext(areas: areas, pro: pro, waterBuiltIn: laterFeatures.waterTracking)
+        return HomeContext(areas: areas, pro: pro, waterBuiltIn: laterFeatures.waterTracking,
+                           waterShown: waterShown, fastingShown: fastingShown)
+    }
+
+    @AppStorage(Preferences.waterTrackingEnabledKey) private var waterShown = false
+    @AppStorage(Preferences.fastingShownKey) private var fastingShown = true
+    @AppStorage("health_prompt_dismissed") private var healthPromptDismissed = false
+
+    private var cardFacts: HomeCardFacts {
+        HomeCardFacts(
+            hasProfile: profileStore.profile != nil,
+            healthHasData: !health.today.isEmpty,
+            healthConnectOffered: health.isAvailable && !health.isEnabled && !healthPromptDismissed,
+            insightsShown: !analyticsStore.insights.isEmpty || analyticsStore.insightReadiness?.isLearning == true)
     }
 
     private var pages: [ResolvedHomePage] { layout.resolved(homeContext) }
@@ -275,9 +288,15 @@ public struct DashboardScreen: View {
                     return true
                 }
             ) {
-                VStack(spacing: 16) { cardContent(card) }
-                    // A card whose content hides itself (water off, Health empty) still
-                    // has something to hold, remove and move in edit mode.
+                VStack(spacing: 16) {
+                    if card.locked == nil, cardFacts.drawsNothing(card.kind) {
+                        EmptyHomeCardPlaceholder(kind: card.kind)
+                    } else {
+                        cardContent(card)
+                    }
+                }
+                    // Never an empty box: cards whose switch is off are filtered out by
+                    // the layout; the rest that draw nothing get a placeholder above.
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .overlay {
                         RoundedRectangle(cornerRadius: 12)

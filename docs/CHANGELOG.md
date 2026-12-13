@@ -17,6 +17,9 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Sizes and pages** (H3/H4, Pro `proCustomHome` = off): small (two per row, right to
   left in Hebrew), medium, large; up to 3 pages with swipe, page dots, rename and delete.
   Without Pro: every card medium, pages 2–3 kept but hidden, a Pro-badge entry in edit mode.
+- Cards whose own switch is off (water, fasting under "What to show") leave Home in edit
+  mode too, kept in the layout; a card with nothing to show yet gets a one-line placeholder
+  in edit mode, never an empty box.
 - Live workout / sleep banners move to the top while the editor is on. Editor off = Home
   exactly as before. Layout in preferences (`home_layout`, no schema change); backup
   format 1.11.0.

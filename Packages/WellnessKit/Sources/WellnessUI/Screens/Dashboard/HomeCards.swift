@@ -422,6 +422,46 @@ struct QuickLogCard: View {
     }
 }
 
+// MARK: - Cards that can draw nothing
+
+/// What decides whether a card's content draws anything. Some of today's cards hide
+/// themselves (no profile yet, Health with no data and no connect offer, no insight
+/// and not learning); in edit mode such a card gets a placeholder line, never an
+/// empty box. Cards whose area or feature is off never get here: `HomeLayout`
+/// filters them out.
+struct HomeCardFacts: Equatable {
+    var hasProfile: Bool
+    var healthHasData: Bool
+    var healthConnectOffered: Bool
+    var insightsShown: Bool
+
+    func drawsNothing(_ kind: HomeCardKind) -> Bool {
+        switch kind {
+        case .nutrition, .macroRings: !hasProfile
+        case .health: !healthHasData && !healthConnectOffered
+        case .insights: !insightsShown
+        default: false
+        }
+    }
+}
+
+/// A card with nothing to draw yet, as edit mode shows it: its title and one line.
+struct EmptyHomeCardPlaceholder: View {
+    @Environment(\.wellnessTheme) private var theme
+    let kind: HomeCardKind
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HomeCardTitle(kind: kind)
+            Text("homeCardNothingYet", bundle: .module)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .homeCardStyle(theme)
+    }
+}
+
 // MARK: - A locked Pro card
 
 /// A Pro card while the user has no Pro: its usual title with the Pro badge; tapping
