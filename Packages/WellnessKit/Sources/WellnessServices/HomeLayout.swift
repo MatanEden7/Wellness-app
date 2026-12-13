@@ -41,8 +41,10 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
     /// One-tap logging buttons.
     case quickLog
 
-    // Combined cards of format 1, parked behind `ReleaseScope.showsCombinedHomeCards`.
-    /// Calories and macros with the target suggestion.
+    // Cards: today's Home cards, each bundling several metrics. Chosen in the gallery
+    // like widgets, always full width (alone in their row).
+    /// Calories and the protein / carbs / fat bars, with the target suggestion — the
+    /// default top of Home.
     case nutrition
     /// Today's schedule: done and planned counts.
     case schedule
@@ -53,8 +55,8 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
     /// Four macro rings.
     case macroRings
 
-    /// A card that bundles several metrics (format 1). Parked: not offered, not drawn,
-    /// unless `ReleaseScope.showsCombinedHomeCards`.
+    /// A card that bundles several metrics (today's Home cards): full width, alone in
+    /// its row, drawn with its classic view.
     public var isCombined: Bool {
         switch self {
         case .nutrition, .schedule, .quickStats, .health, .macroRings: true
@@ -62,8 +64,9 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
         }
     }
 
-    /// The single widgets a combined card is split into (format-1 migration), in
-    /// rows. Single widgets split into themselves.
+    /// The single widgets that show the same numbers as a card, in rows (the gallery's
+    /// "instead of the card" choices; the format 2 → 3 step folds them back). Single
+    /// widgets split into themselves.
     public var splitRows: [[HomeCardKind]] {
         switch self {
         case .nutrition, .macroRings: [[.calories], [.protein, .carbs, .fat]]
@@ -123,6 +126,10 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
         default: false
         }
     }
+
+    /// Whether "Big" is offered: every single widget, and the nutrition card (big adds
+    /// the macro rings under it). The other cards are already full-size.
+    public var canBeBig: Bool { !isCombined || self == .nutrition }
 
     /// Whether the widget has settings at all (Pro).
     public var hasSettings: Bool { supportsRemaining || supportsTrend }
@@ -221,25 +228,19 @@ public struct HomeContext: Equatable, Sendable {
     /// The user's fasting switch under "What to show" (`Preferences.fastingShown`); read
     /// only while fasting is available.
     public var fastingShown: Bool
-    /// The parked combined cards (`ReleaseScope.showsCombinedHomeCards`).
-    public var combinedCards: Bool
-
     public init(
         areas: AreaChoices = .allOn, pro: ProFeatures = .current, waterBuiltIn: Bool = false,
-        waterShown: Bool = true, fastingShown: Bool = true,
-        combinedCards: Bool = ReleaseScope.showsCombinedHomeCards
+        waterShown: Bool = true, fastingShown: Bool = true
     ) {
         self.areas = areas
         self.pro = pro
         self.waterBuiltIn = waterBuiltIn
         self.waterShown = waterShown
         self.fastingShown = fastingShown
-        self.combinedCards = combinedCards
     }
 
     /// Whether a widget of `kind` may appear on Home and in the gallery.
     public func availability(_ kind: HomeCardKind) -> HomeCardAvailability {
-        if kind.isCombined && !combinedCards { return .hidden }
         guard kind.areas.allSatisfy(areas.shows) else { return .hidden }
         switch kind {
         case .quickStats:
@@ -354,7 +355,8 @@ public struct HomeLayout: Codable, Equatable, Sendable {
     /// Widgets side by side in one row.
     public static let maxPerRow = 3
     /// The stored format. 1 = cards with sizes (migrated on read); 2 = rows.
-    public static let formatVersion = 2
+    /// 3: format 2's untouched split nutrition rows fold back into the card.
+    public static let formatVersion = 3
 
     public private(set) var pages: [HomePage]
 
@@ -363,10 +365,10 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         sanitize()
     }
 
-    /// The default Home: today's Home, one metric per widget, in today's order.
+    /// The default Home: today's nutrition card on top (calories and the macro bars),
+    /// then one widget per metric, in today's order.
     public static let standard = HomeLayout(pages: [HomePage(rows: [
-        HomeRow(kinds: [.calories]),
-        HomeRow(kinds: [.protein, .carbs, .fat]),
+        HomeRow(kinds: [.nutrition]),
         HomeRow(kinds: [.todaySchedule]),
         HomeRow(kinds: [.water]),
         HomeRow(kinds: [.fasting]),
@@ -375,8 +377,8 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         HomeRow(kinds: [.insights]),
     ])])
 
-    /// Today's Home exactly as it was before Custom Home (the combined cards), drawn
-    /// while `ReleaseScope.showsCombinedHomeCards` is on and the editor is off.
+    /// Today's Home exactly as it was before Custom Home (the cards), drawn while the
+    /// editor is off.
     public static let classic = HomeLayout(pages: [HomePage(rows: [
         HomeRow(kinds: [.nutrition]), HomeRow(kinds: [.schedule]), HomeRow(kinds: [.water]),
         HomeRow(kinds: [.fasting]), HomeRow(kinds: [.quickStats]), HomeRow(kinds: [.health]),
@@ -404,8 +406,11 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         let version = (try? c.decode(Int.self, forKey: .version)) ?? 1
         if version >= 2 {
             pages = try c.decode([HomePage].self, forKey: .pages)
+            if version == 2 { pages = Self.foldingNutrition(pages) }
         } else {
-            pages = Self.migrated(v1: try c.decode([V1Page].self, forKey: .pages))
+            let v1 = try c.decode([V1Page].self, forKey: .pages)
+            pages = v1.map { $0.cards.map(\.kind) } == Self.classic.pages.map { $0.cards.map(\.kindId) }
+                ? Self.standard.pages : Self.migrated(v1: v1)
         }
         sanitize()
     }
@@ -416,7 +421,28 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         try c.encode(pages, forKey: .pages)
     }
 
-    /// Format 1 → 2: combined cards split into their single widgets; consecutive
+    /// Format 2 → 3: format 2 split the nutrition card into a calories row and a
+    /// protein · carbs · fat row. Where the first page still has those two rows exactly
+    /// as they were made (adjacent, in that order, regular, default settings), they
+    /// fold back into the card. Anything the user rearranged stays as it is.
+    static func foldingNutrition(_ pages: [HomePage]) -> [HomePage] {
+        guard var first = pages.first,
+              !pages.contains(where: { $0.cards.contains { $0.kindId == HomeCardKind.nutrition.rawValue } })
+        else { return pages }
+        func untouched(_ row: HomeRow, _ kinds: [HomeCardKind]) -> Bool {
+            row.cards.map(\.kindId) == kinds.map(\.rawValue)
+                && row.cards.allSatisfy { !$0.big && $0.options == .standard }
+        }
+        for r in first.rows.indices.dropLast()
+        where untouched(first.rows[r], [.calories]) && untouched(first.rows[r + 1], [.protein, .carbs, .fat]) {
+            first.rows.replaceSubrange(r...(r + 1), with: [HomeRow(kinds: [.nutrition])])
+            return [first] + pages.dropFirst()
+        }
+        return pages
+    }
+
+    /// Format 1 → 2: today's default Home becomes the default; otherwise cards stay
+    /// cards (each in its own row); consecutive
     /// small cards share a row (as they did); a large card becomes big; everything
     /// else gets its own row. Unknown ids keep a row of their own.
     private static func migrated(v1 pages: [V1Page]) -> [HomePage] {
@@ -435,7 +461,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
                 }
                 if kind.isCombined {
                     flush()
-                    rows += kind.splitRows.map(HomeRow.init(kinds:))
+                    rows.append(HomeRow([HomeCard(kind, big: size == .large && kind.canBeBig)]))
                 } else if size == .small {
                     pending.append(HomeCard(kind))
                     if pending.count == 2 { flush() }
@@ -475,8 +501,9 @@ public struct HomeLayout: Codable, Equatable, Sendable {
             var rows: [HomeRow] = []
             for row in page.rows {
                 var pending: [HomeCard] = []
-                for card in row.cards where seen.insert(card.kindId).inserted {
-                    if card.big {
+                for var card in row.cards where seen.insert(card.kindId).inserted {
+                    if card.big, card.kind?.canBeBig == false { card.big = false }
+                    if card.big || card.kind?.isCombined == true {
                         if !pending.isEmpty { rows.append(HomeRow(pending)); pending = [] }
                         rows.append(HomeRow([card]))
                     } else {
@@ -505,7 +532,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
                 }
                 for card in row.cards {
                     guard let resolved = resolve(card, context) else { continue }
-                    if resolved.big {
+                    if resolved.big || resolved.kind.isCombined {
                         flush()
                         rows.append(ResolvedHomeRow(storedIndex: r, cards: [resolved]))
                     } else {
@@ -576,7 +603,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
     /// row above, the ones after it go to a row below. Regular: back to a normal
     /// one-widget row (it doesn't rejoin others).
     public func settingBig(_ kind: HomeCardKind, _ big: Bool) -> HomeLayout {
-        guard let at = locate(kind) else { return self }
+        guard kind.canBeBig || !big, let at = locate(kind) else { return self }
         var copy = self
         var card = copy.pages[at.page].rows[at.row].cards[at.index]
         guard card.big != big else { return self }
@@ -618,6 +645,12 @@ public struct HomeLayout: Codable, Equatable, Sendable {
                 copy.pages[to.page].rows[to.row].cards = cards
                 return copy
             }
+            // A card never shares a row: dragged onto a widget, or a widget onto a
+            // card, it takes a row of its own beside it (above when coming from below).
+            if kind.isCombined || other.isCombined {
+                let below = from.page != to.page || from.row < to.row
+                return inNewRow(kind, from: from, page: to.page, row: below ? to.row + 1 : to.row)
+            }
             let showing = pages[to.page].rows[to.row].cards.filter { shows($0, context) }.count
             guard showing < Self.maxPerRow else {
                 return inNewRow(kind, from: from, page: to.page, row: to.row + 1)
@@ -657,7 +690,8 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         }
         let other = rows[next]
         let isBig = card(kind)?.big ?? false
-        if other.cards.count < Self.maxPerRow, !other.big, !isBig, let edge = offset < 0 ? other.cards.last : other.cards.first {
+        if other.cards.count < Self.maxPerRow, !other.big, !isBig, !kind.isCombined,
+           !other.cards.contains(where: { $0.kind.isCombined }), let edge = offset < 0 ? other.cards.last : other.cards.first {
             // Join at the near edge: after the last widget going up, before the first going down.
             var moved = placing(kind, on: .card(edge.kind), context)
             if offset < 0, let at = moved.locate(kind) {
@@ -685,7 +719,8 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         guard let page = locate(kind)?.page,
               let rows = resolved(context).first(where: { $0.index == page })?.rows,
               let r = rows.firstIndex(where: { $0.cards.contains { $0.kind == kind } }), r > 0,
-              rows[r - 1].cards.count < Self.maxPerRow,
+              rows[r - 1].cards.count < Self.maxPerRow, !kind.isCombined,
+              !rows[r - 1].cards.contains(where: { $0.kind.isCombined }),
               let last = rows[r - 1].cards.last else { return self }
         var moved = placing(kind, on: .card(last.kind), context)
         guard let at = moved.locate(kind) else { return self }

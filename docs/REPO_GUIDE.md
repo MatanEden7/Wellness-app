@@ -58,12 +58,12 @@ the store shows a recovery screen instead of crashing.
   file (format 1.10.0). UI in `Screens/Fasting/` and `Screens/Measurements/`; both injected
   as environment stores by the app (`AppStores.fasting` / `.measurements`).
 - **Custom Home (F6 H1–H4, hidden):** `HomeLayout` (`WellnessServices/HomeLayout.swift`) —
-  pure, unit-tested: format 2 = pages → rows (`HomeRow`, 1–3 widgets) → `HomeCard` (a
-  `HomeCardKind` stable string id, `big`, `HomeWidgetOptions`). `standard` = today's Home
-  split into single widgets; `classic` = today's combined cards (drawn while
+  pure, unit-tested: format 3 = pages → rows (`HomeRow`, 1–3 widgets) → `HomeCard` (a
+  `HomeCardKind` stable string id, `big`, `HomeWidgetOptions`). `standard` = the calories &
+  macros card on top, then single widgets; `classic` = today's combined cards (drawn while
   `LaterFeatures.homeEditor` is off). `resolved(HomeContext)` filters by "What to show"
-  areas, the water / fasting switches, Pro and the parked combined cards
-  (`ReleaseScope.showsCombinedHomeCards`) without deleting anything, skips unknown ids,
+  areas, the water / fasting switches and Pro
+  (cards — `isCombined` — are full width, alone in their row) without deleting anything, skips unknown ids,
   caps a drawn row at three and keeps a big widget alone; `ResolvedHomePage.rows(hiding:
   maxPerRow:)` lets the view drop empty Health/insight widgets and go one per row at
   accessibility sizes. Row packing: `placing(_:on: .card / .newRow)` (join a row with

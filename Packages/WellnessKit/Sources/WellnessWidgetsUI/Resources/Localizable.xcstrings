@@ -330,13 +330,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Today's nutrition"
+            "value": "Calories & macros"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תזונה של היום"
+            "value": "קלוריות ומאקרו"
           }
         }
       }

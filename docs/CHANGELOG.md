@@ -6,6 +6,14 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **The nutrition card is back** (user's call): calories with the protein / carbs / fat
+  bars, exactly as before, is the default top of Home again and a "Cards" choice in
+  the gallery ("קלוריות ומאקרו", big adds the macro rings). The single calories /
+  protein / carbs / fat widgets stay in the gallery, next to the card or instead of it.
+  The other old cards (schedule, quick stats, Apple Health, macro rings) are gallery
+  cards too; `showsCombinedHomeCards` is gone. Layout format 3: a format 2 layout whose
+  split nutrition rows are untouched folds back into the card; changed layouts stay.
+
 - **One widget per metric** (§25 H2, free, `showsHomeEditor` = off): the combined cards are
   split — calories, protein, carbs, fat, water, today's plan, next workout, fast timer,
   workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart

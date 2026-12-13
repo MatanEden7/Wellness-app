@@ -30927,6 +30927,42 @@
           }
         }
       }
+    },
+    "homeGalleryCards": {
+      "comment": "Custom Home gallery: section of today's Home cards (calories and macros, schedule…).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיסים"
+          }
+        }
+      }
+    },
+    "homeGalleryWidgets": {
+      "comment": "Custom Home gallery: section of single-metric widgets.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ווידג׳טים"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
