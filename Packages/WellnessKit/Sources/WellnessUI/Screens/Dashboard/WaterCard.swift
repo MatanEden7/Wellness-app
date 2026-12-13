@@ -83,6 +83,9 @@ struct WaterCard: View {
 /// Settings → Water (W3): the user's switch, glass size, daily goal and the
 /// optional Apple Health write. Form rows, so not centered.
 struct WaterSettingsSection: View {
+    /// `false` under "What to show" (L14), whose own switch turns water on: this
+    /// section then holds only the glass size, goal and Health write, while on.
+    var showsSwitch = true
     @Environment(\.laterFeatures) private var laterFeatures
     @Environment(HealthFeatureStore.self) private var health: HealthFeatureStore?
     @AppStorage(Preferences.waterTrackingEnabledKey) private var enabled = false
@@ -91,12 +94,14 @@ struct WaterSettingsSection: View {
     @AppStorage(Preferences.waterWritesToHealthKey) private var writesToHealth = true
 
     var body: some View {
-        if laterFeatures.waterTracking {
+        if laterFeatures.waterTracking, showsSwitch || enabled {
             Section {
-                Toggle(isOn: $enabled) {
-                    Label(String(localized: "waterTracking", bundle: .module), systemImage: "drop")
+                if showsSwitch {
+                    Toggle(isOn: $enabled) {
+                        Label(String(localized: "waterTracking", bundle: .module), systemImage: "drop")
+                    }
+                    .accessibilityIdentifier("settings.water")
                 }
-                .accessibilityIdentifier("settings.water")
                 if enabled {
                     Stepper(value: $glassMl, in: WaterDay.glassMlRange, step: 50) {
                         LabeledContent {

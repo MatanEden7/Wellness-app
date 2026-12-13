@@ -18,6 +18,8 @@ public struct DashboardScreen: View {
     @Environment(CalendarFeatureStore.self) private var calendarStore
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
     @Environment(HealthFeatureStore.self) private var health
+    /// Hidden areas (L14) leave Home: their cards, tiles and banners.
+    @Environment(\.areaChoices) private var areas
 
     @Environment(\.scenePhase) private var scenePhase
 
@@ -49,7 +51,7 @@ public struct DashboardScreen: View {
                 }
                 .pickerStyle(.segmented)
 
-                if let profile = profileStore.profile {
+                if areas.meals, let profile = profileStore.profile {
                     calorieCard(profile: profile)
                     TargetSuggestionCard(
                         estimate: analyticsStore.energyEstimate,
@@ -58,18 +60,24 @@ public struct DashboardScreen: View {
                     .id(refreshTick)
                 }
 
-                todayEventsCard
+                if areas.schedule {
+                    todayEventsCard
+                }
 
                 // Water (W3): hidden unless built in and switched on in Settings.
                 WaterCard()
 
+                if areas.workouts || areas.sleep || areas.bodyWeight {
                 HStack(spacing: 12) {
+                    if areas.workouts {
                     quickStatCard(
                         value: workoutCountText,
                         subtitle: String(localized: "sessions", bundle: .module),
                         icon: "dumbbell",
                         color: theme.workout
                     )
+                    }
+                    if areas.sleep {
                     quickStatCard(
                         value: sleepAvgText,
                         subtitle: timeframe == .week
@@ -78,6 +86,8 @@ public struct DashboardScreen: View {
                         icon: "moon.zzz",
                         color: theme.sleep
                     )
+                    }
+                    if areas.bodyWeight {
                     // Body weight's home (FR-C): it used to be a toolbar icon on Sleep.
                     Button { showWeightSheet = true } label: {
                         quickStatCard(
@@ -91,19 +101,23 @@ public struct DashboardScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("analyticsLogWeight", bundle: .module))
+                    }
+                }
                 }
 
                 // Apple Health: today's steps, calories and heart rate, or the offer to connect.
                 HealthActivityCard(summary: health.today)
                 HealthConnectCard()
 
-                InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness)
+                if areas.showsHomeInsights {
+                    InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness)
+                }
 
-                if workoutStore.activeSession != nil {
+                if areas.workouts, workoutStore.activeSession != nil {
                     activeWorkoutBanner
                 }
 
-                if sleepStore.activeSleep != nil {
+                if areas.sleep, sleepStore.activeSleep != nil {
                     activeSleepBanner
                 }
             }
@@ -112,7 +126,7 @@ public struct DashboardScreen: View {
         .sheet(isPresented: $showWeightSheet) {
             BodyWeightSheet { refreshTick += 1 }
         }
-        .task(id: "\(timeframeRaw)-\(refreshTick)") {
+        .task(id: "\(timeframeRaw)-\(refreshTick)-\(areas.hashValue)") {
             await loadRangeData()
         }
         .onChange(of: scenePhase) { _, phase in

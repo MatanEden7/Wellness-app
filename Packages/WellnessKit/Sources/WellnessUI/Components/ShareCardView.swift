@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 import WellnessDomain
 import WellnessModels
 import WellnessStores
+import WellnessServices
 
 /// L12: the picture that gets shared. Fixed width so the image looks the same on
 /// every phone; adaptive colours, so it follows light or dark mode; laid out in the
@@ -14,6 +15,8 @@ struct ShareCardView: View {
     /// Calories and weight appear only when switched on in the preview.
     var showsKcal = false
     var showsWeight = false
+    /// Workouts and records; off while Workouts is hidden (L14).
+    var showsWorkouts = true
 
     @Environment(\.wellnessTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -53,8 +56,11 @@ struct ShareCardView: View {
             Text("shareCardWeekTitle", bundle: .module)
                 .font(.title2.bold())
             VStack(spacing: 10) {
-                line("figure.strengthtraining.traditional", Text("weeklySummaryWorkouts \(stats.workouts)", bundle: .module))
-                if stats.personalBests > 0 {
+                if showsWorkouts {
+                    line("figure.strengthtraining.traditional",
+                         Text("weeklySummaryWorkouts \(stats.workouts)", bundle: .module))
+                }
+                if showsWorkouts, stats.personalBests > 0 {
                     line("trophy.fill", Text("shareCardRecords \(stats.personalBests)", bundle: .module))
                 }
                 line("calendar", Text("shareCardLoggedDays \(stats.loggedDays)", bundle: .module))
@@ -97,6 +103,8 @@ struct ShareCardView: View {
 /// weight (week card only), and the system share sheet with the rendered image.
 struct ShareCardSheet: View {
     let card: ShareCard
+    /// Hidden areas (L14): their lines and switches are left out of the card.
+    var areas: AreaChoices = .allOn
     @State private var showsKcal = false
     @State private var showsWeight = false
     @Environment(\.dismiss) private var dismiss
@@ -110,13 +118,14 @@ struct ShareCardSheet: View {
         ScrollView {
             VStack(spacing: 20) {
                 cardView
-                if case .week(let stats) = card, stats.averageKcal != nil || stats.weightChangeKg != nil {
+                if case .week(let stats) = card,
+                   (areas.meals && stats.averageKcal != nil) || (areas.bodyWeight && stats.weightChangeKg != nil) {
                     VStack(spacing: 0) {
-                        if stats.averageKcal != nil {
+                        if areas.meals, stats.averageKcal != nil {
                             Toggle(isOn: $showsKcal) { Text("shareCardIncludeKcal", bundle: .module) }
                                 .frame(minHeight: 44)
                         }
-                        if stats.weightChangeKg != nil {
+                        if areas.bodyWeight, stats.weightChangeKg != nil {
                             Toggle(isOn: $showsWeight) { Text("shareCardIncludeWeight", bundle: .module) }
                                 .frame(minHeight: 44)
                         }
@@ -156,7 +165,8 @@ struct ShareCardSheet: View {
     }
 
     private var cardView: ShareCardView {
-        ShareCardView(card: card, showsKcal: showsKcal, showsWeight: showsWeight)
+        ShareCardView(card: card, showsKcal: showsKcal && areas.meals,
+                      showsWeight: showsWeight && areas.bodyWeight, showsWorkouts: areas.workouts)
     }
 
     private var previewTitle: String {
@@ -206,6 +216,7 @@ struct ShareCardPresentation: Identifiable {
 
 /// Analytics' share button (L12): reads the last seven days and opens the preview.
 struct ShareWeekButton: View {
+    @Environment(\.areaChoices) private var areas
     @Environment(AnalyticsFeatureStore.self) private var analytics
     @Environment(WorkoutFeatureStore.self) private var workouts
     @State private var presented: ShareCardPresentation?
@@ -220,7 +231,7 @@ struct ShareWeekButton: View {
         .disabled(isLoading)
         .accessibilityLabel(Text("shareWeek", bundle: .module))
         .sheet(item: $presented) { item in
-            NavigationStack { ShareCardSheet(card: item.card) }
+            NavigationStack { ShareCardSheet(card: item.card, areas: areas) }
         }
     }
 

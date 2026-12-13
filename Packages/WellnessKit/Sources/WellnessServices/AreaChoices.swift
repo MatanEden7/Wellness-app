@@ -179,3 +179,17 @@ public extension AreaChoices {
         return s
     }
 }
+
+// MARK: - Monthly report
+
+public extension AreaChoices {
+    /// Whether a monthly-report highlight is about shown areas only.
+    func allows(_ highlight: MonthlyHighlight) -> Bool {
+        switch highlight {
+        case .moreWorkouts, .records: workouts
+        case .moreCompleteDays: meals
+        case .moreSleep: sleep
+        case .weightTowardGoal, .weightSteady: bodyWeight
+        }
+    }
+}

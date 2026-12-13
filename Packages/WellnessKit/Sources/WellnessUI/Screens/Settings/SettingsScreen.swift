@@ -9,11 +9,19 @@ public struct SettingsScreen: View {
     @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
     @Environment(\.proFeatures) private var proFeatures
     @Environment(ProStore.self) private var proStore: ProStore?
+    /// Settings → "What to show" at the top (L14); off: the layout as before.
+    @Environment(\.showsAreaChoices) private var showsAreaChoices
 
     public init() {}
 
     public var body: some View {
         Form {
+            if showsAreaChoices {
+                AreaChoicesSection()
+                // Water's glass size and goal, under its switch above.
+                WaterSettingsSection(showsSwitch: false)
+            }
+
             Section {
                 NavigationLink(value: AppRoute.settingsProfile) {
                     Label(String(localized: "profile", bundle: .module), systemImage: "person")
@@ -44,7 +52,8 @@ public struct SettingsScreen: View {
             }
 
             // Vitamins & minerals is a Pro feature (ReleaseScope.proMicronutrients).
-            if proFeatures.micronutrients {
+            // With "What to show" on, its switch lives there instead.
+            if !showsAreaChoices, proFeatures.micronutrients {
             Section {
                 Toggle(isOn: $micronutrientsEnabled) {
                     Label(String(localized: "micronutrientsToggle", bundle: .module), systemImage: "pills")
@@ -55,7 +64,7 @@ public struct SettingsScreen: View {
             } footer: {
                 Text("micronutrientsToggleFooter", bundle: .module)
             }
-            } else if proFeatures.isLocked(.micronutrients) {
+            } else if !showsAreaChoices, proFeatures.isLocked(.micronutrients) {
                 Section {
                     ProLockedEntry(feature: .micronutrients) {
                         Label(String(localized: "micronutrientsToggle", bundle: .module), systemImage: "pills")
@@ -66,7 +75,9 @@ public struct SettingsScreen: View {
             }
 
             // Water tracking (W3): hidden while ReleaseScope.showsWaterTracking is off.
-            WaterSettingsSection()
+            if !showsAreaChoices {
+                WaterSettingsSection()
+            }
 
             Section {
                 NavigationLink(value: AppRoute.settingsAppearance) {

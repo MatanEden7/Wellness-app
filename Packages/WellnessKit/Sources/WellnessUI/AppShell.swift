@@ -3,6 +3,8 @@ import WellnessModels
 
 public struct AppShell: View {
     @Environment(AppRouter.self) private var router
+    /// Hidden areas (L14) leave the tab bar; Home always stays.
+    @Environment(\.areaChoices) private var areas
 
     public init() {}
 
@@ -14,20 +16,26 @@ public struct AppShell: View {
             } label: {
                 Label(String(localized: "dashboardTab", bundle: .module), systemImage: AppTab.dashboard.icon)
             }
-            Tab(value: .meals) {
-                MealsTab()
-            } label: {
-                Label(String(localized: "mealsTab", bundle: .module), systemImage: AppTab.meals.icon)
+            if areas.meals {
+                Tab(value: .meals) {
+                    MealsTab()
+                } label: {
+                    Label(String(localized: "mealsTab", bundle: .module), systemImage: AppTab.meals.icon)
+                }
             }
-            Tab(value: .workouts) {
-                WorkoutsTab()
-            } label: {
-                Label(String(localized: "workoutsTab", bundle: .module), systemImage: AppTab.workouts.icon)
+            if areas.workouts {
+                Tab(value: .workouts) {
+                    WorkoutsTab()
+                } label: {
+                    Label(String(localized: "workoutsTab", bundle: .module), systemImage: AppTab.workouts.icon)
+                }
             }
-            Tab(value: .sleep) {
-                SleepTab()
-            } label: {
-                Label(String(localized: "sleepTab", bundle: .module), systemImage: AppTab.sleep.icon)
+            if areas.sleep {
+                Tab(value: .sleep) {
+                    SleepTab()
+                } label: {
+                    Label(String(localized: "sleepTab", bundle: .module), systemImage: AppTab.sleep.icon)
+                }
             }
         }
         .tabViewStyle(.tabBarOnly)
@@ -43,6 +51,7 @@ public struct AppShell: View {
 
 struct DashboardTab: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.areaChoices) private var areas
 
     var body: some View {
         @Bindable var router = router
@@ -56,10 +65,13 @@ struct DashboardTab: View {
                                 .accessibilityLabel(Text("settings", bundle: .module))
                         }
                     }
-                    ToolbarItem(placement: .automatic) {
-                        NavigationLink(value: AppRoute.calendar) {
-                            Image(systemName: "calendar")
-                                .accessibilityLabel(Text("calendar", bundle: .module))
+                    // The schedule hidden (L14): no calendar button.
+                    if areas.schedule {
+                        ToolbarItem(placement: .automatic) {
+                            NavigationLink(value: AppRoute.calendar) {
+                                Image(systemName: "calendar")
+                                    .accessibilityLabel(Text("calendar", bundle: .module))
+                            }
                         }
                     }
                     ToolbarItem(placement: .automatic) {

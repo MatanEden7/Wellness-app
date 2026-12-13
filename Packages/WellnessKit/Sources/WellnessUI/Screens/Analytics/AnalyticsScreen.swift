@@ -12,6 +12,8 @@ public struct AnalyticsScreen: View {
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(\.proFeatures) private var proFeatures
+    /// Only the sections of shown areas (L14); insights stay, limited to them.
+    @Environment(\.areaChoices) private var areas
     @State private var allTimeLoaded = false
     @State private var selectedRange: AnalyticsRange = .week
     @State private var showWeightSheet = false
@@ -37,17 +39,25 @@ public struct AnalyticsScreen: View {
                     if proFeatures.deepInsights {
                         MonthlyReportEntry()
                     }
-                    NutritionChartSection(meals: analyticsStore.meals, range: selectedRange, targetKcal: targetKcal)
-                    TrainingChartSection(sessions: analyticsStore.sessions, range: selectedRange)
-                    StrengthProgressSection(allSessions: analyticsStore.allSessions, period: period)
-                    BodyWeightChartSection(
-                        entries: analyticsStore.bodyWeightEntries,
-                        goal: WeightGoalDirection(goal: profileStore.profile?.goal ?? "maintenance")
-                    ) {
-                        showWeightSheet = true
+                    if areas.meals {
+                        NutritionChartSection(meals: analyticsStore.meals, range: selectedRange, targetKcal: targetKcal)
                     }
-                    SleepChartSection(entries: analyticsStore.sleepEntries, range: selectedRange,
-                                      goalHours: Preferences().sleepGoalHours)
+                    if areas.workouts {
+                        TrainingChartSection(sessions: analyticsStore.sessions, range: selectedRange)
+                        StrengthProgressSection(allSessions: analyticsStore.allSessions, period: period)
+                    }
+                    if areas.bodyWeight {
+                        BodyWeightChartSection(
+                            entries: analyticsStore.bodyWeightEntries,
+                            goal: WeightGoalDirection(goal: profileStore.profile?.goal ?? "maintenance")
+                        ) {
+                            showWeightSheet = true
+                        }
+                    }
+                    if areas.sleep {
+                        SleepChartSection(entries: analyticsStore.sleepEntries, range: selectedRange,
+                                          goalHours: Preferences().sleepGoalHours)
+                    }
                 }
                 .padding(.horizontal)
             }
@@ -62,7 +72,7 @@ public struct AnalyticsScreen: View {
         // leave year data under "Week" (UI-6).
         .task(id: selectedRange) { await loadRange() }
         .onDisappear { allTimeLoaded = false }
-        .task {
+        .task(id: areas) {
             await workoutStore.loadExercises()
             await loadInsights()
         }
