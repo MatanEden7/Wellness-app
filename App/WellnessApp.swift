@@ -101,6 +101,8 @@ final class AppEnvironment {
     let setupProgress: SetupProgress
     let widgetWriter: WidgetSnapshotWriter
     let liveActivities: LiveActivityCoordinator
+    /// Pro subscription state. Inert while `ReleaseScope.proSubscription` is off.
+    let pro = ProStore(client: StoreKitProClient())
     #if DEBUG
     let demoSeeder: DemoSeeder
     #endif
@@ -232,6 +234,8 @@ struct AppContentView: View {
                 .environment(stores.water)
                 .environment(environment.router)
                 .environment(\.contentRegenerator, environment.regenerator)
+                .environment(environment.pro)
+                .environment(\.proFeatures, environment.pro.features)
                 #if DEBUG
                 .environment(environment.demoSeeder)
                 #endif
@@ -252,11 +256,17 @@ struct AppContentView: View {
                 .environment(stores.bodyWeight)
                 .environment(stores.water)
                 .environment(environment.router)
+                .environment(environment.pro)
+                .environment(\.proFeatures, environment.pro.features)
         }
         #endif
         // Widget taps: wellness://tab/meals, wellness://calendar ...
         .onOpenURL { url in
             environment.router.open(url: url)
+        }
+        .task {
+            // Entitlements + Transaction.updates; a no-op while the subscription is off.
+            await environment.pro.start()
         }
         .task {
             #if DEBUG

@@ -34,4 +34,45 @@ struct ProFeaturesTests {
             #expect(off.effectiveThemePresetId(preset.id) == preset.id)
         }
     }
+
+    @Test("the subscription is parked: the shipped build has no paywall")
+    func subscriptionIsOff() {
+        #expect(!ReleaseScope.proSubscription)
+        #expect(ProFeatures.current.locked.isEmpty)
+    }
+
+    @Test("subscription off: each flag alone decides, nothing is locked")
+    func subscriptionOffFollowsFlags() {
+        let flags: Set<ProFeature> = [.micronutrients]
+        for hasPro in [false, true] {
+            let f = ProFeatures.resolved(hasPro: hasPro, subscriptionEnabled: false, flags: flags)
+            #expect(f == ProFeatures(themeEditor: false, micronutrients: true))
+        }
+    }
+
+    @Test("subscription on: a flagged feature is unlocked with Pro and locked without it")
+    func subscriptionOnCombinesFlagAndEntitlement() {
+        let flags: Set<ProFeature> = [.micronutrients]
+        let free = ProFeatures.resolved(hasPro: false, subscriptionEnabled: true, flags: flags)
+        #expect(!free.micronutrients && free.isLocked(.micronutrients))
+        #expect(!free.isLocked(.themeEditor), "a feature whose flag is off is not even offered")
+        #expect(free.offered == [.micronutrients])
+
+        let pro = ProFeatures.resolved(hasPro: true, subscriptionEnabled: true, flags: flags)
+        #expect(pro.micronutrients && pro.locked.isEmpty)
+        #expect(!pro.themeEditor, "Pro never turns on a feature whose flag is off")
+        #expect(pro.offered == [.micronutrients])
+    }
+
+    @Test("every feature maps to its own flag and Bool")
+    func everyFeatureIsWired() {
+        for feature in ProFeature.allCases {
+            #expect(ProFeatures(enabled: [feature]).isEnabled(feature))
+            #expect(ProFeatures(enabled: [feature]).offered == [feature])
+            #expect(ProFeatures.allOn.isEnabled(feature))
+            #expect(feature.isFlagOn == ProFeature.flaggedOn.contains(feature))
+        }
+        #expect(ProFeatures(enabled: [.themeEditor], locked: [.themeEditor]).locked.isEmpty,
+                "an unlocked feature is never also locked")
+    }
 }

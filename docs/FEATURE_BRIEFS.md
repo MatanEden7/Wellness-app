@@ -260,6 +260,10 @@ logging past week 4; a good thing to mention in the store text. No FF.
 - **Early users:** anyone who installed before the Pro release gets a gift (e.g. a free
   month or a lower price) via `AppTransaction.originalAppVersion`.
 - **Price:** about ₪14.90 / month or ₪79–99 / year (Kaloria: ₪29.90 / ₪99.90).
+**Built, hidden (2026-12-13):** FF `proSubscription = false`. `ProStore` (WellnessStores) +
+`StoreKitProClient`; paywall, Pro badges on locked entries, Settings → Pro; local test
+config `App/WellnessX.storekit` in the scheme. Early-user gift: 30 days for a first download
+below build `ReleaseScope.firstPaidAppVersion` (a **build number**, `CFBundleVersion`).
 **Metric.** Paywall view → trial start; trial → paid (category median about 40%); first
 yearly renewal (category median about 54%).
 **Risk.** Asking too early (day 1) annoys; show the paywall only from a locked feature

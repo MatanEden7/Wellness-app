@@ -8,6 +8,7 @@ public struct SettingsScreen: View {
     @AppStorage("global_timeframe_mode") private var timeframeRaw = "day"
     @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
     @Environment(\.proFeatures) private var proFeatures
+    @Environment(ProStore.self) private var proStore: ProStore?
 
     public init() {}
 
@@ -22,6 +23,13 @@ public struct SettingsScreen: View {
                 }
                 NavigationLink(value: AppRoute.settingsHealth) {
                     Label(String(localized: "appleHealth", bundle: .module), systemImage: "heart")
+                }
+            }
+
+            // Settings → Pro, only once the subscription is on (ReleaseScope.proSubscription).
+            if let proStore, proStore.isEnabled {
+                Section {
+                    ProSettingsRow(proStore: proStore)
                 }
             }
 
@@ -47,6 +55,14 @@ public struct SettingsScreen: View {
             } footer: {
                 Text("micronutrientsToggleFooter", bundle: .module)
             }
+            } else if proFeatures.isLocked(.micronutrients) {
+                Section {
+                    ProLockedEntry(feature: .micronutrients) {
+                        Label(String(localized: "micronutrientsToggle", bundle: .module), systemImage: "pills")
+                    }
+                } header: {
+                    Text("nutrition", bundle: .module)
+                }
             }
 
             // Water tracking (W3): hidden while ReleaseScope.showsWaterTracking is off.

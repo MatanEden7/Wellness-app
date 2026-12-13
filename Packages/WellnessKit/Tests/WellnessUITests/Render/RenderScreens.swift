@@ -29,6 +29,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case eventSchedulingNew, eventSchedulingEdit, addSleepNew, addSleepEdit, bodyWeightSheet
     // Pro features switched on (ReleaseScope `pro…` flags are false in the shipped build)
     case settingsPro, appearancePro, advancedThemePro, mealsPro
+    // The subscription on (ReleaseScope.proSubscription): locked entries, paywall, Settings → Pro.
+    case settingsProLocked, advancedThemeProLocked, paywall, paywallOffline, proSettingsFree, proSettingsGift
     // Notification settings with Shabbat mode on (its time pickers showing)
     case notificationsShabbat
     // Free features built ahead (ReleaseScope water / label flags are false in the shipped build)
@@ -151,6 +153,29 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .foodEditorLabelOffer: return AnyView(Self.labelEditor(.notFound))
         case .foodEditorLabelRead: return AnyView(Self.labelEditor(.labelRead(3)))
         case .foodEditorLabelNotRead: return AnyView(Self.labelEditor(.labelNotRead))
+        case .settingsProLocked:
+            return AnyView(SettingsScreen()
+                .environment(\.proFeatures, Self.lockedPro)
+                .environment(Self.proStore()))
+        case .advancedThemeProLocked:
+            return AnyView(AdvancedThemeScreen().environment(\.proFeatures, Self.lockedPro))
+        case .paywall:
+            // The screen's own `.task` loads the plans from the fake.
+            let store = Self.proStore()
+            return AnyView(PaywallScreen().environment(\.proFeatures, Self.lockedPro).environment(store))
+        case .paywallOffline:
+            let client = FakeProStoreClient()
+            client.plansFail = true
+            let store = Self.proStore(client)
+            return AnyView(PaywallScreen().environment(\.proFeatures, Self.lockedPro).environment(store))
+        case .proSettingsFree:
+            return AnyView(ProSettingsScreen().environment(Self.proStore()))
+        case .proSettingsGift:
+            let client = FakeProStoreClient()
+            client.originalVersion = "1"
+            // The screen's `.task` refreshes and finds the early-user gift.
+            let store = Self.proStore(client)
+            return AnyView(ProSettingsScreen().environment(store))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
@@ -167,6 +192,13 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         return FoodEditorSheet(draft: food, notice: notice)
             .environment(\.laterFeatures, .allOn)
             .environment(\.labelTextReader, DebugLabel.Reader())
+    /// Every Pro feature flagged on, the user without Pro.
+    private static let lockedPro = ProFeatures.resolved(
+        hasPro: false, subscriptionEnabled: true, flags: Set(ProFeature.allCases))
+
+    @MainActor private static func proStore(_ client: FakeProStoreClient = FakeProStoreClient()) -> ProStore {
+        ProStore(client: client, defaults: TestDefaults.make(), isEnabled: true, firstPaidVersion: "100",
+                 now: TestClock(referenceNow).read)
     }
 
     @MainActor private static func progress(_ phase: SetupProgress.Phase) -> SetupProgress {

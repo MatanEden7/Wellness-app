@@ -38,6 +38,12 @@ public struct AdvancedThemeScreen: View {
             presetSection(.calm, header: "themeGroupCalm", footer: "themeGroupCalmFooter")
             if proFeatures.themeEditor {
                 editorSections
+            } else if proFeatures.isLocked(.themeEditor) {
+                Section {
+                    ProLockedEntry(feature: .themeEditor) {
+                        Label(String(localized: "proFeatureThemeEditor", bundle: .module), systemImage: "paintpalette")
+                    }
+                }
             }
         }
         .navigationTitle(Text(proFeatures.themeEditor ? "advancedTheme" : "themePresetsTitle", bundle: .module))
