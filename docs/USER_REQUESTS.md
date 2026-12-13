@@ -1,0 +1,49 @@
+# User requests log (business chat)
+
+Every instruction the user gives in the business/coordinator chat, written down at once so nothing is forgotten.
+Newest first. Status: OPEN / IN PROGRESS / DONE.
+
+## Standing rules
+- Deploy every phone/simulator install and ipa with **all features on** (all `pro…`/`shows…` flags true except `proSubscription`), unless told otherwise. Flags are reverted after the build and never committed on.
+- Log every user instruction here right away.
+- Big features (Custom Home F6) go on a separate review branch (`custom-home-review`). The user checks it before it is merged into the working branch.
+- Agents work in finish credits mode and validate their own work. The coordinator reviews and merges.
+- "Remove" means park the feature behind a ReleaseScope flag; never delete code.
+- Never push without asking.
+
+## Log
+
+### 2026-12-14
+| # | Request | Status |
+|---|---|---|
+| 5 | Status report + reinstall on phone and simulator with all features | IN PROGRESS |
+| 4 | Write every request into an md right away | DONE (this file) |
+| 3 | Custom Home rework (details below) | IN PROGRESS (agents custom-home + custom-widgets) |
+| 2 | Ask questions before designing. Answer: rows are custom | DONE |
+| 1 | Always deploy all features unless told otherwise | DONE (standing rule) |
+
+**Custom Home rework (request 3)**
+- Pick any single widget; no more bundles of several metrics.
+- Rows fit themselves:
+  - 1 widget fills the row.
+  - 2 widgets get half each.
+  - Dragging a third in shrinks all three to thirds.
+  - Removing one makes the rest grow to fill the row.
+- A "big" option, like an iOS Large widget.
+- Every widget designed cleanly, showing its results properly.
+- Clean edit mode.
+- Every widget also available as an Apple Home Screen widget (plus the Lock Screen).
+
+### 2026-12-13
+| # | Request | Status |
+|---|---|---|
+| 3 | Custom Home on a separate review branch; validate the agents; finish credits mode | DONE: `custom-home-review` |
+| 2 | Plan Custom Home (pages + widgets) business-wise and start agents | DONE: FEATURE_BRIEFS §25, F6 |
+| 1 | Install on the iPhone with Pro and all features | DONE |
+
+### Earlier
+| Request | Status |
+|---|---|
+| App crashing: fresh app with only Health data, no crash | DONE (BR-3 fixed, reinstalled fresh) |
+| wellnessX.ipa in Downloads and iCloud Downloads | DONE (free signing expires 2026-12-18) |
+| Keep all agents working in finish credits mode | ONGOING |

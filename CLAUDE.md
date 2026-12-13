@@ -15,6 +15,7 @@ this file, so a change to how I work elsewhere doesn't get silently overridden h
 | `docs/CHANGELOG.md` | What shipped, most recent first | a feature or fix completes |
 | `docs/STATUS.md` | Current snapshot: health, what's open, what's waiting on the user | overall project status changes — not every commit |
 | `docs/SESSION.md` | Log of work sessions: current / last / next task | after every completed session |
+| `docs/USER_REQUESTS.md` | Every instruction the user gives in the coordinator chat, with status | right away, on every user message |
 | `docs/DEBUG.md` | Full-repo audit (bugs, architecture, gaps) with a resolution status per finding | a finding is fixed, deferred, or newly found in an audit pass |
 
 Reference-only, not part of the auto-tracked set above — read them, but they don't
