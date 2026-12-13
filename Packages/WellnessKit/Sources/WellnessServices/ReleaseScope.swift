@@ -29,6 +29,8 @@ import WellnessModels
 /// - Smart progression (`proSmartProgression`, W-7): after each session the plan's
 ///   weights / reps follow what was logged, deload weeks, "your plan adjusted" note
 ///   and a per-template history. Off: the "+2.5 kg" hint as before.
+/// - Deep insights (`proDeepInsights`, I-7): twelve-week insights across food,
+///   training and sleep in the insights card, and the monthly report.
 public enum ReleaseScope {
     /// The app runs in Hebrew only — interface and generated content.
     public static let hebrewOnly = true
@@ -54,6 +56,10 @@ public enum ReleaseScope {
 
     /// Pro: smart progression — the plan adapts after each session, with deload weeks.
     public static let proSmartProgression = false
+
+    /// Pro: deep insights (I-7) — cross-area insights in the insights card and the
+    /// monthly report on Analytics.
+    public static let proDeepInsights = false
 
     /// iCloud sync of all data (CloudKit private database). Off: needs the paid
     /// Apple Developer account and the iCloud capability — docs/ICLOUD_SYNC.md.

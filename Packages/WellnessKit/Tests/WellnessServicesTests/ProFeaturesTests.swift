@@ -4,14 +4,16 @@ import WellnessModels
 
 @Suite("Pro features — FF hold-backs")
 struct ProFeaturesTests {
-    @Test("the shipped build hides the theme editor and vitamins & minerals")
+    @Test("the shipped build hides the theme editor, vitamins & minerals and deep insights")
     func shippedFlagsAreOff() {
         #expect(!ReleaseScope.proThemeEditor)
         #expect(!ReleaseScope.proMicronutrients)
         #expect(!ReleaseScope.proSmartProgression)
-        #expect(ProFeatures.current == ProFeatures(themeEditor: false, micronutrients: false, smartProgression: false))
+        #expect(!ReleaseScope.proDeepInsights)
+        #expect(ProFeatures.current == ProFeatures(themeEditor: false, micronutrients: false, smartProgression: false, deepInsights: false))
         #expect(!ProFeatures.current.smartProgression)
         #expect(ProFeatures.allOn.smartProgression)
+        #expect(ProFeatures.allOn.deepInsights)
     }
 
     @Test("vitamins & minerals shows only when the feature is on and the user switched it on")

@@ -13,6 +13,7 @@ struct InsightsSection: View {
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(AppRouter.self) private var router
+    @Environment(\.proFeatures) private var proFeatures
     let insights: [Insight]
     var readiness: InsightReadiness? = nil
     /// On the Analytics screen an insight that points at Analytics has nowhere to go.
@@ -92,7 +93,8 @@ struct InsightsSection: View {
         analyticsStore.hideInsight(insight)
         Task {
             await refreshInsights(analytics: analyticsStore, profile: profileStore.profile,
-                                  workouts: workoutStore, dismissals: dismissals)
+                                  workouts: workoutStore, dismissals: dismissals,
+                                  includeDeep: proFeatures.deepInsights)
         }
     }
 
@@ -122,20 +124,27 @@ struct InsightsSection: View {
 @MainActor
 func refreshInsights(
     analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore,
-    dismissals: InsightDismissals? = nil
+    dismissals: InsightDismissals? = nil, includeDeep: Bool = false
 ) async {
     guard let profile else { return }
-    let prefs = Preferences()
-    let targets = prefs.effectiveTargets(for: profile)
     if workouts.allExercises.isEmpty { await workouts.loadExercises() }
     await analytics.loadInsights(
         exercises: workouts.allExercises,
-        targets: GoalTargets(
-            calorieGoal: targets.kcal, proteinGoal: targets.protein,
-            trainingDaysPerWeek: profile.trainingDaysPerWeek,
-            sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal),
+        targets: insightTargets(profile),
         profile: profile,
-        dismissals: dismissals ?? InsightDismissalStore().load())
+        dismissals: dismissals ?? InsightDismissalStore().load(),
+        includeDeep: includeDeep)
+}
+
+/// The goals insights are judged against: the profile's effective targets.
+@MainActor
+func insightTargets(_ profile: UserProfile) -> GoalTargets {
+    let prefs = Preferences()
+    let targets = prefs.effectiveTargets(for: profile)
+    return GoalTargets(
+        calorieGoal: targets.kcal, proteinGoal: targets.protein,
+        trainingDaysPerWeek: profile.trainingDaysPerWeek,
+        sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal)
 }
 
 /// "Getting to know you" (I-3): the days left while the rules still lack their
@@ -177,7 +186,43 @@ func insightText(_ insight: Insight, exerciseName: String?) -> String {
         return fmt("insightConsistencyWin", int(.days))
     case .neglectedMuscle:
         return fmt("insightNeglectedMuscle", int(.sets), muscleLabel(insight.subjectId ?? ""))
+    case .sleepPerformance:
+        let hours = "\(formatWeight(value(.hours))) \(String(localized: "hoursShort", bundle: .module))"
+        return fmt("insightSleepPerformance", hours, percent(value(.lift)))
+    case .proteinStrength:
+        if insight.subjectId == "short" {
+            return fmt("insightProteinStrengthShort", gramsValue(value(.actual).rounded()),
+                       gramsValue(value(.goal).rounded()), int(.weeks))
+        }
+        return fmt("insightProteinStrengthMet", percent(value(.share)), percent(value(.change)), int(.weeks))
+    case .consistencyWeight:
+        return fmt("insightConsistencyWeight", int(.days), "\(formatWeight(value(.rate))) \(kg)")
+    case .bestTrainingTime:
+        return fmt("insightBestTrainingTime", trainingSlotLabel(insight.subjectId), percent(value(.lift)))
+    case .bestTrainingDay:
+        return fmt("insightBestTrainingDay", weekdayName(Int(value(.weekday))), percent(value(.lift)))
     }
+}
+
+private func percent(_ share: Double) -> String {
+    share.formatted(.percent.precision(.fractionLength(0)))
+}
+
+/// "in the morning" / "in the afternoon" / "in the evening" for `TrainingTimeSlot`.
+func trainingSlotLabel(_ raw: String?) -> String {
+    switch raw.flatMap(TrainingTimeSlot.init(rawValue:)) {
+    case .morning: String(localized: "trainingSlotMorning", bundle: .module)
+    case .afternoon: String(localized: "trainingSlotAfternoon", bundle: .module)
+    case .evening, nil: String(localized: "trainingSlotEvening", bundle: .module)
+    }
+}
+
+/// The weekday's full name (1 = Sunday … 7 = Saturday) in the app's language.
+func weekdayName(_ weekday: Int) -> String {
+    var calendar = Calendar.wellnessGregorian
+    calendar.locale = Bundle.module.preferredLocalizations.first.map(Locale.init(identifier:)) ?? .current
+    let names = calendar.weekdaySymbols
+    return names[min(max(weekday, 1), 7) - 1]
 }
 
 private typealias LocalizationValue = String.LocalizationValue

@@ -14,22 +14,26 @@ public struct ProFeatures: Equatable, Sendable {
     /// Smart progression: the plan adapts to what was lifted, with deload weeks
     /// (`ReleaseScope.proSmartProgression`, W-7).
     public var smartProgression: Bool
+    /// Deep insights and the monthly report (`ReleaseScope.proDeepInsights`).
+    public var deepInsights: Bool
 
-    public init(themeEditor: Bool, micronutrients: Bool, smartProgression: Bool = false) {
+    public init(themeEditor: Bool, micronutrients: Bool, smartProgression: Bool = false, deepInsights: Bool = false) {
         self.themeEditor = themeEditor
         self.micronutrients = micronutrients
         self.smartProgression = smartProgression
+        self.deepInsights = deepInsights
     }
 
     /// What this release ships.
     public static let current = ProFeatures(
         themeEditor: ReleaseScope.proThemeEditor,
         micronutrients: ReleaseScope.proMicronutrients,
-        smartProgression: ReleaseScope.proSmartProgression
+        smartProgression: ReleaseScope.proSmartProgression,
+        deepInsights: ReleaseScope.proDeepInsights
     )
 
     /// Every Pro feature on (tests, and later a Pro user).
-    public static let allOn = ProFeatures(themeEditor: true, micronutrients: true, smartProgression: true)
+    public static let allOn = ProFeatures(themeEditor: true, micronutrients: true, smartProgression: true, deepInsights: true)
 
     /// The Vitamins & minerals card on Meals: the feature must be available and
     /// switched on by the user in Settings.

@@ -11,6 +11,7 @@ private enum DashboardTimeframe: String {
 public struct DashboardScreen: View {
     @Environment(\.wellnessTheme) private var theme
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(\.proFeatures) private var proFeatures
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(SleepFeatureStore.self) private var sleepStore
@@ -137,7 +138,8 @@ public struct DashboardScreen: View {
             let yesterdayStart = cal.date(byAdding: .day, value: -1, to: todayStart)!
             yesterdaySleep = await sleepStore.entriesInRange(start: yesterdayStart, end: todayStart)
         }
-        await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore)
+        await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore,
+                              includeDeep: proFeatures.deepInsights)
     }
 
     // MARK: - Nutrition Card

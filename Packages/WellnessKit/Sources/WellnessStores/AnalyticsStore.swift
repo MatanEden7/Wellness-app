@@ -93,7 +93,7 @@ public final class AnalyticsFeatureStore {
     /// entered, so an alert would be noise.
     public func loadInsights(
         exercises: [Exercise], targets: GoalTargets, profile: UserProfile? = nil, now: Date = .now,
-        dismissals: InsightDismissals = InsightDismissals()
+        dismissals: InsightDismissals = InsightDismissals(), includeDeep: Bool = false
     ) async {
         insightGeneration += 1
         let mine = insightGeneration
@@ -110,13 +110,18 @@ public final class AnalyticsFeatureStore {
             let latest = HealthMerge.weighIns(
                 logged: try await bodyWeightStore.allBodyWeightEntries(), imported: importedWeighIns
             ).first
+            // Deep insights (Pro, I-7) read twelve weeks; the free card never does.
+            let deep = includeDeep
+                ? await snapshot(in: DeepInsights.window(now: now), exercises: exercises)
+                : nil
             guard mine == insightGeneration, !Task.isCancelled else { return }
             latestWeight = latest
             let snapshot = AnalyticsSnapshot(meals: m, sessions: s, sleep: sl, weighIns: bw, exercises: exercises)
             // Only someone who logs sleep can be short on it.
             var targets = targets
             targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
-            insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now, dismissals: dismissals)
+            insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now,
+                                              dismissals: dismissals, deepSnapshot: deep)
             insightReadiness = RecentInsights.readiness(snapshot: snapshot, targets: targets, now: now)
             energyEstimate = profile.flatMap {
                 AdaptiveExpenditure.estimate(meals: m, weighIns: bw, profile: $0, now: now)
@@ -141,6 +146,28 @@ public final class AnalyticsFeatureStore {
             return AnalyticsSnapshot(meals: m, sessions: s, sleep: sl, weighIns: bw, exercises: exercises)
         } catch {
             Self.log.error("weekly snapshot failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The monthly report (I-7, Pro) for the month containing `date`, against the
+    /// month before. nil when a read fails.
+    public func monthlyReport(
+        containing date: Date, targets: GoalTargets, exercises: [Exercise], now: Date = .now
+    ) async -> MonthlyReport? {
+        let month = MonthlyReport.month(containing: date)
+        guard let snapshot = await snapshot(in: MonthlyReport.dataRange(for: month), exercises: exercises) else {
+            return nil
+        }
+        do {
+            let all = try await sessionStore.allWorkoutSessions()
+            let history = AnalyticsSnapshot(meals: [], sessions: all, sleep: [], weighIns: [], exercises: exercises)
+            var targets = targets
+            targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
+            return MonthlyReport.compute(month: month, snapshot: snapshot, history: history.sessions,
+                                         targets: targets, now: now)
+        } catch {
+            Self.log.error("monthly report failed: \(String(describing: error), privacy: .public)")
             return nil
         }
     }

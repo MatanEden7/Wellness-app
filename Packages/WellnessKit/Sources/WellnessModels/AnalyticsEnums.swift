@@ -33,6 +33,9 @@ public enum AnalyticsBucket: String, Codable, Sendable, CaseIterable {
 public enum InsightKind: String, Codable, Sendable, CaseIterable {
     case plateau, personalBest, proteinShortfall, calorieDrift
     case volumeDrop, sleepDebt, consistencyWin, neglectedMuscle
+    /// Deep insights (I-7, Pro: `ReleaseScope.proDeepInsights`), twelve-week patterns
+    /// across two areas.
+    case sleepPerformance, proteinStrength, consistencyWeight, bestTrainingTime, bestTrainingDay
 }
 
 public enum InsightTone: String, Codable, Sendable, CaseIterable {
