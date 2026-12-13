@@ -18,6 +18,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 9 | (auto) 80df461 installed on the iPhone and simulator, all features on: Apple widgets now use the in-app look (19 widgets) | DONE |
 | 8 | (auto) 94c4963 installed on the iPhone and simulator, all features on: new rows + single widgets + Apple widgets. Sim check found 3 layout issues, sent to custom-home | DONE |
 | 7 | Keep everything running and never stop; don't merge to main; commits on finish-credits are OK; keep the sub-agents working | ONGOING (standing rule) |
 | 6 | "install and build now" | DONE (iPhone + simulator, review branch, all features) |
