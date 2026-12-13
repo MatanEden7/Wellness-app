@@ -80,6 +80,10 @@ public struct WidgetAction: Codable, Equatable, Sendable, Identifiable {
         case addWater
         /// One occurrence (`day`) of a calendar event marked done.
         case markDone(eventId: String)
+        /// A fast started at `at`, planned for `targetMinutes` (Pro F5).
+        case startFast(targetMinutes: Int)
+        /// The running fast ended at `at`.
+        case stopFast
     }
 
     public var id: String
@@ -191,6 +195,20 @@ public struct WidgetActionQueue {
             }
         }
         if !done.isEmpty { copy.nextEvents.removeAll { done.contains($0.id) } }
+        // Start / stop taps in order, on top of the fast the app last saw.
+        if var fasting = copy.fasting {
+            for action in actions {
+                switch action.kind {
+                case .startFast(let minutes) where fasting.active == nil:
+                    fasting.active = WidgetFasting.Active(startedAt: action.at, targetMinutes: minutes)
+                case .stopFast:
+                    fasting.active = nil
+                default:
+                    break
+                }
+            }
+            copy.fasting = fasting
+        }
         return copy
     }
 }
@@ -361,6 +379,30 @@ public enum WidgetIntentHandler {
         guard enabled, let action = WidgetAction.markDone(widgetEventId: widgetEventId, at: now) else { return false }
         guard !queue.pending().contains(where: { $0.kind == action.kind && $0.day == action.day }) else { return false }
         queue.append(action)
+        return true
+    }
+
+    /// Start / stop fast: stops the running fast, or starts one with the user's last
+    /// preset. False while the widgets are off, fasting is off or locked for this
+    /// user, or there is no snapshot yet.
+    @discardableResult
+    public static func toggleFast(
+        defaults: UserDefaults? = nil, at now: Date,
+        enabled: Bool = HomeScreenWidgetGate.enabled(),
+        subscriptionEnabled: Bool = ReleaseScope.proSubscription,
+        flagOn: (ProFeature) -> Bool = { $0.isFlagOn }
+    ) -> Bool {
+        guard enabled,
+              HomeScreenWidgetGate.unlocked(
+                .fasting, unlocked: WidgetProState.load(defaults: defaults),
+                subscriptionEnabled: subscriptionEnabled, flagOn: flagOn),
+              let fasting = WidgetSnapshotStore.loadResolved(at: now, defaults: defaults)?.fasting
+        else { return false }
+        let queue = WidgetActionQueue(defaults: defaults)
+        let day = LocalDate(now, calendar: .wellnessGregorian)
+        let kind: WidgetAction.Kind = fasting.active == nil
+            ? .startFast(targetMinutes: fasting.nextTargetMinutes) : .stopFast
+        queue.append(WidgetAction(kind: kind, day: day, at: now))
         return true
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 import WellnessModels
 
-public struct WidgetSnapshot: Codable, Sendable {
+public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var todayKcal: Double
     public var kcalGoal: Double
     public var todayProtein: Double
@@ -21,6 +21,28 @@ public struct WidgetSnapshot: Codable, Sendable {
     /// snapshots saved before it still decode.
     public var hiddenAreas: [String]?
 
+    // Home Screen widgets for every Home card (§25). All optional, so snapshots
+    // saved before them still decode; nil = nothing to show (the widget's empty state).
+    /// Today's steps from Apple Health; nil while Health is off or has nothing.
+    public var steps: Int?
+    /// The last night's sleep, minutes, and when it ended (shown only that day).
+    public var lastNightMinutes: Int?
+    public var lastNightEndedAt: Date?
+    /// The user's sleep goal, hours.
+    public var sleepGoalHours: Double?
+    /// The latest weigh-in, kilograms, and when.
+    public var weightKg: Double?
+    public var weightRecordedAt: Date?
+    /// Weigh-ins from the last 30 days, oldest first (the weight-trend widget).
+    public var weightTrend: [WidgetWeightPoint]?
+    /// The next planned workouts this week, soonest first.
+    public var nextWorkouts: [WidgetEvent]?
+    /// Today's workouts: finished sessions, and workouts planned in the calendar.
+    public var todayWorkoutsDone: Int?
+    public var todayWorkoutsPlanned: Int?
+    /// Fasting (Pro F5): nil while fasting is off for this user. `active` nil = no fast running.
+    public var fasting: WidgetFasting?
+
     public init(
         todayKcal: Double = 0,
         kcalGoal: Double = 0,
@@ -35,7 +57,18 @@ public struct WidgetSnapshot: Codable, Sendable {
         updatedAt: Date = .now,
         waterGlasses: Int? = nil,
         waterGoal: Int? = nil,
-        hiddenAreas: [String]? = nil
+        hiddenAreas: [String]? = nil,
+        steps: Int? = nil,
+        lastNightMinutes: Int? = nil,
+        lastNightEndedAt: Date? = nil,
+        sleepGoalHours: Double? = nil,
+        weightKg: Double? = nil,
+        weightRecordedAt: Date? = nil,
+        weightTrend: [WidgetWeightPoint]? = nil,
+        nextWorkouts: [WidgetEvent]? = nil,
+        todayWorkoutsDone: Int? = nil,
+        todayWorkoutsPlanned: Int? = nil,
+        fasting: WidgetFasting? = nil
     ) {
         self.todayKcal = todayKcal
         self.kcalGoal = kcalGoal
@@ -51,6 +84,17 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.waterGlasses = waterGlasses
         self.waterGoal = waterGoal
         self.hiddenAreas = hiddenAreas
+        self.steps = steps
+        self.lastNightMinutes = lastNightMinutes
+        self.lastNightEndedAt = lastNightEndedAt
+        self.sleepGoalHours = sleepGoalHours
+        self.weightKg = weightKg
+        self.weightRecordedAt = weightRecordedAt
+        self.weightTrend = weightTrend
+        self.nextWorkouts = nextWorkouts
+        self.todayWorkoutsDone = todayWorkoutsDone
+        self.todayWorkoutsPlanned = todayWorkoutsPlanned
+        self.fasting = fasting
     }
 
     /// Whether the widgets show `area`'s lines (L14).
@@ -93,6 +137,18 @@ public struct WidgetSnapshot: Codable, Sendable {
             copy.todayCarbs = 0
             copy.todayFat = 0
             if copy.waterGlasses != nil { copy.waterGlasses = 0 }
+            if copy.steps != nil { copy.steps = 0 }
+            if copy.todayWorkoutsDone != nil { copy.todayWorkoutsDone = 0 }
+            // Today's plan is unknown until the app writes a new snapshot.
+            copy.todayWorkoutsPlanned = nil
+        }
+        // "Last night" is the night that ended today.
+        if let ended = lastNightEndedAt, LocalDate(ended, calendar: calendar) != LocalDate(now, calendar: calendar) {
+            copy.lastNightMinutes = nil
+            copy.lastNightEndedAt = nil
+        }
+        copy.nextWorkouts = nextWorkouts.map { list in
+            list.filter { $0.scheduledAt >= now }.sorted { $0.scheduledAt < $1.scheduledAt }
         }
         copy.nextEvents = nextEvents.filter { $0.scheduledAt >= now }.sorted { $0.scheduledAt < $1.scheduledAt }
         let thisWeek = WidgetSnapshotBuilder.weekStart(of: LocalDate(now, calendar: calendar), calendar: calendar)
@@ -108,7 +164,7 @@ public struct WidgetSnapshot: Codable, Sendable {
     }
 }
 
-public struct WidgetEvent: Codable, Sendable, Identifiable {
+public struct WidgetEvent: Codable, Sendable, Identifiable, Equatable {
     public var id: String
     public var title: String
     public var type: String
@@ -122,7 +178,47 @@ public struct WidgetEvent: Codable, Sendable, Identifiable {
     }
 }
 
-public struct WidgetDayStatus: Codable, Sendable {
+public struct WidgetWeightPoint: Codable, Sendable, Equatable {
+    public var date: Date
+    public var kg: Double
+
+    public init(date: Date, kg: Double) {
+        self.date = date
+        self.kg = kg
+    }
+}
+
+/// Fasting as the widgets show it.
+public struct WidgetFasting: Codable, Sendable, Equatable {
+    /// The running fast; nil when none is running.
+    public var active: Active?
+    /// The planned length of the next fast (the user's last preset), minutes.
+    public var nextTargetMinutes: Int
+
+    public struct Active: Codable, Sendable, Equatable {
+        public var startedAt: Date
+        public var targetMinutes: Int
+
+        public init(startedAt: Date, targetMinutes: Int) {
+            self.startedAt = startedAt
+            self.targetMinutes = targetMinutes
+        }
+
+        public var targetEnd: Date { startedAt.addingTimeInterval(TimeInterval(targetMinutes * 60)) }
+
+        public func progress(at now: Date) -> Double {
+            guard targetMinutes > 0 else { return 0 }
+            return min(max(now.timeIntervalSince(startedAt) / Double(targetMinutes * 60), 0), 1)
+        }
+    }
+
+    public init(active: Active? = nil, nextTargetMinutes: Int) {
+        self.active = active
+        self.nextTargetMinutes = nextTargetMinutes
+    }
+}
+
+public struct WidgetDayStatus: Codable, Sendable, Equatable {
     public var dayOfWeek: Int
     public var mealsLogged: Bool
     public var workoutDone: Bool

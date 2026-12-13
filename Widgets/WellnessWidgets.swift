@@ -22,6 +22,23 @@ struct WellnessWidgetBundle: WidgetBundle {
         // Pro (§25 H5): no families — so not in the gallery — while off or locked.
         TodayCustomWidget()
         MyStatsWidget()
+        // Every Home widget on the Home Screen, key ones on the Lock Screen (§25);
+        // no families — not in the gallery — while `showsHomeEditor` is off.
+        HomeKindWidget<CaloriesKind>()
+        HomeKindWidget<ProteinKind>()
+        HomeKindWidget<CarbsKind>()
+        HomeKindWidget<FatKind>()
+        HomeKindWidget<WaterKind>()
+        HomeKindWidget<StepsKind>()
+        HomeKindWidget<SleepKind>()
+        HomeKindWidget<WeightKind>()
+        HomeKindWidget<WeightTrendKind>()
+        HomeKindWidget<NextWorkoutKind>()
+        HomeKindWidget<TodayWorkoutsKind>()
+        HomeKindWidget<StreakKind>()
+        HomeKindWidget<LastNightKind>()
+        HomeKindWidget<FastTimerKind>()
+        HomeKindWidget<QuickLogKind>()
         WorkoutLiveActivity()
         SleepLiveActivity()
     }

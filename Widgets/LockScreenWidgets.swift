@@ -23,7 +23,8 @@ struct LockScreenCalorieWidget: Widget {
         }
         .configurationDisplayName("Calories")
         .description("Calorie ring on your lock screen.")
-        .supportedFamilies([.accessoryCircular])
+        // Parked once the Home widgets' own Lock Screen calories show (§25); placed ones keep working.
+        .supportedFamilies(HomeScreenWidgetGate.enabled() ? [] : [.accessoryCircular])
     }
 }
 
@@ -69,6 +70,7 @@ struct LockScreenStreakWidget: Widget {
         }
         .configurationDisplayName("Streak")
         .description("Workout streak on your lock screen.")
-        .supportedFamilies([.accessoryInline])
+        // Parked once the Home widgets' own Lock Screen streak shows (§25); placed ones keep working.
+        .supportedFamilies(HomeScreenWidgetGate.enabled() ? [] : [.accessoryInline])
     }
 }

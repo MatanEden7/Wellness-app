@@ -21,22 +21,37 @@ public enum WidgetSnapshotBuilder {
         /// Water days (W3) and the goal; a nil goal means water tracking is off.
         public var water: [WaterDay]
         public var waterGoal: Int?
+        /// Today's steps from Apple Health (nil = Health off or no data).
+        public var steps: Int?
+        /// Weigh-ins (any order); the latest and the last 30 days are used.
+        public var weights: [BodyWeightEntry]
+        public var sleepGoalHours: Double?
+        /// Fasting, when it is on for this user (Pro F5): the running fast (nil = none)
+        /// and the planned length of the next one. nil = fasting off.
+        public var fastingActive: FastingSession?
+        public var fastingNextTargetMinutes: Int?
 
         public init(
             meals: [Meal] = [], sessions: [WorkoutSession] = [], sleep: [SleepEntry] = [],
             upcoming: [LocalDate: [ScheduledEvent]] = [:],
             targets: EffectiveTargets,
-            water: [WaterDay] = [], waterGoal: Int? = nil
+            water: [WaterDay] = [], waterGoal: Int? = nil,
+            steps: Int? = nil, weights: [BodyWeightEntry] = [], sleepGoalHours: Double? = nil,
+            fastingActive: FastingSession? = nil, fastingNextTargetMinutes: Int? = nil
         ) {
             self.meals = meals; self.sessions = sessions; self.sleep = sleep
             self.upcoming = upcoming; self.targets = targets
             self.water = water; self.waterGoal = waterGoal
+            self.steps = steps; self.weights = weights; self.sleepGoalHours = sleepGoalHours
+            self.fastingActive = fastingActive; self.fastingNextTargetMinutes = fastingNextTargetMinutes
         }
     }
 
     public static func build(_ input: Input, now: Date, calendar: Calendar = .wellnessGregorian) -> WidgetSnapshot {
         let today = LocalDate(now, calendar: calendar)
         let todayMeals = input.meals.filter { $0.date == today.intValue }
+        let night = Self.lastNight(input.sleep, today: today, calendar: calendar)
+        let latestWeight = input.weights.max { $0.recordedAt < $1.recordedAt }
 
         return WidgetSnapshot(
             todayKcal: todayMeals.reduce(0) { $0 + $1.totalKcal },
@@ -52,8 +67,55 @@ public enum WidgetSnapshotBuilder {
             updatedAt: now,
             waterGlasses: input.waterGoal == nil
                 ? nil : input.water.first { $0.date == today }?.glasses ?? 0,
-            waterGoal: input.waterGoal
+            waterGoal: input.waterGoal,
+            steps: input.steps,
+            lastNightMinutes: night?.minutes,
+            lastNightEndedAt: night?.endedAt,
+            sleepGoalHours: input.sleepGoalHours,
+            weightKg: latestWeight?.kg,
+            weightRecordedAt: latestWeight?.recordedAt,
+            weightTrend: weightTrend(input.weights, now: now),
+            nextWorkouts: Array(nextEvents(workoutsOnly(input.upcoming), now: now, calendar: calendar)
+                .prefix(maxNextWorkouts)),
+            todayWorkoutsDone: input.sessions.filter {
+                $0.endedAt != nil && LocalDate($0.startedAt, calendar: calendar) == today
+            }.count,
+            todayWorkoutsPlanned: (input.upcoming[today] ?? []).filter { $0.type == .workout }.count,
+            fasting: input.fastingNextTargetMinutes.map { next in
+                WidgetFasting(
+                    active: input.fastingActive.flatMap { $0.isActive
+                        ? WidgetFasting.Active(startedAt: $0.startedAt, targetMinutes: $0.targetMinutes) : nil },
+                    nextTargetMinutes: next)
+            }
         )
+    }
+
+    /// How many upcoming workouts the "next workout" widget carries (it shows the
+    /// first; the rest keep it right after one starts without the app running).
+    public static let maxNextWorkouts = 3
+    /// Days of weigh-ins in the weight-trend widget.
+    public static let weightTrendDays = 30
+
+    /// The night that ended today, if any (the latest one).
+    static func lastNight(_ sleep: [SleepEntry], today: LocalDate, calendar: Calendar) -> (minutes: Int, endedAt: Date)? {
+        let ended = sleep.compactMap { entry -> (Int, Date)? in
+            guard let end = entry.endedAt, LocalDate(end, calendar: calendar) == today else { return nil }
+            return (max(Int(end.timeIntervalSince(entry.startedAt) / 60), 0), end)
+        }
+        return ended.max { $0.1 < $1.1 }.map { (minutes: $0.0, endedAt: $0.1) }
+    }
+
+    /// Weigh-ins from the last `weightTrendDays` days, oldest first; nil when none.
+    public static func weightTrend(_ weights: [BodyWeightEntry], now: Date) -> [WidgetWeightPoint]? {
+        let cutoff = now.addingTimeInterval(-Double(weightTrendDays) * 86_400)
+        let points = weights.filter { $0.recordedAt >= cutoff && $0.recordedAt <= now }
+            .sorted { $0.recordedAt < $1.recordedAt }
+            .map { WidgetWeightPoint(date: $0.recordedAt, kg: $0.kg) }
+        return points.isEmpty ? nil : points
+    }
+
+    static func workoutsOnly(_ upcoming: [LocalDate: [ScheduledEvent]]) -> [LocalDate: [ScheduledEvent]] {
+        upcoming.mapValues { $0.filter { $0.type == .workout } }
     }
 
     // MARK: - Pieces

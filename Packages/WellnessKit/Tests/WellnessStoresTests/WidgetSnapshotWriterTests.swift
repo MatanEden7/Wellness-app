@@ -50,6 +50,38 @@ struct WidgetSnapshotWriterTests {
         #expect(rec.reloads == 1)
     }
 
+    @Test("weight, fasting and the sleep goal reach the snapshot; fasting only when unlocked and shown")
+    func homeScreenFields() async throws {
+        let h = try StoreHarness(now: now)
+        try await h.data.saveProfile(profile)
+        await h.profile.load()
+        #expect(await h.bodyWeight.add(kg: 74.5, at: now.addingTimeInterval(-3600)))
+        #expect(await h.fasting.start(preset: .sixteenEight))
+        let rec = Recorder()
+        func writer(unlocked: Bool) -> WidgetSnapshotWriter {
+            WidgetSnapshotWriter(
+                profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
+                preferences: h.fastingPrefs, bodyWeight: h.bodyWeight, fasting: h.fasting,
+                fastingUnlocked: { unlocked },
+                now: h.clock.read, save: { rec.saved.append($0) }, reload: {})
+        }
+
+        await writer(unlocked: true).refresh()
+        let snap = try #require(rec.saved.last)
+        #expect(snap.weightKg == 74.5)
+        #expect(snap.weightTrend?.count == 1)
+        #expect(snap.sleepGoalHours == h.fastingPrefs.sleepGoalHours)
+        #expect(snap.fasting?.active?.startedAt == h.fasting.active?.startedAt)
+        #expect(snap.fasting?.nextTargetMinutes == 16 * 60)
+
+        await writer(unlocked: false).refresh()
+        #expect(rec.saved.last?.fasting == nil)
+
+        h.fastingPrefs.fastingShown = false
+        await writer(unlocked: true).refresh()
+        #expect(rec.saved.last?.fasting == nil)
+    }
+
     @Test func waterShowsOnlyWithTheFlagAndTheUserSwitch() async throws {
         let h = try StoreHarness(now: now)
         try await h.data.saveProfile(profile)

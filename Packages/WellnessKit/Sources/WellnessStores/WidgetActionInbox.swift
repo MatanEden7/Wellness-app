@@ -12,17 +12,20 @@ public final class WidgetActionInbox {
     private let queue: WidgetActionQueue
     private let water: WaterFeatureStore
     private let calendar: CalendarFeatureStore
+    private let fasting: FastingFeatureStore?
     private let calendarSystem: Calendar
 
     public init(
         queue: WidgetActionQueue = WidgetActionQueue(),
         water: WaterFeatureStore,
         calendar: CalendarFeatureStore,
+        fasting: FastingFeatureStore? = nil,
         calendarSystem: Calendar = .wellnessGregorian
     ) {
         self.queue = queue
         self.water = water
         self.calendar = calendar
+        self.fasting = fasting
         self.calendarSystem = calendarSystem
     }
 
@@ -49,6 +52,33 @@ public final class WidgetActionInbox {
                 written.insert(action.id)
             } catch {
                 // Left in the queue; tried again on the next activation.
+            }
+        }
+
+        // Start / stop fast, in the order they were tapped. A start refused because a
+        // fast is already running (or a stop with none) is done: the state it asked
+        // for already holds. Only a failed save stays queued.
+        if let fasting {
+            for action in actions {
+                switch action.kind {
+                case .startFast:
+                    await fasting.load()
+                    if fasting.active != nil {
+                        written.insert(action.id)
+                    } else if await fasting.start(
+                        preset: fasting.preset, customHours: nil, startedAt: action.at) {
+                        written.insert(action.id)
+                    }
+                case .stopFast:
+                    await fasting.load()
+                    if fasting.active == nil {
+                        written.insert(action.id)
+                    } else if await fasting.stop(endedAt: action.at) {
+                        written.insert(action.id)
+                    }
+                default:
+                    break
+                }
             }
         }
 

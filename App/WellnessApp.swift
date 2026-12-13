@@ -134,8 +134,10 @@ final class AppEnvironment {
         self.regenerator = Self.makeRegenerator(stores: stores)
         self.widgetWriter = WidgetSnapshotWriter(
             profile: stores.profile, meals: stores.meals, workouts: stores.workouts,
-            sleep: stores.sleep, calendar: stores.calendar, water: stores.water)
-        self.widgetInbox = WidgetActionInbox(water: stores.water, calendar: stores.calendar)
+            sleep: stores.sleep, calendar: stores.calendar, water: stores.water,
+            health: stores.health, bodyWeight: stores.bodyWeight, fasting: stores.fasting)
+        self.widgetInbox = WidgetActionInbox(
+            water: stores.water, calendar: stores.calendar, fasting: stores.fasting)
         self.liveActivities = LiveActivityCoordinator(
             workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared)
         #if DEBUG
