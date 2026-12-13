@@ -150,6 +150,8 @@ public struct DashboardScreen: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshTick += 1 }
+            // Like the iPhone home screen: edit mode ends when the app goes away.
+            if phase == .background { editing = false }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             refreshTick += 1

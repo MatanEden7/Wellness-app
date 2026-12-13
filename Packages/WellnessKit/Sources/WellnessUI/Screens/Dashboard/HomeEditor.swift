@@ -58,7 +58,7 @@ struct HomeEditableCard<Content: View>: View {
                         .foregroundStyle(.white, .red)
                 }
                 .buttonStyle(.plain)
-                .offset(x: -6, y: -4)
+                .offset(y: -4)
                 .accessibilityIdentifier("home.remove.\(card.id)")
             }
             .overlay(alignment: .topTrailing) {
@@ -93,7 +93,7 @@ struct HomeEditableCard<Content: View>: View {
                             .foregroundStyle(.white, .gray)
                     }
                     .buttonStyle(.plain)
-                    .offset(x: 6, y: -4)
+                    .offset(y: -4)
                     .accessibilityIdentifier("home.cardMenu.\(card.id)")
                 }
             }
