@@ -192,6 +192,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         return FoodEditorSheet(draft: food, notice: notice)
             .environment(\.laterFeatures, .allOn)
             .environment(\.labelTextReader, DebugLabel.Reader())
+    }
+
     /// Every Pro feature flagged on, the user without Pro.
     private static let lockedPro = ProFeatures.resolved(
         hasPro: false, subscriptionEnabled: true, flags: Set(ProFeature.allCases))
