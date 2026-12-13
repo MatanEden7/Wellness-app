@@ -414,6 +414,22 @@ public enum WidgetIntentHandler {
         return true
     }
 
+    /// The Control Center switch (§25): makes a fast run (`running`) or not. Queues the
+    /// start / stop only when it changes something. False when nothing was queued, under
+    /// the same rules as `toggleFast`.
+    @discardableResult
+    public static func setFast(
+        running: Bool, defaults: UserDefaults? = nil, at now: Date,
+        enabled: Bool = HomeScreenWidgetGate.enabled(),
+        subscriptionEnabled: Bool = ReleaseScope.proSubscription,
+        flagOn: (ProFeature) -> Bool = { $0.isFlagOn }
+    ) -> Bool {
+        let current = WidgetSnapshotStore.loadResolved(at: now, defaults: defaults)?.fasting?.active != nil
+        guard current != running else { return false }
+        return toggleFast(defaults: defaults, at: now, enabled: enabled,
+                          subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
+    }
+
     /// Start / stop fast: stops the running fast, or starts one with the user's last
     /// preset. False while the widgets are off, fasting is off or locked for this
     /// user, or there is no snapshot yet.

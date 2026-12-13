@@ -597,8 +597,15 @@ preview shows that kind. Rules as built:
 - Per-widget settings (Pro): widgets that have them in the app get an iOS edit menu —
   "show what's left" (calories, macros, water) and "hide the trend" (those plus workouts,
   sleep, weight). Applied only while Pro Custom Home is unlocked, as in the app; without
-  it the menu is there but the widget draws the defaults (iOS can't hide an edit menu per
-  user).
+  it the menu is there, the widget draws the defaults and says "Settings need Pro" in one
+  line (iOS can't hide an edit menu per user; separate free/Pro kinds would make users
+  re-add their widgets on upgrade).
+- Controls (iOS 18, Control Center / Lock Screen / Action button): "+1 glass of water"
+  (no unlock needed), "Log a meal" (opens the app), "Start or stop fast" (Pro fasting).
+  Compiled in with `WELLNESS_CONTROLS` / `WELLNESS_FAST_CONTROL` on the widget target —
+  **turn those on with `showsHomeEditor` / `proFasting`** (a test fails if they drift).
+- Smart Stack: the fast timer rises while a fast runs, next workout an hour before it,
+  water from 13:00–21:00 while under the goal.
 - A running fast ticks live (system timer), on the Home Screen and the Lock Screen.
 - Lock Screen forms are the shared `HomeWidgetAccessoryView`; values hide on a locked phone
   when the user asks iOS to (privacy-sensitive).

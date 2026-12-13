@@ -466,3 +466,119 @@ struct HomeScreenFootprintTests {
         #expect(try JSONEncoder().encode(s).count < 8_000)
     }
 }
+
+@Suite("Home Screen widgets: Smart Stack relevance")
+struct HomeScreenRelevanceTests {
+    private let on: (ProFeature) -> Bool = { _ in true }
+
+    private func relevance(_ kind: HomeScreenWidgetKind, _ s: WidgetSnapshot, at time: Date) -> HomeWidgetRelevance? {
+        let content = kind.content(snapshot: s, at: time, unlocked: nil, subscriptionEnabled: false, flagOn: on)
+        return kind.relevance(content: content, snapshot: s, at: time)
+    }
+
+    @Test("the fast timer rises while a fast runs, until its goal")
+    func fast() {
+        var s = full()
+        #expect(relevance(.fastTimer, s, at: now) == nil)
+        s.fasting = WidgetFasting(active: .init(startedAt: at(2026, 9, 30, 8), targetMinutes: 960), nextTargetMinutes: 960)
+        let r = relevance(.fastTimer, s, at: now)
+        #expect(r?.score == 0.9)
+        #expect(r?.duration == at(2026, 10, 1, 0).timeIntervalSince(now))
+    }
+
+    @Test("next workout rises from an hour before it starts")
+    func workout() {
+        let s = full()                                   // Legs at 18:00
+        #expect(relevance(.nextWorkout, s, at: at(2026, 9, 30, 16, 30)) == nil)
+        #expect(relevance(.nextWorkout, s, at: at(2026, 9, 30, 17, 15)) == HomeWidgetRelevance(score: 0.8, duration: 45 * 60))
+        #expect(HomeScreenWidgetKind.nextWorkout.relevanceDates(snapshot: s, from: now) == [at(2026, 9, 30, 17)])
+    }
+
+    @Test("water rises in the afternoon while under goal, more the further behind")
+    func water() {
+        var s = full()                                   // 3 of 8
+        #expect(relevance(.water, s, at: at(2026, 9, 30, 10)) == nil)
+        let behind = relevance(.water, s, at: at(2026, 9, 30, 15))
+        #expect(abs((behind?.score ?? 0) - (0.4 + 0.4 * Float(5) / Float(8))) < 0.0001)
+        s.waterGlasses = 7
+        #expect((relevance(.water, s, at: at(2026, 9, 30, 15))?.score ?? 0) < (behind?.score ?? 0))
+        s.waterGlasses = 8
+        #expect(relevance(.water, s, at: at(2026, 9, 30, 15)) == nil)
+        #expect(relevance(.water, full(), at: at(2026, 9, 30, 22)) == nil)
+        #expect(HomeScreenWidgetKind.water.relevanceDates(snapshot: s, from: now) == [at(2026, 9, 30, 13), at(2026, 9, 30, 21)])
+    }
+
+    @Test("other kinds, hidden or empty widgets have no opinion")
+    func none() {
+        #expect(relevance(.calories, full(), at: now) == nil)
+        #expect(relevance(.water, full(hidden: []), at: now) == nil)   // noon: before the afternoon
+        let hidden = HomeScreenWidgetKind.fastTimer.relevance(content: .hidden, snapshot: full(), at: now)
+        #expect(hidden == nil)
+    }
+}
+
+@Suite("Home Screen widgets: settings without Pro")
+struct HomeScreenSettingsHintTests {
+    private let both = HomeWidgetOptions(showsRemaining: true, hidesTrend: true)
+    private let on: (ProFeature) -> Bool = { _ in true }
+
+    @Test("set without Pro: the widget says so; with Pro, or nothing set, it doesn't")
+    func hint() {
+        let k = HomeScreenWidgetKind.calories
+        #expect(k.settingsNeedPro(both, unlocked: [], subscriptionEnabled: true, flagOn: on))
+        #expect(!k.settingsNeedPro(both, unlocked: ["customHome"], subscriptionEnabled: true, flagOn: on))
+        #expect(!k.settingsNeedPro(.standard, unlocked: [], subscriptionEnabled: true, flagOn: on))
+        // A setting the kind doesn't have can't need Pro.
+        #expect(!HomeScreenWidgetKind.sleep.settingsNeedPro(
+            HomeWidgetOptions(showsRemaining: true), unlocked: [], subscriptionEnabled: true, flagOn: on))
+    }
+}
+
+@Suite("Controls")
+struct WidgetControlsTests {
+    private let on: (ProFeature) -> Bool = { _ in true }
+
+    private func defaults(running: Bool) -> UserDefaults {
+        let d = TestDefaults.make()
+        let active = running ? WidgetFasting.Active(startedAt: at(2026, 9, 30, 8), targetMinutes: 960) : nil
+        WidgetSnapshotStore.save(full(fasting: WidgetFasting(active: active, nextTargetMinutes: 960)), defaults: d)
+        return d
+    }
+
+    @Test("the fast switch queues only a change")
+    func setFast() {
+        let idle = defaults(running: false)
+        #expect(!WidgetIntentHandler.setFast(running: false, defaults: idle, at: now, enabled: true,
+                                             subscriptionEnabled: false, flagOn: on))
+        #expect(WidgetIntentHandler.setFast(running: true, defaults: idle, at: now, enabled: true,
+                                            subscriptionEnabled: false, flagOn: on))
+        #expect(WidgetActionQueue(defaults: idle).pending().map(\.kind) == [.startFast(targetMinutes: 960)])
+        // Now running (the tap shows at once): switching on again does nothing, off stops it.
+        #expect(!WidgetIntentHandler.setFast(running: true, defaults: idle, at: now, enabled: true,
+                                             subscriptionEnabled: false, flagOn: on))
+        #expect(WidgetIntentHandler.setFast(running: false, defaults: idle, at: now.addingTimeInterval(60),
+                                            enabled: true, subscriptionEnabled: false, flagOn: on))
+    }
+
+    @Test("the fast switch does nothing without fasting")
+    func setFastLocked() {
+        let d = defaults(running: false)
+        #expect(!WidgetIntentHandler.setFast(running: true, defaults: d, at: now, enabled: true,
+                                             subscriptionEnabled: false, flagOn: { _ in false }))
+        #expect(WidgetActionQueue(defaults: d).pending().isEmpty)
+    }
+
+    @Test("the extension's compilation conditions match ReleaseScope")
+    func conditionsInStep() throws {
+        // Tests/WellnessServicesTests/<this file> → repo root, four levels up from the package tests.
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let project = try String(contentsOf: root.appendingPathComponent("WellnessApp.xcodeproj/project.pbxproj"),
+                                 encoding: .utf8)
+        #expect(project.contains("WELLNESS_CONTROLS") == WidgetControlsGate.controls,
+                "turn WELLNESS_CONTROLS on / off in the widget extension's build settings with showsHomeEditor")
+        #expect(project.contains("WELLNESS_FAST_CONTROL") == WidgetControlsGate.fastControl,
+                "turn WELLNESS_FAST_CONTROL on / off with showsHomeEditor && proFasting")
+    }
+}

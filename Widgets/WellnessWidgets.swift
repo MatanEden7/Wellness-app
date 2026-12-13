@@ -43,6 +43,14 @@ struct WellnessWidgetBundle: WidgetBundle {
         HomeKindWidget<HeartRateKind>()
         HomeKindWidget<InsightsKind>()
         HomeKindWidget<QuickLogKind>()
+        // Controls (iOS 18): compiled in only while their flags are on — see WidgetControls.swift.
+        #if WELLNESS_CONTROLS
+        WaterControl()
+        LogMealControl()
+        #endif
+        #if WELLNESS_FAST_CONTROL
+        FastControl()
+        #endif
         WorkoutLiveActivity()
         SleepLiveActivity()
     }

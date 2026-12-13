@@ -76,6 +76,10 @@ struct HomeKindEntry: TimelineEntry {
     let date: Date
     let kind: HomeScreenWidgetKind
     let content: HomeScreenWidgetContent
+    /// Smart Stack: how much this entry wants the top (`HomeScreenWidgetKind.relevance`).
+    var relevance: TimelineEntryRelevance? = nil
+    /// The edit menu was set without Pro Custom Home: the widget says so in one line.
+    var settingsNeedPro = false
 
     static func at(_ date: Date, kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
                    options: HomeWidgetOptions = .standard) -> HomeKindEntry {
@@ -87,9 +91,14 @@ struct HomeKindEntry: TimelineEntry {
     static func timeline(at dates: [Date], kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
                          options: HomeWidgetOptions) -> [HomeKindEntry] {
         let unlocked = WidgetProState.load()
+        let needsPro = kind.settingsNeedPro(options, unlocked: unlocked)
         return zip(dates, WidgetSnapshotStore.loadResolved(at: dates)).map { date, snapshot in
-            HomeKindEntry(date: date, kind: kind, content: kind.content(
-                snapshot: snapshot, family: family, at: date, unlocked: unlocked, options: options))
+            let content = kind.content(snapshot: snapshot, family: family, at: date, unlocked: unlocked, options: options)
+            let relevance = kind.relevance(content: content, snapshot: snapshot, at: date)
+            return HomeKindEntry(
+                date: date, kind: kind, content: content,
+                relevance: relevance.map { TimelineEntryRelevance(score: $0.score, duration: $0.duration) },
+                settingsNeedPro: needsPro)
         }
     }
 
@@ -105,6 +114,9 @@ struct HomeKindEntry: TimelineEntry {
             if kind == .nextWorkout, let start = snapshot.nextWorkouts?.first?.scheduledAt, start > now {
                 dates.append(start.addingTimeInterval(1))
             }
+            // Smart Stack: an entry where the relevance changes (an hour before a workout,
+            // the water afternoon).
+            dates += kind.relevanceDates(snapshot: snapshot, from: now)
         }
         let entries = timeline(at: Set(dates).sorted(), kind: kind, family: family, options: options)
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60)))
@@ -364,6 +376,13 @@ struct HomeKindSystemView: View {
             case .reading(let reading):
                 HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
                     accessory(reading)
+                    if entry.settingsNeedPro {
+                        Label("Settings need Pro", systemImage: "lock.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
             case .quickLog(let log):
                 HomeWidgetView(kind: .quickLog, reading: HomeWidgetReading(), width: width, big: big) {
