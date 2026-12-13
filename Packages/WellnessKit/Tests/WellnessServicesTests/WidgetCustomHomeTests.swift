@@ -88,8 +88,8 @@ struct WidgetActionQueueTests {
         let q = WidgetActionQueue(defaults: TestDefaults.make())
         #expect(q.pending().isEmpty)
         let a = WidgetAction.addWater(at: now)
-        let b = WidgetAction(kind: .markDone(eventId: "e"), day: LocalDate(now), at: now)
-        q.append(a); q.append(b)
+        let b = WidgetAction(kind: .markDone(eventId: "e"), day: LocalDate(now), at: now.addingTimeInterval(1))
+        q.append(b); q.append(a)                                   // oldest first, whatever the order saved
         #expect(q.pending() == [a, b])
         q.remove(ids: [a.id])
         #expect(q.pending() == [b])
@@ -100,10 +100,56 @@ struct WidgetActionQueueTests {
     @Test func aRunawayQueueKeepsTheNewest() {
         let q = WidgetActionQueue(defaults: TestDefaults.make())
         for i in 0..<(WidgetActionQueue.maxPending + 5) {
-            q.append(WidgetAction(id: "\(i)", kind: .addWater, day: LocalDate(now), at: now))
+            q.append(WidgetAction(id: "\(i)", kind: .addWater, day: LocalDate(now), at: now.addingTimeInterval(Double(i))))
         }
         #expect(q.pending().count == WidgetActionQueue.maxPending)
         #expect(q.pending().first?.id == "5")
+    }
+
+    @Test("the app draining while the widget appends never loses the new tap")
+    func appAndWidgetInterleave() {
+        let d = TestDefaults.make()
+        let widget = WidgetActionQueue(defaults: d)
+        let app = WidgetActionQueue(defaults: d)
+        let first = WidgetAction.addWater(at: now)
+        widget.append(first)
+        let seenByApp = app.pending()                               // the app starts draining …
+        let second = WidgetAction.addWater(at: now.addingTimeInterval(5))
+        widget.append(second)                                       // … a tap lands meanwhile …
+        app.remove(ids: Set(seenByApp.map(\.id)))                  // … and the app removes what it wrote
+        #expect(app.pending() == [second])
+    }
+
+    @Test("many appends at once from separate queues all land")
+    func concurrentAppends() async {
+        let d = TestDefaults.make()
+        nonisolated(unsafe) let shared = d
+        await withTaskGroup(of: Void.self) { group in
+            for i in 0..<50 {
+                group.addTask {
+                    WidgetActionQueue(defaults: shared).append(
+                        WidgetAction(id: "t\(i)", kind: .addWater, day: LocalDate(now), at: now.addingTimeInterval(Double(i))))
+                }
+            }
+        }
+        #expect(WidgetActionQueue(defaults: d).pending().count == 50)
+    }
+
+    @Test("taps saved in the first build's list are still read, drained and cleared")
+    func legacyList() throws {
+        let d = TestDefaults.make()
+        let old = WidgetAction.addWater(at: now)
+        d.set(try JSONEncoder().encode([old]), forKey: WidgetActionQueue.legacyKey)
+        let q = WidgetActionQueue(defaults: d)
+        let new = WidgetAction.addWater(at: now.addingTimeInterval(1))
+        q.append(new)
+        #expect(q.pending() == [old, new])
+        q.remove(ids: [old.id])
+        #expect(q.pending() == [new])
+        #expect(d.data(forKey: WidgetActionQueue.legacyKey) == nil)
+        q.append(old)
+        q.clear()
+        #expect(q.pending().isEmpty)
     }
 
     @Test func pendingGlassesCountOnlyForTodayAndStopAtTheCap() {

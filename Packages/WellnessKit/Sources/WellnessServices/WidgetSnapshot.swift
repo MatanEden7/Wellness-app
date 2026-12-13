@@ -288,6 +288,16 @@ public enum WidgetSnapshotStore: Sendable {
         return WidgetActionQueue(defaults: defaults).apply(to: resolved, at: date)
     }
 
+    /// The snapshot resolved for each of `dates` (a widget timeline), read and decoded
+    /// once — the extension has a tight memory budget, and a timeline asks for several.
+    public static func loadResolved(at dates: [Date], defaults: UserDefaults? = nil) -> [WidgetSnapshot?] {
+        let saved = load(defaults: defaults)
+        let pending = WidgetActionQueue(defaults: defaults).pending()
+        return dates.map { date in
+            saved.map { WidgetActionQueue.apply(pending, to: $0.resolved(at: date), at: date) }
+        }
+    }
+
     /// The moments a widget timeline needs its own entry: now, and the next
     /// midnight, when "today's" numbers must roll to zero without the app running.
     public static func timelineDates(from now: Date = .now, calendar: Calendar = .wellnessGregorian) -> [Date] {

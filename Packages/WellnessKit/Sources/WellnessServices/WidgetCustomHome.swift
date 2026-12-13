@@ -134,8 +134,16 @@ public struct WidgetEventKey: Equatable, Sendable {
 }
 
 /// The taps the app hasn't picked up yet, kept in the app group.
+///
+/// Two processes write here — the widget extension appends, the app removes — so the
+/// queue never rewrites a shared list (a read-modify-write would lose a tap made while
+/// the other side was saving). Each tap is its own defaults key (`keyPrefix` + id): an
+/// append is one `set`, a removal one `removeObject`, each atomic in the defaults
+/// daemon, so neither side can overwrite the other's tap.
 public struct WidgetActionQueue {
-    static let key = "widget_pending_actions"
+    /// The list format of the first build (never shipped); still read and drained.
+    static let legacyKey = "widget_pending_actions"
+    static let keyPrefix = "widget_action."
     /// A runaway queue (the app never opened for months) keeps only the newest.
     public static let maxPending = 200
 
@@ -144,31 +152,55 @@ public struct WidgetActionQueue {
     /// nil = the app group; tests pass their own suite.
     public init(defaults: UserDefaults? = nil) { self.defaults = defaults }
 
+    /// Every pending tap, oldest first.
     public func pending() -> [WidgetAction] {
-        guard let data = WidgetSnapshotStore.shared(defaults)?.data(forKey: Self.key) else { return [] }
-        return (try? JSONDecoder().decode([WidgetAction].self, from: data)) ?? []
+        guard let d = WidgetSnapshotStore.shared(defaults) else { return [] }
+        let decoder = JSONDecoder()
+        var actions = legacy(d, decoder)
+        for (key, value) in d.dictionaryRepresentation() where key.hasPrefix(Self.keyPrefix) {
+            if let data = value as? Data, let action = try? decoder.decode(WidgetAction.self, from: data) {
+                actions.append(action)
+            }
+        }
+        return actions.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
     }
 
     public func append(_ action: WidgetAction) {
-        write(pending() + [action])
+        guard let d = WidgetSnapshotStore.shared(defaults),
+              let data = try? JSONEncoder().encode(action) else { return }
+        d.set(data, forKey: Self.keyPrefix + action.id)
+        let all = pending()
+        if all.count > Self.maxPending {
+            remove(ids: Set(all.prefix(all.count - Self.maxPending).map(\.id)))
+        }
     }
 
     /// Drops the actions the app has written into its stores.
     public func remove(ids: Set<String>) {
-        guard !ids.isEmpty else { return }
-        write(pending().filter { !ids.contains($0.id) })
+        guard !ids.isEmpty, let d = WidgetSnapshotStore.shared(defaults) else { return }
+        for id in ids { d.removeObject(forKey: Self.keyPrefix + id) }
+        let old = legacy(d, JSONDecoder())
+        if old.contains(where: { ids.contains($0.id) }) {
+            let kept = old.filter { !ids.contains($0.id) }
+            if kept.isEmpty {
+                d.removeObject(forKey: Self.legacyKey)
+            } else if let data = try? JSONEncoder().encode(kept) {
+                d.set(data, forKey: Self.legacyKey)
+            }
+        }
     }
 
     public func clear() {
-        WidgetSnapshotStore.shared(defaults)?.removeObject(forKey: Self.key)
+        guard let d = WidgetSnapshotStore.shared(defaults) else { return }
+        d.removeObject(forKey: Self.legacyKey)
+        for key in d.dictionaryRepresentation().keys where key.hasPrefix(Self.keyPrefix) {
+            d.removeObject(forKey: key)
+        }
     }
 
-    private func write(_ actions: [WidgetAction]) {
-        guard let d = WidgetSnapshotStore.shared(defaults) else { return }
-        let kept = Array(actions.suffix(Self.maxPending))
-        if kept.isEmpty { d.removeObject(forKey: Self.key); return }
-        guard let data = try? JSONEncoder().encode(kept) else { return }
-        d.set(data, forKey: Self.key)
+    private func legacy(_ d: UserDefaults, _ decoder: JSONDecoder) -> [WidgetAction] {
+        guard let data = d.data(forKey: Self.legacyKey) else { return [] }
+        return (try? decoder.decode([WidgetAction].self, from: data)) ?? []
     }
 
     /// `snapshot` with the pending taps shown: today's glasses counted, events

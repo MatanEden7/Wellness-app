@@ -39,6 +39,25 @@ public enum HomeScreenWidgetKind: String, CaseIterable, Sendable, Codable {
     /// The Pro feature the kind itself needs (the fasting timer is Pro F5).
     public var proFeature: ProFeature? { self == .fastTimer ? .fasting : nil }
 
+    /// Has per-widget settings ("show what's left", "hide the trend"; Pro), as in the app.
+    public var hasSettings: Bool { homeCard.hasSettings }
+
+    /// The settings a placed widget uses: what the user configured while Pro Custom
+    /// Home is unlocked, the defaults otherwise (as the app ignores them without Pro).
+    /// Settings a kind doesn't support are dropped.
+    public func effectiveOptions(
+        _ configured: HomeWidgetOptions, unlocked: Set<String>?,
+        subscriptionEnabled: Bool = ReleaseScope.proSubscription,
+        flagOn: (ProFeature) -> Bool = { $0.isFlagOn }
+    ) -> HomeWidgetOptions {
+        guard HomeScreenWidgetGate.unlocked(
+            .customHome, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
+        else { return .standard }
+        return HomeWidgetOptions(
+            showsRemaining: configured.showsRemaining && homeCard.supportsRemaining,
+            hidesTrend: configured.hidesTrend && homeCard.supportsTrend)
+    }
+
     /// Also offered on the Lock Screen (circular, rectangular, inline).
     public var onLockScreen: Bool {
         switch self {
@@ -145,6 +164,7 @@ public extension HomeScreenWidgetKind {
         snapshot: WidgetSnapshot?, family: HomeWidgetFamily = .small, at now: Date,
         unlocked: Set<String>?, subscriptionEnabled: Bool = ReleaseScope.proSubscription,
         flagOn: (ProFeature) -> Bool = { $0.isFlagOn },
+        options: HomeWidgetOptions = .standard,
         calendar: Calendar = .wellnessGregorian
     ) -> HomeScreenWidgetContent {
         func has(_ feature: ProFeature) -> Bool {
@@ -171,8 +191,10 @@ public extension HomeScreenWidgetKind {
                 fast: s.fasting != nil && has(.fasting))
             return log.isEmpty ? .hidden : .quickLog(log)
         default:
+            let options = effectiveOptions(
+                options, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
             return .reading(HomeWidgetReading.make(
-                homeCard, HomeWidgetInputs(snapshot: s, now: now, calendar: calendar)))
+                homeCard, HomeWidgetInputs(snapshot: s, now: now, calendar: calendar), options: options))
         }
     }
 
