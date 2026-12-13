@@ -4,6 +4,13 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Recipe builder
+
+- **Your own recipes** (L11): build a dish from foods with amounts, set servings (and
+  optionally the cooked weight), see nutrition per serving and per 100 g; log it by
+  serving or by grams. Edit, duplicate, delete. From Meals → + and from food search.
+  Logged meals never change when a recipe is edited. Backup format 1.9.0.
+
 ## 2026-12-13 — Food search online, rating prompt, share cards
 
 - **Search more products online** (L10): when our list has fewer than 3 matches, one tap
