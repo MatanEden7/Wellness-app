@@ -47,6 +47,7 @@ public struct DashboardScreen: View {
 
     @Environment(\.laterFeatures) private var laterFeatures
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(AppRouter.self) private var router: AppRouter?
     @Environment(WaterFeatureStore.self) private var waterStore: WaterFeatureStore?
@@ -65,6 +66,14 @@ public struct DashboardScreen: View {
     @State private var settingsKind: HomeCardKind?
     /// The widget being dragged, and the gap it hovers over.
     @State private var draggedKind: HomeCardKind?
+    /// The layout before the last remove, for "Undo".
+    @State private var undo: HomeUndo?
+    /// Each page's scroll position, and how far it can scroll, for auto-scroll while
+    /// dragging near the top or bottom.
+    @State private var pageScroll: [Int: ScrollPosition] = [:]
+    @State private var pageOffset: [Int: CGFloat] = [:]
+    @State private var pageMaxOffset: [Int: CGFloat] = [:]
+    @State private var autoScroll = 0
     @State private var targetedGap: HomeDropTarget?
     /// The daily series behind the widgets' trend lines (`loadRangeData`).
     @State private var history = HomeWidgetHistory()
@@ -120,10 +129,23 @@ public struct DashboardScreen: View {
         layoutText = new.isStandard ? "" : new.encoded()
     }
 
-    /// Layout changes spring into place, like the iPhone home screen.
+    /// Layout changes spring into place, like the iPhone home screen (a plain fade
+    /// with Reduce Motion).
     private func change(_ new: HomeLayout) {
         guard new != layout else { return }
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { save(new) }
+        withAnimation(layoutAnimation) { save(new) }
+    }
+
+    private var layoutAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.82)
+    }
+
+    /// Removes a widget and offers "Undo" for a few seconds.
+    private func remove(_ kind: HomeCardKind) {
+        let before = layout
+        change(layout.removing(kind))
+        dropTick += 1
+        withAnimation(layoutAnimation) { undo = HomeUndo(layout: before, kind: kind) }
     }
 
     private func startEditing() {
@@ -135,6 +157,8 @@ public struct DashboardScreen: View {
     private func stopEditing() {
         draggedKind = nil
         targetedGap = nil
+        autoScroll = 0
+        undo = nil
         dropTick += 1
         withAnimation { editing = false }
     }
@@ -153,6 +177,23 @@ public struct DashboardScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if editorOn { bottomControls }
         }
+        .overlay(alignment: .bottom) {
+            if let undo, editing {
+                HomeUndoToast(title: HomeCardCopy.title(undo.kind)) {
+                    change(undo.layout)
+                    dropTick += 1
+                    withAnimation(layoutAnimation) { self.undo = nil }
+                }
+                .padding(.bottom, 24)
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .task(id: undo.id) {
+                    try? await Task.sleep(for: .seconds(5))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(layoutAnimation) { self.undo = nil }
+                }
+            }
+        }
+        .task(id: autoScroll) { await runAutoScroll() }
         .environment(\.homeWidgetPalette, widgetPalette)
         .sheet(isPresented: $showWeightSheet) {
             BodyWeightSheet { refreshTick += 1 }
@@ -271,6 +312,42 @@ public struct DashboardScreen: View {
                 isEnabled: editorOn && !editing
             )
         }
+        .scrollPosition(Binding(
+            get: { pageScroll[page.index] ?? ScrollPosition(edge: .top) },
+            set: { pageScroll[page.index] = $0 }))
+        .onScrollGeometryChange(for: [CGFloat].self) { geo in
+            [geo.contentOffset.y, max(geo.contentSize.height + geo.contentInsets.top + geo.contentInsets.bottom
+                                      - geo.containerSize.height, 0)]
+        } action: { _, new in
+            pageOffset[page.index] = new[0]
+            pageMaxOffset[page.index] = new[1]
+        }
+        .overlay {
+            if draggedKind != nil {
+                VStack(spacing: 0) {
+                    HomeAutoScrollEdge(direction: -1, onScroll: { autoScroll = $0 }, onDrop: finishDrop)
+                    Spacer(minLength: 0).allowsHitTesting(false)
+                    HomeAutoScrollEdge(direction: 1, onScroll: { autoScroll = $0 }, onDrop: finishDrop)
+                }
+            }
+        }
+    }
+
+    /// While a dragged widget hovers the top or bottom strip, the page scrolls that way
+    /// (about 360pt a second), stopping at either end.
+    private func runAutoScroll() async {
+        guard autoScroll != 0 else { return }
+        let page = pageIndex
+        while !Task.isCancelled, autoScroll != 0, draggedKind != nil {
+            let now = pageOffset[page] ?? 0
+            let target = min(max(now + CGFloat(autoScroll) * 6, 0), pageMaxOffset[page] ?? 0)
+            guard target != now else { break }
+            pageOffset[page] = target
+            var position = pageScroll[page] ?? ScrollPosition(edge: .top)
+            position.scrollTo(y: target)
+            pageScroll[page] = position
+            try? await Task.sleep(for: .milliseconds(16))
+        }
     }
 
     /// The rows, each widget sharing its row's width. Outside edit mode widgets with
@@ -280,13 +357,14 @@ public struct DashboardScreen: View {
     @ViewBuilder
     private func rows(_ page: ResolvedHomePage) -> some View {
         let shown = page.rows(hiding: editing ? [] : stepAside(page), maxPerRow: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
+        let appear: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity)
         if editing { rowGap(page: page.index, row: shown.first?.storedIndex ?? 0) }
         ForEach(Array(shown.enumerated()), id: \.element.id) { offset, row in
             HStack(alignment: .top, spacing: HomeWidgetMetrics.rowSpacing) {
                 ForEach(row.cards) { card in
                     slot(card, width: row.width, page: page)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                        .transition(appear)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -307,7 +385,7 @@ public struct DashboardScreen: View {
         return HomeRowGap(
             isTargeted: targetedGap == target,
             onHover: {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { targetedGap = target }
+                withAnimation(layoutAnimation) { targetedGap = target }
                 if let kind = draggedKind { change(layout.placing(kind, on: target, homeContext)) }
             },
             onDrop: { finishDrop() },
@@ -317,6 +395,7 @@ public struct DashboardScreen: View {
     private func finishDrop() {
         draggedKind = nil
         targetedGap = nil
+        autoScroll = 0
         dropTick += 1
     }
 
@@ -361,9 +440,17 @@ public struct DashboardScreen: View {
                 canMoveUp: layout.canMove(card.kind, by: -1, homeContext),
                 canMoveDown: layout.canMove(card.kind, by: 1, homeContext),
                 isDragged: draggedKind == card.kind,
-                onRemove: { change(layout.removing(card.kind)) },
+                onRemove: { remove(card.kind) },
                 onMove: { offset in
                     change(layout.moving(card.kind, by: offset, homeContext))
+                    dropTick += 1
+                },
+                onJoinAbove: layout.joiningRowAbove(card.kind, homeContext) == layout ? nil : {
+                    change(layout.joiningRowAbove(card.kind, homeContext))
+                    dropTick += 1
+                },
+                onOwnRow: layout.inOwnRow(card.kind, homeContext) == layout ? nil : {
+                    change(layout.inOwnRow(card.kind, homeContext))
                     dropTick += 1
                 },
                 onSetBig: { big in
@@ -1065,4 +1152,11 @@ private struct AdaptiveLabelStyle: LabelStyle {
             }
         }
     }
+}
+
+/// The layout before a remove, for the "Undo" toast.
+struct HomeUndo: Equatable {
+    let id = UUID()
+    let layout: HomeLayout
+    let kind: HomeCardKind
 }

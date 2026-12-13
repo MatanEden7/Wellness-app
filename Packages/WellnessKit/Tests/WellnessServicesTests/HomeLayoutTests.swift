@@ -352,6 +352,26 @@ struct HomeRowPackingTests {
         #expect(moved.resolved(pro)[0].rows.map(\.width) == [.half, .half])
     }
 
+    @Test("VoiceOver join the row above: goes to its end and shrinks it; a full row or the first row can't")
+    func joinRowAbove() {
+        let home = layout([[.steps, .streak], [.water, .fat], [.protein, .carbs, .calories], [.insights]])
+        #expect(rows(home.joiningRowAbove(.fat, pro)) == [["steps", "streak", "fat"], ["water"],
+                                                          ["protein", "carbs", "calories"], ["insights"]])
+        #expect(home.joiningRowAbove(.insights, pro) == home)
+        #expect(home.joiningRowAbove(.steps, pro) == home)
+        let big = layout([[.steps]], big: [.steps]).adding(.water)
+        let joined = big.joiningRowAbove(.water, pro)
+        #expect(rows(joined) == [["steps", "water"]])
+        #expect(joined.card(.steps)?.big == false)
+    }
+
+    @Test("VoiceOver own row: leaves a shared row for a row just below; alone already, nothing changes")
+    func ownRow() {
+        let home = layout([[.steps, .streak, .fat], [.water]])
+        #expect(rows(home.inOwnRow(.streak, pro)) == [["steps", "fat"], ["streak"], ["water"]])
+        #expect(home.inOwnRow(.water, pro) == home)
+    }
+
     @Test("a fourth widget can't join a full row: it gets a new row just below")
     func fullRow() {
         let home = layout([[.steps, .streak, .fat], [.water], [.protein]])

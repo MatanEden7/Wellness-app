@@ -27,6 +27,14 @@ see `CLAUDE.md` for the full doc-tracking rules.
   hide the trend). Sizes are no longer Pro.
 - **Data**: layout format 2 in preferences, format 1 layouts migrated automatically;
   backup 1.12.0 (a 1.11.0 file's layout is migrated on restore).
+- **Polish**: every widget is exactly its slot's height and falls back to a shorter
+  form (never clipped, never a taller row) — long Hebrew numbers and units go under
+  the value at ⅓ width; a muted "—" and one line of why on day one; change text in the
+  primary colour (readable yellow-accent widgets in light mode). Edit mode: "Removed ·
+  בטל" undo toast, auto-scroll while dragging near the top or bottom, Reduce Motion
+  (fades instead of springs and jiggle), VoiceOver "Join the row above" and "Own row".
+  Lock Screen forms (`HomeWidgetAccessoryView`: circular, rectangular, inline) for the
+  iOS widgets.
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
 - **Home Screen** (§25, `showsHomeEditor` = off): 15 widgets in the iOS gallery, each with

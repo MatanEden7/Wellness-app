@@ -74,8 +74,11 @@ the store shows a recovery screen instead of crashing.
   HomeWidgetInputs, options)` (`WellnessServices/HomeWidgets.swift`, also
   `HomeWidgetSeries` for the 7-day trend lines and `HomeWidgetInputs(snapshot:)` for the
   WidgetKit extension). Drawing: the `WellnessWidgetsUI` module (`HomeWidgetView` in ⅓ /
-  ½ / full / big, `HomeWidgetCopy` with its own catalog, `\.homeWidgetPalette`), shared
-  with the iOS widgets. App side: `DashboardScreen` builds the inputs from the stores and
+  ½ / full / big — fixed slot height, each layout a `ViewThatFits(in: .vertical)` of
+  rich → compact → value only, growing only at accessibility sizes;
+  `HomeWidgetAccessoryView` for the Lock Screen families; `HomeWidgetCopy` with its own
+  catalog, `\.homeWidgetPalette`), shared with the iOS widgets; `HomeWidgetFitTests`
+  checks every kind × state × language × light/dark at every width. App side: `DashboardScreen` builds the inputs from the stores and
   lays out rows; `Screens/Dashboard/HomeEditor.swift` (jiggle + "−" + long-press menu,
   drop delegates that re-pack rows live, row gaps, settings sheet, gallery with live
   previews, page dots) and `HomeCards.swift` (copy, quick-log buttons, locked / parked

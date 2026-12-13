@@ -24,6 +24,9 @@ struct HomeEditableCard<Content: View>: View {
     let isDragged: Bool
     let onRemove: () -> Void
     let onMove: (Int) -> Void
+    /// VoiceOver: join the row above / take a row of its own; nil = not possible now.
+    var onJoinAbove: (() -> Void)?
+    var onOwnRow: (() -> Void)?
     let onSetBig: (Bool) -> Void
     /// Other pages this widget can move to (Pro pages): index and title.
     var pageTargets: [(index: Int, title: String)] = []
@@ -94,6 +97,12 @@ struct HomeEditableCard<Content: View>: View {
                 }
                 if canMoveDown {
                     Button(String(localized: "homeMoveDown", bundle: .module)) { onMove(1) }
+                }
+                if let onJoinAbove {
+                    Button(String(localized: "homeJoinRowAbove", bundle: .module), action: onJoinAbove)
+                }
+                if let onOwnRow {
+                    Button(String(localized: "homeOwnRow", bundle: .module), action: onOwnRow)
                 }
                 Button(String(localized: "homeRemoveCard", bundle: .module), action: onRemove)
                 if canBeBig {
@@ -180,6 +189,51 @@ struct HomeRowGap: View {
             .onDrop(of: [.plainText, .utf8PlainText, .text],
                     delegate: HomeDropDelegate(onHover: onHover, onDrop: onDrop, onExit: onExit))
             .accessibilityHidden(true)
+    }
+}
+
+/// The strip at the top or bottom of a page while a widget is dragged: hovering it
+/// scrolls the page that way (the long Home doesn't fit the screen).
+struct HomeAutoScrollEdge: View {
+    /// -1 = up, 1 = down.
+    let direction: Int
+    let onScroll: (Int) -> Void
+    let onDrop: () -> Void
+
+    var body: some View {
+        Color.clear
+            .frame(height: 56)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onDrop(of: [.plainText, .utf8PlainText, .text], delegate: HomeDropDelegate(
+                onHover: { onScroll(direction) }, onDrop: onDrop, onExit: { onScroll(0) }))
+            .accessibilityHidden(true)
+    }
+}
+
+/// "Removed · Undo" after a widget is removed in edit mode; it goes by itself after a
+/// few seconds.
+struct HomeUndoToast: View {
+    let title: String
+    let onUndo: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(String(localized: "homeRemovedWidget \(title)", bundle: .module))
+                .font(.subheadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Button(action: onUndo) {
+                Text("homeUndo", bundle: .module).font(.subheadline.weight(.semibold))
+            }
+            .accessibilityIdentifier("home.undo")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: Capsule())
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("homeUndo", bundle: .module), onUndo)
     }
 }
 

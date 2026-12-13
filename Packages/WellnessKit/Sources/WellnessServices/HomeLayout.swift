@@ -678,6 +678,34 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         moving(kind, by: offset, context) != self
     }
 
+    /// VoiceOver's "Join the row above": `kind` goes to the end of the row above its
+    /// own (in reading order), which shrinks to make room; a big widget turns regular.
+    /// Unchanged when it is in the first row or the row above is full.
+    public func joiningRowAbove(_ kind: HomeCardKind, _ context: HomeContext) -> HomeLayout {
+        guard let page = locate(kind)?.page,
+              let rows = resolved(context).first(where: { $0.index == page })?.rows,
+              let r = rows.firstIndex(where: { $0.cards.contains { $0.kind == kind } }), r > 0,
+              rows[r - 1].cards.count < Self.maxPerRow,
+              let last = rows[r - 1].cards.last else { return self }
+        var moved = placing(kind, on: .card(last.kind), context)
+        guard let at = moved.locate(kind) else { return self }
+        var cards = moved.pages[at.page].rows[at.row].cards
+        let card = cards.remove(at: at.index)
+        cards.append(card)
+        moved.pages[at.page].rows[at.row].cards = cards
+        return moved
+    }
+
+    /// VoiceOver's "Own row": `kind` leaves a shared row for a row of its own just
+    /// below. Unchanged when it is already alone.
+    public func inOwnRow(_ kind: HomeCardKind, _ context: HomeContext) -> HomeLayout {
+        guard let page = locate(kind)?.page,
+              let row = resolved(context).first(where: { $0.index == page })?
+                .rows.first(where: { $0.cards.contains { $0.kind == kind } }),
+              row.cards.count > 1 else { return self }
+        return placing(kind, on: .newRow(page: page, row: row.storedIndex + 1), context)
+    }
+
     /// Moves `kind` to a new row at the end of `page` (Pro pages).
     public func moving(_ kind: HomeCardKind, toPage page: Int) -> HomeLayout {
         guard pages.indices.contains(page), let from = locate(kind), from.page != page else { return self }

@@ -1,0 +1,120 @@
+import SwiftUI
+import WellnessServices
+
+// The Lock Screen / Watch-face forms of a Home widget (F6 §25 H5): the same reading
+// as `HomeWidgetView`, drawn for WidgetKit's accessory families. Plain SwiftUI, so the
+// app's tests can render it; the extension maps its family to a style and adds
+// `widgetAccentable` / the container background itself.
+
+public enum HomeWidgetAccessoryStyle: Sendable, CaseIterable {
+    /// accessoryCircular: a gauge of the goal, or the value alone.
+    case circular
+    /// accessoryRectangular: title, value with unit, and a thin progress bar.
+    case rectangular
+    /// accessoryInline: one line of text.
+    case inline
+}
+
+public struct HomeWidgetAccessoryView: View {
+    @Environment(\.locale) private var locale
+
+    let kind: HomeCardKind
+    let reading: HomeWidgetReading
+    let style: HomeWidgetAccessoryStyle
+
+    public init(kind: HomeCardKind, reading: HomeWidgetReading, style: HomeWidgetAccessoryStyle) {
+        self.kind = kind
+        self.reading = reading
+        self.style = style
+    }
+
+    public var body: some View {
+        Group {
+            switch style {
+            case .circular: circular
+            case .rectangular: rectangular
+            case .inline: Text(inlineText)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(inlineText))
+    }
+
+    @ViewBuilder
+    private var circular: some View {
+        if let progress = reading.progress, reading.empty == nil {
+            Gauge(value: progress) {
+                Image(systemName: HomeWidgetCopy.icon(kind))
+            } currentValueLabel: {
+                Text(shortValue).monospacedDigit().minimumScaleFactor(0.5)
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+        } else {
+            ZStack {
+                Circle().fill(.fill.tertiary)
+                VStack(spacing: 0) {
+                    Image(systemName: HomeWidgetCopy.icon(kind)).font(.caption2)
+                    Text(reading.empty == nil ? shortValue : "—")
+                        .font(.system(.body, design: .rounded).bold())
+                        .monospacedDigit()
+                        .minimumScaleFactor(0.5)
+                }
+                .padding(4)
+            }
+        }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label(HomeWidgetCopy.title(kind), systemImage: HomeWidgetCopy.icon(kind))
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+            if let empty = reading.empty {
+                Text(HomeWidgetCopy.emptyMessage(empty))
+                    .font(.caption)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            } else if let text = reading.text, reading.value == nil {
+                Text(text).font(.headline).lineLimit(2).minimumScaleFactor(0.7)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(shortValue).font(.system(.title3, design: .rounded).bold()).monospacedDigit()
+                    if let unit = unitText { Text(unit).font(.caption) }
+                    if let goal = reading.goal, reading.progress != nil {
+                        Text(String(localized: "widgetOfGoal \(format(goal))", bundle: .module))
+                            .font(.caption2)
+                    }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                if let progress = reading.progress {
+                    ProgressView(value: progress).progressViewStyle(.linear)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "Calories 1,240 / 2,100 kcal", "Next workout: Legs", or the title and why
+    /// there is nothing.
+    var inlineText: String {
+        let title = HomeWidgetCopy.title(kind)
+        if let empty = reading.empty { return "\(title): \(HomeWidgetCopy.emptyMessage(empty))" }
+        if let text = reading.text, reading.value == nil { return "\(title): \(text)" }
+        var value = shortValue
+        if let goal = reading.goal, reading.progress != nil { value += " / " + format(goal) }
+        return [title, value, unitText].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private var unitText: String? { HomeWidgetCopy.unit(reading.unit, value: reading.value) }
+
+    private var shortValue: String { format(reading.value ?? 0) }
+
+    private func format(_ value: Double) -> String {
+        if reading.unit == .duration {
+            let minutes = Int(value.rounded())
+            return "\(minutes / 60):" + (minutes % 60 < 10 ? "0" : "") + "\(minutes % 60)"
+        }
+        return value.formatted(.number.precision(.fractionLength(reading.unit.decimals)).locale(locale))
+    }
+}
