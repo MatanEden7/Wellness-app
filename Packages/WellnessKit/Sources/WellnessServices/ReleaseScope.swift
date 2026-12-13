@@ -42,6 +42,9 @@ import WellnessModels
 /// as before — each `pro…` flag alone decides whether its feature shows.
 public enum ReleaseScope {
     /// The app runs in Hebrew only — interface and generated content.
+    /// Also ships the app and widget bundles Hebrew-only (Info.plist `he`, the
+    /// "Hebrew-only bundle" build phase); setting this `false` needs `en` restored in
+    /// `App/Resources/Info.plist` and `Widgets/Info.plist` (BR-2).
     public static let hebrewOnly = true
 
     /// The Dashboard's large calorie figure with its own wide bar, above the macros.

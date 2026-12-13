@@ -274,6 +274,7 @@
 				AEF09DE71F063B803BDB8336 /* Sources */,
 				B31222C7F1C5522B70773D23 /* Frameworks */,
 				276A3C1B9C0715735A7AAAFE /* Resources */,
+				WH0000000000000000000001 /* Hebrew-only bundle */,
 				WC0000000000000000000001 /* Embed App Extensions */,
 			);
 			buildRules = (
@@ -302,6 +303,7 @@
 				WS0000000000000000000001 /* Sources */,
 				WF0000000000000000000001 /* Frameworks */,
 				WR0000000000000000000001 /* Resources */,
+				WH0000000000000000000002 /* Hebrew-only bundle */,
 			);
 			buildRules = (
 			);
@@ -379,6 +381,49 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		WH0000000000000000000001 /* Hebrew-only bundle */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Hebrew-only bundle";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Hebrew-only release (ReleaseScope.hebrewOnly): ship this bundle in Hebrew only (with\n# Info.plist CFBundleDevelopmentRegion = he, CFBundleLocalizations = [he]), so\n# iOS picks Hebrew from the very first launch even on an English iPhone (BR-2).\n# The English strings stay in the catalogs (parked); unpark by setting hebrewOnly = false.\nRS=\"${SRCROOT}/Packages/WellnessKit/Sources/WellnessServices/ReleaseScope.swift\"\ngrep -q \"static let hebrewOnly = true\" \"$RS\" || exit 0\nrm -rf \"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/en.lproj\"\n";
+			showEnvVarsInLog = 0;
+		};
+		WH0000000000000000000002 /* Hebrew-only bundle */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Hebrew-only bundle";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Hebrew-only release (ReleaseScope.hebrewOnly): ship this bundle in Hebrew only (with\n# Info.plist CFBundleDevelopmentRegion = he, CFBundleLocalizations = [he]), so\n# iOS picks Hebrew from the very first launch even on an English iPhone (BR-2).\n# The English strings stay in the catalogs (parked); unpark by setting hebrewOnly = false.\nRS=\"${SRCROOT}/Packages/WellnessKit/Sources/WellnessServices/ReleaseScope.swift\"\ngrep -q \"static let hebrewOnly = true\" \"$RS\" || exit 0\nrm -rf \"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/en.lproj\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		AEF09DE71F063B803BDB8336 /* Sources */ = {

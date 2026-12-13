@@ -4,6 +4,12 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Hebrew from the first launch
+
+- A new user with an iPhone set to English now sees the app in Hebrew from the very
+  first launch (it used to show the welcome screen and onboarding in English) — BR-2.
+- DEBUG `--all-features` switch to test every feature that is built but hidden.
+
 ## 2026-12-13 — Built ahead, hidden behind feature flags (all off)
 
 - **Pro subscription** (`proSubscription`): StoreKit 2, monthly ₪14.90 / yearly ₪89.90
