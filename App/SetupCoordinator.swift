@@ -45,6 +45,9 @@ struct SetupCoordinator {
             for starter in Catalog.foods {
                 try await food.insertFood(starter.toFoodItem(language: language))
             }
+            // The Tzameret foods (~4,100) go in as one batch, one save.
+            try await food.insertFoods(TzameretFoodMigration.seedFoods(language: language))
+            TzameretFoodMigration.markSeeded(defaults)
             for starter in Catalog.exercises {
                 try await exercise.insertExercise(starter.toExercise(language: language))
             }

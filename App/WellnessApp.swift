@@ -374,6 +374,14 @@ struct AppContentView: View {
         } catch {
             Log.setup.error("catalog tag migration failed: \(error.localizedDescription, privacy: .public)")
         }
+        do {
+            // Existing installs get the Tzameret foods (Israeli national nutrition database, L5).
+            if try await TzameretFoodMigration.runIfNeeded(foods: stores.dataStore) > 0 {
+                await stores.meals.loadFoods()
+            }
+        } catch {
+            Log.setup.error("Tzameret food migration failed: \(error.localizedDescription, privacy: .public)")
+        }
         await stores.calendar.rescheduleNotifications()
         await stores.refreshWeeklySummary()
     }

@@ -57,11 +57,12 @@ public struct FoodMicronutrients: Sendable {
     public let retinolPer100: Double
 
     /// Where the values come from: "usda:<FDC id>" (USDA FoodData Central lab data,
-    /// optionally "~scaled" for a derived product) or "estimate".
+    /// optionally "~scaled" for a derived product), "tzameret:<code>" (the Israeli
+    /// national nutrition database) or "estimate".
     public let source: String
 
-    /// True when the values are USDA reference data rather than an approximation.
-    public var isReferenceData: Bool { source.hasPrefix("usda:") }
+    /// True when the values are reference data (USDA or Tzameret) rather than an approximation.
+    public var isReferenceData: Bool { source.hasPrefix("usda:") || source.hasPrefix("tzameret:") }
 
     public init(per100: [Micronutrient: Double], kcalPer100: Double, retinolPer100: Double = 0,
                 source: String = "estimate") {

@@ -33,6 +33,19 @@ public struct AboutScreen: View {
                 LabeledContent(String(localized: "iosRequirement", bundle: .module), value: "18.0+")
             }
 
+            // Credit for the food data: Tzameret's open licence requires it (L5).
+            Section {
+                Text("dataSourcesTzameret", bundle: .module)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text("dataSourcesUSDA", bundle: .module)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("dataSources", bundle: .module)
+            }
+            .accessibilityIdentifier("aboutDataSources")
+
             Section {
                 Text("aboutDescription", bundle: .module)
                     .font(.caption)

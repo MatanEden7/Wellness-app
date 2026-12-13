@@ -227,6 +227,8 @@ struct FoodSelectorSheet: View {
                 LabeledContent(String(localized: "fat", bundle: .module), value: gramsValue(macros.fat.rounded()))
             } header: {
                 Text("nutrition", bundle: .module)
+            } footer: {
+                FoodSourceCredit(foodId: food.id)
             }
             Section {
                 Button {
@@ -262,14 +264,11 @@ struct FoodSelectorSheet: View {
         recent.compactMap { r in mealStore.food(byId: r.foodId).map { ($0, r.lastAmount) } }
     }
 
+    /// Best match first (indexed, Hebrew-normalised — L5); own foods first when empty.
     private var filteredFoods: [FoodItem] {
-        var result = mealStore.foods
+        var result = mealStore.searchFoods(searchText)
         if let cat = selectedCategory {
             result = result.filter { $0.category == cat }
-        }
-        if !searchText.isEmpty {
-            let query = searchText.lowercased()
-            result = result.filter { $0.name.lowercased().contains(query) }
         }
         return result
     }

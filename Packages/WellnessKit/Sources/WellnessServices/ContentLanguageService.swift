@@ -61,8 +61,24 @@ public struct ContentLanguageService: Sendable {
         let catalogExercises = Dictionary(uniqueKeysWithValues: Catalog.exercises.map { ($0.id, $0) })
 
         var changed = 0
+        var tzameret: [String: TzameretFood]?
+        var relabelled: [FoodItem] = []
 
         for var f in try await food.allFoods() where f.isStarter {
+            if TzameretSource.isTzameret(foodId: f.id) {
+                // Tzameret foods (L5): same rule, saved as one batch (~4,100 rows).
+                if tzameret == nil {
+                    tzameret = Dictionary(uniqueKeysWithValues: Catalog.tzameretFoods.map { ($0.id, $0) })
+                }
+                guard let tz = tzameret?[f.id],
+                      f.name == tz.nameHe || f.name == tz.displayName(.english) else { continue }
+                let newName = tz.displayName(language)
+                if f.name == newName { continue }
+                f.name = newName
+                f.updatedAt = .now
+                relabelled.append(f)
+                continue
+            }
             guard let starter = catalogFoods[f.id] else { continue }
             // Only relabel rows still carrying a catalog name. A name that
             // matches neither variant was renamed by the user; leave it (SET-6).
@@ -74,6 +90,9 @@ public struct ContentLanguageService: Sendable {
             try await food.updateFood(f)
             changed += 1
         }
+
+        try await food.updateFoods(relabelled)
+        changed += relabelled.count
 
         for var e in try await exercise.allExercises() {
             guard let starter = catalogExercises[e.id] else { continue }

@@ -88,13 +88,10 @@ public struct FoodCatalogScreen: View {
     }
 
     private var filteredFoods: [FoodItem] {
-        var result = mealStore.foods
+        // Indexed, Hebrew-normalised search, best match first (L5).
+        var result = mealStore.searchFoods(searchText)
         if !showStarter {
             result = result.filter { !$0.isStarter }
-        }
-        if !searchText.isEmpty {
-            let query = searchText.lowercased()
-            result = result.filter { $0.name.lowercased().contains(query) }
         }
         return result
     }
