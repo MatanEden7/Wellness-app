@@ -295,15 +295,20 @@ screen off-screen in both languages (`Render/`).
     resolved `ProFeatures` the app shares in the App Group (same rule as
     `ProFeatures.resolved`; feature id `"customHome"`).
   - *Home widgets on the Home Screen* (§25, `showsHomeEditor`): one WidgetKit kind per
-    Home widget (`HomeScreenWidgetKind`, 15 kinds, kind string `Home.<id>` — never rename),
-    small / medium free, large = Pro Custom Home; calories, protein, water, steps, fasting,
-    next workout and streak also on the Lock Screen (circular / rectangular / inline). Pure
-    part in `WellnessServices/HomeScreenWidgets.swift`: `HomeScreenWidgetGate.families`
-    (what the gallery offers) and `HomeScreenWidgetKind.content` (kind → what to draw, from
-    the snapshot). Views in `Widgets/HomeScreenWidgets.swift` (`HomeKindWidget<Tag>`, a tag
-    type per kind because a `Widget` needs `init()`). The snapshot carries steps, last night,
-    sleep goal, weight + 30-day trend, next workouts, today's workouts and fasting; the
-    writer watches Health, body weight and fasting too. Start / stop fast is a queued
+    single-metric Home widget (`HomeScreenWidgetKind`, 19 kinds, raw value = the
+    `HomeCardKind` id, kind string `Home.<id>` — never rename), small / medium / large drawn
+    with the in-app `HomeWidgetView` (WellnessWidgetsUI, linked into the extension) at ½,
+    full and big; calories, protein, water, steps, fasting, next workout and streak also on
+    the Lock Screen (circular / rectangular / inline). Pure part in
+    `WellnessServices/HomeScreenWidgets.swift`: `HomeScreenWidgetGate.families` (what the
+    gallery offers) and `HomeScreenWidgetKind.content` — the in-app reading
+    (`HomeWidgetReading.make` over `HomeWidgetInputs(snapshot:)`) or a placed-widget state
+    (hidden, locked, no snapshot, quick log). Views in `Widgets/HomeScreenWidgets.swift`
+    (`HomeKindWidget<Tag>`, a tag type per kind because a `Widget` needs `init()`). The
+    snapshot carries Health (steps, active energy, heart rate), last night, sleep goal,
+    weight + 30-day trend, next / today's workouts, today's plan, fasting and the top insight
+    (worded by the app through `widgetTopInsight`); the writer watches Health, body weight
+    and fasting too. Start / stop fast is a queued
     widget tap like water (`.startFast` / `.stopFast`, written by `WidgetActionInbox`
     through `FastingFeatureStore`). The old Lock Screen calorie and streak widgets leave the
     gallery once these show (placed ones keep working).

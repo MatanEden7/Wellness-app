@@ -42,6 +42,17 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var todayWorkoutsPlanned: Int?
     /// Fasting (Pro F5): nil while fasting is off for this user. `active` nil = no fast running.
     public var fasting: WidgetFasting?
+    /// Apple Health is connected (so an empty steps / energy / heart widget says "no
+    /// data yet" rather than "connect Health"); today's active energy and the latest
+    /// heart rate.
+    public var healthConnected: Bool?
+    public var activeEnergyKcal: Double?
+    public var heartRate: Double?
+    /// Today's plan: occurrences done, and all of today's (done + still planned).
+    public var todayEventsDone: Int?
+    public var todayEventsTotal: Int?
+    /// The top insight in the app's words (the app's language); nil = none yet.
+    public var insight: String?
 
     public init(
         todayKcal: Double = 0,
@@ -68,7 +79,13 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         nextWorkouts: [WidgetEvent]? = nil,
         todayWorkoutsDone: Int? = nil,
         todayWorkoutsPlanned: Int? = nil,
-        fasting: WidgetFasting? = nil
+        fasting: WidgetFasting? = nil,
+        healthConnected: Bool? = nil,
+        activeEnergyKcal: Double? = nil,
+        heartRate: Double? = nil,
+        todayEventsDone: Int? = nil,
+        todayEventsTotal: Int? = nil,
+        insight: String? = nil
     ) {
         self.todayKcal = todayKcal
         self.kcalGoal = kcalGoal
@@ -95,6 +112,12 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         self.todayWorkoutsDone = todayWorkoutsDone
         self.todayWorkoutsPlanned = todayWorkoutsPlanned
         self.fasting = fasting
+        self.healthConnected = healthConnected
+        self.activeEnergyKcal = activeEnergyKcal
+        self.heartRate = heartRate
+        self.todayEventsDone = todayEventsDone
+        self.todayEventsTotal = todayEventsTotal
+        self.insight = insight
     }
 
     /// Whether the widgets show `area`'s lines (L14).
@@ -139,8 +162,11 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
             if copy.waterGlasses != nil { copy.waterGlasses = 0 }
             if copy.steps != nil { copy.steps = 0 }
             if copy.todayWorkoutsDone != nil { copy.todayWorkoutsDone = 0 }
+            if copy.activeEnergyKcal != nil { copy.activeEnergyKcal = 0 }
             // Today's plan is unknown until the app writes a new snapshot.
             copy.todayWorkoutsPlanned = nil
+            copy.todayEventsDone = nil
+            copy.todayEventsTotal = nil
         }
         // "Last night" is the night that ended today.
         if let ended = lastNightEndedAt, LocalDate(ended, calendar: calendar) != LocalDate(now, calendar: calendar) {

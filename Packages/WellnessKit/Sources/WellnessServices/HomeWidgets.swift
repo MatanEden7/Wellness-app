@@ -168,19 +168,35 @@ public struct HomeWidgetInputs: Equatable, Sendable {
         self.insight = insight
     }
 
-    /// The inputs the iOS widgets have: the app's shared snapshot. What it doesn't
-    /// carry (sleep hours, weight, Health) stays empty, and those widgets say so.
+    /// The inputs the iOS widgets have: the app's shared snapshot (resolve it for `now`
+    /// first). What a snapshot doesn't carry (one saved by an older app) stays empty, and
+    /// those widgets say so.
     public init(snapshot s: WidgetSnapshot, now: Date = .now, calendar: Calendar = .wellnessGregorian) {
         let today = LocalDate(now, calendar: calendar)
+        let nightEnd = s.lastNightEndedAt
+        var nightStart: Date?
+        if let end = nightEnd, let minutes = s.lastNightMinutes { nightStart = end.addingTimeInterval(-Double(minutes) * 60) }
+        let done = s.todayEventsDone ?? 0
+        let planned = s.todayEventsTotal.map { max($0 - done, 0) }
+            ?? s.nextEvents.filter { LocalDate($0.scheduledAt, calendar: calendar) == today }.count
         self.init(
             now: now, hasProfile: s.kcalGoal > 0,
             kcal: s.todayKcal, protein: s.todayProtein, carbs: s.todayCarbs, fat: s.todayFat,
             kcalGoal: s.kcalGoal, proteinGoal: s.proteinGoal,
             waterGlasses: s.showsWater ? s.waterGlasses : nil, waterGoal: s.waterGoal ?? 0,
-            nextWorkout: s.nextEvents.first { $0.type == "workout" },
-            todayPlanned: s.nextEvents.filter { LocalDate($0.scheduledAt, calendar: calendar) == today }.count,
-            sessions: s.weekAdherence.filter(\.workoutDone).count,
-            streak: s.workoutStreak)
+            nextWorkout: s.nextWorkouts?.first { $0.scheduledAt >= now }
+                ?? s.nextEvents.first { $0.type == "workout" },
+            todayDone: done, todayPlanned: planned,
+            fastStartedAt: s.fasting?.active?.startedAt, fastTargetMinutes: s.fasting?.active?.targetMinutes,
+            sessions: s.todayWorkoutsDone ?? s.weekAdherence.filter(\.workoutDone).count,
+            streak: s.workoutStreak,
+            sleepHours: s.lastNightMinutes.map { Double($0) / 60 },
+            sleepGoalHours: s.sleepGoalHours ?? 8,
+            lastNightStart: nightStart, lastNightEnd: nightEnd,
+            weightKg: s.weightKg, weightSeries: s.weightTrend?.map(\.kg) ?? [],
+            healthConnected: s.healthConnected ?? (s.steps != nil),
+            steps: s.steps, activeKcal: s.activeEnergyKcal, heartRate: s.heartRate,
+            insight: s.insight)
     }
 }
 

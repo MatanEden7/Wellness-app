@@ -24,7 +24,9 @@ private func full(hidden: [AppArea] = [], fasting: WidgetFasting? = WidgetFastin
                       WidgetWeightPoint(date: at(2026, 9, 29, 8), kg: 74.5)],
         nextWorkouts: [WidgetEvent(id: "w|2026-09-30", title: "Legs", type: "workout", scheduledAt: at(2026, 9, 30, 18))],
         todayWorkoutsDone: 1, todayWorkoutsPlanned: 2,
-        fasting: fasting)
+        fasting: fasting,
+        healthConnected: true, activeEnergyKcal: 410, heartRate: 62,
+        todayEventsDone: 2, todayEventsTotal: 5, insight: "Sleep more")
 }
 
 @Suite("Home Screen widgets: snapshot")
@@ -65,6 +67,9 @@ struct HomeScreenSnapshotTests {
         #expect(s.lastNightMinutes == nil && s.lastNightEndedAt == nil)
         #expect(s.nextWorkouts == [])                     // yesterday's 18:00 has passed
         #expect(s.weightKg == 74.5)                       // the latest weigh-in stays
+        #expect(s.activeEnergyKcal == 0)
+        #expect(s.todayEventsDone == nil && s.todayEventsTotal == nil)
+        #expect(s.heartRate == 62)                        // "latest", not today's
     }
 
     @Test("same day: a workout already started drops out of next workouts")
@@ -75,8 +80,9 @@ struct HomeScreenSnapshotTests {
 
     @Test("hidden areas blank their fields before the snapshot is saved")
     func areasBlankFields() {
-        let choices = AreaChoices(hidden: [.sleep, .bodyWeight, .workouts])
+        let choices = AreaChoices(hidden: [.sleep, .bodyWeight, .workouts, .schedule, .insights])
         let s = choices.apply(to: full())
+        #expect(s.todayEventsDone == nil && s.todayEventsTotal == nil && s.insight == nil)
         #expect(s.lastNightMinutes == nil)
         #expect(s.weightKg == nil && s.weightTrend == nil)
         #expect(s.nextWorkouts == nil && s.todayWorkoutsDone == nil && s.workoutStreak == 0)
@@ -129,6 +135,18 @@ struct HomeScreenBuilderTests {
         #expect(s.nextWorkouts?.map { WidgetEventKey($0.id)?.eventId } == ["pm", "tue"])
         #expect(s.todayWorkoutsDone == 1)
         #expect(s.todayWorkoutsPlanned == 2)
+        #expect(s.todayEventsTotal == 3 && s.todayEventsDone == 0)
+    }
+
+    @Test("Health and the insight: carried only while Health is connected")
+    func healthAndInsight() {
+        let on = WidgetSnapshotBuilder.build(
+            .init(targets: targets, healthConnected: true, activeEnergyKcal: 300, heartRate: 58, insight: "Hi"), now: now)
+        #expect(on.healthConnected == true && on.activeEnergyKcal == 300 && on.heartRate == 58)
+        #expect(on.insight == "Hi")
+        let off = WidgetSnapshotBuilder.build(
+            .init(targets: targets, healthConnected: false, activeEnergyKcal: 300, heartRate: 58), now: now)
+        #expect(off.healthConnected == false && off.activeEnergyKcal == nil && off.heartRate == nil)
     }
 
     @Test("fasting: only when on for the user, with the running fast and the next length")
@@ -149,16 +167,23 @@ struct HomeScreenBuilderTests {
 struct HomeScreenContentTests {
     private func content(_ kind: HomeScreenWidgetKind, _ s: WidgetSnapshot? = full(),
                          family: HomeWidgetFamily = .small, unlocked: Set<String>? = allPro,
-                         subscription: Bool = true, flags: Bool = true) -> HomeWidgetContent {
+                         subscription: Bool = true, flags: Bool = true) -> HomeScreenWidgetContent {
         kind.content(snapshot: s, family: family, at: now, unlocked: unlocked, subscriptionEnabled: subscription,
                      flagOn: { _ in flags })
     }
 
-    @Test("every kind has a widget kind string of its own and a Home card")
-    func kindsAreDistinct() {
-        let kinds = HomeScreenWidgetKind.allCases.map(\.widgetKind)
-        #expect(Set(kinds).count == HomeScreenWidgetKind.allCases.count)
-        #expect(HomeScreenWidgetKind.allCases.count == 15)
+    private func reading(_ kind: HomeScreenWidgetKind, _ s: WidgetSnapshot = full()) -> HomeWidgetReading? {
+        content(kind, s).reading
+    }
+
+    @Test("one Home Screen kind per single-metric Home widget, same ids")
+    func kindsMirrorHome() {
+        let single = Set(HomeCardKind.allCases.filter { !$0.isCombined })
+        #expect(Set(HomeScreenWidgetKind.allCases.map(\.homeCard)) == single)
+        for kind in HomeScreenWidgetKind.allCases {
+            #expect(HomeCardKind(rawValue: kind.rawValue) == kind.homeCard, "\(kind)")
+        }
+        #expect(Set(HomeScreenWidgetKind.allCases.map(\.widgetKind)).count == HomeScreenWidgetKind.allCases.count)
         #expect(HomeScreenWidgetKind.calories.widgetKind == "Home.calories")
     }
 
@@ -168,70 +193,82 @@ struct HomeScreenContentTests {
                 == [.calories, .protein, .water, .steps, .fastTimer, .nextWorkout, .streak])
     }
 
-    @Test("numbers with goals")
-    func metricsWithGoals() {
-        #expect(content(.calories) == .metric(HomeScreenWidgetMetric(value: 1200, goal: 2000, unit: .kcal)))
-        #expect(content(.protein) == .metric(HomeScreenWidgetMetric(value: 90, goal: 150, unit: .grams)))
-        #expect(content(.water) == .metric(HomeScreenWidgetMetric(value: 3, goal: 8, unit: .glasses)))
-        #expect(content(.sleep) == .metric(HomeScreenWidgetMetric(value: 7.5, goal: 8, unit: .hours)))
-        #expect(content(.lastNight) == content(.sleep))
-        #expect(content(.todayWorkouts) == .metric(HomeScreenWidgetMetric(value: 1, goal: 2, unit: .workouts)))
-    }
-
-    @Test("numbers without goals")
-    func metricsWithoutGoals() {
-        #expect(content(.carbs) == .metric(HomeScreenWidgetMetric(value: 140, unit: .grams)))
-        #expect(content(.fat) == .metric(HomeScreenWidgetMetric(value: 50, unit: .grams)))
-        #expect(content(.steps) == .metric(HomeScreenWidgetMetric(value: 6500, unit: .steps)))
-        #expect(content(.weight) == .metric(HomeScreenWidgetMetric(value: 74.5, unit: .kg)))
-        #expect(content(.streak) == .metric(HomeScreenWidgetMetric(value: 4, unit: .days)))
-    }
-
-    @Test("a zero goal reads as no goal; progress is capped at 1")
-    func goals() {
-        var s = full()
-        s.kcalGoal = 0
-        #expect(content(.calories, s) == .metric(HomeScreenWidgetMetric(value: 1200, unit: .kcal)))
-        let over = HomeScreenWidgetMetric(value: 2500, goal: 2000, unit: .kcal)
-        #expect(over.progress == 1 && over.remaining == 0)
-        #expect(HomeScreenWidgetMetric(value: 500, goal: 2000, unit: .kcal).remaining == 1500)
-    }
-
-    @Test("trend, next workout, fasting and quick log")
-    func shapes() {
+    @Test("the reading is exactly the in-app widget's, from the same inputs")
+    func sameAsInApp() {
         let s = full()
-        #expect(content(.weightTrend) == .trend(points: s.weightTrend ?? [], changeKg: -1.5))
-        #expect(content(.nextWorkout) == .event(s.nextWorkouts![0]))
-        #expect(content(.fastTimer) == .fastIdle(targetMinutes: 960))
-        #expect(content(.quickLog) == .quickLog(HomeWidgetQuickLog(water: true, meal: true, weight: true, fast: true)))
-        var running = s
-        let active = WidgetFasting.Active(startedAt: at(2026, 9, 30, 8), targetMinutes: 960)
-        running.fasting = WidgetFasting(active: active, nextTargetMinutes: 960)
-        #expect(content(.fastTimer, running) == .fastRunning(active))
+        for kind in HomeScreenWidgetKind.allCases where kind != .quickLog {
+            let inApp = HomeWidgetReading.make(kind.homeCard, HomeWidgetInputs(snapshot: s, now: now))
+            #expect(content(kind, s) == .reading(inApp), "\(kind)")
+        }
     }
 
-    @Test("nothing yet: empty, not zero")
+    @Test("the snapshot feeds every widget: numbers with goals")
+    func numbers() {
+        #expect(reading(.calories)?.value == 1200 && reading(.calories)?.goal == 2000)
+        #expect(reading(.protein)?.value == 90 && reading(.protein)?.goal == 150)
+        #expect(reading(.water)?.value == 3 && reading(.water)?.goal == 8)
+        #expect(reading(.sleep)?.value == 7.5 && reading(.sleep)?.goal == 8)
+        #expect(reading(.lastNight)?.value == 7.5)
+        #expect(reading(.lastNight)?.date == at(2026, 9, 30, 6, 30).addingTimeInterval(-450 * 60))
+        #expect(reading(.weight)?.value == 74.5)
+        #expect(reading(.weightTrend)?.change == -1.5)
+        #expect(reading(.steps)?.value == 6500)
+        #expect(reading(.activeEnergy)?.value == 410)
+        #expect(reading(.heartRate)?.value == 62)
+        #expect(reading(.streak)?.value == 4)
+        #expect(reading(.todayWorkouts)?.value == 1)
+        #expect(reading(.todaySchedule)?.value == 2 && reading(.todaySchedule)?.goal == 5)
+        #expect(reading(.nextWorkout)?.text == "Legs")
+        #expect(reading(.insights)?.text == "Sleep more")
+    }
+
+    @Test("fasting: idle says not fasting; running shows elapsed toward the goal")
+    func fasting() {
+        #expect(reading(.fastTimer)?.empty == .notFasting)
+        var running = full()
+        running.fasting = WidgetFasting(active: .init(startedAt: at(2026, 9, 30, 8), targetMinutes: 960),
+                                        nextTargetMinutes: 960)
+        let r = reading(.fastTimer, running)
+        #expect(r?.value == 240 && r?.goal == 960 && r?.date == at(2026, 9, 30, 8))
+    }
+
+    @Test("nothing yet: a clean message, not zero")
     func empty() {
         var s = full()
-        s.steps = nil; s.weightKg = nil; s.weightTrend = [s.weightTrend![0]]; s.nextWorkouts = []
-        s.lastNightMinutes = nil
-        for kind in [HomeScreenWidgetKind.steps, .weight, .weightTrend, .nextWorkout, .sleep, .lastNight] {
-            #expect(content(kind, s) == .empty, "\(kind)")
-        }
+        s.steps = nil; s.activeEnergyKcal = nil; s.weightKg = nil; s.weightTrend = nil; s.nextWorkouts = []
+        s.lastNightMinutes = nil; s.lastNightEndedAt = nil; s.insight = nil
+        #expect(reading(.steps, s)?.empty == .noData)
+        #expect(reading(.activeEnergy, s)?.empty == .noData)
+        #expect(reading(.weight, s)?.empty == .noData)
+        #expect(reading(.weightTrend, s)?.empty == .noWeighIns)
+        #expect(reading(.nextWorkout, s)?.empty == .nothingPlanned)
+        #expect(reading(.lastNight, s)?.empty == .noData)
+        #expect(reading(.insights, s)?.empty == .noData)
+        s.healthConnected = false
+        #expect(reading(.steps, s)?.empty == .connectHealth)
         #expect(content(.calories, nil) == .noSnapshot)
+    }
+
+    @Test("an older snapshot (no new fields) still reads, with the new widgets empty")
+    func olderSnapshot() {
+        let old = WidgetSnapshot(todayKcal: 500, kcalGoal: 2000, workoutStreak: 2, updatedAt: now)
+        #expect(content(.calories, old).reading?.value == 500)
+        #expect(content(.weight, old).reading?.empty == .noData)
+        #expect(content(.steps, old).reading?.empty == .connectHealth)
     }
 
     @Test("a hidden area blanks its kinds; water off blanks water")
     func hiddenAreas() {
-        let s = full(hidden: [.meals, .sleep, .bodyWeight, .workouts])
+        let s = full(hidden: [.meals, .sleep, .bodyWeight, .workouts, .schedule, .insights])
         for kind in [HomeScreenWidgetKind.calories, .protein, .carbs, .fat, .sleep, .lastNight,
-                     .weight, .weightTrend, .nextWorkout, .todayWorkouts, .streak] {
+                     .weight, .weightTrend, .nextWorkout, .todayWorkouts, .streak, .todaySchedule, .insights] {
             #expect(content(kind, s) == .hidden, "\(kind)")
         }
         #expect(content(.steps, s) != .hidden)
         var noWater = full()
         noWater.waterGlasses = nil
         #expect(content(.water, noWater) == .hidden)
+        #expect(content(.fastTimer, full(fasting: nil)) == .hidden)
         // Quick log keeps only what applies; with nothing left it is hidden.
         #expect(content(.quickLog, s) == .quickLog(HomeWidgetQuickLog(water: true, meal: false, weight: false, fast: true)))
         var bare = full(hidden: [.meals, .bodyWeight], fasting: nil)
@@ -239,25 +276,14 @@ struct HomeScreenContentTests {
         #expect(content(.quickLog, bare) == .hidden)
     }
 
-    @Test("Pro: the fasting timer needs fasting; large needs Custom Home")
+    @Test("Pro: the fasting timer needs fasting; sizes are free")
     func pro() {
-        // Flags on, subscription on: what the app shared decides.
         #expect(content(.fastTimer, unlocked: ["customHome"]) == .locked(.fasting))
-        #expect(content(.calories, family: .large, unlocked: ["fasting"]) == .locked(.customHome))
-        #expect(content(.calories, family: .large, unlocked: allPro) == content(.calories))
-        // Subscription off: the flag alone decides.
-        #expect(content(.fastTimer, unlocked: nil, subscription: false) == .fastIdle(targetMinutes: 960))
-        // Flags off: hidden, never a Pro note for something not on sale.
+        #expect(content(.fastTimer, unlocked: nil, subscription: false) == content(.fastTimer))
         #expect(content(.fastTimer, flags: false) == .hidden)
-        #expect(content(.calories, family: .large, flags: false) == .hidden)
-        // Small and medium never need Pro.
+        // As in the app (sizes aren't Pro), every size draws the same reading.
+        #expect(content(.calories, family: .large, unlocked: nil, flags: false) == content(.calories))
         #expect(content(.calories, family: .medium, unlocked: nil, flags: false) == content(.calories))
-    }
-
-    @Test("the shipped flags: the fasting timer and large stay hidden")
-    func shippedFlags() {
-        let shipped = HomeScreenWidgetKind.fastTimer.content(snapshot: full(), at: now, unlocked: allPro)
-        #expect(shipped == (ProFeature.fasting.isFlagOn ? .fastIdle(targetMinutes: 960) : .hidden))
     }
 
     @Test("a fast the user has no access to is never offered in quick log")
@@ -286,28 +312,14 @@ struct HomeScreenGateTests {
         }
     }
 
-    @Test("on: small and medium free; Lock Screen only for the key metrics")
+    @Test("on: small, medium and large free; Lock Screen only for the key metrics")
     func familiesWhenOn() {
         let calories = HomeScreenWidgetGate.families(
             .calories, enabled: true, unlocked: [], subscriptionEnabled: true, flagOn: { _ in true })
-        #expect(calories.prefix(2) == [.small, .medium])
-        #expect(calories.contains(.circular) && calories.contains(.rectangular) && calories.contains(.inline))
-        #expect(!calories.contains(.large))               // large is Pro Custom Home
+        #expect(calories == [.small, .medium, .large, .circular, .rectangular, .inline])
         let carbs = HomeScreenWidgetGate.families(
             .carbs, enabled: true, unlocked: [], subscriptionEnabled: true, flagOn: { _ in true })
-        #expect(carbs == [.small, .medium])
-    }
-
-    @Test("large follows Pro Custom Home with the ProFeatures rule")
-    func large() {
-        func families(_ unlocked: Set<String>?, subscription: Bool, flags: Bool) -> [HomeWidgetFamily] {
-            HomeScreenWidgetGate.families(.carbs, enabled: true, unlocked: unlocked,
-                                          subscriptionEnabled: subscription, flagOn: { _ in flags })
-        }
-        #expect(families(["customHome"], subscription: true, flags: true).contains(.large))
-        #expect(!families(["fasting"], subscription: true, flags: true).contains(.large))
-        #expect(families(nil, subscription: false, flags: true).contains(.large))
-        #expect(!families(allPro, subscription: false, flags: false).contains(.large))
+        #expect(carbs == [.small, .medium, .large])
     }
 
     @Test("the fasting timer leaves the gallery while its Pro flag is off, stays while only locked")

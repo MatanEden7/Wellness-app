@@ -30,6 +30,12 @@ public enum WidgetSnapshotBuilder {
         /// and the planned length of the next one. nil = fasting off.
         public var fastingActive: FastingSession?
         public var fastingNextTargetMinutes: Int?
+        /// Apple Health: connected, and today's summary.
+        public var healthConnected: Bool
+        public var activeEnergyKcal: Double?
+        public var heartRate: Double?
+        /// The top insight, already in words.
+        public var insight: String?
 
         public init(
             meals: [Meal] = [], sessions: [WorkoutSession] = [], sleep: [SleepEntry] = [],
@@ -37,13 +43,17 @@ public enum WidgetSnapshotBuilder {
             targets: EffectiveTargets,
             water: [WaterDay] = [], waterGoal: Int? = nil,
             steps: Int? = nil, weights: [BodyWeightEntry] = [], sleepGoalHours: Double? = nil,
-            fastingActive: FastingSession? = nil, fastingNextTargetMinutes: Int? = nil
+            fastingActive: FastingSession? = nil, fastingNextTargetMinutes: Int? = nil,
+            healthConnected: Bool = false, activeEnergyKcal: Double? = nil, heartRate: Double? = nil,
+            insight: String? = nil
         ) {
             self.meals = meals; self.sessions = sessions; self.sleep = sleep
             self.upcoming = upcoming; self.targets = targets
             self.water = water; self.waterGoal = waterGoal
             self.steps = steps; self.weights = weights; self.sleepGoalHours = sleepGoalHours
             self.fastingActive = fastingActive; self.fastingNextTargetMinutes = fastingNextTargetMinutes
+            self.healthConnected = healthConnected; self.activeEnergyKcal = activeEnergyKcal
+            self.heartRate = heartRate; self.insight = insight
         }
     }
 
@@ -86,7 +96,13 @@ public enum WidgetSnapshotBuilder {
                     active: input.fastingActive.flatMap { $0.isActive
                         ? WidgetFasting.Active(startedAt: $0.startedAt, targetMinutes: $0.targetMinutes) : nil },
                     nextTargetMinutes: next)
-            }
+            },
+            healthConnected: input.healthConnected,
+            activeEnergyKcal: input.healthConnected ? input.activeEnergyKcal : nil,
+            heartRate: input.healthConnected ? input.heartRate : nil,
+            todayEventsDone: (input.upcoming[today] ?? []).filter { $0.status == .completed }.count,
+            todayEventsTotal: (input.upcoming[today] ?? []).count,
+            insight: input.insight
         )
     }
 

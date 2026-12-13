@@ -513,7 +513,7 @@ configured the way built-in ones can.
 | H4 Pages and widget settings | Up to 3 Home pages, swipe between them, page dots; first page = "Today"; rename pages ("Training", "Food"). Per-widget settings: show what's left to the goal, hide the trend line | **Pro** | `proCustomHome` |
 | H5 Widgets you configure | The iOS widgets get an edit menu (AppIntent configuration): pick which numbers the Today widget shows; a new "My stats" widget (small/medium/large) where the user picks up to 4 stats | **Pro** (configuration) — the existing widgets stay free, unchanged | `proCustomHome` |
 | H6 Interactive widget buttons | "+1 glass", "Weigh in", "Mark done" buttons right on the widget (iOS 17 interactive widgets) | **Free** | `showsHomeEditor` |
-| H7 Home widgets on the iPhone | Every Home widget (calories, protein, carbs, fat, water, steps, sleep, weight, weight trend, next workout, today's workouts, streak, last night, fasting timer, quick log) as its own iOS Home Screen widget, small / medium / large; the key ones (calories ring, protein, water, steps, fasting timer, next workout, streak) on the Lock Screen too. Buttons where they fit: +1 glass, start / stop fast, quick log | **Free** small / medium and Lock Screen; **Pro** large (follows H3); fasting timer follows `proFasting` | `showsHomeEditor` (+ `proCustomHome`, `proFasting`) |
+| H7 Home widgets on the iPhone | Every single-metric Home widget (19: calories, protein, carbs, fat, water, today's plan, next workout, fasting timer, workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart rate, insights, quick log) as its own iOS Home Screen widget, small / medium / large, drawn with the in-app widget's view; the key ones (calories ring, protein, water, steps, fasting timer, next workout, streak) on the Lock Screen too. Buttons where they fit: +1 glass, start / stop fast, quick log | **Free** (sizes are free, as in the app); fasting timer follows `proFasting` | `showsHomeEditor` (+ `proFasting`) |
 
 **Why this split.** Arranging your own Home is now basic iPhone behaviour, so charging for
 it would feel like a nag and hurt reviews — the free core (any widget, rows, widths, big,
@@ -580,8 +580,9 @@ kind picker: each kind is findable in the iOS gallery by its own name, and the g
 preview shows that kind. Rules as built:
 - Not in the gallery while `showsHomeEditor` is off; the fasting timer only while
   `proFasting` is on (locked users see it with a "part of Pro" note, as in the app's gallery).
-- Large only with Pro Custom Home — sizes beyond small/medium are Pro in the app too (H3).
-  If Pro lapses, a placed large widget shows the Pro note.
+- Small / medium / large are the in-app ½, full and big layouts, all free — sizes are free
+  in the app since the 2026-12-14 redesign (`HomeScreenWidgetKind.largeIsPro` = false keeps
+  the switch).
 - A hidden "What to show" area (or water off) leaves its widgets placed but saying
   "turned off"; iOS can't remove a placed widget.
 - Before the app has written any data the gallery shows sample numbers; a placed widget
@@ -589,8 +590,10 @@ preview shows that kind. Rules as built:
 - Taps (+1 glass, start / stop fast) show on the widget at once and reach the app's data
   when it next opens; meal and weigh-in open the app.
 - Kind ids (`Home.<id>`) are stable: renaming one blanks placed widgets.
-- Not yet: the views are the extension's own until the shared Home widget views land, so
-  the in-app and Home Screen widgets match in content but not yet pixel for pixel.
+- The numbers are the in-app widget's own reading from the snapshot (one test checks every
+  kind against `HomeWidgetReading.make`); the insight is worded by the app, in its language.
+- Per-widget settings (Pro: show what's left, hide the trend) aren't on the Home Screen yet:
+  that needs an App Intent configuration per kind.
 
 ## Dropped
 

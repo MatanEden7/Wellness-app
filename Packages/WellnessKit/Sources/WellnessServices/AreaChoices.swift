@@ -180,6 +180,8 @@ public extension AreaChoices {
             s.nextWorkouts = nil; s.todayWorkoutsDone = nil; s.todayWorkoutsPlanned = nil
         }
         if !sleep { s.lastNightMinutes = nil; s.lastNightEndedAt = nil }
+        if !schedule { s.todayEventsDone = nil; s.todayEventsTotal = nil }
+        if !insights { s.insight = nil }
         if !bodyWeight { s.weightKg = nil; s.weightRecordedAt = nil; s.weightTrend = nil }
         return s
     }

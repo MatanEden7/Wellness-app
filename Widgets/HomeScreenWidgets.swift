@@ -4,16 +4,19 @@ import SwiftUI
 import WidgetKit
 import WellnessModels
 import WellnessServices
+import WellnessWidgetsUI
 
 // Every in-app Home widget as an iOS Home Screen widget (§25), and the key metrics on
 // the Lock Screen. One WidgetKit kind per Home widget, so each shows in the iOS
 // widget gallery under its own name and description. What each shows comes from
-// `HomeScreenWidgetKind.content` (WellnessServices, unit-tested); this file only draws.
+// `HomeScreenWidgetKind.content` (WellnessServices, unit-tested) — the in-app widget's
+// own reading — and small / medium / large draw it with the in-app widget's view
+// (`HomeWidgetView`, WellnessWidgetsUI), so both look the same.
 //
 // Gating: `HomeScreenWidgetGate.families` — no families (so not in the gallery) while
-// `ReleaseScope.showsHomeEditor` is off; the fasting timer needs its Pro feature's flag;
-// large needs Pro Custom Home. A placed widget whose feature lapses draws its
-// "turned off" or "part of Pro" state instead of vanishing.
+// `ReleaseScope.showsHomeEditor` is off; the fasting timer needs its Pro feature's flag.
+// A placed widget whose feature lapses draws its "turned off" or "part of Pro" state
+// instead of vanishing.
 
 // MARK: - Kinds as types (a `Widget` needs `init()`, so one tag type per kind)
 
@@ -26,15 +29,19 @@ enum ProteinKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .protein
 enum CarbsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .carbs } }
 enum FatKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .fat } }
 enum WaterKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .water } }
-enum StepsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .steps } }
-enum SleepKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .sleep } }
-enum WeightKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .weight } }
-enum WeightTrendKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .weightTrend } }
+enum TodayScheduleKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .todaySchedule } }
 enum NextWorkoutKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .nextWorkout } }
+enum FastTimerKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .fastTimer } }
 enum TodayWorkoutsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .todayWorkouts } }
 enum StreakKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .streak } }
+enum SleepKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .sleep } }
 enum LastNightKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .lastNight } }
-enum FastTimerKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .fastTimer } }
+enum WeightKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .weight } }
+enum WeightTrendKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .weightTrend } }
+enum StepsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .steps } }
+enum ActiveEnergyKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .activeEnergy } }
+enum HeartRateKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .heartRate } }
+enum InsightsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .insights } }
 enum QuickLogKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .quickLog } }
 
 // MARK: - Families
@@ -68,7 +75,7 @@ extension HomeWidgetFamily {
 struct HomeKindEntry: TimelineEntry {
     let date: Date
     let kind: HomeScreenWidgetKind
-    let content: HomeWidgetContent
+    let content: HomeScreenWidgetContent
 
     static func at(_ date: Date, kind: HomeScreenWidgetKind, family: HomeWidgetFamily) -> HomeKindEntry {
         let snapshot = WidgetSnapshotStore.loadResolved(at: date)
@@ -99,16 +106,20 @@ struct HomeKindProvider: TimelineProvider {
         let now = Date.now
         let family = HomeWidgetFamily(context.family)
         var dates = WidgetSnapshotStore.timelineDates(from: now)
-        // A fast reaching its goal, or the next workout starting, changes what shows.
         if let snapshot = WidgetSnapshotStore.loadResolved(at: now) {
-            if let end = snapshot.fasting?.active?.targetEnd, end > now { dates.append(end) }
+            // A running fast: the elapsed time steps every 10 minutes for 3 hours, and
+            // once more when it reaches its goal.
+            if kind == .fastTimer, let active = snapshot.fasting?.active {
+                dates += (1...18).map { now.addingTimeInterval(Double($0) * 600) }
+                if active.targetEnd > now { dates.append(active.targetEnd) }
+            }
+            // The next workout starting changes what shows.
             if let start = snapshot.nextWorkouts?.first?.scheduledAt, start > now {
                 dates.append(start.addingTimeInterval(1))
             }
         }
         let entries = Set(dates).sorted().map { HomeKindEntry.at($0, kind: kind, family: family) }
-        let nextUpdate = now.addingTimeInterval(15 * 60)
-        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
     }
 }
 
@@ -128,6 +139,8 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         .configurationDisplayName(Text(kind.galleryName))
         .description(Text(kind.galleryDescription))
         .supportedFamilies(families(kind))
+        // The shared widget view pads itself like the in-app widget (11–14 pt).
+        .contentMarginsDisabled()
     }
 
     private func families(_ kind: HomeScreenWidgetKind) -> [WidgetFamily] {
@@ -146,12 +159,13 @@ struct HomeWidgetBackground: View {
         case .accessoryCircular, .accessoryRectangular, .accessoryInline:
             Color.clear
         default:
+            // The in-app widget's surface (`HomeWidgetPalette.standard`).
             Rectangle().fill(.fill.tertiary)
         }
     }
 }
 
-// MARK: - Copy and style per kind
+// MARK: - Gallery copy
 
 extension HomeScreenWidgetKind {
     /// The name in the iOS widget gallery.
@@ -162,15 +176,19 @@ extension HomeScreenWidgetKind {
         case .carbs: "Carbs"
         case .fat: "Fat"
         case .water: "Water"
-        case .steps: "Steps"
-        case .sleep: "Sleep"
-        case .weight: "Weight"
-        case .weightTrend: "Weight trend"
+        case .todaySchedule: "Today's plan"
         case .nextWorkout: "Next workout"
+        case .fastTimer: "Fasting timer"
         case .todayWorkouts: "Today's workouts"
         case .streak: "Streak"
+        case .sleep: "Sleep"
         case .lastNight: "Last night"
-        case .fastTimer: "Fasting timer"
+        case .weight: "Weight"
+        case .weightTrend: "Weight trend"
+        case .steps: "Steps"
+        case .activeEnergy: "Active energy"
+        case .heartRate: "Heart rate"
+        case .insights: "Insights"
         case .quickLog: "Quick log"
         }
     }
@@ -183,119 +201,46 @@ extension HomeScreenWidgetKind {
         case .carbs: "Carbs eaten today."
         case .fat: "Fat eaten today."
         case .water: "Glasses of water today, with a button to add one."
-        case .steps: "Today's steps from Apple Health."
+        case .todaySchedule: "How much of today's plan is done."
+        case .nextWorkout: "Your next planned workout."
+        case .fastTimer: "Your fast as it runs, with start and stop."
+        case .todayWorkouts: "Workouts done today."
+        case .streak: "Days in a row with a workout."
         case .sleep: "How long you slept, against your goal."
+        case .lastNight: "Last night's sleep at a glance."
         case .weight: "Your latest weigh-in."
         case .weightTrend: "Your weight over the last 30 days."
-        case .nextWorkout: "Your next planned workout."
-        case .todayWorkouts: "Workouts done today out of those planned."
-        case .streak: "Days in a row with a workout."
-        case .lastNight: "Last night's sleep at a glance."
-        case .fastTimer: "Your fast as it runs, with start and stop."
+        case .steps: "Today's steps from Apple Health."
+        case .activeEnergy: "Active energy burned today, from Apple Health."
+        case .heartRate: "Your latest heart rate from Apple Health."
+        case .insights: "Your top insight from the last weeks."
         case .quickLog: "Log water, a meal, your weight or a fast in one tap."
         }
     }
 
-    var icon: String {
-        switch self {
-        case .calories: "flame.fill"
-        case .protein: "fish.fill"
-        case .carbs: "leaf.fill"
-        case .fat: "drop.halffull"
-        case .water: "drop.fill"
-        case .steps: "figure.walk"
-        case .sleep: "moon.zzz.fill"
-        case .weight: "scalemass.fill"
-        case .weightTrend: "chart.line.uptrend.xyaxis"
-        case .nextWorkout: "figure.strengthtraining.traditional"
-        case .todayWorkouts: "dumbbell.fill"
-        case .streak: "flame"
-        case .lastNight: "bed.double.fill"
-        case .fastTimer: "timer"
-        case .quickLog: "plus.circle.fill"
-        }
-    }
-
-    var tint: Color {
-        switch self {
-        case .calories, .streak: .orange
-        case .protein: .red
-        case .carbs: .yellow
-        case .fat: .pink
-        case .water: .cyan
-        case .steps: .green
-        case .sleep, .lastNight: .indigo
-        case .weight, .weightTrend: .purple
-        case .nextWorkout, .todayWorkouts: .blue
-        case .fastTimer: .teal
-        case .quickLog: .accentColor
-        }
-    }
+    var icon: String { HomeWidgetCopy.icon(homeCard) }
+    var accent: Color { HomeWidgetPalette.defaultAccent(homeCard.category) }
 }
 
 // MARK: - Numbers
 
-/// A metric's number with its unit, localized ("1,240 kcal", "7.5 h", "3 of 8").
-struct MetricText: View {
-    let metric: HomeScreenWidgetMetric
-    var compact = false
-
-    var body: some View {
-        switch metric.unit {
-        case .kcal: Text("\(Int(metric.value.rounded())) kcal")
-        case .grams: Text("\(Int(metric.value.rounded())) g")
-        case .glasses:
-            if let goal = metric.goal, !compact {
-                Text("\(Int(metric.value)) of \(Int(goal)) glasses")
-            } else {
-                Text("\(Int(metric.value)) glasses")
-            }
-        case .steps: Text("\(Int(metric.value)) steps")
-        case .hours: Text("\(metric.value.formatted(.number.precision(.fractionLength(1)))) h")
-        case .kg: Text("\(metric.value.formatted(.number.precision(.fractionLength(1)))) kg")
-        case .days: Text("\(Int(metric.value)) days")
-        case .workouts:
-            if let goal = metric.goal, !compact {
-                Text("\(Int(metric.value)) of \(Int(goal)) workouts")
-            } else {
-                Text("\(Int(metric.value)) workouts")
-            }
+extension HomeWidgetReading {
+    /// The value as the widgets write it: h:mm for a fast, one decimal for hours and kg.
+    var valueText: String {
+        let v = value ?? 0
+        if unit == .duration {
+            let minutes = Int(v)
+            return "\(minutes / 60):" + String(format: "%02d", minutes % 60)
         }
+        return v.formatted(.number.precision(.fractionLength(unit.decimals)))
     }
-}
 
-/// The bare number, for rings and the Lock Screen circle.
-struct MetricNumber: View {
-    let metric: HomeScreenWidgetMetric
-
-    var body: some View {
-        switch metric.unit {
-        case .hours, .kg: Text(metric.value.formatted(.number.precision(.fractionLength(1))))
-        case .steps where metric.value >= 10_000:
-            Text((metric.value / 1000).formatted(.number.precision(.fractionLength(0))) + "K")
-        default: Text(Int(metric.value.rounded()).formatted())
-        }
+    /// The value with its localized unit ("1,240 kcal").
+    var valueWithUnit: String {
+        [valueText, HomeWidgetCopy.unit(unit, value: value)].compactMap { $0 }.joined(separator: " ")
     }
-}
 
-/// "320 left" / "Goal reached" under a metric with a goal.
-struct MetricGoalLine: View {
-    let metric: HomeScreenWidgetMetric
-
-    var body: some View {
-        if let remaining = metric.remaining, let goal = metric.goal {
-            if remaining <= 0 {
-                Text("Goal reached")
-            } else {
-                switch metric.unit {
-                case .kcal: Text("\(Int(remaining.rounded())) kcal left")
-                case .grams: Text("\(Int(remaining.rounded())) g left")
-                case .hours: Text("Goal \(goal.formatted(.number.precision(.fractionLength(0...1)))) h")
-                default: Text("Goal \(Int(goal))")
-                }
-            }
-        }
-    }
+    var isRunningFast: Bool { unit == .duration && empty == nil && date != nil }
 }
 
 // MARK: - The view
@@ -314,197 +259,71 @@ struct HomeKindWidgetView: View {
     }
 }
 
-/// Small, medium and large.
+/// Small, medium and large: the in-app widget (`HomeWidgetView`) at the matching layout
+/// — small = ½, medium = full, large = big — with the widget's buttons under it.
 struct HomeKindSystemView: View {
     let entry: HomeKindEntry
     let family: HomeWidgetFamily
-    @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var kind: HomeScreenWidgetKind { entry.kind }
+    private var width: HomeWidgetWidth { family == .small ? .half : .full }
+    private var big: Bool { family == .large }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: family == .small ? 6 : 10) {
-            header
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private var header: some View {
-        Label {
-            Text(kind.galleryName)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        } icon: {
-            Image(systemName: kind.icon)
-                .foregroundStyle(kind.tint)
-                .widgetAccentable()
-        }
-        .font(.caption.bold())
-        .foregroundStyle(.secondary)
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch entry.content {
-        case .metric(let metric): metricView(metric)
-        case .trend(let points, let change): trendView(points, change: change)
-        case .event(let event): eventView(event)
-        case .fastRunning(let active): fastRunningView(active)
-        case .fastIdle(let minutes): fastIdleView(minutes)
-        case .quickLog(let log): QuickLogButtons(log: log, family: family)
-        case .empty: note("No data yet", icon: kind.icon)
-        case .hidden: note("Turned off in What to show", icon: "eye.slash")
-        case .locked: note("Part of Pro", icon: "lock.fill")
-        case .noSnapshot: note("Open the app to get started", icon: "arrow.up.forward.app")
-        }
-    }
-
-    // A number toward its goal: a ring in small, a bar beside the numbers otherwise.
-    @ViewBuilder
-    private func metricView(_ metric: HomeScreenWidgetMetric) -> some View {
-        if family == .small, let progress = metric.progress {
-            VStack(alignment: .leading, spacing: 4) {
-                ZStack {
-                    Circle().stroke(kind.tint.opacity(renderingMode == .fullColor ? 0.2 : 0.35), lineWidth: 8)
-                    Circle().trim(from: 0, to: progress)
-                        .stroke(kind.tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .widgetAccentable()
-                    MetricNumber(metric: metric)
-                        .font(.title3.bold())
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
-                        .padding(10)
+        Group {
+            switch entry.content {
+            case .reading(let reading):
+                HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
+                    accessory(reading)
                 }
-                .frame(maxWidth: .infinity)
-                HStack(spacing: 4) {
-                    MetricGoalLine(metric: metric)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    if kind == .water {
-                        Button(intent: AddWaterGlassIntent()) {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.title3)
-                                .foregroundStyle(.cyan)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Add a glass of water"))
-                    }
+            case .quickLog(let log):
+                HomeWidgetView(kind: .quickLog, reading: HomeWidgetReading(), width: width, big: big) {
+                    QuickLogButtons(log: log, family: family)
                 }
-                .frame(maxWidth: .infinity)
+            case .hidden: note("Turned off in What to show", icon: "eye.slash")
+            case .locked: note("Part of Pro", icon: "lock.fill")
+            case .noSnapshot: note("Open the app to get started", icon: "arrow.up.forward.app")
             }
-        } else {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    MetricText(metric: metric)
-                        .font(family == .large ? .largeTitle.bold() : .title.bold())
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .widgetAccentable()
-                    if let progress = metric.progress {
-                        ProgressView(value: progress)
-                            .tint(kind.tint)
-                        MetricGoalLine(metric: metric)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    if family == .large { Spacer(minLength: 0) }
-                }
-                if kind == .water, family != .small {
+        }
+        // The widget's own surface is the container background.
+        .environment(\.homeWidgetPalette, HomeWidgetPalette(background: Color.clear))
+    }
+
+    @ViewBuilder
+    private func accessory(_ reading: HomeWidgetReading) -> some View {
+        switch kind {
+        case .water:
+            if family == .small {
+                HStack {
                     Spacer(minLength: 0)
-                    AddWaterButton()
-                        .fixedSize()
+                    Button(intent: AddWaterGlassIntent()) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(kind.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Add a glass of water"))
                 }
+            } else {
+                AddWaterButton()
             }
-        }
-    }
-
-    @ViewBuilder
-    private func trendView(_ points: [WidgetWeightPoint], change: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let last = points.last {
-                Text("\(last.kg.formatted(.number.precision(.fractionLength(1)))) kg")
-                    .font(family == .small ? .title3.bold() : .title2.bold())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .widgetAccentable()
-            }
-            Text("\(change.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always()))) kg in 30 days")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Chart(Array(points.enumerated()), id: \.offset) { item in
-                LineMark(x: .value("Date", item.element.date), y: .value("kg", item.element.kg))
-                    .interpolationMethod(.monotone)
-                    .foregroundStyle(kind.tint)
-            }
-            .chartXAxis(family == .large ? .automatic : .hidden)
-            .chartYAxis(family == .small ? .hidden : .automatic)
-            .chartYScale(domain: .automatic(includesZero: false))
-            .widgetAccentable()
-        }
-    }
-
-    private func eventView(_ event: WidgetEvent) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(event.title)
-                .font(family == .small ? .headline : .title3.bold())
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .widgetAccentable()
-            Text(event.scheduledAt, format: .dateTime.weekday(.abbreviated).hour().minute())
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-    }
-
-    private func fastRunningView(_ active: WidgetFasting.Active) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(active.startedAt, style: .timer)
-                .font(family == .small ? .title2.bold() : .largeTitle.bold())
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .widgetAccentable()
-            ProgressView(timerInterval: active.startedAt...max(active.targetEnd, active.startedAt.addingTimeInterval(60)),
-                         countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                .tint(kind.tint)
-            Text("Goal \(active.targetMinutes / 60) h")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            ToggleFastButton(running: true)
-        }
-    }
-
-    private func fastIdleView(_ minutes: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Not fasting")
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text("Next fast: \(minutes / 60) h")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
-            ToggleFastButton(running: false)
+        case .fastTimer:
+            ToggleFastButton(running: reading.isRunningFast)
+        default:
+            EmptyView()
         }
     }
 
     private func note(_ text: LocalizedStringKey, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            Label {
+                Text(kind.galleryName).lineLimit(1).minimumScaleFactor(0.7)
+            } icon: {
+                Image(systemName: kind.icon).foregroundStyle(kind.accent).widgetAccentable()
+            }
+            .font(.caption.bold())
+            .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
             Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(.secondary)
@@ -514,6 +333,8 @@ struct HomeKindSystemView: View {
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(HomeWidgetMetrics.padding(width))
     }
 }
 
@@ -547,7 +368,7 @@ struct ToggleFastButton: View {
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.capsule)
-        .tint(.teal)
+        .tint(HomeScreenWidgetKind.fastTimer.accent)
     }
 }
 
@@ -597,12 +418,14 @@ struct QuickLogButtons: View {
             Button(intent: AddWaterGlassIntent()) { tileLabel("+1 glass", "drop.fill", .cyan) }
                 .buttonStyle(.plain)
         case .fast:
-            Button(intent: ToggleFastIntent()) { tileLabel("Fast", "timer", .teal) }
+            Button(intent: ToggleFastIntent()) { tileLabel("Fast", "timer", HomeScreenWidgetKind.fastTimer.accent) }
                 .buttonStyle(.plain)
         case .meal:
-            Link(destination: WellnessDeepLink.newMeal.url) { tileLabel("Meal", "fork.knife", .orange) }
+            Link(destination: WellnessDeepLink.newMeal.url) { tileLabel("Meal", "fork.knife", .green) }
         case .weight:
-            Link(destination: WellnessDeepLink.weighIn.url) { tileLabel("Weigh in", "scalemass", .purple) }
+            Link(destination: WellnessDeepLink.weighIn.url) {
+                tileLabel("Weigh in", "scalemass", HomeScreenWidgetKind.weight.accent)
+            }
         }
     }
 
@@ -626,57 +449,55 @@ private extension Array {
 
 // MARK: - Lock Screen
 
+private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
+    guard let start = reading.date else { return nil }
+    let minutes = max(reading.goal ?? 60, 1)
+    return start...start.addingTimeInterval(minutes * 60)
+}
+
 struct HomeKindCircular: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        switch entry.content {
-        case .metric(let metric):
-            if let progress = metric.progress {
+        if let reading = entry.content.reading, reading.empty == nil {
+            if reading.isRunningFast, let range = fastRange(reading) {
+                ProgressView(timerInterval: range, countsDown: false) {
+                    Image(systemName: entry.kind.icon)
+                }
+                .progressViewStyle(.circular)
+                .widgetAccentable()
+            } else if entry.kind == .nextWorkout, let date = reading.date {
+                badge {
+                    Text(date, format: .dateTime.hour().minute())
+                        .font(.caption2.bold())
+                }
+            } else if let progress = reading.progress {
                 Gauge(value: progress) {
                     Image(systemName: entry.kind.icon)
                 } currentValueLabel: {
-                    MetricNumber(metric: metric).minimumScaleFactor(0.5)
+                    Text(reading.valueText).minimumScaleFactor(0.5)
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
                 .widgetAccentable()
             } else {
-                ZStack {
-                    AccessoryWidgetBackground()
-                    VStack(spacing: 0) {
-                        Image(systemName: entry.kind.icon).font(.caption).widgetAccentable()
-                        MetricNumber(metric: metric)
-                            .font(.headline)
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
-                    }
-                    .padding(4)
-                }
+                badge { Text(reading.valueText).font(.headline) }
             }
-        case .fastRunning(let active):
-            ProgressView(timerInterval: active.startedAt...max(active.targetEnd, active.startedAt.addingTimeInterval(60)),
-                         countsDown: false) {
-                Image(systemName: "timer")
-            }
-            .progressViewStyle(.circular)
-            .widgetAccentable()
-        case .event(let event):
-            ZStack {
-                AccessoryWidgetBackground()
-                VStack(spacing: 0) {
-                    Image(systemName: entry.kind.icon).font(.caption).widgetAccentable()
-                    Text(event.scheduledAt, format: .dateTime.hour().minute())
-                        .font(.caption2.bold())
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
-                }
-                .padding(4)
-            }
-        default:
+        } else {
             ZStack {
                 AccessoryWidgetBackground()
                 Image(systemName: entry.kind.icon).widgetAccentable()
             }
+        }
+    }
+
+    private func badge(@ViewBuilder _ value: () -> some View) -> some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Image(systemName: entry.kind.icon).font(.caption).widgetAccentable()
+                value().minimumScaleFactor(0.5).lineLimit(1)
+            }
+            .padding(4)
         }
     }
 }
@@ -694,38 +515,36 @@ struct HomeKindRectangular: View {
             .font(.caption.bold())
             .lineLimit(1)
             .widgetAccentable()
-            switch entry.content {
-            case .metric(let metric):
-                MetricText(metric: metric, compact: false)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let progress = metric.progress {
-                    ProgressView(value: progress)
-                }
-            case .event(let event):
-                Text(event.title).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
-                Text(event.scheduledAt, format: .dateTime.weekday(.abbreviated).hour().minute())
-                    .font(.caption)
-                    .lineLimit(1)
-            case .fastRunning(let active):
-                Text(active.startedAt, style: .timer)
-                    .font(.headline)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                ProgressView(timerInterval: active.startedAt...max(active.targetEnd, active.startedAt.addingTimeInterval(60)),
-                             countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            case .fastIdle:
-                Text("Not fasting").font(.headline).lineLimit(1)
-            case .locked:
-                Text("Part of Pro").font(.caption).lineLimit(1)
-            case .hidden:
-                Text("Turned off in What to show").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
-            default:
-                Text("No data yet").font(.caption).lineLimit(1)
-            }
+            content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch entry.content {
+        case .reading(let reading):
+            if let empty = reading.empty {
+                Text(HomeWidgetCopy.emptyMessage(empty)).font(.caption).lineLimit(2).minimumScaleFactor(0.7)
+            } else if reading.isRunningFast, let range = fastRange(reading) {
+                Text(range.lowerBound, style: .timer).font(.headline).monospacedDigit().lineLimit(1)
+                ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            } else if let text = reading.text {
+                Text(text).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
+                if let date = reading.date {
+                    Text(date, format: .dateTime.weekday(.abbreviated).hour().minute()).font(.caption).lineLimit(1)
+                }
+            } else {
+                Text(reading.valueWithUnit).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
+                if let progress = reading.progress { ProgressView(value: progress) }
+            }
+        case .locked:
+            Text("Part of Pro").font(.caption).lineLimit(1)
+        case .hidden:
+            Text("Turned off in What to show").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
+        case .quickLog, .noSnapshot:
+            Text("Open the app to get started").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
+        }
     }
 }
 
@@ -733,18 +552,17 @@ struct HomeKindInline: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        switch entry.content {
-        case .metric(let metric):
-            Label { MetricText(metric: metric, compact: true) } icon: { Image(systemName: entry.kind.icon) }
-        case .event(let event):
-            Label {
-                Text("\(event.title) \(event.scheduledAt.formatted(date: .omitted, time: .shortened))")
-            } icon: { Image(systemName: entry.kind.icon) }
-        case .fastRunning(let active):
-            Label { Text(active.startedAt, style: .timer) } icon: { Image(systemName: "timer") }
-        case .fastIdle:
-            Label("Not fasting", systemImage: "timer")
-        default:
+        if let reading = entry.content.reading, reading.empty == nil {
+            if reading.isRunningFast, let start = reading.date {
+                Label { Text(start, style: .timer) } icon: { Image(systemName: entry.kind.icon) }
+            } else if let text = reading.text {
+                Label {
+                    Text(reading.date.map { "\(text) \($0.formatted(date: .omitted, time: .shortened))" } ?? text)
+                } icon: { Image(systemName: entry.kind.icon) }
+            } else {
+                Label { Text(reading.valueWithUnit) } icon: { Image(systemName: entry.kind.icon) }
+            }
+        } else {
             Label { Text(entry.kind.galleryName) } icon: { Image(systemName: entry.kind.icon) }
         }
     }
@@ -752,20 +570,12 @@ struct HomeKindInline: View {
 
 // MARK: - Sample content (gallery placeholder and previews)
 
-extension HomeWidgetContent {
+extension HomeScreenWidgetContent {
     /// What a kind looks like in the gallery before the app has written a snapshot.
-    static func previewContent(_ kind: HomeScreenWidgetKind) -> HomeWidgetContent {
+    static func previewContent(_ kind: HomeScreenWidgetKind) -> HomeScreenWidgetContent {
         kind.content(snapshot: .sample, family: .small, at: WidgetSnapshot.sampleNow,
-                     unlocked: Set(ProFeature.allCases.map(\.rawValue)), subscriptionEnabled: false)
-            .sampleFallback(kind)
-    }
-
-    private func sampleFallback(_ kind: HomeScreenWidgetKind) -> HomeWidgetContent {
-        switch self {
-        case .hidden, .locked, .noSnapshot:
-            kind == .fastTimer ? .fastIdle(targetMinutes: 16 * 60) : self
-        default: self
-        }
+                     unlocked: Set(ProFeature.allCases.map(\.rawValue)), subscriptionEnabled: false,
+                     flagOn: { _ in true })
     }
 }
 
@@ -778,52 +588,55 @@ extension WidgetSnapshot {
             todayKcal: 1_240, kcalGoal: 2_100, todayProtein: 82, proteinGoal: 140,
             todayCarbs: 130, todayFat: 45, workoutStreak: 5, lastWorkoutDate: now,
             updatedAt: now, waterGlasses: 5, waterGoal: 8,
-            steps: 6_842, lastNightMinutes: 450, lastNightEndedAt: now, sleepGoalHours: 8,
+            steps: 6_842, lastNightMinutes: 450, lastNightEndedAt: now.addingTimeInterval(-5 * 3600), sleepGoalHours: 8,
             weightKg: 74.2, weightRecordedAt: now,
             weightTrend: (0..<8).map { WidgetWeightPoint(date: now.addingTimeInterval(Double($0 - 7) * 4 * 86_400),
                                                          kg: 75.6 - Double($0) * 0.2) },
-            nextWorkouts: [WidgetEvent(id: "sample|2026-12-14", title: "Upper body", type: "workout",
+            nextWorkouts: [WidgetEvent(id: "sample|2026-12-14", title: String(localized: "Upper body"), type: "workout",
                                        scheduledAt: now.addingTimeInterval(3 * 3600))],
             todayWorkoutsDone: 1, todayWorkoutsPlanned: 2,
             fasting: WidgetFasting(active: .init(startedAt: now.addingTimeInterval(-9 * 3600), targetMinutes: 16 * 60),
-                                   nextTargetMinutes: 16 * 60))
+                                   nextTargetMinutes: 16 * 60),
+            healthConnected: true, activeEnergyKcal: 420, heartRate: 64,
+            todayEventsDone: 3, todayEventsTotal: 5,
+            insight: String(localized: "You sleep longer on days you train."))
     }
 }
 
 // MARK: - Previews (every family; flags ignored)
 
-private func previewEntries(_ kind: HomeScreenWidgetKind) -> [HomeKindEntry] {
-    [HomeKindEntry(date: WidgetSnapshot.sampleNow, kind: kind, content: .previewContent(kind))]
+private func previewEntry(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
+    HomeKindEntry(date: WidgetSnapshot.sampleNow, kind: kind, content: .previewContent(kind))
 }
 
 #Preview("Calories · small", as: .systemSmall) {
     HomeKindWidget<CaloriesKind>(allFamilies: true)
-} timeline: { previewEntries(.calories)[0] }
+} timeline: { previewEntry(.calories) }
 
 #Preview("Water · medium", as: .systemMedium) {
     HomeKindWidget<WaterKind>(allFamilies: true)
-} timeline: { previewEntries(.water)[0] }
+} timeline: { previewEntry(.water) }
 
 #Preview("Weight trend · large", as: .systemLarge) {
     HomeKindWidget<WeightTrendKind>(allFamilies: true)
-} timeline: { previewEntries(.weightTrend)[0] }
+} timeline: { previewEntry(.weightTrend) }
 
 #Preview("Fasting · medium", as: .systemMedium) {
     HomeKindWidget<FastTimerKind>(allFamilies: true)
-} timeline: { previewEntries(.fastTimer)[0] }
+} timeline: { previewEntry(.fastTimer) }
 
 #Preview("Quick log · medium", as: .systemMedium) {
     HomeKindWidget<QuickLogKind>(allFamilies: true)
-} timeline: { previewEntries(.quickLog)[0] }
+} timeline: { previewEntry(.quickLog) }
 
 #Preview("Protein · circular", as: .accessoryCircular) {
     HomeKindWidget<ProteinKind>(allFamilies: true)
-} timeline: { previewEntries(.protein)[0] }
+} timeline: { previewEntry(.protein) }
 
 #Preview("Next workout · rectangular", as: .accessoryRectangular) {
     HomeKindWidget<NextWorkoutKind>(allFamilies: true)
-} timeline: { previewEntries(.nextWorkout)[0] }
+} timeline: { previewEntry(.nextWorkout) }
 
 #Preview("Streak · inline", as: .accessoryInline) {
     HomeKindWidget<StreakKind>(allFamilies: true)
-} timeline: { previewEntries(.streak)[0] }
+} timeline: { previewEntry(.streak) }

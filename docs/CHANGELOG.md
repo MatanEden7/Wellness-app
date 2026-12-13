@@ -4,6 +4,26 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
+
+- **Home Screen** (§25, `showsHomeEditor` = off): every Home widget — 19 — in the iOS
+  gallery, each with a Hebrew name and description: calories, protein, carbs, fat, water,
+  today's plan, next workout, fasting timer, workouts, streak, sleep, last night, weight,
+  weight trend, steps, active energy, heart rate, insights, quick log. Small, medium and
+  large (= the in-app ½, full and big layouts), drawn with the in-app widget's own view
+  (`WellnessWidgetsUI`) so both look the same. Hidden areas and Pro follow the app; a
+  placed widget whose feature is off says so instead of going blank.
+- **Lock Screen**: calories ring, protein, water, steps, fasting timer, next workout and
+  streak as circular / rectangular / inline. The old calorie and streak Lock Screen
+  widgets leave the gallery once these show.
+- **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
+  meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
+  next opens.
+- The widget snapshot now carries Apple Health (steps, active energy, heart rate), last
+  night's sleep, weight and its 30-day trend, next and today's workouts, today's plan, the
+  fast and the top insight (worded by the app); it refreshes on Health, weight and fasting
+  changes too.
+
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
 - **One widget per metric** (§25 H2, free, `showsHomeEditor` = off): the combined cards are
