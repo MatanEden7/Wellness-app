@@ -604,7 +604,12 @@ public struct WorkoutTemplateGenerator: Sendable {
             return muscleGroup(e).map(muscles.contains) ?? false
         }
         let fresh = onTopic.filter { !avoiding.contains($0.id) }
-        fill(fresh.enumerated().filter { $0.offset % share.of == share.index }.map(\.element), upTo: count)
+        // With siblings to come ("Pull A" before "Pull B"), a day tops up only to
+        // its share of a small pool: taking all seven home pull options for a long
+        // Pull A would leave Pull B nothing but repeats.
+        let shareCap = share.of > 1 ? max(min(minimum, count), (fresh.count + share.of - 1) / share.of + 1) : count
+        fill(fresh.enumerated().filter { $0.offset % share.of == share.index }.map(\.element),
+             upTo: min(count, max(picked.count, shareCap)))
         if share.of == 1 { fill(fresh, upTo: count) }
         let floor = min(minimum, count)
         fill(fresh, upTo: floor)

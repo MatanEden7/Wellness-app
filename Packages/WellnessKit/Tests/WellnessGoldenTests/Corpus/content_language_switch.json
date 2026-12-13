@@ -1,6 +1,6 @@
 [
   {
-    "catalogRowsChanged": 364,
+    "catalogRowsChanged": 380,
     "endLanguage": "he",
     "exercisesAfter": [
       {
@@ -646,6 +646,86 @@
       {
         "id": "130",
         "name": "פרפר במכונה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "131",
+        "name": "שכיבות סמיכה על קיר",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "132",
+        "name": "שכיבות סמיכה צרות בשיפוע",
+        "primaryMuscle": "תלת-ראשי"
+      },
+      {
+        "id": "133",
+        "name": "שכיבות סמיכה על הברכיים",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "134",
+        "name": "לחיצת חזה ביד אחת בגומייה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "135",
+        "name": "שכיבות סמיכה עם גומייה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "136",
+        "name": "פרפר בגומייה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "137",
+        "name": "פשיטת מרפקים מעל הראש בגומייה",
+        "primaryMuscle": "תלת-ראשי"
+      },
+      {
+        "id": "138",
+        "name": "חתירה ביד אחת בגומייה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "139",
+        "name": "חתירה בהטיה עם גומייה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "140",
+        "name": "משיכת גומייה לחזה ביד אחת",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "141",
+        "name": "פולאובר בגומייה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "142",
+        "name": "חתירה במשקוף",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "143",
+        "name": "משיכת גב בשכיבה על הבטן",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "144",
+        "name": "חתירה במשקוף ביד אחת",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "145",
+        "name": "כפיפת מרפקים במשקוף",
+        "primaryMuscle": "דו-ראשי"
+      },
+      {
+        "id": "146",
+        "name": "שכיבות סמיכה על קיר ביד אחת",
         "primaryMuscle": "חזה"
       }
     ],
@@ -1293,6 +1373,86 @@
       {
         "id": "130",
         "name": "Machine Chest Fly",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "131",
+        "name": "Wall Push-up",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "132",
+        "name": "Close-Grip Incline Push-up",
+        "primaryMuscle": "Triceps"
+      },
+      {
+        "id": "133",
+        "name": "Knee Push-up",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "134",
+        "name": "Band Single-Arm Chest Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "135",
+        "name": "Band Push-up",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "136",
+        "name": "Band Chest Fly",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "137",
+        "name": "Band Overhead Triceps Extension",
+        "primaryMuscle": "Triceps"
+      },
+      {
+        "id": "138",
+        "name": "Band Single-Arm Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "139",
+        "name": "Band Bent-Over Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "140",
+        "name": "Band Single-Arm Lat Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "141",
+        "name": "Band Straight-Arm Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "142",
+        "name": "Doorframe Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "143",
+        "name": "Prone Lat Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "144",
+        "name": "Single-Arm Doorframe Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "145",
+        "name": "Doorframe Biceps Curl",
+        "primaryMuscle": "Biceps"
+      },
+      {
+        "id": "146",
+        "name": "Single-Arm Wall Push-up",
         "primaryMuscle": "Chest"
       }
     ],
@@ -3665,7 +3825,7 @@
     "workoutTemplatesGenerated": 3
   },
   {
-    "catalogRowsChanged": 364,
+    "catalogRowsChanged": 380,
     "endLanguage": "en",
     "exercisesAfter": [
       {
@@ -4311,6 +4471,86 @@
       {
         "id": "130",
         "name": "Machine Chest Fly",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "131",
+        "name": "Wall Push-up",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "132",
+        "name": "Close-Grip Incline Push-up",
+        "primaryMuscle": "Triceps"
+      },
+      {
+        "id": "133",
+        "name": "Knee Push-up",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "134",
+        "name": "Band Single-Arm Chest Press",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "135",
+        "name": "Band Push-up",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "136",
+        "name": "Band Chest Fly",
+        "primaryMuscle": "Chest"
+      },
+      {
+        "id": "137",
+        "name": "Band Overhead Triceps Extension",
+        "primaryMuscle": "Triceps"
+      },
+      {
+        "id": "138",
+        "name": "Band Single-Arm Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "139",
+        "name": "Band Bent-Over Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "140",
+        "name": "Band Single-Arm Lat Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "141",
+        "name": "Band Straight-Arm Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "142",
+        "name": "Doorframe Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "143",
+        "name": "Prone Lat Pulldown",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "144",
+        "name": "Single-Arm Doorframe Row",
+        "primaryMuscle": "Back"
+      },
+      {
+        "id": "145",
+        "name": "Doorframe Biceps Curl",
+        "primaryMuscle": "Biceps"
+      },
+      {
+        "id": "146",
+        "name": "Single-Arm Wall Push-up",
         "primaryMuscle": "Chest"
       }
     ],
@@ -4958,6 +5198,86 @@
       {
         "id": "130",
         "name": "פרפר במכונה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "131",
+        "name": "שכיבות סמיכה על קיר",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "132",
+        "name": "שכיבות סמיכה צרות בשיפוע",
+        "primaryMuscle": "תלת-ראשי"
+      },
+      {
+        "id": "133",
+        "name": "שכיבות סמיכה על הברכיים",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "134",
+        "name": "לחיצת חזה ביד אחת בגומייה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "135",
+        "name": "שכיבות סמיכה עם גומייה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "136",
+        "name": "פרפר בגומייה",
+        "primaryMuscle": "חזה"
+      },
+      {
+        "id": "137",
+        "name": "פשיטת מרפקים מעל הראש בגומייה",
+        "primaryMuscle": "תלת-ראשי"
+      },
+      {
+        "id": "138",
+        "name": "חתירה ביד אחת בגומייה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "139",
+        "name": "חתירה בהטיה עם גומייה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "140",
+        "name": "משיכת גומייה לחזה ביד אחת",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "141",
+        "name": "פולאובר בגומייה",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "142",
+        "name": "חתירה במשקוף",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "143",
+        "name": "משיכת גב בשכיבה על הבטן",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "144",
+        "name": "חתירה במשקוף ביד אחת",
+        "primaryMuscle": "גב"
+      },
+      {
+        "id": "145",
+        "name": "כפיפת מרפקים במשקוף",
+        "primaryMuscle": "דו-ראשי"
+      },
+      {
+        "id": "146",
+        "name": "שכיבות סמיכה על קיר ביד אחת",
         "primaryMuscle": "חזה"
       }
     ],

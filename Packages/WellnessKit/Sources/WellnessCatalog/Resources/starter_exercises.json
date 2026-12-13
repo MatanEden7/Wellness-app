@@ -2453,5 +2453,298 @@
     "pattern": "isolation",
     "mechanic": "isolation",
     "loadClass": "accessory"
+  },
+  {
+    "id": "131",
+    "name": "Wall Push-up",
+    "nameHe": "שכיבות סמיכה על קיר",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "bodyweight",
+    "notes": "Hands on the wall at shoulder height, body in one line; the gentlest push-up",
+    "notesHe": "ידיים על הקיר בגובה הכתפיים, הגוף בקו אחד; שכיבת הסמיכה הקלה ביותר",
+    "equipment": [
+      "bodyweight"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "132",
+    "name": "Close-Grip Incline Push-up",
+    "nameHe": "שכיבות סמיכה צרות בשיפוע",
+    "primaryMuscle": "Triceps",
+    "primaryMuscleHe": "תלת-ראשי",
+    "unit": "bodyweight",
+    "notes": "Hands shoulder-width on a bench or table, elbows tucked close to your sides",
+    "notesHe": "ידיים ברוחב הכתפיים על ספסל או שולחן, מרפקים צמודים לגוף",
+    "equipment": [
+      "bodyweight"
+    ],
+    "contraindicatedFor": [
+      "elbow"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "133",
+    "name": "Knee Push-up",
+    "nameHe": "שכיבות סמיכה על הברכיים",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "bodyweight",
+    "notes": "Knees on a mat, body straight from knees to head; lower your chest to the floor",
+    "notesHe": "ברכיים על מזרן, הגוף ישר מהברכיים עד הראש; הורידו את החזה לרצפה",
+    "equipment": [
+      "bodyweight"
+    ],
+    "contraindicatedFor": [
+      "elbow",
+      "knee",
+      "shoulder"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "134",
+    "name": "Band Single-Arm Chest Press",
+    "nameHe": "לחיצת חזה ביד אחת בגומייה",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "band",
+    "notes": "Anchor behind you at chest height; press one arm forward without twisting your torso",
+    "notesHe": "עגנו מאחוריכם בגובה החזה; דחפו יד אחת קדימה בלי לסובב את הגוף",
+    "equipment": [
+      "bands"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "135",
+    "name": "Band Push-up",
+    "nameHe": "שכיבות סמיכה עם גומייה",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "band",
+    "notes": "Band across your upper back, ends pinned under your hands; harder at the top",
+    "notesHe": "הגומייה על הגב העליון והקצוות מתחת לכפות הידיים; קשה יותר למעלה",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "elbow",
+      "shoulder"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "136",
+    "name": "Band Chest Fly",
+    "nameHe": "פרפר בגומייה",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "band",
+    "notes": "Anchor behind you at chest height; slight bend in the elbows, bring the hands together in front",
+    "notesHe": "עגנו מאחוריכם בגובה החזה; מרפקים מעט כפופים, קרבו את הידיים זו לזו מלפנים",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "isolation",
+    "mechanic": "isolation",
+    "loadClass": "none"
+  },
+  {
+    "id": "137",
+    "name": "Band Overhead Triceps Extension",
+    "nameHe": "פשיטת מרפקים מעל הראש בגומייה",
+    "primaryMuscle": "Triceps",
+    "primaryMuscleHe": "תלת-ראשי",
+    "unit": "band",
+    "notes": "Stand on the band, hands behind your head; straighten the elbows without flaring them",
+    "notesHe": "עמדו על הגומייה, ידיים מאחורי הראש; ישרו את המרפקים בלי לפתוח אותם הצידה",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "elbow",
+      "shoulder"
+    ],
+    "pattern": "isolation",
+    "mechanic": "isolation",
+    "loadClass": "none"
+  },
+  {
+    "id": "138",
+    "name": "Band Single-Arm Row",
+    "nameHe": "חתירה ביד אחת בגומייה",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "band",
+    "notes": "Anchor at waist height; pull one elbow back past your ribs, keep your chest facing forward",
+    "notesHe": "עגנו בגובה המותן; משכו מרפק אחד לאחור אל מעבר לצלעות, החזה נשאר מול העוגן",
+    "equipment": [
+      "bands"
+    ],
+    "pattern": "horizontalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "139",
+    "name": "Band Bent-Over Row",
+    "nameHe": "חתירה בהטיה עם גומייה",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "band",
+    "notes": "Stand on the band, hinge forward with a flat back and row the handles to your stomach",
+    "notesHe": "עמדו על הגומייה, הטו את הגוף קדימה עם גב ישר ומשכו את הידיות אל הבטן",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "back"
+    ],
+    "pattern": "horizontalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "140",
+    "name": "Band Single-Arm Lat Pulldown",
+    "nameHe": "משיכת גומייה לחזה ביד אחת",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "band",
+    "notes": "Anchor high, kneel; pull the elbow down to your side, shoulder away from your ear",
+    "notesHe": "עגנו גבוה וכרעו; משכו את המרפק מטה אל הצד, הכתף רחוקה מהאוזן",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "verticalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "141",
+    "name": "Band Straight-Arm Pulldown",
+    "nameHe": "פולאובר בגומייה",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "band",
+    "notes": "Anchor high; arms straight, sweep the band down to your thighs using your back",
+    "notesHe": "עגנו גבוה; ידיים ישרות, משכו את הגומייה מטה עד הירכיים בכוח הגב",
+    "equipment": [
+      "bands"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "verticalPull",
+    "mechanic": "isolation",
+    "loadClass": "none"
+  },
+  {
+    "id": "142",
+    "name": "Doorframe Row",
+    "nameHe": "חתירה במשקוף",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "bodyweight",
+    "notes": "Hold a sturdy doorframe, feet close to it, lean back with straight arms and pull your chest to the frame",
+    "notesHe": "אחזו במשקוף יציב, רגליים קרובות אליו, הישענו לאחור בידיים ישרות ומשכו את החזה אל המשקוף",
+    "equipment": [
+      "bodyweight"
+    ],
+    "pattern": "horizontalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "143",
+    "name": "Prone Lat Pulldown",
+    "nameHe": "משיכת גב בשכיבה על הבטן",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "bodyweight",
+    "notes": "Lie face down, arms overhead and lifted; pull the elbows down to your ribs, squeezing your back",
+    "notesHe": "שכבו על הבטן, ידיים מעל הראש ומורמות; משכו את המרפקים אל הצלעות וכווצו את הגב",
+    "equipment": [
+      "bodyweight"
+    ],
+    "contraindicatedFor": [
+      "shoulder"
+    ],
+    "pattern": "verticalPull",
+    "mechanic": "isolation",
+    "loadClass": "none"
+  },
+  {
+    "id": "144",
+    "name": "Single-Arm Doorframe Row",
+    "nameHe": "חתירה במשקוף ביד אחת",
+    "primaryMuscle": "Back",
+    "primaryMuscleHe": "גב",
+    "unit": "bodyweight",
+    "notes": "One hand on a sturdy doorframe, lean back and pull without letting your body twist",
+    "notesHe": "יד אחת על משקוף יציב, הישענו לאחור ומשכו בלי לתת לגוף להסתובב",
+    "equipment": [
+      "bodyweight"
+    ],
+    "pattern": "horizontalPull",
+    "mechanic": "compound",
+    "loadClass": "none"
+  },
+  {
+    "id": "145",
+    "name": "Doorframe Biceps Curl",
+    "nameHe": "כפיפת מרפקים במשקוף",
+    "primaryMuscle": "Biceps",
+    "primaryMuscleHe": "דו-ראשי",
+    "unit": "bodyweight",
+    "notes": "Hold the doorframe with an underhand grip, lean back and curl yourself in, elbows fixed",
+    "notesHe": "אחזו במשקוף באחיזה תחתית, הישענו לאחור ומשכו את עצמכם פנימה בכפיפת מרפקים, המרפקים קבועים",
+    "equipment": [
+      "bodyweight"
+    ],
+    "contraindicatedFor": [
+      "elbow"
+    ],
+    "pattern": "isolation",
+    "mechanic": "isolation",
+    "loadClass": "none"
+  },
+  {
+    "id": "146",
+    "name": "Single-Arm Wall Push-up",
+    "nameHe": "שכיבות סמיכה על קיר ביד אחת",
+    "primaryMuscle": "Chest",
+    "primaryMuscleHe": "חזה",
+    "unit": "bodyweight",
+    "notes": "One hand on the wall at chest height, feet wide; lower slowly and push back without twisting",
+    "notesHe": "יד אחת על הקיר בגובה החזה, רגליים בפיסוק; רדו לאט ודחפו חזרה בלי להסתובב",
+    "equipment": [
+      "bodyweight"
+    ],
+    "contraindicatedFor": [
+      "elbow"
+    ],
+    "pattern": "horizontalPush",
+    "mechanic": "compound",
+    "loadClass": "none"
   }
 ]

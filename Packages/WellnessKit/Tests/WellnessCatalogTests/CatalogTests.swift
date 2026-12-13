@@ -11,7 +11,7 @@ import WellnessModels
 
 @Test func exerciseCatalogLoads() {
     let exercises = Catalog.exercises
-    #expect(exercises.count == 129)
+    #expect(exercises.count == 145)
     #expect(exercises.first?.id == "1")
     #expect(exercises.first?.name == "Push-ups")
 }

@@ -130,7 +130,7 @@
             "defaultRestSeconds": 150,
             "defaultSets": 4,
             "defaultWeight": null,
-            "exerciseId": "21",
+            "exerciseId": "142",
             "isRest": false,
             "orderIndex": 1
           },
@@ -148,7 +148,7 @@
             "defaultRestSeconds": 75,
             "defaultSets": 4,
             "defaultWeight": null,
-            "exerciseId": "11",
+            "exerciseId": "143",
             "isRest": false,
             "orderIndex": 3
           }
@@ -1119,7 +1119,7 @@
             "defaultRestSeconds": 60,
             "defaultSets": 2,
             "defaultWeight": null,
-            "exerciseId": "17",
+            "exerciseId": "131",
             "isRest": false,
             "orderIndex": 1
           },
@@ -1137,7 +1137,7 @@
             "defaultRestSeconds": 60,
             "defaultSets": 2,
             "defaultWeight": null,
-            "exerciseId": "20",
+            "exerciseId": "138",
             "isRest": false,
             "orderIndex": 3
           },
@@ -1986,8 +1986,8 @@
             "defaultReps": 10,
             "defaultRestSeconds": 60,
             "defaultSets": 3,
-            "defaultWeight": 15,
-            "exerciseId": "69",
+            "defaultWeight": null,
+            "exerciseId": "143",
             "isRest": false,
             "orderIndex": 5
           },

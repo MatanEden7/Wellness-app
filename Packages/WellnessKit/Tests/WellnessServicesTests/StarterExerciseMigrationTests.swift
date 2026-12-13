@@ -46,6 +46,23 @@ struct StarterExerciseMigrationTests {
         #expect(try await store.exercise(byId: "1") == nil)      // deleted Push-ups stay deleted
     }
 
+    @Test("an install already on version 1 gains only the home exercises; a deleted gym one stays deleted")
+    func fromVersionOne() async throws {
+        let home = Set(StarterExerciseMigration.addedIds[2]!)
+        let store = try await seededStore(language: .hebrew, skipping: home.union(["117"]))
+        let defaults = TestDefaults.make()
+        SetupFlags.markSetupComplete(defaults)
+        defaults.set(AppLanguage.hebrew.rawValue, forKey: SetupFlags.contentLanguageKey)
+        defaults.set(1, forKey: StarterExerciseMigration.versionKey)
+
+        let inserted = try await StarterExerciseMigration.runIfNeeded(exercises: store, defaults: defaults)
+        #expect(inserted == home.count)
+        #expect(try await store.exercise(byId: "117") == nil)
+        let wallPushUp = try #require(try await store.exercise(byId: "131"))
+        #expect(wallPushUp.name == "שכיבות סמיכה על קיר")
+        #expect(try await StarterExerciseMigration.runIfNeeded(exercises: store, defaults: defaults) == 0)
+    }
+
     @Test("before setup it only records the version: setup seeds the whole catalog")
     func beforeSetup() async throws {
         let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
