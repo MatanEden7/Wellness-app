@@ -16,7 +16,8 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
-| 5 | Status report + reinstall on phone and simulator with all features | IN PROGRESS |
+| 6 | "install and build now" | DONE (iPhone + simulator, review branch, all features) |
+| 5 | Status report + reinstall on phone and simulator with all features | DONE |
 | 4 | Write every request into an md right away | DONE (this file) |
 | 3 | Custom Home rework (details below) | IN PROGRESS (agents custom-home + custom-widgets) |
 | 2 | Ask questions before designing. Answer: rows are custom | DONE |
