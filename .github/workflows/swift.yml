@@ -29,6 +29,9 @@ jobs:
       # Built without coverage, so this compiles the package a second time.
       - name: Tests in other time zones
         run: tools/test.sh tz
+      # SwiftData suites built optimised: some SwiftData traps only happen under -O (BR-3).
+      - name: Persistence, stores and services in Release
+        run: tools/test.sh release
 
   app-build:
     name: App + widget build

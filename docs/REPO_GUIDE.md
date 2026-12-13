@@ -283,7 +283,7 @@ screen off-screen in both languages (`Render/`).
 See `docs/TESTING.md` for suites and CI, and `docs/RELEASE.md` for shipping.
 
 ```bash
-tools/test.sh fast        # or: coverage | tz | e2e
+tools/test.sh fast        # or: release | full | coverage | tz | e2e
 xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
   -destination 'generic/platform=iOS Simulator' build
 ```

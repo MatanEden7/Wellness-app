@@ -4,6 +4,12 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Release-mode tests
+
+- **Release test layer** (BR-3 gap): `tools/test.sh release` runs the SwiftData suites
+  from an optimised build; `tools/test.sh full` = fast + release; CI runs it. A new
+  per-table round-trip test fails in Release if the BR-3 crash comes back.
+
 ## 2026-12-13 — "What to show"
 
 - **Choose your areas** (L14): Settings → "מה להציג" turns Meals, Workouts, Sleep, body

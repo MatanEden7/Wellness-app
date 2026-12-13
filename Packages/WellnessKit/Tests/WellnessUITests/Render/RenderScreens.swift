@@ -282,9 +282,15 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     @MainActor private static func labelEditor(_ notice: BarcodeNotice) -> some View {
         var food = Fixture.food(id: "label", name: "", unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
         food.barcode = "7290000066318"
+        #if DEBUG
         return FoodEditorSheet(draft: food, notice: notice)
             .environment(\.laterFeatures, .allOn)
             .environment(\.labelTextReader, DebugLabel.Reader())
+        #else
+        // DebugLabel is DEBUG-only; this branch only lets `tools/test.sh release` compile.
+        return FoodEditorSheet(draft: food, notice: notice)
+            .environment(\.laterFeatures, .allOn)
+        #endif
     }
 
     /// Every Pro feature flagged on, the user without Pro.

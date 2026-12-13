@@ -18,6 +18,7 @@ device, legal).
 | Build number bumped for this upload | App Store Connect rejects a reused build number | |
 | Zero build warnings | `xcodebuild … build 2>&1 \| grep -c warning:` | |
 | `swift test` green, E2E green | see `docs/TESTING.md` | |
+| Release-mode suites green (BR-3: SwiftData traps that only happen under `-O`) | `tools/test.sh release` | |
 | iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), portrait | pbxproj / Info.plist | |
 
 Archive:

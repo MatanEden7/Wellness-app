@@ -243,3 +243,220 @@ struct SwiftDataStoreTests {
         #expect(try await store.waterDay(on: day)?.glasses == 2)
     }
 }
+
+// MARK: - Round trip per table (BR-3)
+
+/// Every `SD*` table taken through insert → update → delete → re-insert on real SwiftData.
+///
+/// Each step runs `SwiftDataStore`'s generic id lookup (`findIncludingTombstoned`) for that
+/// model. That lookup crashed every write in an optimised build when its predicate went
+/// through the `UIDKeyed` protocol requirement instead of the model's own key path (BR-3);
+/// Debug never saw it. `tools/test.sh release` runs this suite with `-c release`.
+@Suite("SwiftDataStore round trip per table")
+struct SwiftDataStoreRoundTripTests {
+
+    enum Table: String, CaseIterable, Sendable, CustomTestStringConvertible {
+        case food, meal, mealItem, mealTemplate, mealTemplateItem
+        case exercise, workoutTemplate, templateExercise, workoutSession, setEntry
+        case sleep, bodyWeight, scheduledEvent, eventOccurrence, waterDay, profile
+        var testDescription: String { rawValue }
+    }
+
+    /// Exactly one stored row has `uid`, and it is live: the re-insert revived the
+    /// tombstone instead of adding a second row. Filtered in memory on purpose — this
+    /// must not go through the predicate under test.
+    private func expectOneLiveRow<T: PersistentModel & SyncTracked & UIDKeyed>(
+        _ s: SwiftDataStore, _ type: T.Type, _ uid: String,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) throws {
+        let rows = try ModelContext(s.modelContainer).fetch(FetchDescriptor<T>()).filter { $0.uid == uid }
+        #expect(rows.count == 1, sourceLocation: sourceLocation)
+        #expect(rows.allSatisfy { !$0.isTombstoned }, sourceLocation: sourceLocation)
+    }
+
+    @Test("BR-3: insert, update, delete and re-insert a row", arguments: Table.allCases)
+    func roundTrip(_ table: Table) async throws {
+        let s = try newStore()
+        switch table {
+        case .food:
+            try await s.insertFood(Fixture.food(id: "x", name: "A"))
+            try await s.updateFood(Fixture.food(id: "x", name: "B"))
+            #expect(try await s.food(byId: "x")?.name == "B")
+            try await s.deleteFood(id: "x")
+            #expect(try await s.food(byId: "x") == nil)
+            try await s.insertFood(Fixture.food(id: "x", name: "C"))
+            #expect(try await s.food(byId: "x")?.name == "C")
+            try expectOneLiveRow(s, SDFoodItem.self, "x")
+
+        case .meal:
+            try await s.insertMeal(Fixture.meal(id: "x", name: "A"))
+            try await s.updateMeal(Fixture.meal(id: "x", name: "B"))
+            #expect(try await s.meal(byId: "x")?.name == "B")
+            try await s.deleteMeal(id: "x")
+            #expect(try await s.meal(byId: "x") == nil)
+            try await s.insertMeal(Fixture.meal(id: "x", name: "C"))
+            #expect(try await s.meal(byId: "x")?.name == "C")
+            try expectOneLiveRow(s, SDMeal.self, "x")
+
+        case .mealItem:
+            try await s.insertMeal(Fixture.meal(id: "m"))
+            try await s.insertMealItem(Fixture.mealItem(id: "x", mealId: "m", amount: 1))
+            try await s.updateMealItem(Fixture.mealItem(id: "x", mealId: "m", amount: 2))
+            #expect(try await s.mealItems(byMealId: "m").map(\.amount) == [2])
+            try await s.deleteMealItem(id: "x")
+            #expect(try await s.mealItems(byMealId: "m").isEmpty)
+            try await s.insertMealItem(Fixture.mealItem(id: "x", mealId: "m", amount: 3))
+            #expect(try await s.mealItems(byMealId: "m").map(\.amount) == [3])
+            try expectOneLiveRow(s, SDMealItem.self, "x")
+
+        case .mealTemplate:
+            try await s.insertMealTemplate(Fixture.mealTemplate(id: "x", name: "A"))
+            try await s.updateMealTemplate(Fixture.mealTemplate(id: "x", name: "B"))
+            try await s.setMealTemplateFavorite(id: "x", isFavorite: true)
+            let updated = try await s.mealTemplate(byId: "x")
+            #expect(updated?.name == "B")
+            #expect(updated?.isFavorite == true)
+            try await s.deleteMealTemplate(id: "x")
+            #expect(try await s.mealTemplate(byId: "x") == nil)
+            try await s.insertMealTemplate(Fixture.mealTemplate(id: "x", name: "C"))
+            #expect(try await s.mealTemplate(byId: "x")?.name == "C")
+            try expectOneLiveRow(s, SDMealTemplate.self, "x")
+
+        case .mealTemplateItem:
+            try await s.insertMealTemplate(Fixture.mealTemplate(id: "t"))
+            try await s.insertMealTemplateItem(Fixture.mealTemplateItem(id: "x", templateId: "t", amount: 1))
+            try await s.updateMealTemplateItem(Fixture.mealTemplateItem(id: "x", templateId: "t", amount: 2))
+            #expect(try await s.mealTemplateItems(byTemplateId: "t").map(\.amount) == [2])
+            try await s.deleteMealTemplateItem(id: "x")
+            #expect(try await s.mealTemplateItems(byTemplateId: "t").isEmpty)
+            try await s.insertMealTemplateItem(Fixture.mealTemplateItem(id: "x", templateId: "t", amount: 3))
+            #expect(try await s.mealTemplateItems(byTemplateId: "t").map(\.amount) == [3])
+            try expectOneLiveRow(s, SDMealTemplateItem.self, "x")
+
+        case .exercise:
+            try await s.insertExercise(Fixture.exercise(id: "x", name: "A"))
+            try await s.updateExercise(Fixture.exercise(id: "x", name: "B"))
+            #expect(try await s.exercise(byId: "x")?.name == "B")
+            try await s.deleteExercise(id: "x")
+            #expect(try await s.exercise(byId: "x") == nil)
+            try await s.insertExercise(Fixture.exercise(id: "x", name: "C"))
+            #expect(try await s.exercise(byId: "x")?.name == "C")
+            try expectOneLiveRow(s, SDExercise.self, "x")
+
+        case .workoutTemplate:
+            try await s.insertWorkoutTemplate(Fixture.workoutTemplate(id: "x", name: "A"))
+            try await s.updateWorkoutTemplate(Fixture.workoutTemplate(id: "x", name: "B"))
+            try await s.setWorkoutTemplateFavorite(id: "x", isFavorite: true)
+            let updated = try await s.workoutTemplate(byId: "x")
+            #expect(updated?.name == "B")
+            #expect(updated?.isFavorite == true)
+            try await s.deleteWorkoutTemplate(id: "x")
+            #expect(try await s.workoutTemplate(byId: "x") == nil)
+            try await s.insertWorkoutTemplate(Fixture.workoutTemplate(id: "x", name: "C"))
+            #expect(try await s.workoutTemplate(byId: "x")?.name == "C")
+            try expectOneLiveRow(s, SDWorkoutTemplate.self, "x")
+
+        case .templateExercise:
+            try await s.insertWorkoutTemplate(Fixture.workoutTemplate(id: "t"))
+            try await s.insertTemplateExercise(Fixture.templateExercise(id: "x", templateId: "t", sets: 1))
+            try await s.updateTemplateExercise(Fixture.templateExercise(id: "x", templateId: "t", sets: 2))
+            #expect(try await s.templateExercises(byTemplateId: "t").map(\.defaultSets) == [2])
+            try await s.deleteTemplateExercise(id: "x")
+            #expect(try await s.templateExercises(byTemplateId: "t").isEmpty)
+            try await s.insertTemplateExercise(Fixture.templateExercise(id: "x", templateId: "t", sets: 3))
+            #expect(try await s.templateExercises(byTemplateId: "t").map(\.defaultSets) == [3])
+            try expectOneLiveRow(s, SDTemplateExercise.self, "x")
+
+        case .workoutSession:
+            try await s.insertWorkoutSession(Fixture.session(id: "x", note: "A"))
+            try await s.updateWorkoutSession(Fixture.session(id: "x", note: "B"))
+            #expect(try await s.workoutSession(byId: "x")?.note == "B")
+            try await s.deleteWorkoutSession(id: "x")
+            #expect(try await s.workoutSession(byId: "x") == nil)
+            try await s.insertWorkoutSession(Fixture.session(id: "x", note: "C"))
+            #expect(try await s.workoutSession(byId: "x")?.note == "C")
+            try expectOneLiveRow(s, SDWorkoutSession.self, "x")
+
+        case .setEntry:
+            try await s.insertWorkoutSession(Fixture.session(id: "w"))
+            try await s.insertSetEntry(Fixture.setEntry(id: "x", sessionId: "w", reps: 1))
+            try await s.updateSetEntry(Fixture.setEntry(id: "x", sessionId: "w", reps: 2))
+            #expect(try await s.setEntries(bySessionId: "w").map(\.reps) == [2])
+            try await s.deleteSetEntry(id: "x")
+            #expect(try await s.setEntries(bySessionId: "w").isEmpty)
+            try await s.insertSetEntry(Fixture.setEntry(id: "x", sessionId: "w", reps: 3))
+            #expect(try await s.setEntries(bySessionId: "w").map(\.reps) == [3])
+            try expectOneLiveRow(s, SDSetEntry.self, "x")
+
+        case .sleep:
+            try await s.insertSleepEntry(Fixture.sleep(id: "x", quality: 1))
+            try await s.updateSleepEntry(Fixture.sleep(id: "x", quality: 2))
+            #expect(try await s.sleepEntry(byId: "x")?.quality == 2)
+            try await s.deleteSleepEntry(id: "x")
+            #expect(try await s.sleepEntry(byId: "x") == nil)
+            try await s.insertSleepEntry(Fixture.sleep(id: "x", quality: 3))
+            #expect(try await s.sleepEntry(byId: "x")?.quality == 3)
+            try expectOneLiveRow(s, SDSleepEntry.self, "x")
+
+        case .bodyWeight:
+            try await s.insertBodyWeightEntry(Fixture.bodyWeight(id: "x", kg: 81))
+            try await s.updateBodyWeightEntry(Fixture.bodyWeight(id: "x", kg: 82))
+            #expect(try await s.bodyWeightEntry(byId: "x")?.kg == 82)
+            try await s.deleteBodyWeightEntry(id: "x")
+            #expect(try await s.bodyWeightEntry(byId: "x") == nil)
+            try await s.insertBodyWeightEntry(Fixture.bodyWeight(id: "x", kg: 83))
+            #expect(try await s.bodyWeightEntry(byId: "x")?.kg == 83)
+            try expectOneLiveRow(s, SDBodyWeightEntry.self, "x")
+
+        case .scheduledEvent:
+            try await s.insertScheduledEvent(Fixture.event(id: "x", title: "A"))
+            try await s.updateScheduledEvent(Fixture.event(id: "x", title: "B"))
+            #expect(try await s.scheduledEvent(byId: "x")?.title == "B")
+            try await s.deleteScheduledEvent(id: "x")
+            #expect(try await s.scheduledEvent(byId: "x") == nil)
+            try await s.insertScheduledEvent(Fixture.event(id: "x", title: "C"))
+            #expect(try await s.scheduledEvent(byId: "x")?.title == "C")
+            try expectOneLiveRow(s, SDScheduledEvent.self, "x")
+
+        case .eventOccurrence:
+            let day = LocalDate(year: 2026, month: 3, day: 10)
+            try await s.upsertEventOccurrence(Fixture.occurrence(eventId: "ev", date: day, status: .completed))
+            try await s.upsertEventOccurrence(Fixture.occurrence(eventId: "ev", date: day, status: .skipped))
+            #expect(try await s.allEventOccurrences().map(\.status) == [.skipped])
+            try await s.deleteEventOccurrence(eventId: "ev", date: day)
+            #expect(try await s.allEventOccurrences().isEmpty)
+            try await s.upsertEventOccurrence(Fixture.occurrence(eventId: "ev", date: day, status: .completed))
+            #expect(try await s.allEventOccurrences().map(\.status) == [.completed])
+            try expectOneLiveRow(s, SDEventOccurrence.self, EventOccurrence.key(eventId: "ev", date: day))
+
+        case .waterDay:
+            let day = LocalDate(year: 2026, month: 3, day: 10)
+            try await s.saveWaterDay(WaterDay(date: day, glasses: 1, updatedAt: at(2026, 3, 10, 8)))
+            try await s.saveWaterDay(WaterDay(date: day, glasses: 2, updatedAt: at(2026, 3, 10, 9)))
+            #expect(try await s.waterDay(on: day)?.glasses == 2)
+            try await s.deleteWaterDay(on: day)
+            #expect(try await s.waterDay(on: day) == nil)
+            try await s.saveWaterDay(WaterDay(date: day, glasses: 3, updatedAt: at(2026, 3, 10, 10)))
+            #expect(try await s.waterDay(on: day)?.glasses == 3)
+            try expectOneLiveRow(s, SDWaterDay.self, WaterDay.key(day))
+
+        case .profile:
+            // Not UIDKeyed (one row under a fixed key, concrete predicate); here so every
+            // table in the schema runs in the Release layer.
+            try await s.saveProfile(Fixture.profile(weightKg: 80))
+            try await s.saveProfile(Fixture.profile(weightKg: 81))
+            #expect(try await s.profile()?.weightKg == 81)
+            try await s.deleteProfile()
+            #expect(try await s.profile() == nil)
+            try await s.saveProfile(Fixture.profile(weightKg: 82))
+            #expect(try await s.profile()?.weightKg == 82)
+            #expect(try ModelContext(s.modelContainer).fetch(FetchDescriptor<SDUserProfile>()).count == 1)
+        }
+    }
+
+    @Test("every persisted model has a round-trip case")
+    func everyModelCovered() {
+        // A new table added to the schema without a case above fails here.
+        #expect(WellnessContainer.modelTypes.count == Table.allCases.count)
+    }
+}
