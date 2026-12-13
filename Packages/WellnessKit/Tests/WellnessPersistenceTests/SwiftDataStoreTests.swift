@@ -301,6 +301,7 @@ struct SwiftDataStoreRoundTripTests {
         case food, meal, mealItem, mealTemplate, mealTemplateItem
         case exercise, workoutTemplate, templateExercise, workoutSession, setEntry
         case sleep, bodyWeight, scheduledEvent, eventOccurrence, waterDay, profile
+        case fastingSession, bodyMeasurement
         var testDescription: String { rawValue }
     }
 
@@ -482,6 +483,32 @@ struct SwiftDataStoreRoundTripTests {
             #expect(try await s.waterDay(on: day)?.glasses == 3)
             try expectOneLiveRow(s, SDWaterDay.self, WaterDay.key(day))
 
+        case .fastingSession:
+            let t = at(2026, 3, 10, 8)
+            var f = FastingSession(id: "fast-1", startedAt: t, targetMinutes: 960, preset: .sixteenEight, updatedAt: t)
+            try await s.saveFastingSession(f)
+            f.endedAt = at(2026, 3, 11, 0); f.updatedAt = at(2026, 3, 11, 0)
+            try await s.saveFastingSession(f)
+            #expect(try await s.fastingSession(byId: "fast-1")?.endedAt == at(2026, 3, 11, 0))
+            try await s.deleteFastingSession(id: "fast-1")
+            #expect(try await s.fastingSession(byId: "fast-1") == nil)
+            f.targetMinutes = 1080; f.updatedAt = at(2026, 3, 12, 8)
+            try await s.saveFastingSession(f)
+            #expect(try await s.fastingSession(byId: "fast-1")?.targetMinutes == 1080)
+            try expectOneLiveRow(s, SDFastingSession.self, "fast-1")
+        case .bodyMeasurement:
+            let t = at(2026, 3, 10, 8)
+            var m = BodyMeasurementEntry(id: "meas-1", recordedAt: t, waistCm: 80, updatedAt: t)
+            try await s.saveBodyMeasurement(m)
+            m.waistCm = 79; m.updatedAt = at(2026, 3, 10, 9)
+            try await s.saveBodyMeasurement(m)
+            #expect(try await s.bodyMeasurement(byId: "meas-1")?.waistCm == 79)
+            try await s.deleteBodyMeasurement(id: "meas-1")
+            #expect(try await s.bodyMeasurement(byId: "meas-1") == nil)
+            m.waistCm = 78; m.updatedAt = at(2026, 3, 10, 10)
+            try await s.saveBodyMeasurement(m)
+            #expect(try await s.bodyMeasurement(byId: "meas-1")?.waistCm == 78)
+            try expectOneLiveRow(s, SDBodyMeasurement.self, "meas-1")
         case .profile:
             // Not UIDKeyed (one row under a fixed key, concrete predicate); here so every
             // table in the schema runs in the Release layer.
