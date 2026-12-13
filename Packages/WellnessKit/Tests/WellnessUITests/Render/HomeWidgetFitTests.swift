@@ -100,6 +100,32 @@ struct HomeWidgetFitTests {
         }
     }
 
+    @Test("The calories & macros widget fits regular and big, in the app and in WidgetKit", arguments: State.allCases)
+    func nutrition(_ state: State) {
+        let reading = HomeNutritionReading.make(Self.inputs(state))
+        #expect((reading.empty != nil) == (state == .empty))
+        for language in RenderLanguage.allCases {
+            for big in [false, true] {
+                let slot = HomeNutritionWidgetView(reading: reading, big: big)
+                    .frame(width: Self.rowWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .environment(\.locale, language.locale)
+                    .environment(\.layoutDirection, language.layoutDirection)
+                let (size, colors) = Self.host(slot)
+                let expected = big ? HomeWidgetMetrics.bigHeight : HomeWidgetMetrics.regularHeight
+                #expect(abs(size.height - expected) < 0.5, "\(big) is \(size.height)pt")
+                #expect(colors > 1)
+                let widget = CGSize(width: 364, height: big ? 382 : 170)
+                let hosted = HomeNutritionWidgetView(reading: reading, big: big)
+                    .environment(\.homeWidgetIsWidgetKitHost, true)
+                    .frame(width: widget.width, height: widget.height)
+                    .environment(\.locale, language.locale)
+                    .environment(\.layoutDirection, language.layoutDirection)
+                #expect(Self.host(hosted).0 == widget)
+            }
+        }
+    }
+
     @Test("Empty number widgets keep their dash; text widgets only say why")
     func emptyDash() {
         #expect(HomeWidgetView<EmptyView>.showsDash(.calories))
