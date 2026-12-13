@@ -10,6 +10,7 @@ public struct WorkoutSessionScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.restNotificationScheduler) private var restScheduler
+    @Environment(\.proFeatures) private var proFeatures
 
     let sessionId: String
 
@@ -40,6 +41,11 @@ public struct WorkoutSessionScreen: View {
     /// The current exercise's form cue shown in full rather than two lines.
     @State private var notesExpanded = false
     private let swapStore = SessionSwapStore()
+    /// W-7 smart progression (Pro): the deload in force for this session, and what
+    /// changed in the plan since this template's last session.
+    private let progressionStore = SmartProgressionStore()
+    @State private var deload: SmartProgression.Deload?
+    @State private var planChanges: [SmartProgression.Change] = []
 
     // Rest timer: an absolute end date, not a tick counter (WO-3).
     @State private var restTimer: RestTimer?
@@ -162,6 +168,7 @@ public struct WorkoutSessionScreen: View {
                     swapStore.swaps(forSession: sessionId), to: rows,
                     exerciseById: { workoutStore.exercise(byId: $0) }, profile: profileStore.profile)
             }
+            await loadSmartProgression()
             if let session { currentExerciseIndex = resumeIndex(session) }
             isReady = true
         }
@@ -213,6 +220,13 @@ public struct WorkoutSessionScreen: View {
 
             if !exerciseIds.isEmpty {
                 progressSection(session, exerciseIds: exerciseIds, currentIndex: safeIndex)
+            }
+
+            // W-7: why this session is lighter / what the plan changed — before the first set.
+            if let deload {
+                DeloadBanner(deload: deload)
+            } else if !planChanges.isEmpty, session.sets.isEmpty {
+                PlanAdjustedCard(changes: planChanges) { withAnimation { planChanges = [] } }
             }
 
             if let exercise = currentExercise {
@@ -559,7 +573,8 @@ public struct WorkoutSessionScreen: View {
                             setSummary(last, unit: exercise.unit)))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                if showsWeight, setIndex == 0,
+                // With smart progression the plan already carries the next weight.
+                if showsWeight, setIndex == 0, !proFeatures.smartProgression,
                    let suggested = suggestedWeight(exercise.id, previous: previous),
                    let lastTop = previous.compactMap(\.weight).max(), suggested > lastTop {
                     Text(String(format: String(localized: "tryWeightToday", bundle: .module),
@@ -1034,6 +1049,10 @@ public struct WorkoutSessionScreen: View {
             let ok = await workoutStore.perform("endSession") {
                 try await workoutStore.endSession(sessionId)
             }
+            if ok, proFeatures.smartProgression {
+                await workoutStore.applySmartProgression(
+                    sessionId: sessionId, profile: profileStore.profile, store: progressionStore)
+            }
             if ok { dismiss() }
         }
     }
@@ -1150,7 +1169,10 @@ public struct WorkoutSessionScreen: View {
     }
 
     private func targetSets(for exerciseId: String, in session: WorkoutSession) -> Int {
-        let base = plan(for: exerciseId)?.defaultSets ?? 3
+        let planned = plan(for: exerciseId)?.defaultSets ?? 3
+        // A deload week (W-7) does ~60% of the plan's sets; added exercises are the user's own.
+        let isPlanRow = templateExercises.contains { !$0.isRest && $0.exerciseId == exerciseId }
+        let base = deload != nil && isPlanRow ? SmartProgression.deloadSets(planned) : planned
         let done = session.sets.filter { $0.exerciseId == exerciseId }.count
         return max(base + (extraSets[exerciseId] ?? 0), done)
     }
@@ -1199,8 +1221,25 @@ public struct WorkoutSessionScreen: View {
         let startLight = workoutStore.exercise(byId: exerciseId).map(startsLight) ?? false
         draftWeight = LastPerformance.draftWeight(
             lastThisSession: last, previous: previous, targetReps: p?.defaultReps,
-            planWeight: p?.defaultWeight, startLight: startLight
+            planWeight: p?.defaultWeight, startLight: startLight,
+            planFirst: proFeatures.smartProgression
         )
+    }
+
+    // MARK: - Smart progression (W-7)
+
+    /// The deload for this session and the plan's latest changes, shown only while
+    /// the feature is on, for a training template, and only when those changes came
+    /// from this template's most recent session.
+    private func loadSmartProgression() async {
+        guard proFeatures.smartProgression, let session, let template, !template.isPhysio else { return }
+        deload = await workoutStore.smartDeload(
+            at: session.startedAt, excludingSessionId: session.id, store: progressionStore)
+        let changes = progressionStore.load().latestChanges(templateId: template.id, excludingSessionId: session.id)
+        let lastOfTemplate = workoutStore.recentSessions
+            .filter { $0.templateId == template.id && $0.id != session.id && $0.isCompleted }
+            .max { $0.startedAt < $1.startedAt }
+        planChanges = changes.first?.sessionId == lastOfTemplate?.id ? changes : []
     }
 
     // MARK: - Helpers

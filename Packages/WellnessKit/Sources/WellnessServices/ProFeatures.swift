@@ -11,20 +11,25 @@ public struct ProFeatures: Equatable, Sendable {
     public var themeEditor: Bool
     /// Vitamins & minerals (`ReleaseScope.proMicronutrients`).
     public var micronutrients: Bool
+    /// Smart progression: the plan adapts to what was lifted, with deload weeks
+    /// (`ReleaseScope.proSmartProgression`, W-7).
+    public var smartProgression: Bool
 
-    public init(themeEditor: Bool, micronutrients: Bool) {
+    public init(themeEditor: Bool, micronutrients: Bool, smartProgression: Bool = false) {
         self.themeEditor = themeEditor
         self.micronutrients = micronutrients
+        self.smartProgression = smartProgression
     }
 
     /// What this release ships.
     public static let current = ProFeatures(
         themeEditor: ReleaseScope.proThemeEditor,
-        micronutrients: ReleaseScope.proMicronutrients
+        micronutrients: ReleaseScope.proMicronutrients,
+        smartProgression: ReleaseScope.proSmartProgression
     )
 
     /// Every Pro feature on (tests, and later a Pro user).
-    public static let allOn = ProFeatures(themeEditor: true, micronutrients: true)
+    public static let allOn = ProFeatures(themeEditor: true, micronutrients: true, smartProgression: true)
 
     /// The Vitamins & minerals card on Meals: the feature must be available and
     /// switched on by the user in Settings.

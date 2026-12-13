@@ -1,12 +1,14 @@
 import SwiftUI
 import WellnessDomain
 import WellnessModels
+import WellnessServices
 import WellnessStores
 
 public struct WorkoutTemplateEditorScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.proFeatures) private var proFeatures
 
     let editingTemplateId: String?
 
@@ -47,6 +49,26 @@ public struct WorkoutTemplateEditorScreen: View {
 
             if let rationale {
                 PlanRationaleSection(rationale: rationale)
+            }
+
+            // W-7: every adjustment smart progression made to this plan.
+            if proFeatures.smartProgression, let id = editingTemplateId {
+                let history = SmartProgressionStore().load().history(templateId: id)
+                if !history.isEmpty {
+                    Section {
+                        NavigationLink {
+                            PlanChangeHistoryScreen(changes: history)
+                        } label: {
+                            LabeledContent {
+                                Text(verbatim: "\(history.count)")
+                            } label: {
+                                Label(String(localized: "planHistoryTitle", bundle: .module),
+                                      systemImage: "clock.arrow.circlepath")
+                            }
+                        }
+                        .accessibilityIdentifier("template.planHistory")
+                    }
+                }
             }
 
             Section {

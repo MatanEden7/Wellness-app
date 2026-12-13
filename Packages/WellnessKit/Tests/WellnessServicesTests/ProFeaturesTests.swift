@@ -8,7 +8,10 @@ struct ProFeaturesTests {
     func shippedFlagsAreOff() {
         #expect(!ReleaseScope.proThemeEditor)
         #expect(!ReleaseScope.proMicronutrients)
-        #expect(ProFeatures.current == ProFeatures(themeEditor: false, micronutrients: false))
+        #expect(!ReleaseScope.proSmartProgression)
+        #expect(ProFeatures.current == ProFeatures(themeEditor: false, micronutrients: false, smartProgression: false))
+        #expect(!ProFeatures.current.smartProgression)
+        #expect(ProFeatures.allOn.smartProgression)
     }
 
     @Test("vitamins & minerals shows only when the feature is on and the user switched it on")
