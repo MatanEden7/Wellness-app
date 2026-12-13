@@ -4,6 +4,18 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Reminders from the Apple Watch
+
+- **Watch actions through the iPhone** (P2, no Watch app): reminder buttons now cover
+  every answer — meal "אכלתי / נודניק 10 דק׳ / דלגו היום", workout "התחילו אימון /
+  התאמנתי / נודניק 10 דק׳ / דלגו היום", sleep "התחילו שינה / נודניק 30 דק׳ / דלגו
+  הלילה". iOS mirrors them to a paired Watch; all but "Start workout" run without
+  opening the iPhone app. "Skip" skips today only; "התאמנתי" marks the workout done.
+  Button words come from the string catalog; routing is fast-tested.
+- **Live Activities in the Watch Smart Stack**: the workout shows rest countdown (or
+  the exercise) with "מנוחה / פעיל" and the set count; sleep shows time asleep and
+  since when.
+
 ## 2026-12-13 — Release-mode tests
 
 - **Release test layer** (BR-3 gap): `tools/test.sh release` runs the SwiftData suites

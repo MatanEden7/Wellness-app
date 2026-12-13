@@ -102,7 +102,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | Id | Item | Pri | Size | Owner |
 |---|---|---|---|---|
 | F5 | **Pro candidates from the competitor review (2026-12-13):** intermittent-fasting timer; body measurements + progress photos (on device); a dietitian channel like the trainer platform (interviews first) | P2 | M | |
-| P2 | Watch actions through the iPhone: reminder buttons from the wrist, compact Watch Live Activity (workout, sleep) | P1 | S | |
+| P2 | Watch actions through the iPhone: reminder buttons from the wrist, compact Watch Live Activity (workout, sleep) | P1 | S | **[BUILT 2026-12-13]** — check on a paired Watch (**me**) |
 | P3 | Watch app: in-progress workout on the wrist (Digital Crown sets, rest haptics, live heart rate via `HKWorkoutSession`), today's meals with "Log", complications. Works without the phone once P1 is on | P2 | L | **me** (paired Watch) |
 | T | **Trainer platform** — separate product, `docs/TRAINER_PLATFORM_PLAN.md`. Gate: 10 trainer interviews, a no-server pilot (trainer builds plans, sends the backup file over WhatsApp, trainee imports), and 3+ trainers willing to pay | — | L | **me** (gate) |
 

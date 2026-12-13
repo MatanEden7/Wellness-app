@@ -81,9 +81,32 @@ final class NotificationActionHandler {
 
     /// "Remove" on a meal reminder: skip today's occurrence only.
     func mealRemove(eventId: String, now: Date = .now) async {
+        await skipOccurrence(eventId: eventId, now: now)
+    }
+
+    /// "Skip today" / "Skip tonight" on any reminder: skip that day's occurrence
+    /// only, the series stays (P2 — works from the Watch, app in the background).
+    func skipOccurrence(eventId: String, now: Date = .now) async {
         guard let stores = backgroundStores ?? stores else { return }
         await stores.calendar.load()
-        try? await stores.calendar.deleteEvent(id: eventId, scope: .occurrence, on: now)
+        do {
+            try await stores.calendar.deleteEvent(id: eventId, scope: .occurrence, on: now)
+        } catch {
+            Log.notifications.error("skip failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// "Done" on a workout reminder: complete today's occurrence without opening
+    /// a session (the user trained without logging it). Already done → no-op.
+    func markDone(eventId: String, now: Date = .now) async {
+        guard let stores = backgroundStores ?? stores else { return }
+        await stores.calendar.load()
+        if stores.calendar.eventsForDate(now).first(where: { $0.id == eventId })?.status == .completed { return }
+        do {
+            try await stores.calendar.completeEvent(eventId, on: now)
+        } catch {
+            Log.notifications.error("mark done failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// "Start Workout": resume the open session if there is one (never two),

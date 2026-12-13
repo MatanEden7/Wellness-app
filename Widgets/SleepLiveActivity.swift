@@ -56,12 +56,20 @@ struct SleepActivityFamilyView: View {
     var body: some View {
         switch family {
         case .small:
-            VStack(alignment: .leading, spacing: 2) {
+            // The wrist (Smart Stack, no Watch app — P2): how long asleep, and since
+            // when. Leading alignment, so it reads right to left in Hebrew.
+            VStack(alignment: .leading, spacing: 1) {
                 Label("Sleep", systemImage: "moon.zzz.fill")
                     .font(.caption2.bold())
                     .foregroundStyle(.purple)
                 Text(timerInterval: attributes.startedAt...Date.distantFuture, countsDown: false)
                     .font(.title2.bold().monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("Since \(attributes.startedAt.formatted(date: .omitted, time: .shortened))")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
