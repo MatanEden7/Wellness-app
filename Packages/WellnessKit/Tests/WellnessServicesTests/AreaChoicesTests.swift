@@ -247,3 +247,17 @@ struct AreaQuietTests {
         #expect(Set(noMeals.map(\.event.id)) == ["legs"])
     }
 }
+
+@Suite("AreaChoices — the first plan (L14)")
+struct AreaFirstPlanTests {
+    @Test("setup plans no events for an area the person doesn't track")
+    func planSkipsHiddenAreas() {
+        let events = [
+            Fixture.event(id: "m", type: .meal), Fixture.event(id: "w", type: .workout),
+            Fixture.event(id: "s", type: .sleep),
+        ]
+        #expect(AreaChoices.allOn.plan(events).map(\.id) == ["m", "w", "s"])
+        #expect(AreaChoices(hidden: [.workouts]).plan(events).map(\.id) == ["m", "s"])
+        #expect(AreaChoices(hidden: [.meals, .sleep]).plan(events).map(\.id) == ["w"])
+    }
+}

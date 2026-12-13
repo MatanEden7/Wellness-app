@@ -248,6 +248,108 @@
         }
       }
     },
+    "exampleMealReminder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunch time — log it in one tap."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיע זמן ארוחת הצהריים — רשמו אותה בנגיעה אחת."
+          }
+        }
+      }
+    },
+    "exampleSleepReminder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedtime soon — start your sleep timer."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד מעט שעת השינה — הפעילו את מעקב השינה."
+          }
+        }
+      }
+    },
+    "onboardingAreasFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change this anytime in Settings → What to Show."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר לשנות בכל עת בהגדרות ← מה להציג."
+          }
+        }
+      }
+    },
+    "onboardingAreasQuestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you want to track?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מה תרצו לעקוב אחריו?"
+          }
+        }
+      }
+    },
+    "planRevealOpenSleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למסך השינה"
+          }
+        }
+      }
+    },
+    "planRevealSleepPrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tonight: track your first night."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הלילה: עקבו אחרי הלילה הראשון שלכם."
+          }
+        }
+      }
+    },
     "sessionMinutesPerWorkout %lld": {
       "extractionState": "manual",
       "localizations": {

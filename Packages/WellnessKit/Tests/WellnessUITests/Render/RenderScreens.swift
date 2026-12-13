@@ -46,6 +46,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case settingsAreasAllFeatures, settingsAreasLastMain, settingsAreasFlagOff
     case appShellFewAreas, dashboardFewAreas, analyticsFewAreas, eventSchedulingFewAreas
     case shareWeekSheetFewAreas, monthlyReportFewAreas
+    case onboardingGoalAreas, onboardingGoalNoWorkouts, onboardingSummaryMealsOnly, onboardingRemindersSleepOnly
+    case planRevealMealsOnly
 
     var testDescription: String { rawValue }
 
@@ -245,6 +247,22 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             return AnyView(NavigationStack { ShareCardSheet(card: .week(Self.shareStats), areas: Self.fewAreas) })
         case .monthlyReportFewAreas:
             return AnyView(MonthlyReportScreen().environment(\.areaChoices, Self.fewAreas))
+        case .onboardingGoalAreas:
+            return AnyView(NavigationStack { OnboardingScreen(startingAt: .goal) })
+        case .onboardingGoalNoWorkouts:
+            return AnyView(NavigationStack {
+                OnboardingScreen(startingAt: .goal, areas: AreaChoices(hidden: [.workouts, .bodyWeight]))
+            })
+        case .onboardingSummaryMealsOnly:
+            return AnyView(NavigationStack {
+                OnboardingScreen(startingAt: .summary, areas: AreaChoices(hidden: [.workouts, .sleep]))
+            })
+        case .onboardingRemindersSleepOnly:
+            return AnyView(NavigationStack {
+                OnboardingScreen(startingAt: .reminders, areas: AreaChoices(hidden: [.workouts, .meals]))
+            })
+        case .planRevealMealsOnly:
+            return AnyView(PlanRevealSheet().environment(\.areaChoices, AreaChoices(hidden: [.workouts, .sleep])))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))

@@ -10,13 +10,17 @@ enum PlanFirstAction: Equatable {
     case startWorkout(ScheduledEvent)
     /// No workout today: log the first meal.
     case logFirstMeal
+    /// Neither workouts nor meals tracked (L14): the sleep tab.
+    case openSleep
 
-    /// The first planned workout today, else a meal.
-    static func choose(todayEvents: [ScheduledEvent]) -> PlanFirstAction {
+    /// The first planned workout today, else a meal — only from areas the user
+    /// tracks (L14); sleep alone opens the Sleep tab.
+    static func choose(todayEvents: [ScheduledEvent], areas: AreaChoices = .allOn) -> PlanFirstAction {
         let workout = todayEvents
             .filter { $0.type == .workout && $0.status == .planned }
             .min { $0.scheduledAt < $1.scheduledAt }
-        return workout.map(PlanFirstAction.startWorkout) ?? .logFirstMeal
+        if areas.workouts, let workout { return .startWorkout(workout) }
+        return areas.meals ? .logFirstMeal : .openSleep
     }
 }
 
@@ -49,6 +53,8 @@ struct PlanRevealSheet: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    /// Only the areas chosen in onboarding (L14).
+    @Environment(\.areaChoices) private var areas
 
     private let prefs = Preferences()
     /// Captured once, so the action can't change under the user's finger.
@@ -56,7 +62,7 @@ struct PlanRevealSheet: View {
     @State private var isStarting = false
 
     private var action: PlanFirstAction {
-        PlanFirstAction.choose(todayEvents: calendarStore.eventsForDate(today))
+        PlanFirstAction.choose(todayEvents: calendarStore.eventsForDate(today), areas: areas)
     }
 
     var body: some View {
@@ -72,15 +78,17 @@ struct PlanRevealSheet: View {
 
                 if let profile = profileStore.profile {
                     let targets = prefs.effectiveTargets(for: profile)
-                    PlanDayCard(kcal: Int(targets.kcal), proteinG: Int(targets.protein))
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(RoundedRectangle(cornerRadius: 16).fill(.thinMaterial))
+                    if areas.meals {
+                        PlanDayCard(kcal: Int(targets.kcal), proteinG: Int(targets.protein))
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(RoundedRectangle(cornerRadius: 16).fill(.thinMaterial))
+                    }
                     PlanWeekCard(week: OnboardingWeekPlan(
                         trainingDays: profile.trainingDaysPerWeek,
                         sessionMinutes: prefs.sessionLengthMinutes,
                         mealCount: profile.mealCountPerDay),
-                        sleepHours: Int(prefs.sleepGoalHours))
+                        sleepHours: Int(prefs.sleepGoalHours), areas: areas)
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(RoundedRectangle(cornerRadius: 16).fill(.thinMaterial))
@@ -128,6 +136,18 @@ struct PlanRevealSheet: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .accessibilityIdentifier("planReveal.logMeal")
+            }
+        case .openSleep:
+            VStack(spacing: 10) {
+                Text("planRevealSleepPrompt", bundle: .module)
+                    .font(.headline)
+                Button { dismiss(); router.open(.sleep) } label: {
+                    Label(String(localized: "planRevealOpenSleep", bundle: .module), systemImage: "moon.zzz")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("planReveal.openSleep")
             }
         }
     }

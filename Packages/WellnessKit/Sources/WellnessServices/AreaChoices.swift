@@ -193,3 +193,14 @@ public extension AreaChoices {
         }
     }
 }
+
+// MARK: - First plan
+
+public extension AreaChoices {
+    /// The first plan's calendar events, setup after onboarding: none for an area the
+    /// person doesn't track (no workout plan without Workouts, no meal plan without
+    /// Meals). Templates are still built, so turning an area on later finds them.
+    func plan(_ events: [ScheduledEvent]) -> [ScheduledEvent] {
+        events.filter { shows(AppArea($0.type)) }
+    }
+}

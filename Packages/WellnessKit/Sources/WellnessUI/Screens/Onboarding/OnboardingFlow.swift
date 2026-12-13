@@ -10,9 +10,18 @@ enum OnboardingStep: Int, CaseIterable, Comparable {
 
     static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
 
-    /// The steps shown: the language step only when the release offers a choice.
-    static func steps(fixedLanguage: AppLanguage?) -> [OnboardingStep] {
-        allCases.filter { $0 != .language || fixedLanguage == nil }
+    /// The steps shown: the language step only when the release offers a choice;
+    /// equipment and injuries only for someone tracking workouts, the diet step only
+    /// for someone tracking meals (L14, "What do you want to track?").
+    static func steps(fixedLanguage: AppLanguage?, areas: AreaChoices = .allOn) -> [OnboardingStep] {
+        allCases.filter {
+            switch $0 {
+            case .language: fixedLanguage == nil
+            case .equipment, .injuries: areas.workouts
+            case .diet: areas.meals
+            default: true
+            }
+        }
     }
 
     /// Equipment, diet and injuries can be skipped; the defaults are a full plan (O-4).
@@ -59,6 +68,20 @@ struct OnboardingBody: Equatable {
             weightKg = (w * 10).rounded() / 10; filled += 1
         }
         return filled
+    }
+}
+
+/// The areas the onboarding question offers (L14): the three main areas and body
+/// weight. The schedule and Home insights are display choices, left to Settings.
+enum OnboardingAreas {
+    static let offered: [AppArea] = [.meals, .workouts, .sleep, .bodyWeight]
+
+    /// Which sample reminder the soft-ask shows: the first tracked of workouts,
+    /// meals, sleep.
+    static func exampleReminder(_ areas: AreaChoices) -> EventType {
+        if areas.workouts { return .workout }
+        if areas.meals { return .meal }
+        return .sleep
     }
 }
 
