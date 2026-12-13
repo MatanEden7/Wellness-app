@@ -2,6 +2,7 @@ import SwiftUI
 import WellnessModels
 import WellnessStores
 import WellnessDomain
+import WellnessServices
 
 struct FoodSelectorSheet: View {
     @Environment(MealFeatureStore.self) private var mealStore
@@ -12,7 +13,10 @@ struct FoodSelectorSheet: View {
     /// whose items must point at a real food.
     var allowsQuickAdd = false
 
-    @State private var searchText = ""
+    /// Fewer local matches than this and the picker offers to search online (L10).
+    static let onlineOfferThreshold = 3
+
+    @State private var searchText: String
     @State private var selectedCategory: FoodCategory?
     @State private var selectedFood: FoodItem?
     @State private var amount: Double = 100
@@ -24,6 +28,16 @@ struct FoodSelectorSheet: View {
     @State private var scannedCode: String?
     @State private var lookingUp = false
     @State private var draft: ScannedFoodDraft?
+    /// Tests and the tour: open with this search typed and the online search started.
+    private let startsOnlineSearch: Bool
+
+    init(onSelect: @escaping (MealItem) -> Void, allowsQuickAdd: Bool = false,
+         initialSearch: String? = nil, startsOnlineSearch: Bool = false) {
+        self.onSelect = onSelect
+        self.allowsQuickAdd = allowsQuickAdd
+        self.startsOnlineSearch = startsOnlineSearch
+        _searchText = State(initialValue: initialSearch ?? "")
+    }
 
     var body: some View {
         Group {
@@ -41,9 +55,26 @@ struct FoodSelectorSheet: View {
             // rather than show an empty list.
             if mealStore.foods.isEmpty { await mealStore.loadFoods() }
             recent = await mealStore.recentFoods()
+            if let online = mealStore.onlineSearch {
+                // A new picker starts at the offer; with `startsOnlineSearch` it goes
+                // straight online (tests / tour), keeping a search already shown.
+                if startsOnlineSearch {
+                    if !online.isActive { online.start(searchText) }
+                } else {
+                    online.reset()
+                }
+            }
             #if DEBUG
             if let code = DebugBarcode.fakeScan { await handleScan(code) }
+            // `--fake-online-search <text>`: typed and sent to the DEBUG searcher.
+            if let query = DebugFoodSearch.query, searchText.isEmpty {
+                searchText = query
+                mealStore.onlineSearch?.start(query)
+            }
             #endif
+        }
+        .onChange(of: searchText) { _, text in
+            mealStore.onlineSearch?.textChanged(text)
         }
         .sheet(isPresented: $scanning, onDismiss: {
             if let code = scannedCode {
@@ -138,6 +169,13 @@ struct FoodSelectorSheet: View {
                     .tint(.primary)
                 }
             }
+
+            if let online = mealStore.onlineSearch, showsOnlineSearch(online) {
+                OnlineFoodSearchSection(
+                    search: online, text: searchText,
+                    onPick: { product in Task { await pick(product) } },
+                    onCreate: createFromSearch)
+            }
         }
         .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
         .toolbar {
@@ -173,6 +211,35 @@ struct FoodSelectorSheet: View {
                 draft = ScannedFoodDraft(food: empty, notice: .notFound)
             }
         }
+    }
+
+    /// The online offer shows under few or no local matches; once started it stays
+    /// while the text changes (the local list may grow past the threshold).
+    private func showsOnlineSearch(_ online: OnlineFoodSearch) -> Bool {
+        guard !searchText.isEmpty else { return false }
+        return online.isActive
+            || (filteredFoods.count < Self.onlineOfferThreshold && OnlineFoodSearch.canSearch(searchText))
+    }
+
+    /// An online product: one of the user's foods with its barcode → its amount
+    /// screen; otherwise the editor prefilled for review, saved as the user's food.
+    private func pick(_ product: OnlineFoodProduct) async {
+        switch await mealStore.foodForOnlineProduct(product) {
+        case .foundLocally(let food):
+            open(food)
+        case .foundOnline(let food):
+            draft = ScannedFoodDraft(food: food, notice: product.isComplete ? .foundOnline : .foundOnlineIncomplete)
+        case .notFound, .offline:
+            break   // not returned for a picked product
+        }
+    }
+
+    /// "Create a food": the editor with the search text as the name.
+    private func createFromSearch() {
+        let food = FoodNutritionMath.per100gFood(
+            id: UUID().uuidString, name: searchText.trimmingCharacters(in: .whitespacesAndNewlines),
+            brand: nil, barcode: nil, kcal: nil, protein: nil, carbs: nil, fat: nil, now: .now)
+        draft = ScannedFoodDraft(food: food, notice: nil)
     }
 
     /// Opens a food's amount screen at the amount used last time, else the default.

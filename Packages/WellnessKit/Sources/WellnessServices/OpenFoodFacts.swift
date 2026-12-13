@@ -29,11 +29,11 @@ public struct OnlineFoodProduct: Equatable, Sendable {
         self.fatPer100g = fatPer100g
     }
 
-    /// The product as an unsaved per-100 g food, barcode attached (values through
+    /// The product as an unsaved per-100 g food, barcode attached when it is one (values through
     /// `FoodNutritionMath`, so an implausible label value becomes 0 to review).
     public func food(id: String, now: Date) -> FoodItem {
         FoodNutritionMath.per100gFood(
-            id: id, name: name, brand: brand, barcode: barcode,
+            id: id, name: name, brand: brand, barcode: Barcode.normalized(barcode),
             kcal: kcalPer100g, protein: proteinPer100g, carbs: carbsPer100g, fat: fatPer100g,
             now: now)
     }
@@ -86,7 +86,8 @@ public struct OpenFoodFactsClient: OnlineProductLookup {
     /// Only the fields the food editor needs.
     static let fields = "code,product_name,product_name_he,product_name_en,brands,nutriments"
 
-    private let http: any HTTPGetting
+    /// Internal: the name search (OpenFoodFactsSearch.swift) uses the same session.
+    let http: any HTTPGetting
 
     public init(http: any HTTPGetting = OpenFoodFactsClient.ephemeralSession()) {
         self.http = http

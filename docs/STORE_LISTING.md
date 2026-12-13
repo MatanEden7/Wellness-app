@@ -97,7 +97,7 @@ The name must be unique in the store; if taken, put the brand second
 
 Only features that ship on: nothing behind an off flag (Pro, water, label photo,
 smart progression, deep insights, vitamins, theme editor) and nothing not merged yet
-(name search in Open Food Facts L10, recipes L11, share card L12, rating prompt L9).
+(recipes L11).
 
 ```
 WellnessX היא אפליקציה בעברית למי שמתאמן ורוצה לשמור על התזונה: ספירת קלוריות, תוכנית אימונים ושינה – במקום אחד.
@@ -142,7 +142,7 @@ Apple Health
 פרטיות
 • בלי חשבון, בלי פרסומות, בלי מעקב
 • כל הנתונים נשמרים במכשיר שלכם בלבד
-• בסריקת ברקוד נשלח רק מספר הברקוד, כדי למצוא את המוצר
+• בסריקת ברקוד נשלח רק מספר הברקוד, ובחיפוש ברשת רק טקסט החיפוש, כדי למצוא את המוצר
 • גיבוי לקובץ ומחיקה מלאה בהקשה
 
 האפליקציה נועדה למעקב כללי אחרי אורח חיים בריא ואינה ייעוץ רפואי.
@@ -189,7 +189,8 @@ Not checked on a device.
 
 - "Do you or your third-party partners collect data from this app?" → **No.**
   Collection in Apple's sense means data leaves the device and is kept. The one thing
-  that leaves it is a scanned **barcode number** (Epic Q), sent to Open Food Facts to
+  that leaves it is a scanned **barcode number** (Epic Q), or the **search text** when
+  the user taps "search more products online" (L10), sent to Open Food Facts to
   look the product up: it is not linked to the user, identifies no one, carries no
   device id or cookie, and is not used for tracking — product lookup data, not user
   data. Health data read from Apple Health and kept on the device is not "collected".
@@ -209,8 +210,7 @@ Distribute in **Israel only** for v1 → declare **not a trader**.
 ## Notes for App Review (English) — L8
 
 Paste into App Store Connect → App Review Information → Notes (limit 4,000 chars).
-Leave "Sign-in required" **unchecked**. Re-read before each submission: if L10 (food
-name search) has shipped, swap in the "pending" line below.
+Leave "Sign-in required" **unchecked**. Re-read before each submission.
 
 ```
 NO LOGIN
@@ -223,7 +223,7 @@ All user data is stored only on the iPhone. There is no server of ours, no analy
 no ads and no tracking SDK. Settings -> Backup exports a file the user keeps;
 "Delete all my data" there erases everything.
 
-THE ONLY NETWORK CALL
+THE ONLY NETWORK CALLS
 Barcode lookup in Open Food Facts (world.openfoodfacts.org), a free public food
 database. When the user scans a barcode that is not saved on the phone yet, only the
 barcode number is sent, to fetch the product's name and nutrition values; the user
@@ -265,12 +265,6 @@ The privacy policy and accessibility statement are also inside the app:
 Settings -> "מדיניות פרטיות" / "הצהרת נגישות".
 ```
 
-Pending line (use only once L10, food search by name, ships):
-
-```
-Open Food Facts is also used for food search by name when the built-in list has no
-match: only the typed search text is sent.
-```
 
 Things to confirm before pasting (**me** or a device check):
 - The tap paths: labels and buttons are read from the code (`MealsScreen`,

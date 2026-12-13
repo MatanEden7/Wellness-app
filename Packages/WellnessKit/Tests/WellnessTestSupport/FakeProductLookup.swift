@@ -73,3 +73,99 @@ public enum RecordedOpenFoodFacts {
     {"code":"7290000000000","status":0,"status_verbose":"product not found"}
     """#
 }
+
+// MARK: - Online name search (L10)
+
+/// An HTTP double that answers each request by its URL (`route` sees the full
+/// request) and keeps every request, for flows that make more than one call.
+public final class RoutedHTTP: HTTPGetting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _requests: [URLRequest] = []
+    private let route: @Sendable (URLRequest) -> RecordedHTTP.Reply
+
+    public init(_ route: @escaping @Sendable (URLRequest) -> RecordedHTTP.Reply) { self.route = route }
+
+    public var requests: [URLRequest] { lock.withLock { _requests } }
+
+    public func get(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        lock.withLock { _requests.append(request) }
+        switch route(request) {
+        case .failure(let code):
+            throw URLError(code)
+        case .response(let status, let body):
+            let response = HTTPURLResponse(
+                url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "application/json"])!
+            return (Data(body.utf8), response)
+        }
+    }
+}
+
+/// An online name search that answers from a table keyed by the exact text sent;
+/// unknown texts find nothing. `offline` fails every search. `gate`, when set,
+/// holds each search until the test opens it (to cancel one in flight).
+public final class FakeOnlineFoodSearch: OnlineFoodSearching, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _searches: [String] = []
+    public var results: [String: [OnlineFoodProduct]]
+    public var offline: Bool
+    public var gate: AsyncGate?
+
+    public init(results: [String: [OnlineFoodProduct]] = [:], offline: Bool = false) {
+        self.results = results
+        self.offline = offline
+    }
+
+    /// Every text searched, in order.
+    public var searches: [String] { lock.withLock { _searches } }
+
+    public func search(_ text: String) async -> OnlineFoodSearchResult {
+        lock.withLock { _searches.append(text) }
+        if let gate { await gate.wait() }
+        if offline { return .offline }
+        let found = results[text] ?? []
+        return found.isEmpty ? .noResults : .found(found)
+    }
+}
+
+/// A one-shot latch: `wait()` suspends until `open()` (or returns at once after it).
+public actor AsyncGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    public init() {}
+
+    public func wait() async {
+        if isOpen { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    public func open() {
+        isOpen = true
+        waiters.forEach { $0.resume() }
+        waiters.removeAll()
+    }
+}
+
+extension RecordedOpenFoodFacts {
+    /// A search answer as search.openfoodfacts.org sends it: brands as language-tagged
+    /// lists, one hit without macros, one without calories (skipped), one in kJ only.
+    public static let searchHummusIsrael = #"""
+    {"hits":[
+      {"code":"7290010346004","brands":["xx:picnic"],"nutriments":{"energy-kcal_100g":304.0,"fat_100g":24.0,"carbohydrates_100g":11.7,"proteins_100g":8.6},"product_name":"Hummus","product_name_he":"חומוס פיקניק"},
+      {"code":"7290003727667","brands":["xx:צבר"],"nutriments":{"energy-kcal_100g":"281"},"product_name":"חומוס"},
+      {"code":"7290000000017","product_name":"חומוס בלי ערכים","nutriments":{}},
+      {"code":"not-a-code","product_name":"Hummus kJ","nutriments":{"energy-kj_100g":1046,"proteins_100g":7,"carbohydrates_100g":10,"fat_100g":20}}
+    ],"page":1,"page_size":20,"count":4}
+    """#
+
+    /// A worldwide answer that repeats one Israeli product and adds another.
+    public static let searchHummusWorld = #"""
+    {"hits":[
+      {"code":"7290010346004","brands":["xx:picnic"],"nutriments":{"energy-kcal_100g":304.0,"fat_100g":24.0,"carbohydrates_100g":11.7,"proteins_100g":8.6},"product_name":"Hummus"},
+      {"code":"0858360005162","nutriments":{"energy-kcal_100g":400.0,"fat_100g":15.0,"carbohydrates_100g":52.0,"proteins_100g":12.0},"product_name":"Hummus with crackers"}
+    ],"page":1,"page_size":20,"count":2}
+    """#
+
+    public static let searchEmpty = #"{"hits":[],"page":1,"page_size":20,"count":0}"#
+}

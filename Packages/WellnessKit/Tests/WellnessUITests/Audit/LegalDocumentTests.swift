@@ -29,4 +29,12 @@ struct LegalDocumentTests {
             #expect(text.contains(phrase), "missing \(phrase)")
         }
     }
+
+    @Test("the privacy policy discloses the online name search: only the search text, only after the tap")
+    func privacyDisclosesNameSearch() {
+        let text = LegalDocument.privacy.text()
+        for phrase in ["חיפוש מוצר ברשת", "טקסט החיפוש בלבד", "חיפוש מוצרים נוספים ברשת", "ושום דבר לא נשלח בזמן ההקלדה"] {
+            #expect(text.contains(phrase), "missing \(phrase)")
+        }
+    }
 }

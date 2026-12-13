@@ -49,7 +49,7 @@ public enum DebugTour {
     public static let sheetNames = [
         "foodEditorNew", "foodSelector", "micronutrientsDay", "setEdit", "exercisePicker",
         "exerciseEditorNew", "workoutHistory", "exerciseProgressList", "eventSchedulingNew",
-        "addSleepNew", "bodyWeightSheet", "barcodeScanner", "labelScan",
+        "addSleepNew", "bodyWeightSheet", "barcodeScanner", "labelScan", "foodSearchOnline",
     ]
 }
 
@@ -79,6 +79,9 @@ public struct DebugTourSheet: View {
         case "addSleepNew": AddSleepSheet()
         case "bodyWeightSheet": BodyWeightSheet()
         case "barcodeScanner": BarcodeScannerSheet(onScan: { _ in })
+        // L10: a search with few local matches, sent online (the app uses the DEBUG fake under --tour).
+        case "foodSearchOnline":
+            FoodSelectorSheet(onSelect: { _ in }, initialSearch: "חומוס", startsOnlineSearch: true)
         // Q5 with its flag on: a not-found barcode, then the sample label read.
         case "labelScan":
             FoodEditorSheet(
