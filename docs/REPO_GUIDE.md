@@ -281,6 +281,19 @@ screen off-screen in both languages (`Render/`).
     with no families never shows in the gallery. Pro is read from `WidgetProState`, the
     resolved `ProFeatures` the app shares in the App Group (same rule as
     `ProFeatures.resolved`; feature id `"customHome"`).
+  - *Home widgets on the Home Screen* (§25, `showsHomeEditor`): one WidgetKit kind per
+    Home widget (`HomeScreenWidgetKind`, 15 kinds, kind string `Home.<id>` — never rename),
+    small / medium free, large = Pro Custom Home; calories, protein, water, steps, fasting,
+    next workout and streak also on the Lock Screen (circular / rectangular / inline). Pure
+    part in `WellnessServices/HomeScreenWidgets.swift`: `HomeScreenWidgetGate.families`
+    (what the gallery offers) and `HomeScreenWidgetKind.content` (kind → what to draw, from
+    the snapshot). Views in `Widgets/HomeScreenWidgets.swift` (`HomeKindWidget<Tag>`, a tag
+    type per kind because a `Widget` needs `init()`). The snapshot carries steps, last night,
+    sleep goal, weight + 30-day trend, next workouts, today's workouts and fasting; the
+    writer watches Health, body weight and fasting too. Start / stop fast is a queued
+    widget tap like water (`.startFast` / `.stopFast`, written by `WidgetActionInbox`
+    through `FastingFeatureStore`). The old Lock Screen calorie and streak widgets leave the
+    gallery once these show (placed ones keep working).
 - **Live Activities**: Workout (exercise, sets, rest end) and Sleep (elapsed). Started,
   updated and ended by `LiveActivityController` from the session and sleep lifecycle;
   stale ones are ended at launch.

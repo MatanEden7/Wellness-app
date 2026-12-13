@@ -121,13 +121,14 @@ public final class FastingFeatureStore {
         return true
     }
 
-    /// Ends the running fast now, reached or not.
+    /// Ends the running fast now, reached or not. `endedAt` lets a tap made earlier
+    /// (a widget button, §25) end it at the moment of the tap; never in the future.
     @discardableResult
-    public func stop() async -> Bool {
+    public func stop(endedAt: Date? = nil) async -> Bool {
         await load()
         guard var session = active else { return false }
         let t = now()
-        session.endedAt = max(t, session.startedAt)
+        session.endedAt = max(min(endedAt ?? t, t), session.startedAt)
         session.updatedAt = t
         guard await save(session) else { return false }
         await notifier?.cancel()

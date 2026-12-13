@@ -175,7 +175,12 @@ public extension AreaChoices {
                             workoutDone: workouts && $0.workoutDone,
                             sleepLogged: sleep && $0.sleepLogged)
         }
-        if !workouts { s.workoutStreak = 0; s.lastWorkoutDate = nil }
+        if !workouts {
+            s.workoutStreak = 0; s.lastWorkoutDate = nil
+            s.nextWorkouts = nil; s.todayWorkoutsDone = nil; s.todayWorkoutsPlanned = nil
+        }
+        if !sleep { s.lastNightMinutes = nil; s.lastNightEndedAt = nil }
+        if !bodyWeight { s.weightKg = nil; s.weightRecordedAt = nil; s.weightTrend = nil }
         return s
     }
 }

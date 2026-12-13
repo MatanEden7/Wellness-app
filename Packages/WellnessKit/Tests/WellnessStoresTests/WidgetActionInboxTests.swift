@@ -102,4 +102,60 @@ struct WidgetActionInboxTests {
         #expect(h.water.glasses == WaterDay.maxGlasses)
         #expect(queue.pending().isEmpty)
     }
+
+    @Test("start fast from the widget: the fast starts at the tap, with the user's preset")
+    func startFast() async throws {
+        let h = try StoreHarness()
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        let tapped = h.clock.now.addingTimeInterval(-1800)
+        queue.append(WidgetAction(kind: .startFast(targetMinutes: 960), day: LocalDate(tapped), at: tapped))
+        let inbox = WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar, fasting: h.fasting)
+
+        #expect(await inbox.drain() == 1)
+        #expect(h.fasting.active?.startedAt == tapped)
+        #expect(h.fasting.active?.targetMinutes == h.fasting.preset.targetMinutes(customHours: h.fasting.customHours))
+        #expect(queue.pending().isEmpty)
+    }
+
+    @Test("start then stop: the fast is saved ended at the stop tap")
+    func startThenStop() async throws {
+        let h = try StoreHarness()
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        let start = h.clock.now.addingTimeInterval(-3 * 3600)
+        let stop = h.clock.now.addingTimeInterval(-3600)
+        queue.append(WidgetAction(kind: .startFast(targetMinutes: 960), day: LocalDate(start), at: start))
+        queue.append(WidgetAction(kind: .stopFast, day: LocalDate(stop), at: stop))
+        let inbox = WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar, fasting: h.fasting)
+
+        #expect(await inbox.drain() == 2)
+        #expect(h.fasting.active == nil)
+        #expect(h.fasting.history.first?.startedAt == start)
+        #expect(h.fasting.history.first?.endedAt == stop)
+    }
+
+    @Test("a start while a fast runs, or a stop with none, is already true: dropped, nothing changes")
+    func redundantFastTaps() async throws {
+        let h = try StoreHarness()
+        #expect(await h.fasting.start(preset: .sixteenEight))
+        let running = try #require(h.fasting.active)
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        queue.append(WidgetAction(kind: .startFast(targetMinutes: 720), day: LocalDate(h.clock.now), at: h.clock.now))
+        let inbox = WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar, fasting: h.fasting)
+        #expect(await inbox.drain() == 1)
+        #expect(h.fasting.active == running)
+
+        #expect(await h.fasting.stop())
+        queue.append(WidgetAction(kind: .stopFast, day: LocalDate(h.clock.now), at: h.clock.now))
+        #expect(await inbox.drain() == 1)
+        #expect(h.fasting.history.count == 1)
+    }
+
+    @Test("fast taps wait in the queue when the inbox has no fasting store")
+    func fastWithoutStore() async throws {
+        let h = try StoreHarness()
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        queue.append(WidgetAction(kind: .stopFast, day: LocalDate(h.clock.now), at: h.clock.now))
+        #expect(await WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar).drain() == 0)
+        #expect(queue.pending().count == 1)
+    }
 }

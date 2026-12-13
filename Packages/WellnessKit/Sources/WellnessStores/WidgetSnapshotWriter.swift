@@ -21,6 +21,10 @@ public final class WidgetSnapshotWriter {
     private let preferences: Preferences
     private let water: WaterFeatureStore?
     private let laterFeatures: LaterFeatures
+    private let health: HealthFeatureStore?
+    private let bodyWeight: BodyWeightFeatureStore?
+    private let fasting: FastingFeatureStore?
+    private let fastingUnlocked: @MainActor () -> Bool
     private let now: @Sendable () -> Date
     private let save: @MainActor (WidgetSnapshot) -> Void
     private let reload: @MainActor () -> Void
@@ -37,6 +41,12 @@ public final class WidgetSnapshotWriter {
         preferences: Preferences = Preferences(),
         water: WaterFeatureStore? = nil,
         laterFeatures: LaterFeatures = .current,
+        health: HealthFeatureStore? = nil,
+        bodyWeight: BodyWeightFeatureStore? = nil,
+        fasting: FastingFeatureStore? = nil,
+        fastingUnlocked: @escaping @MainActor () -> Bool = {
+            HomeScreenWidgetGate.unlocked(.fasting, unlocked: WidgetProState.load())
+        },
         now: @escaping @Sendable () -> Date = { Date() },
         debounce: Duration = .seconds(1),
         save: @escaping @MainActor (WidgetSnapshot) -> Void = { WidgetSnapshotStore.save($0) },
@@ -49,6 +59,8 @@ public final class WidgetSnapshotWriter {
         self.profile = profile; self.meals = meals; self.workouts = workouts
         self.sleep = sleep; self.calendarStore = calendar; self.preferences = preferences
         self.water = water; self.laterFeatures = laterFeatures
+        self.health = health; self.bodyWeight = bodyWeight; self.fasting = fasting
+        self.fastingUnlocked = fastingUnlocked
         self.now = now; self.debounce = debounce; self.save = save; self.reload = reload
     }
 
@@ -67,6 +79,9 @@ public final class WidgetSnapshotWriter {
                 _ = self.calendarStore.events
                 _ = self.calendarStore.occurrenceRecords
                 _ = self.water?.today
+                _ = self.health?.today
+                _ = self.bodyWeight?.entries
+                _ = self.fasting?.active
             },
             handler: { [weak self] in self?.scheduleRefresh() }
         )
@@ -114,10 +129,23 @@ public final class WidgetSnapshotWriter {
             waterGoal = preferences.waterGoalGlasses
         }
 
+        if let bodyWeight, bodyWeight.entries.isEmpty { await bodyWeight.load() }
+        var fastingActive: FastingSession?
+        var fastingNext: Int?
+        if let fasting, fastingUnlocked(), preferences.fastingShown {
+            await fasting.load()
+            fastingActive = fasting.active
+            fastingNext = fasting.preset.targetMinutes(customHours: fasting.customHours)
+        }
+
         let input = WidgetSnapshotBuilder.Input(
             meals: await weekMeals, sessions: await history, sleep: await nights,
             upcoming: upcoming, targets: preferences.effectiveTargets(for: userProfile),
-            water: waterDays, waterGoal: waterGoal)
+            water: waterDays, waterGoal: waterGoal,
+            steps: health.flatMap { $0.isEnabled ? $0.today.steps : nil },
+            weights: bodyWeight?.entries ?? [],
+            sleepGoalHours: preferences.sleepGoalHours,
+            fastingActive: fastingActive, fastingNextTargetMinutes: fastingNext)
         let areas = AreaChoices.effective(stored: preferences.areaChoices)
         save(areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal)))
         reload()

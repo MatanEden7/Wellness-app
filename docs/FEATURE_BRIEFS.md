@@ -513,6 +513,7 @@ configured the way built-in ones can.
 | H4 Pages | Up to 3 Home pages, swipe between them, page dots; first page = "Today"; rename pages ("Training", "Food") | **Pro** | `proCustomHome` |
 | H5 Widgets you configure | The iOS widgets get an edit menu (AppIntent configuration): pick which numbers the Today widget shows; a new "My stats" widget (small/medium/large) where the user picks up to 4 stats | **Pro** (configuration) — the existing widgets stay free, unchanged | `proCustomHome` |
 | H6 Interactive widget buttons | "+1 glass", "Weigh in", "Mark done" buttons right on the widget (iOS 17 interactive widgets) | **Free** | `showsHomeEditor` |
+| H7 Home widgets on the iPhone | Every Home widget (calories, protein, carbs, fat, water, steps, sleep, weight, weight trend, next workout, today's workouts, streak, last night, fasting timer, quick log) as its own iOS Home Screen widget, small / medium / large; the key ones (calories ring, protein, water, steps, fasting timer, next workout, streak) on the Lock Screen too. Buttons where they fit: +1 glass, start / stop fast, quick log | **Free** small / medium and Lock Screen; **Pro** large (follows H3); fasting timer follows `proFasting` | `showsHomeEditor` (+ `proCustomHome`, `proFasting`) |
 
 **Why this split.** Arranging your own Home is now basic iPhone behaviour, so charging for
 it would feel like a nag and hurt reviews — the free core is a retention and rating
@@ -557,6 +558,22 @@ Home — "Reset to default". Pre-launch scope creep — everything is behind fla
 `false` until you decide (H1/H2/H6 could ship in v1.0 or v1.1; H3–H5 with Pro).
 **Needs.** No network, no schema change, no new permissions. Hebrew strings with plural
 address; RTL render tests; WidgetKit AppIntents (iOS 17+, already the minimum).
+**Built (2026-12-14, H7, hidden).** One widget per kind rather than one widget with a
+kind picker: each kind is findable in the iOS gallery by its own name, and the gallery
+preview shows that kind. Rules as built:
+- Not in the gallery while `showsHomeEditor` is off; the fasting timer only while
+  `proFasting` is on (locked users see it with a "part of Pro" note, as in the app's gallery).
+- Large only with Pro Custom Home — sizes beyond small/medium are Pro in the app too (H3).
+  If Pro lapses, a placed large widget shows the Pro note.
+- A hidden "What to show" area (or water off) leaves its widgets placed but saying
+  "turned off"; iOS can't remove a placed widget.
+- Before the app has written any data the gallery shows sample numbers; a placed widget
+  asks to open the app.
+- Taps (+1 glass, start / stop fast) show on the widget at once and reach the app's data
+  when it next opens; meal and weigh-in open the app.
+- Kind ids (`Home.<id>`) are stable: renaming one blanks placed widgets.
+- Not yet: the views are the extension's own until the shared Home widget views land, so
+  the in-app and Home Screen widgets match in content but not yet pixel for pixel.
 
 ## Dropped
 
