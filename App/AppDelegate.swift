@@ -3,6 +3,7 @@ import UIKit
 import WellnessModels
 import WellnessServices
 import WellnessStores
+import WellnessUI
 
 final class AppDelegate: NSObject, UIApplicationDelegate, @unchecked Sendable {
     private let scheduler = NotificationScheduler()
@@ -14,7 +15,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, @unchecked Sendable {
     ) -> Bool {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        scheduler.registerCategories(language: Preferences().contentLanguage)
+        scheduler.registerCategories(copy: .catalog)
         clearLegacyNotificationsOnce()
         // A BGTaskScheduler handler has to be registered before launch finishes (PROD-5).
         BackgroundRefresh.shared.register()
@@ -56,25 +57,23 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let userInfo = response.notification.request.content.userInfo
-        if let link = NotificationScheduler.deepLink(in: userInfo) {
-            await MainActor.run { NotificationActionHandler.shared.open(link: link) }
-            return
-        }
-        guard let payload = NotificationScheduler.parsePayload(userInfo) else { return }
-        let eventId = payload.eventId
-        let templateId = payload.templateId
-        let title = payload.title
-        let type = payload.type
-
-        switch response.actionIdentifier {
-        case "meal_approve":
-            await NotificationActionHandler.shared.mealApprove(eventId: eventId, templateId: templateId, title: title)
-        case "meal_remove":
-            await NotificationActionHandler.shared.mealRemove(eventId: eventId)
-        case "meal_snooze", "workout_snooze", "sleep_snooze":
+        // Resolved as data in WellnessServices (fast-tested); buttons pressed on
+        // the Apple Watch arrive here too, with the app in the background (P2).
+        let route = NotificationResponseRoute.resolve(
+            actionIdentifier: response.actionIdentifier, userInfo: userInfo)
+        let handler = await NotificationActionHandler.shared
+        switch route {
+        case .openLink(let link):
+            await MainActor.run { handler.open(link: link) }
+        case .mealDone(let eventId, let templateId, let title):
+            await handler.mealApprove(eventId: eventId, templateId: templateId, title: title)
+        case .markDone(let eventId):
+            await handler.markDone(eventId: eventId)
+        case .skipToday(let eventId):
+            await handler.skipOccurrence(eventId: eventId)
+        case .snooze(let eventId, let type, let title, let templateId, let minutes):
             // A real delayed request that keeps the category and userInfo, so
             // the reminder comes back with its actions (NTF-5).
-            let minutes = type == .sleep ? 30 : 10
             let prefs = prefsStore.load()
             do {
                 try await scheduler.scheduleSnooze(
@@ -87,17 +86,15 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             } catch {
                 Log.notifications.error("snooze failed: \(error.localizedDescription, privacy: .public)")
             }
-        case "workout_start":
-            await MainActor.run {
-                NotificationActionHandler.shared.workoutStart(eventId: eventId, templateId: templateId)
-            }
-        case "sleep_start":
-            await NotificationActionHandler.shared.sleepStart(eventId: eventId)
-        case "sleep_stop":
-            await NotificationActionHandler.shared.sleepStop()
-        case UNNotificationDefaultActionIdentifier:
-            await MainActor.run { NotificationActionHandler.shared.tapped(type: type) }
-        default:
+        case .workoutStart(let eventId, let templateId):
+            await MainActor.run { handler.workoutStart(eventId: eventId, templateId: templateId) }
+        case .sleepStart(let eventId):
+            await handler.sleepStart(eventId: eventId)
+        case .sleepStop:
+            await handler.sleepStop()
+        case .open(let type):
+            await MainActor.run { handler.tapped(type: type) }
+        case .ignore:
             break
         }
     }

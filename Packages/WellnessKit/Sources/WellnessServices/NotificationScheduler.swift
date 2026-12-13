@@ -8,9 +8,15 @@ public enum NotificationAction: String, Sendable {
     case mealSnooze = "meal_snooze"
     case workoutStart = "workout_start"
     case workoutSnooze = "workout_snooze"
+    /// "I trained": marks today's occurrence done without opening a session (P2).
+    case workoutDone = "workout_done"
+    /// Skips today's occurrence only (P2).
+    case workoutSkip = "workout_skip"
     case sleepStart = "sleep_start"
     case sleepStop = "sleep_stop"
     case sleepSnooze = "sleep_snooze"
+    /// Skips tonight's occurrence only (P2).
+    case sleepSkip = "sleep_skip"
     case open
 }
 
@@ -80,37 +86,47 @@ public struct NotificationScheduler: @unchecked Sendable {
     /// hide behind the placeholder on a locked screen, like every reminder (SEC-4).
     public static let weeklySummaryCategoryId = "weekly_summary_category"
 
+    /// Built-in copy (the services layer can't reach the WellnessUI catalog); the
+    /// app passes `NotificationCategoryCopy.catalog` from WellnessUI instead.
     public func registerCategories(language: AppLanguage = .english) {
+        registerCategories(copy: .builtIn(language: language))
+    }
+
+    public func registerCategories(copy: NotificationCategoryCopy) {
         // Lock-screen previews would otherwise spell out health activity (SEC-4).
-        let hidden = text("Wellness reminder", "תזכורת בריאות", language: language)
         func category(_ id: String, _ actions: [UNNotificationAction]) -> UNNotificationCategory {
             UNNotificationCategory(
                 identifier: id, actions: actions, intentIdentifiers: [],
-                hiddenPreviewsBodyPlaceholder: hidden,
+                hiddenPreviewsBodyPlaceholder: copy.hiddenPreview,
                 options: .customDismissAction
             )
         }
-        func action(_ id: String, _ en: String, _ he: String, _ options: UNNotificationActionOptions = .foreground) -> UNNotificationAction {
-            UNNotificationAction(identifier: id, title: text(en, he, language: language), options: options)
+        func action(_ id: NotificationAction, _ title: String, _ options: UNNotificationActionOptions = []) -> UNNotificationAction {
+            UNNotificationAction(identifier: id.rawValue, title: title, options: options)
         }
         // Background actions (no `.foreground`) run without opening the app, so
-        // they work from the Apple Watch and the lock screen. Only "Start workout"
-        // opens the app: it needs the session screen.
+        // they work from the Apple Watch and the lock screen: iOS mirrors these
+        // categories to a paired Watch, no Watch app needed (P2). Only "Start
+        // workout" opens the app: it needs the session screen. The destructive
+        // "skip" goes last on each, so the wrist shows the common answer first.
         let meal = category(Self.mealCategoryId, [
-            action("meal_approve", "Ate it", "אכלתי", []),
-            action("meal_remove", "Skip today", "דלגו היום", [.destructive]),
-            action("meal_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
+            action(.mealApprove, copy.mealDone),
+            action(.mealSnooze, copy.snooze10),
+            action(.mealRemove, copy.skipToday, [.destructive]),
         ])
         let workout = category(Self.workoutCategoryId, [
-            action("workout_start", "Start Workout", "התחילו אימון"),
-            action("workout_snooze", "Snooze 10m", "נודניק 10 דק׳", []),
+            action(.workoutStart, copy.workoutStart, .foreground),
+            action(.workoutDone, copy.workoutDone),
+            action(.workoutSnooze, copy.snooze10),
+            action(.workoutSkip, copy.skipToday, [.destructive]),
         ])
         let sleep = category(Self.sleepCategoryId, [
-            action("sleep_start", "Start Sleep", "התחילו שינה", []),
-            action("sleep_snooze", "Snooze 30m", "נודניק 30 דק׳", []),
+            action(.sleepStart, copy.sleepStart),
+            action(.sleepSnooze, copy.snooze30),
+            action(.sleepSkip, copy.skipTonight, [.destructive]),
         ])
         let sleepStop = category(Self.sleepStopCategoryId, [
-            action("sleep_stop", "Stop Sleep", "עצרו שינה", []),
+            action(.sleepStop, copy.sleepStop),
         ])
         let weekly = category(Self.weeklySummaryCategoryId, [])
         center.setCategories([meal, workout, sleep, sleepStop, weekly])

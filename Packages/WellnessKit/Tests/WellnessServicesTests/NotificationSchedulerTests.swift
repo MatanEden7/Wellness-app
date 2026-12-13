@@ -571,9 +571,9 @@ struct CategoryTests {
     }
 
     static let expected = [
-        Expected(category: "meal_category", actions: ["meal_approve", "meal_remove", "meal_snooze"]),
-        Expected(category: "workout_category", actions: ["workout_start", "workout_snooze"]),
-        Expected(category: "sleep_category", actions: ["sleep_start", "sleep_snooze"]),
+        Expected(category: "meal_category", actions: ["meal_approve", "meal_snooze", "meal_remove"]),
+        Expected(category: "workout_category", actions: ["workout_start", "workout_done", "workout_snooze", "workout_skip"]),
+        Expected(category: "sleep_category", actions: ["sleep_start", "sleep_snooze", "sleep_skip"]),
         Expected(category: "sleep_stop_category", actions: ["sleep_stop"]),
         Expected(category: "weekly_summary_category", actions: []),
     ]

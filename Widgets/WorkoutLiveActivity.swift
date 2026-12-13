@@ -85,24 +85,37 @@ struct WorkoutActivityFamilyView: View {
     }
 }
 
-/// The wrist: the rest countdown big when resting, otherwise the exercise and set.
+/// The wrist (Apple Watch Smart Stack, no Watch app — P2): one glance answers
+/// "how long do I rest" or "what am I on". Resting: a big orange countdown with
+/// the exercise under it; working: the exercise big. The set count heads both.
+/// Leading alignment, so it reads right to left in Hebrew.
 struct WorkoutWatchView: View {
     let state: WorkoutActivityAttributes.ContentState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Image(systemName: state.restEndDate == nil ? "dumbbell.fill" : "timer")
                     .foregroundStyle(state.restEndDate == nil ? .blue : .orange)
-                Text("Set \(state.currentSet)/\(state.totalSets)")
+                Text(state.restEndDate == nil ? "Working" : "Rest")
                     .font(.caption2.bold())
+                    .foregroundStyle(state.restEndDate == nil ? .green : .orange)
+                Spacer(minLength: 4)
+                Text("Set \(state.currentSet)/\(state.totalSets)")
+                    .font(.caption2.bold().monospacedDigit())
             }
             if let restEnd = state.restEndDate {
                 RestCountdown(end: restEnd)
                     .font(.title2.bold().monospacedDigit())
                     .foregroundStyle(.orange)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(verbatim: state.exerciseName)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             } else {
-                Text(state.exerciseName)
+                Text(verbatim: state.exerciseName)
                     .font(.headline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)

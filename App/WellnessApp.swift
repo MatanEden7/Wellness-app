@@ -168,7 +168,7 @@ final class AppEnvironment {
                         workoutTemplate: ds, event: ds, profile: ds
                     )
                     _ = try await service.switchTo(language)
-                    NotificationScheduler().registerCategories(language: language)
+                    NotificationScheduler().registerCategories(copy: .catalog)
                     await stores.loadAll()
                     await stores.calendar.rescheduleNotifications()
                     return true
