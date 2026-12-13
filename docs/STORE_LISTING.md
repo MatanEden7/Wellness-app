@@ -3,65 +3,173 @@
 Copy-paste into App Store Connect. Limits are Apple's; counts checked 2026-12-12.
 No medical claims anywhere (see `docs/APP_STORE_GUIDE.md` §2). **me** = needs you.
 
-## Name and subtitle
+## ASO research (L13, 2026-12-13)
 
-| Field | Text | Limit |
+What the Israeli store shows for Hebrew calorie / training searches (from store pages
+and web search; **no search-volume numbers** — Apple's popularity scores are only in
+Apple Search Ads / paid ASO tools, so every "most searched" below is a guess):
+
+| App | Name / subtitle pattern | Note |
 |---|---|---|
-| Name | WellnessX — תזונה, כושר ושינה | 30 |
-| Subtitle | ארוחות, אימונים ושינה ביחד | 30 |
+| Kaloria (kaloria ltd) | "קלוריה-מחשבון קלוריות ישראלי" | Market leader for Israeli food; barcode, AI photo; paid tiers |
+| CalBuddy | "CalBuddy - מחשבון קלוריות" | Israeli dishes, AI photo |
+| MAZON AI | "MAZON AI - מעקב קלוריות" | Photo logging, subscription |
+| Cali | "Cali - AI מעקב תזונתי" | Subscription |
+| Be On Green | "Be On Green: מעקב אוכל כשר חכם" | Kosher angle |
+| FitBuddy | "FitBuddy - המאמן האישי שלך" | Training plan + AI coach, 14-day trial |
+| Progress Gym, Reps | English names, Hebrew descriptions | Training only |
 
-The name must be unique in the store; if taken, try "WellnessX: תזונה וכושר". **me**
+Takeaways:
+- Every Hebrew calorie app is **brand + "מחשבון קלוריות" / "מעקב קלוריות"**; the
+  training apps don't do food and the calorie apps don't build training plans. Our
+  gap is the **combination** — say "קלוריות" and "אימונים" both, in name + subtitle.
+- Apple combines single words from name, subtitle and keyword field into phrases, so
+  the keyword field holds **single base words** (no spaces, no ו/ה prefixes).
+  Hebrew prefix and ktiv male/haser handling by Apple's search is **unverified**
+  (one practitioner guide only); spend no characters on prefixed forms.
+- Apple counts words in name and subtitle; repeating them in keywords wastes space.
+- **No competitor names** (2.3.7: no trademarked terms or popular app names in
+  metadata) — so not "קלוריה" (also Kaloria's brand), CalBuddy, MyFitnessPal, Yazio.
+- English: whether the Israeli storefront also indexes an English (U.S.)
+  localization is **unverified**. The app is Hebrew-only, so an English localization
+  would only be for keywords (calories, workout, gym…) — **me** to decide; not drafted.
+- Not used, on purpose: "AI", "צילום" (no photo logging in v1), "כשר" (no kosher
+  feature), "מים" (water is off), "ויטמינים" (Pro, off), any weight-loss promise.
 
-## Keywords (100 characters, comma-separated, no spaces)
+## Name, subtitle and keywords — pick one option (**me**)
+
+Lengths checked by script (Apple counts characters; limits 30 / 30 / 100). Each
+keyword field repeats no word of its own name/subtitle and has no spaces.
+
+### Option A — recommended: calories in the name, training in the subtitle
+
+Calorie counting is the bigger, more crowded search (guess, not measured); the name
+carries the most weight, and the subtitle tells what the others don't have.
+
+| Field | Text | Chars |
+|---|---|---|
+| Name | WellnessX: ספירת קלוריות | 24 |
+| Subtitle | תוכנית אימונים, ברקוד, שינה | 27 |
 
 ```
-קלוריות,חלבון,דיאטה,תפריט,ארוחות,חדר כושר,סטים,משקל,שינה,תזונה,מאקרו,יומן אכילה,מעקב
+מחשבון,יומן,אכילה,דיאטה,תזונה,חלבון,מאקרו,תפריט,ארוחות,משקל,ירידה,חיטוב,מסה,כושר,חדר,סטים,שריר,בית
 ```
+(98 characters)
+
+### Option B — training first
+
+For the "people who train" position; weaker on the big calorie searches.
+
+| Field | Text | Chars |
+|---|---|---|
+| Name | WellnessX: תוכנית אימונים | 25 |
+| Subtitle | ספירת קלוריות ויומן אכילה | 25 |
+
+```
+מחשבון,ברקוד,דיאטה,תזונה,חלבון,מאקרו,תפריט,ארוחות,משקל,ירידה,חיטוב,מסה,כושר,חדר,סטים,שינה,שריר,gym
+```
+(98 characters)
+
+### Option C — keep today's name
+
+Broad, but "תזונה, כושר ושינה" are less likely search words than "קלוריות".
+
+| Field | Text | Chars |
+|---|---|---|
+| Name | WellnessX: תזונה, כושר ושינה | 28 |
+| Subtitle | מחשבון קלוריות ותוכנית אימונים | 30 |
+
+```
+ספירת,יומן,אכילה,דיאטה,ברקוד,חלבון,מאקרו,תפריט,ארוחות,משקל,ירידה,חיטוב,מסה,חדר,סטים,שריר,בית,gym
+```
+(96 characters)
+
+The name must be unique in the store; if taken, put the brand second
+("ספירת קלוריות – WellnessX"). **me**
 
 ## Promotional text (170, can change without a review)
 
 ```
-מתכננים את השבוע, רושמים בהקשה, ורואים את ההתקדמות. כל הנתונים נשארים במכשיר שלך.
+מתכננים את השבוע, רושמים ארוחה או סט בהקשה, ורואים את ההתקדמות – אוכל, אימונים ושינה במקום אחד. בלי חשבון, וכל הנתונים נשארים במכשיר שלכם.
 ```
 
 ## Description
 
+Only features that ship on: nothing behind an off flag (Pro, water, label photo,
+smart progression, deep insights, vitamins, theme editor) and nothing not merged yet
+(name search in Open Food Facts L10, recipes L11, share card L12, rating prompt L9).
+
 ```
-WellnessX עוזרת לנהל את ההרגלים היומיים — אוכל, אימונים ושינה — במקום אחד.
+WellnessX היא אפליקציה בעברית למי שמתאמן ורוצה לשמור על התזונה: ספירת קלוריות, תוכנית אימונים ושינה – במקום אחד.
+
+מתחילים בתוכנית
+• עונים על כמה שאלות – מטרה, ציוד, ימי אימון ומה לא אוכלים – ומקבלים יעד יומי של קלוריות וחלבון ותוכנית אימונים לשבוע
+• אפשר למלא גובה ומשקל מ-Apple Health
 
 תזונה
-• יומן ארוחות עם קלוריות, חלבון, פחמימות ושומן
-• תפריט יומי ותבניות ארוחות לשימוש חוזר
-• מאגר מזונות בעברית, ואפשרות להוסיף מזונות משלך
-• סריקת ברקוד: מוצר מוכר נוסף מיד, מוצר חדש מגיע עם הערכים מהמאגר הפתוח Open Food Facts
-• העתקת ארוחה או יום שלם לתאריך אחר, והוספה מהירה של קלוריות
+• יומן אכילה עם קלוריות, חלבון, פחמימות ושומן מול היעד היומי
+• סריקת ברקוד: מוצר ששמרתם נוסף מיד, מוצר חדש מגיע עם הערכים מהמאגר הפתוח Open Food Facts לבדיקה לפני השמירה
+• הוספה מהירה של קלוריות בלי לחפש מזון
+• העתקת ארוחה או יום שלם ליום אחר, ו"רשום שוב להיום"
+• מאגר מזונות בעברית, מזונות משלכם ותבניות ארוחות
 
 אימונים
-• תוכניות אימון לפי המטרה והציוד שלך
-• רישום סטים, חזרות ומשקלים, עם "בפעם הקודמת" והצעה למשקל הבא
-• טיימר מנוחה, גם על מסך הנעילה ובשעון
+• תוכנית לפי המטרה, הציוד, אורך האימון והפציעות שלכם – בחדר כושר או בבית, עם גומיות או משקל גוף
+• רישום סטים, חזרות ומשקלים, עם מה שעשיתם בפעם הקודמת והצעה למשקל הבא
+• החלפת תרגיל בתרגיל דומה שמתאים לציוד ולפציעות – רק להיום או גם בתוכנית
+• טיימר מנוחה, גם על מסך הנעילה
+• שיאים אישיים והתקדמות לכל תרגיל
 
 שינה ומשקל
-• רישום שינה, איכות ומשקל גוף
-• מגמות ותובנות לאורך זמן
+• רישום שינה ידני או בטיימר, איכות שינה ומשקל גוף
 
-יומן ותזכורות
+תובנות ויומן
+• תובנות מהשבועות האחרונים: שיאים, חלבון חסר, ירידה בנפח האימונים, חוב שינה ועוד
+• גרפים לשבוע, לחודש ולשנה
 • לוח שבועי וחודשי של התוכנית ושל מה שנרשם בפועל
-• תזכורות עם כפתורים — "אכלתי", "דלג", "נודניק" — שעובדים גם מה-Apple Watch
+• סיכום שבועי במוצאי שבת
+
+תזכורות
+• תזכורות לארוחות, לאימונים ולשינה, עם כפתורים – "אכלתי", "דלג", "נודניק"
+• מצב שבת: בלי תזכורות מכניסת השבת ועד צאתה
+• ווידג'טים למסך הבית ולמסך הנעילה
 
 Apple Health
-• קורא צעדים, דופק, שינה, משקל ואימונים מה-iPhone ומה-Apple Watch
+• קורא צעדים, דופק, שינה, משקל ואימונים
 • שומר בחזרה אימונים, משקל ושינה
-• רק באישורך, ואפשר לבטל בכל רגע
+• רק באישורכם, ואפשר לבטל בכל רגע
 
 פרטיות
-• כל הנתונים נשמרים במכשיר שלך בלבד
-• בסריקת ברקוד נשלח רק מספר הברקוד, כדי למצוא את המוצר
 • בלי חשבון, בלי פרסומות, בלי מעקב
-• גיבוי ידני ומחיקה מלאה בהקשה
+• כל הנתונים נשמרים במכשיר שלכם בלבד
+• בסריקת ברקוד נשלח רק מספר הברקוד, כדי למצוא את המוצר
+• גיבוי לקובץ ומחיקה מלאה בהקשה
 
 האפליקציה נועדה למעקב כללי אחרי אורח חיים בריא ואינה ייעוץ רפואי.
 ```
+
+### Claims check
+
+Checked against `docs/CHANGELOG.md`, `ReleaseScope` and the UI strings on 2026-12-13.
+Not checked on a device.
+
+| Claim | Status |
+|---|---|
+| Onboarding → daily kcal / protein target + week's plan; "Fill from Apple Health" | Changelog 2026-12-12 |
+| Barcode via Open Food Facts, only the number sent; found online → review in editor | Changelog + UI strings |
+| Quick add (calories, macros optional) | `QuickAddForm`, string `quickAdd` |
+| Copy a meal / day; "רשום שוב להיום" | Changelog + strings `copyDayTo`, `logAgain` |
+| Home plans with bands / bodyweight; session length; injuries | Changelog 2026-12-13 / 12-12 |
+| Swap exercise, today only or also in the plan | String `swapAlsoInPlan` |
+| Rest timer on the lock screen | Live Activity (`APP_FEATURES.md`) |
+| Insights list (records, protein, volume drop, sleep debt) | `APP_FEATURES.md` §2 — basic insights, not the Pro deep insights |
+| Weekly summary Saturday night | Changelog; on by default |
+| Shabbat mode | Changelog; **off by default** — the user turns it on |
+| Reminder buttons "אכלתי / דלג / נודניק" | UI strings: "אכלתי", "דלגו היום", "נודניק 10 דק׳" |
+| Widgets for home and lock screen | `APP_FEATURES.md` §9 |
+| Apple Health reads / writes | Read types found in code (steps, heart rate, resting HR, weight, sleep, workouts, active energy, exercise minutes); writes not re-checked |
+| "No tracking, no ads" | True today (no SDKs); recheck if analytics is ever added |
+| Dropped from the old text: "ובשעון" (rest timer on the Watch) and "Apple Watch" for reminder buttons | **Unverified** — mirrored notifications and Live Activities may show on the Watch, but nobody has tested it; add back only after a check |
 
 ## URLs (**me** — after publishing `site/`)
 
