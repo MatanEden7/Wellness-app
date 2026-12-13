@@ -34,7 +34,18 @@ public actor SwiftDataStore {
     ) throws -> T? {
         // Predicate + fetchLimit 1 rather than scanning the whole table: backup
         // import upserts every row, which made this O(N^2) (BAK-6).
-        var d = FetchDescriptor<T>(predicate: #Predicate<T> { $0.uid == target })
+        // Built from the model's own concrete key path: `#Predicate<T> { $0.uid == … }`
+        // goes through the protocol requirement, and in an optimised (Release) build
+        // SwiftData can't map that key path to a stored property and traps
+        // ("Couldn't find \SDFoodItem.<computed …>") — BR-3.
+        let keyPath = T.uidKeyPath
+        let predicate = Predicate<T> { row in
+            PredicateExpressions.build_Equal(
+                lhs: PredicateExpressions.build_KeyPath(root: row, keyPath: keyPath),
+                rhs: PredicateExpressions.build_Arg(target)
+            )
+        }
+        var d = FetchDescriptor<T>(predicate: predicate)
         d.fetchLimit = 1
         return try modelContext.fetch(d).first
     }
@@ -123,22 +134,27 @@ extension SwiftDataStore {
     }
 }
 
-protocol UIDKeyed { var uid: String { get } }
-extension SDFoodItem: UIDKeyed {}
-extension SDMeal: UIDKeyed {}
-extension SDMealItem: UIDKeyed {}
-extension SDMealTemplate: UIDKeyed {}
-extension SDMealTemplateItem: UIDKeyed {}
-extension SDExercise: UIDKeyed {}
-extension SDWorkoutTemplate: UIDKeyed {}
-extension SDTemplateExercise: UIDKeyed {}
-extension SDWorkoutSession: UIDKeyed {}
-extension SDSetEntry: UIDKeyed {}
-extension SDSleepEntry: UIDKeyed {}
-extension SDBodyWeightEntry: UIDKeyed {}
-extension SDScheduledEvent: UIDKeyed {}
-extension SDEventOccurrence: UIDKeyed {}
-extension SDWaterDay: UIDKeyed {}
+protocol UIDKeyed {
+    var uid: String { get }
+    /// The stored `uid` property as a concrete key path, for predicates built in
+    /// generic code (see `findIncludingTombstoned`).
+    static var uidKeyPath: KeyPath<Self, String> & Sendable { get }
+}
+extension SDFoodItem: UIDKeyed { static var uidKeyPath: KeyPath<SDFoodItem, String> & Sendable { \SDFoodItem.uid } }
+extension SDMeal: UIDKeyed { static var uidKeyPath: KeyPath<SDMeal, String> & Sendable { \SDMeal.uid } }
+extension SDMealItem: UIDKeyed { static var uidKeyPath: KeyPath<SDMealItem, String> & Sendable { \SDMealItem.uid } }
+extension SDMealTemplate: UIDKeyed { static var uidKeyPath: KeyPath<SDMealTemplate, String> & Sendable { \SDMealTemplate.uid } }
+extension SDMealTemplateItem: UIDKeyed { static var uidKeyPath: KeyPath<SDMealTemplateItem, String> & Sendable { \SDMealTemplateItem.uid } }
+extension SDExercise: UIDKeyed { static var uidKeyPath: KeyPath<SDExercise, String> & Sendable { \SDExercise.uid } }
+extension SDWorkoutTemplate: UIDKeyed { static var uidKeyPath: KeyPath<SDWorkoutTemplate, String> & Sendable { \SDWorkoutTemplate.uid } }
+extension SDTemplateExercise: UIDKeyed { static var uidKeyPath: KeyPath<SDTemplateExercise, String> & Sendable { \SDTemplateExercise.uid } }
+extension SDWorkoutSession: UIDKeyed { static var uidKeyPath: KeyPath<SDWorkoutSession, String> & Sendable { \SDWorkoutSession.uid } }
+extension SDSetEntry: UIDKeyed { static var uidKeyPath: KeyPath<SDSetEntry, String> & Sendable { \SDSetEntry.uid } }
+extension SDSleepEntry: UIDKeyed { static var uidKeyPath: KeyPath<SDSleepEntry, String> & Sendable { \SDSleepEntry.uid } }
+extension SDBodyWeightEntry: UIDKeyed { static var uidKeyPath: KeyPath<SDBodyWeightEntry, String> & Sendable { \SDBodyWeightEntry.uid } }
+extension SDScheduledEvent: UIDKeyed { static var uidKeyPath: KeyPath<SDScheduledEvent, String> & Sendable { \SDScheduledEvent.uid } }
+extension SDEventOccurrence: UIDKeyed { static var uidKeyPath: KeyPath<SDEventOccurrence, String> & Sendable { \SDEventOccurrence.uid } }
+extension SDWaterDay: UIDKeyed { static var uidKeyPath: KeyPath<SDWaterDay, String> & Sendable { \SDWaterDay.uid } }
 
 // MARK: - FoodStore
 
