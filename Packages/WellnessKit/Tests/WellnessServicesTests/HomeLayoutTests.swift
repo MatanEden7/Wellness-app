@@ -115,6 +115,22 @@ struct HomeVisibilityTests {
         #expect(kinds(layout.resolved(free)[0]).first == .nutrition)
     }
 
+    @Test("each card hides with exactly its own area")
+    func areaPerKind() {
+        let expected: [HomeCardKind: AppArea] = [
+            .nutrition: .meals, .macroRings: .meals, .schedule: .schedule, .insights: .insights,
+            .workoutsStat: .workouts, .streak: .workouts, .nextWorkout: .workouts,
+            .sleepStat: .sleep, .lastNightSleep: .sleep, .weightStat: .bodyWeight, .weightTrend: .bodyWeight,
+        ]
+        for kind in HomeCardKind.allCases {
+            for area in AppArea.allCases {
+                let ctx = HomeContext(areas: AreaChoices(hidden: [area]), pro: .allOn, waterBuiltIn: true)
+                let hidden = ctx.availability(kind) == .hidden
+                #expect(hidden == (expected[kind] == area), "\(kind) with \(area) off")
+            }
+        }
+    }
+
     @Test("the stat row hides only when all three of its areas are off")
     func quickStats() {
         let ctx = HomeContext(areas: AreaChoices(hidden: [.workouts, .bodyWeight]), pro: .init(enabled: []))
