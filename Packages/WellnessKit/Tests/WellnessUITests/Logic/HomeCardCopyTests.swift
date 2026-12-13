@@ -2,47 +2,97 @@ import Foundation
 import Testing
 import WellnessServices
 @testable import WellnessUI
+@testable import WellnessWidgetsUI
 
-/// Custom Home (F6): card titles and size names are looked up by a key built at run
-/// time, which the source scanner can't see — so every one is checked here.
+/// Custom Home (F6): widget titles, units, captions and messages are looked up by a
+/// key built at run time, which the source scanner can't see — so every one is
+/// checked here, in the widgets' own catalog (`WellnessWidgetsUI`, shared with the
+/// iOS widgets).
 @Suite("Custom Home — copy")
 struct HomeCardCopyTests {
-    private func hasBothLanguages(_ key: String, in strings: [String: Any]) -> Bool {
-        ["en", "he"].allSatisfy { lang in
-            let texts = SourceAudit.localization(strings[key], lang).map(SourceAudit.texts(of:)) ?? []
-            return !texts.isEmpty && texts.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+    private static let widgetCatalog = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()   // Logic
+        .deletingLastPathComponent()   // WellnessUITests
+        .deletingLastPathComponent()   // Tests
+        .deletingLastPathComponent()   // WellnessKit
+        .appending(path: "Sources/WellnessWidgetsUI/Resources/Localizable.xcstrings")
+
+    private func widgetStrings() throws -> [String: Any] {
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.widgetCatalog)) as? [String: Any]
+        return try #require(json?["strings"] as? [String: Any])
+    }
+
+    private func texts(_ key: String, _ lang: String, in strings: [String: Any]) -> [String] {
+        SourceAudit.localization(strings[key], lang).map(SourceAudit.texts(of:)) ?? []
+    }
+
+    /// English and Hebrew both there, not blank, and the Hebrew really translated.
+    private func translated(_ key: String, in strings: [String: Any]) -> Bool {
+        let en = texts(key, "en", in: strings), he = texts(key, "he", in: strings)
+        let filled = [en, he].allSatisfy { !$0.isEmpty && $0.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
+        return filled && en != he
+    }
+
+    private var allKeys: [String] {
+        HomeCardKind.allCases.map(HomeWidgetCopy.titleKey)
+            + [HomeWidgetUnit.kcal, .grams, .glasses, .hours, .kg, .steps, .bpm, .sessions, .days]
+                .flatMap { [HomeWidgetCopy.unitKey($0, value: 1), HomeWidgetCopy.unitKey($0, value: 2)] }
+                .compactMap { $0 }
+            + [HomeWidgetCaption.today, .thisWeek, .remainingToday, .remainingThisWeek, .lastNight, .weekAverage,
+               .latest, .inARow, .doneToday, .elapsed, .nextUp, .change30Days].map(HomeWidgetCopy.captionKey)
+            + [HomeWidgetEmpty.noProfile, .noData, .connectHealth, .nothingPlanned, .notFasting, .noWeighIns]
+                .map(HomeWidgetCopy.emptyKey)
+            + ["widgetOfGoal %@"]
+    }
+
+    @Test("every widget title, unit, caption and message is in the widget catalog in English and Hebrew")
+    func widgetCopy() throws {
+        let strings = try widgetStrings()
+        for key in allKeys { #expect(translated(key, in: strings), "\(key)") }
+        for kind in HomeCardKind.allCases { #expect(!HomeWidgetCopy.icon(kind).isEmpty) }
+    }
+
+    @Test("the widget catalog has nothing unused, and every format argument matches across languages")
+    func noStrays() throws {
+        let strings = try widgetStrings()
+        #expect(Set(strings.keys) == Set(allKeys))
+        for key in strings.keys where key.contains("%") {
+            #expect(texts(key, "he", in: strings).allSatisfy { $0.contains("%@") }, "\(key)")
         }
     }
 
-    @Test("every card kind has a catalog title in English and Hebrew, and an icon")
-    func cardTitles() throws {
-        let strings = try SourceAudit.catalogStrings()
-        for kind in HomeCardKind.allCases {
-            #expect(hasBothLanguages(HomeCardCopy.titleKey(kind), in: strings), "\(kind): \(HomeCardCopy.titleKey(kind))")
-            #expect(!HomeCardCopy.icon(kind).isEmpty)
-        }
-    }
-
-    @Test("gallery titles are distinct, so no two cards read the same")
+    @Test("titles are distinct, so no two widgets read the same")
     func distinctTitles() {
-        let titles = HomeCardKind.allCases.map(HomeCardCopy.titleKey)
+        let titles = HomeCardKind.allCases.map(HomeWidgetCopy.titleKey)
         #expect(Set(titles).count == titles.count)
+        #expect(HomeCardKind.allCases.allSatisfy { HomeCardCopy.title($0) == HomeWidgetCopy.title($0) })
     }
 
-    @Test("every size has a name in both languages")
-    func sizeNames() throws {
+    @Test("units: no label for plain counts and the fast timer; singular for one")
+    func units() {
+        #expect(HomeWidgetCopy.unitKey(.events, value: 3) == nil)
+        #expect(HomeWidgetCopy.unitKey(.duration, value: 3) == nil)
+        #expect(HomeWidgetCopy.unitKey(.days, value: 1) == "widgetUnitDay")
+        #expect(HomeWidgetCopy.unitKey(.days, value: 4) == "widgetUnitDays")
+    }
+
+    @Test("the edit-mode words are in the app catalog in both languages")
+    func editCopy() throws {
         let strings = try SourceAudit.catalogStrings()
-        for size in HomeCardSize.allCases {
-            #expect(hasBothLanguages(HomeCardCopy.sizeKey(size), in: strings), "\(size)")
+        for key in ["homeAddWidget", "homeWidgetBig", "homeWidgetRegular", "homeWidgetSize", "homeWidgetSettings",
+                    "homeWidgetShowsRemaining", "homeWidgetShowsTrend", "homeGalleryAddHint", "proFeatureCustomHome"] {
+            #expect(translated(key, in: strings), "\(key)")
         }
-        #expect(Set(HomeCardSize.allCases.map(HomeCardCopy.sizeKey)).count == HomeCardSize.allCases.count)
-    }
-
-    @Test("the paywall lists Custom Home with its own line and icon")
-    func paywallCopy() throws {
-        let strings = try SourceAudit.catalogStrings()
-        #expect(hasBothLanguages("proFeatureCustomHome", in: strings))
         let icons = ProFeature.allCases.map(ProFeatureCopy.icon)
         #expect(Set(icons).count == icons.count)
+    }
+
+    @Test("the trend line spans its box, oldest on the left, and stays flat for a flat series")
+    @MainActor func sparkline() {
+        let points = HomeWidgetSparkline.points([1, 3, 2], in: CGSize(width: 100, height: 20))
+        #expect(points.map(\.x) == [0, 50, 100])
+        #expect(points[1].y < points[2].y && points[2].y < points[0].y)
+        #expect(HomeWidgetSparkline.points([5, 5], in: CGSize(width: 10, height: 20)).allSatisfy { $0.y == 10 })
+        #expect(HomeWidgetSparkline.points([5], in: CGSize(width: 10, height: 20)).isEmpty)
     }
 }

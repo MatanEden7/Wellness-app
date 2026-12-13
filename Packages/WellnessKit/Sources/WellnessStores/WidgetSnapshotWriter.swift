@@ -25,6 +25,7 @@ public final class WidgetSnapshotWriter {
     private let bodyWeight: BodyWeightFeatureStore?
     private let fasting: FastingFeatureStore?
     private let fastingUnlocked: @MainActor () -> Bool
+    private let insightText: @MainActor () -> String?
     private let now: @Sendable () -> Date
     private let save: @MainActor (WidgetSnapshot) -> Void
     private let reload: @MainActor () -> Void
@@ -47,6 +48,7 @@ public final class WidgetSnapshotWriter {
         fastingUnlocked: @escaping @MainActor () -> Bool = {
             HomeScreenWidgetGate.unlocked(.fasting, unlocked: WidgetProState.load())
         },
+        insightText: @escaping @MainActor () -> String? = { nil },
         now: @escaping @Sendable () -> Date = { Date() },
         debounce: Duration = .seconds(1),
         save: @escaping @MainActor (WidgetSnapshot) -> Void = { WidgetSnapshotStore.save($0) },
@@ -61,6 +63,7 @@ public final class WidgetSnapshotWriter {
         self.water = water; self.laterFeatures = laterFeatures
         self.health = health; self.bodyWeight = bodyWeight; self.fasting = fasting
         self.fastingUnlocked = fastingUnlocked
+        self.insightText = insightText
         self.now = now; self.debounce = debounce; self.save = save; self.reload = reload
     }
 
@@ -145,7 +148,11 @@ public final class WidgetSnapshotWriter {
             steps: health.flatMap { $0.isEnabled ? $0.today.steps : nil },
             weights: bodyWeight?.entries ?? [],
             sleepGoalHours: preferences.sleepGoalHours,
-            fastingActive: fastingActive, fastingNextTargetMinutes: fastingNext)
+            fastingActive: fastingActive, fastingNextTargetMinutes: fastingNext,
+            healthConnected: health?.isEnabled ?? false,
+            activeEnergyKcal: health?.today.activeEnergyKcal,
+            heartRate: health.flatMap { $0.today.latestHeartRate ?? $0.today.restingHeartRate },
+            insight: insightText())
         let areas = AreaChoices.effective(stored: preferences.areaChoices)
         save(areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal)))
         reload()

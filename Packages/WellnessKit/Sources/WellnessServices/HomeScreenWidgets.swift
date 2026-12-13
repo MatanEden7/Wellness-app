@@ -7,46 +7,34 @@ import WellnessModels
 // shows from the shared snapshot. The WidgetKit views live in the extension
 // (`Widgets/HomeScreenWidgets.swift`).
 
-/// One Home Screen widget kind. The raw value is part of the WidgetKit kind string
-/// (`widgetKind`): never rename one, or placed widgets go blank.
+/// One Home Screen widget kind: every single-metric Home widget (`HomeCardKind`, not
+/// the parked combined cards). The raw value is the Home widget's own stable id, and
+/// part of the WidgetKit kind string (`widgetKind`): never rename one, or placed
+/// widgets go blank.
 public enum HomeScreenWidgetKind: String, CaseIterable, Sendable, Codable {
     case calories, protein, carbs, fat, water
-    case steps, sleep, weight, weightTrend
-    case nextWorkout, todayWorkouts
-    case streak, lastNight
-    case fastTimer, quickLog
+    case todaySchedule, nextWorkout
+    case fastTimer = "fasting"
+    case todayWorkouts = "stat.workouts"
+    case streak
+    case sleep = "stat.sleep"
+    case lastNight = "lastNightSleep"
+    case weight = "stat.weight"
+    case weightTrend
+    case steps, activeEnergy, heartRate
+    case insights, quickLog
 
     /// The WidgetKit kind string.
     public var widgetKind: String { "Home.\(rawValue)" }
 
-    /// The in-app Home card it mirrors.
+    /// The in-app Home widget it mirrors (same id).
     public var homeCard: HomeCardKind {
-        switch self {
-        case .calories, .protein, .carbs, .fat: .macroRings
-        case .water: .water
-        case .steps: .steps
-        case .sleep: .sleepStat
-        case .weight: .weightStat
-        case .weightTrend: .weightTrend
-        case .nextWorkout: .nextWorkout
-        case .todayWorkouts: .workoutsStat
-        case .streak: .streak
-        case .lastNight: .lastNightSleep
-        case .fastTimer: .fasting
-        case .quickLog: .quickLog
-        }
+        // Every case's raw value is a `HomeCardKind` id (tested).
+        HomeCardKind(rawValue: rawValue) ?? .calories
     }
 
-    /// The "What to show" area it belongs to (§22); nil for kinds with their own switch.
-    public var area: AppArea? {
-        switch self {
-        case .calories, .protein, .carbs, .fat: .meals
-        case .sleep, .lastNight: .sleep
-        case .weight, .weightTrend: .bodyWeight
-        case .nextWorkout, .todayWorkouts, .streak: .workouts
-        case .water, .steps, .fastTimer, .quickLog: nil
-        }
-    }
+    /// The "What to show" areas it belongs to (§22), as in the app.
+    public var areas: Set<AppArea> { homeCard.areas }
 
     /// The Pro feature the kind itself needs (the fasting timer is Pro F5).
     public var proFeature: ProFeature? { self == .fastTimer ? .fasting : nil }
@@ -59,9 +47,9 @@ public enum HomeScreenWidgetKind: String, CaseIterable, Sendable, Codable {
         }
     }
 
-    /// Kinds whose large size needs Pro Custom Home: in the app, sizes beyond a card's
-    /// natural one are Pro (H3), and the Home Screen follows. Small and medium are free.
-    public static let largeIsPro = true
+    /// Whether large needs Pro Custom Home. No: in the app sizes are free (Pro is
+    /// extra pages and widget settings), and the Home Screen follows.
+    public static let largeIsPro = false
 }
 
 /// The Home Screen widget sizes, without WidgetKit (tested on macOS).
@@ -112,56 +100,25 @@ public enum HomeScreenWidgetGate {
     }
 }
 
-/// A number with its unit, as a widget shows it.
-public enum HomeWidgetUnit: String, Sendable, Equatable {
-    case kcal, grams, glasses, steps, hours, kg, days, workouts
-}
-
-/// One metric ready to draw.
-public struct HomeWidgetMetric: Equatable, Sendable {
-    public var value: Double
-    public var goal: Double?
-    public var unit: HomeWidgetUnit
-
-    public init(value: Double, goal: Double? = nil, unit: HomeWidgetUnit) {
-        self.value = value
-        self.goal = goal
-        self.unit = unit
-    }
-
-    /// 0…1 toward the goal; nil without one.
-    public var progress: Double? {
-        guard let goal, goal > 0 else { return nil }
-        return min(max(value / goal, 0), 1)
-    }
-
-    /// What is left to the goal (never negative); nil without one.
-    public var remaining: Double? { goal.map { max($0 - value, 0) } }
-}
-
-/// What a Home Screen widget shows, from the snapshot. One case per shape of content,
-/// so the views and the Lock Screen variants switch on it.
-public enum HomeWidgetContent: Equatable, Sendable {
-    /// A number toward (or without) a goal.
-    case metric(HomeWidgetMetric)
-    /// The weight trend: points oldest first, and the change over them.
-    case trend(points: [WidgetWeightPoint], changeKg: Double)
-    /// The next planned workout.
-    case event(WidgetEvent)
-    /// A fast is running.
-    case fastRunning(WidgetFasting.Active)
-    /// No fast running; the next one would last `targetMinutes`.
-    case fastIdle(targetMinutes: Int)
+/// What a Home Screen widget shows. The numbers are the in-app widget's own reading
+/// (`HomeWidgetReading.make`), so both draw the same thing; the other cases are the
+/// states only a placed iOS widget has.
+public enum HomeScreenWidgetContent: Equatable, Sendable {
+    /// The Home widget's reading (which may itself be a clean "nothing yet").
+    case reading(HomeWidgetReading)
     /// The quick-log buttons that apply now.
     case quickLog(HomeWidgetQuickLog)
-    /// Nothing to show yet (no data today, nothing planned).
-    case empty
-    /// The widget's area or feature is off for this user (it stays placed but blank).
+    /// The widget's area or feature is off for this user (it stays placed but says so).
     case hidden
     /// Needs Pro the user doesn't have.
     case locked(ProFeature)
     /// The app hasn't written a snapshot yet (before onboarding).
     case noSnapshot
+
+    public var reading: HomeWidgetReading? {
+        if case .reading(let r) = self { return r }
+        return nil
+    }
 }
 
 /// The quick-log buttons a widget shows.
@@ -189,7 +146,7 @@ public extension HomeScreenWidgetKind {
         unlocked: Set<String>?, subscriptionEnabled: Bool = ReleaseScope.proSubscription,
         flagOn: (ProFeature) -> Bool = { $0.isFlagOn },
         calendar: Calendar = .wellnessGregorian
-    ) -> HomeWidgetContent {
+    ) -> HomeScreenWidgetContent {
         func has(_ feature: ProFeature) -> Bool {
             HomeScreenWidgetGate.unlocked(
                 feature, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
@@ -199,48 +156,13 @@ public extension HomeScreenWidgetKind {
             return flagOn(.customHome) ? .locked(.customHome) : .hidden
         }
         guard let s = snapshot else { return .noSnapshot }
-        if let area, !s.shows(area) { return .hidden }
+        guard areas.allSatisfy(s.shows) else { return .hidden }
 
         switch self {
-        case .calories:
-            return .metric(HomeWidgetMetric(value: s.todayKcal, goal: positive(s.kcalGoal), unit: .kcal))
-        case .protein:
-            return .metric(HomeWidgetMetric(value: s.todayProtein, goal: positive(s.proteinGoal), unit: .grams))
-        case .carbs:
-            return .metric(HomeWidgetMetric(value: s.todayCarbs, unit: .grams))
-        case .fat:
-            return .metric(HomeWidgetMetric(value: s.todayFat, unit: .grams))
-        case .water:
-            guard s.showsWater, let glasses = s.waterGlasses else { return .hidden }
-            return .metric(HomeWidgetMetric(value: Double(glasses), goal: s.waterGoal.map(Double.init), unit: .glasses))
-        case .steps:
-            guard let steps = s.steps else { return .empty }
-            return .metric(HomeWidgetMetric(value: Double(steps), unit: .steps))
-        case .sleep, .lastNight:
-            guard let minutes = s.lastNightMinutes else { return .empty }
-            return .metric(HomeWidgetMetric(
-                value: Double(minutes) / 60, goal: s.sleepGoalHours.flatMap(positive), unit: .hours))
-        case .weight:
-            guard let kg = s.weightKg else { return .empty }
-            return .metric(HomeWidgetMetric(value: kg, unit: .kg))
-        case .weightTrend:
-            guard let points = s.weightTrend, points.count >= 2, let first = points.first, let last = points.last
-            else { return .empty }
-            return .trend(points: points, changeKg: last.kg - first.kg)
-        case .nextWorkout:
-            guard let next = s.nextWorkouts?.first(where: { $0.scheduledAt >= now }) else { return .empty }
-            return .event(next)
-        case .todayWorkouts:
-            let done = s.todayWorkoutsDone ?? 0
-            let planned = s.todayWorkoutsPlanned ?? 0
-            return .metric(HomeWidgetMetric(
-                value: Double(done), goal: planned > 0 ? Double(max(planned, done)) : nil, unit: .workouts))
-        case .streak:
-            return .metric(HomeWidgetMetric(value: Double(s.workoutStreak), unit: .days))
-        case .fastTimer:
-            guard let fasting = s.fasting else { return .hidden }
-            if let active = fasting.active { return .fastRunning(active) }
-            return .fastIdle(targetMinutes: fasting.nextTargetMinutes)
+        case .water where !s.showsWater:
+            return .hidden
+        case .fastTimer where s.fasting == nil:
+            return .hidden
         case .quickLog:
             let log = HomeWidgetQuickLog(
                 water: s.showsWater && (s.waterGlasses ?? 0) < WaterDay.maxGlasses,
@@ -248,6 +170,9 @@ public extension HomeScreenWidgetKind {
                 weight: s.shows(.bodyWeight),
                 fast: s.fasting != nil && has(.fasting))
             return log.isEmpty ? .hidden : .quickLog(log)
+        default:
+            return .reading(HomeWidgetReading.make(
+                homeCard, HomeWidgetInputs(snapshot: s, now: now, calendar: calendar)))
         }
     }
 
@@ -255,13 +180,11 @@ public extension HomeScreenWidgetKind {
     var deepLink: WellnessDeepLink {
         switch self {
         case .calories, .protein, .carbs, .fat: .meals
-        case .water, .steps, .quickLog, .fastTimer: .dashboard
+        case .water, .steps, .activeEnergy, .heartRate, .quickLog, .fastTimer: .dashboard
         case .sleep, .lastNight: .sleep
-        case .weight, .weightTrend: .analytics
-        case .nextWorkout: .calendar
+        case .weight, .weightTrend, .insights: .analytics
+        case .nextWorkout, .todaySchedule: .calendar
         case .todayWorkouts, .streak: .workouts
         }
     }
 }
-
-private func positive(_ value: Double) -> Double? { value > 0 ? value : nil }

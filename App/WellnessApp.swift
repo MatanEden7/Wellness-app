@@ -135,7 +135,10 @@ final class AppEnvironment {
         self.widgetWriter = WidgetSnapshotWriter(
             profile: stores.profile, meals: stores.meals, workouts: stores.workouts,
             sleep: stores.sleep, calendar: stores.calendar, water: stores.water,
-            health: stores.health, bodyWeight: stores.bodyWeight, fasting: stores.fasting)
+            health: stores.health, bodyWeight: stores.bodyWeight, fasting: stores.fasting,
+            insightText: { [analytics = stores.analytics, workouts = stores.workouts] in
+                widgetTopInsight(analytics: analytics, workouts: workouts)
+            })
         self.widgetInbox = WidgetActionInbox(
             water: stores.water, calendar: stores.calendar, fasting: stores.fasting)
         self.liveActivities = LiveActivityCoordinator(

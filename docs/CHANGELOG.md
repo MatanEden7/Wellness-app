@@ -6,20 +6,47 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
-- **Home Screen** (§25, `showsHomeEditor` = off): 15 widgets in the iOS gallery, each with
-  a Hebrew name and description — calories, protein, carbs, fat, water, steps, sleep,
-  weight, weight trend, next workout, today's workouts, streak, last night, fasting timer,
-  quick log. Small and medium free; large with Pro Custom Home. Hidden areas and Pro follow
-  the app; a placed widget whose feature is off says so instead of going blank.
+- **Home Screen** (§25, `showsHomeEditor` = off): every Home widget — 19 — in the iOS
+  gallery, each with a Hebrew name and description: calories, protein, carbs, fat, water,
+  today's plan, next workout, fasting timer, workouts, streak, sleep, last night, weight,
+  weight trend, steps, active energy, heart rate, insights, quick log. Small, medium and
+  large (= the in-app ½, full and big layouts), drawn with the in-app widget's own view
+  (`WellnessWidgetsUI`) so both look the same. Hidden areas and Pro follow the app; a
+  placed widget whose feature is off says so instead of going blank.
 - **Lock Screen**: calories ring, protein, water, steps, fasting timer, next workout and
   streak as circular / rectangular / inline. The old calorie and streak Lock Screen
   widgets leave the gallery once these show.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
-- The widget snapshot now carries steps, last night's sleep, weight and its 30-day trend,
-  next workouts, today's workouts and the fast; it refreshes on Health, weight and fasting
+- The widget snapshot now carries Apple Health (steps, active energy, heart rate), last
+  night's sleep, weight and its 30-day trend, next and today's workouts, today's plan, the
+  fast and the top insight (worded by the app); it refreshes on Health, weight and fasting
   changes too.
+
+## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
+
+- **One widget per metric** (§25 H2, free, `showsHomeEditor` = off): the combined cards are
+  split — calories, protein, carbs, fat, water, today's plan, next workout, fast timer,
+  workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart
+  rate, insights, quick log. The gallery draws each widget as it will look. The old
+  combined cards are parked behind `showsCombinedHomeCards` (off); with the editor off
+  Home still draws them exactly as before.
+- **Rows** (H3, free): Home is rows of 1–3 widgets with widths split automatically.
+  Dropping into a row of two shrinks them and adds the third; dragging one out lets the
+  rest grow; a full row sends the fourth to a new row; dropping between rows makes a new
+  row. Rows re-pack live under the finger with a spring. **Big** (גדול / רגיל in the
+  widget's long-press menu): alone at double height; dropping onto it turns it regular.
+- **Widget design**: four layouts per widget (⅓, ½, full, big), each with the value and
+  unit, goal and progress, what the number means and a tiny trend; 20 pt rounded
+  containers, an icon and accent per category, leading-aligned like iOS widgets; no cut
+  text, no empty boxes. Shared module `WellnessWidgetsUI` for the iOS widgets to reuse.
+- **Clean edit mode**: a minimal top bar ("+" with add widget / add page / reset, and
+  "סיום"), a small "−" badge, a long-press menu (size, settings, move to page, remove).
+- **Pro** (`proCustomHome` = off): extra pages and per-widget settings (show what's left,
+  hide the trend). Sizes are no longer Pro.
+- **Data**: layout format 2 in preferences, format 1 layouts migrated automatically;
+  backup 1.12.0 (a 1.11.0 file's layout is migrated on restore).
 
 ## 2026-12-13 — Custom Home on the widgets (hidden)
 

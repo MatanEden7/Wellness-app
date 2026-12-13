@@ -108,8 +108,13 @@ public enum ReleaseScope {
     /// `false`: Home is the fixed card list it has always been.
     public static let showsHomeEditor = false
 
-    /// Pro: Custom Home extras (F6 H3–H5) — small / medium / large cards, up to three
-    /// Home pages, the "Today, your way" and "My stats" widgets. Home extras need
+    /// Custom Home's old combined cards (nutrition, schedule, quick stats, Health, macro
+    /// rings), parked: the editor offers one widget per metric instead. Home with the
+    /// editor off still draws today's combined cards, whatever this says.
+    public static let showsCombinedHomeCards = false
+
+    /// Pro: Custom Home extras (F6 H3–H5) — up to three Home pages and per-widget
+    /// settings (rows, widths and big widgets are free), the "Today, your way" and "My stats" widgets. Home extras need
     /// `showsHomeEditor` on to be reachable.
     public static let proCustomHome = false
 

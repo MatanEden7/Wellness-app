@@ -228,3 +228,16 @@ func weekdayName(_ weekday: Int) -> String {
 }
 
 private typealias LocalizationValue = String.LocalizationValue
+
+/// The top insight in words — or the "getting to know you" line — for the iOS widgets'
+/// snapshot (§25): the widget extension can't load this catalog, so the app words it.
+@MainActor
+public func widgetTopInsight(analytics: AnalyticsFeatureStore, workouts: WorkoutFeatureStore) -> String? {
+    if let top = analytics.insights.first {
+        return insightText(top, exerciseName: top.subjectId.flatMap { workouts.exercise(byId: $0)?.name })
+    }
+    if let readiness = analytics.insightReadiness, readiness.isLearning {
+        return insightLearningText(readiness)
+    }
+    return nil
+}
