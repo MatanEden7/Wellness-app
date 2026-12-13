@@ -2,6 +2,8 @@
 # The one entry point for running tests, locally and in CI. See docs/TESTING.md.
 #
 #   tools/test.sh fast       the whole package suite (swift test)
+#   tools/test.sh release    persistence, stores and services suites built optimised (-c release)
+#   tools/test.sh full       fast, then release
 #   tools/test.sh coverage   fast suite with coverage, then the per-module coverage gate
 #   tools/test.sh tz         fast suite under UTC+14 and UTC-8
 #   tools/test.sh e2e        XCUITest on the simulator
@@ -10,9 +12,25 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 package="$root/Packages/WellnessKit"
 
+# The suites that touch SwiftData, run from an optimised build. Some SwiftData traps
+# only happen under -O (BR-3: a #Predicate over a protocol requirement crashed every
+# save in the shipped app while the Debug suite stayed green). -enable-testing keeps
+# @testable imports working. Its own .build/release tree, so it never invalidates fast.
+release_suites='WellnessPersistenceTests|WellnessStoresTests|WellnessServicesTests'
+run_release() {
+  cd "$package" && swift test -c release -Xswiftc -enable-testing --filter "$release_suites"
+}
+
 case "${1:-fast}" in
   fast)
     cd "$package" && swift test
+    ;;
+  release)
+    run_release
+    ;;
+  full)
+    (cd "$package" && swift test)
+    run_release
     ;;
   coverage)
     cd "$package"
@@ -36,7 +54,7 @@ case "${1:-fast}" in
       ${CI:+CODE_SIGNING_ALLOWED=NO}
     ;;
   *)
-    sed -n '2,8p' "$0"
+    sed -n '2,10p' "$0"
     exit 2
     ;;
 esac

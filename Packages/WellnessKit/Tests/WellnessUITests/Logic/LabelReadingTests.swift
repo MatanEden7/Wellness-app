@@ -38,11 +38,13 @@ struct LabelReadingTests {
         #expect(reading == NutritionLabelReading(kcal: 375, protein: 6.4, carbs: 46, fat: 17), "\(lines)")
     }
 
+    #if DEBUG   // DebugLabel is DEBUG-only; `tools/test.sh release` builds this target with -c release
     @Test("the DEBUG sample label reads as the tour expects")
     func debugSample() async throws {
         let lines = try await DebugLabel.Reader().lines(in: try #require(DebugLabel.sampleImage()))
         #expect(NutritionLabelParser.parse(lines: lines)
                 == NutritionLabelReading(kcal: 389, protein: 12.5, carbs: 66, fat: 8.2))
     }
+    #endif
 }
 #endif

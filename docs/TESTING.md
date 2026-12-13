@@ -9,6 +9,8 @@ One entry point, used locally and by CI:
 
 ```bash
 tools/test.sh fast       # swift test — the whole package suite, ~15 s (902 tests)
+tools/test.sh release    # persistence, stores, services suites built -c release (see below)
+tools/test.sh full       # fast, then release
 tools/test.sh coverage   # fast suite with coverage, then the per-module coverage gate
 tools/test.sh tz         # fast suite again under UTC+14 and UTC-8
 tools/test.sh e2e        # XCUITest on the iPhone 17 simulator (~90 s)
@@ -30,6 +32,7 @@ Filter to one area with plain SwiftPM: `cd Packages/WellnessKit && swift test --
 | 7 | End-to-end | `UITests/` (Xcode target `WellnessAppUITests`) | iOS Simulator | does the assembled app start in every mode and walk its main paths? |
 
 Layers 0–6 are one `swift test` run on the macOS host: no simulator, no network.
+Layers 2–3 run a second time from an optimised build (`tools/test.sh release`, below).
 Layer 7 is nightly and on demand. About 10 of the 15 seconds are the render suite, which
 runs serialized on the main actor; `swift test --skip ScreenRenderTests` is the ~5 s inner loop.
 
@@ -115,6 +118,24 @@ Not machine-checkable, still rules:
 - **Fakes only at system edges**: the notification center, ActivityKit, WidgetKit reloads.
   Everything inside the package is the real thing.
 
+## Release layer — `tools/test.sh release`
+
+`swift test -c release -Xswiftc -enable-testing --filter 'WellnessPersistenceTests|WellnessStoresTests|WellnessServicesTests'`:
+the suites that touch SwiftData, built optimised. Some SwiftData failures exist only under
+`-O`. BR-3 was one: a `#Predicate<T> { $0.uid == … }` through a protocol requirement
+crashed every save in the shipped app (`Couldn't find \SDFoodItem.<computed …>`) while the
+Debug suite stayed green. `SwiftDataStoreRoundTripTests` takes every `SD*` table through
+insert → update → delete → re-insert so each generic lookup runs here; with the BR-3 fix
+reverted it traps.
+
+- Cost: ~85 s cold, 80–140 s after a change in `WellnessPersistence` (optimised rebuild of
+  everything above it), ~6 s warm. Too slow for `fast`; it runs in `full` and in CI.
+- `-c release` builds every test target, so test code that uses a `#if DEBUG` symbol
+  (`DebugLabel`) needs its own `#if DEBUG`.
+- Rule for generic SwiftData code: never put a protocol requirement inside a `#Predicate`
+  or `SortDescriptor` over a generic `T`. Take the concrete stored key path from the model
+  (`UIDKeyed.uidKeyPath`) and build the predicate from it.
+
 ## Coverage gate
 
 `tools/test.sh coverage` runs the suite with `--enable-code-coverage` and then
@@ -176,7 +197,7 @@ Keep the warning count at zero; a Swift 6 concurrency warning is a future error.
 
 | Job | When | What |
 |---|---|---|
-| WellnessKit tests | every push / PR | `tools/test.sh coverage`, then `tools/test.sh tz` |
+| WellnessKit tests | every push / PR | `tools/test.sh coverage`, then `tools/test.sh tz`, then `tools/test.sh release` |
 | App + widget build | every push / PR | `xcodebuild … build` (unsigned) |
 | E2E (XCUITest) | nightly + manual | `tools/test.sh e2e`; the result bundle is uploaded on failure |
 

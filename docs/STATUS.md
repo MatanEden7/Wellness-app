@@ -18,6 +18,7 @@ scope. Nothing pushed or merged.
 | Area | Status |
 |---|---|
 | `swift test` (`tools/test.sh fast`) | **All green, 0 known issues** |
+| Release-mode suites (`tools/test.sh release`) | Green: persistence, stores, services built `-c release` |
 | App + widget build | Clean (simulator and device) |
 | Screenshot tour (XCUITest) | Run 2026-12-11: every page, sheet, add menu |
 | Device | Installed on the iPhone 18 Pro Max |
