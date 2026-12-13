@@ -117,6 +117,31 @@ profile targets unless overridden.
 
 ---
 
+## What to show (L14)
+
+Settings → "מה להציג" hides whole areas: Meals, Workouts, Sleep, Body weight, Schedule,
+Home insights (plus the water and vitamins switches, moved into the same section).
+- **Model**: `AreaChoices` / `AppArea` (`WellnessServices/AreaChoices.swift`) — pure, unit
+  tested. Answers every "is this shown?" question: tabs (`shownTabs`), reminders
+  (`remindsFor`, `remindsSleepDaily`), insights (`allows`, filtered *before* ranking in
+  `RecentInsights.compute`), weekly summary (`limit`), widget snapshot (`apply`), Live
+  Activities, monthly-report highlights, the first plan (`plan`). At least one of
+  Meals/Workouts/Sleep always stays shown (`canHide`, repaired in `init`).
+- **Storage**: one `UserDefaults` bool per area (`area_<name>_shown`, missing = shown), in
+  the backup allowlist. No SwiftData change. `ReleaseScope.showsAreaChoices` off = all
+  shown (`AreaChoices.effective`).
+- **UI**: `AppContentView` reads `@StoredAreaChoices` and injects `\.areaChoices`; views
+  read the environment (tests inject it). `AppRouter.areas` sends any tab / link /
+  notification into a hidden area to Home.
+- **Quiet**: on change, the app reschedules through `NotificationCoordinator` (which reads
+  the areas on every `rescheduleAll`; `CalendarFeatureStore`'s change check includes them),
+  rebuilds the weekly summary and widget snapshot, and reconciles Live Activities. Hidden
+  data is kept; turning an area on rebuilds its reminders.
+- **Onboarding** (option 2): the goal step asks "What do you want to track?"; without
+  Workouts the training questions, equipment and injuries steps are skipped, without
+  Meals the diet step; setup's first schedule drops events of untracked areas
+  (templates are still built).
+
 ## Vitamins & minerals
 
 Optional (`Preferences.micronutrientsEnabled`).
