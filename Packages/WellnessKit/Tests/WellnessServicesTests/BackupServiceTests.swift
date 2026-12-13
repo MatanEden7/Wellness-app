@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import SwiftData
 import WellnessModels
+import WellnessDomain
 import WellnessTestSupport
 @testable import WellnessPersistence
 @testable import WellnessServices
@@ -183,6 +184,35 @@ struct BackupCompletenessTests {
         let items = try await dst.mealItems(byMealId: "m")
         #expect(items == [quick])
         #expect(items.first?.isQuickAdd == true)
+    }
+
+    @Test("a recipe (its food and ingredient rows) survives a round trip (L11)")
+    func recipeRoundTrip() async throws {
+        let src = try newStore().0
+        let rice = FoodItem(id: "rice", name: "Rice", unit: "100g", kcalPerUnit: 130,
+                            proteinPerUnit: 2.7, carbsPerUnit: 28, fatPerUnit: 0.3, createdAt: t0, updatedAt: t0)
+        let lentils = FoodItem(id: "lentils", name: "Lentils", unit: "100g", kcalPerUnit: 116,
+                               proteinPerUnit: 9, carbsPerUnit: 20, fatPerUnit: 0.4, createdAt: t0, updatedAt: t0)
+        try await src.insertFood(rice)
+        try await src.insertFood(lentils)
+        let recipe = Recipe(id: "recipe-m", name: "מג׳דרה", components: [
+            RecipeComponent(id: "c1", foodId: "rice", amount: 2),
+            RecipeComponent(id: "c2", foodId: "lentils", amount: 2.5),
+        ], servings: 5, cookedGrams: 1200, createdAt: t0, updatedAt: t0)
+        let foods = ["rice": rice, "lentils": lentils]
+        try await src.insertFood(FoodNutritionMath.recipeFood(recipe, foods: foods))
+        try await src.insertMealTemplate(RecipeCodec.template(for: recipe))
+
+        let data = try await makeService(src).exportToJSON()
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(root["version"] as? String == BackupService.currentVersion)
+        let dst = try newStore().0
+        try await makeService(dst).importFromJSON(data)
+
+        let restored = try #require(try await dst.mealTemplate(byId: "recipe-m"))
+        let food = try await dst.allFoods().first { $0.id == "recipe-m" }
+        #expect(food?.servingKind == .per100g)
+        #expect(RecipeCodec.recipe(from: restored, food: food) == RecipeCodec.canonical(recipe))
     }
 
     @Test("water days survive a round trip; restoring a day replaces it, other days stay")

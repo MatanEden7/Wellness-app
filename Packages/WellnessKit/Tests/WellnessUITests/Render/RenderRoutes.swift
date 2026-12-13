@@ -21,6 +21,9 @@ enum RenderRoutes {
         .mealTemplates,
         .mealTemplateEdit(id: nil),
         .mealTemplateEdit(id: RenderDataset.mealTemplateId),
+        .recipes,
+        .recipeEdit(id: nil),
+        .recipeEdit(id: RenderDataset.recipeId),
         .workouts,
         .workoutExercises,
         .workoutSession(id: RenderDataset.openSessionId),
@@ -69,7 +72,7 @@ enum RenderRoutes {
     /// `all` (and to `unhostable` if it cannot be hosted).
     static func acknowledgeEveryRoute(_ route: AppRoute) {
         switch route {
-        case .dashboard, .meals, .mealEdit, .mealFoods, .mealTemplates, .mealTemplateEdit,
+        case .dashboard, .meals, .mealEdit, .mealFoods, .mealTemplates, .mealTemplateEdit, .recipes, .recipeEdit,
              .workouts, .workoutExercises, .workoutSession, .workoutTemplates, .workoutTemplateEdit,
              .sleep, .calendar, .analytics,
              .settings, .settingsProfile, .settingsNotifications, .settingsBackup, .settingsLanguage,

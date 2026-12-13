@@ -10,6 +10,8 @@ public enum AppRoute: Hashable {
     case mealFoods
     case mealTemplates
     case mealTemplateEdit(id: String?)
+    case recipes
+    case recipeEdit(id: String?)
     case workouts
     case workoutExercises
     case workoutSession(id: String)

@@ -35,6 +35,8 @@ public enum DebugTour {
         case "mealTemplates": (.mealTemplates, .meals)
         case "mealTemplateNew": (.mealTemplateEdit(id: nil), .meals)
         case "mealTemplateEdit": mealTemplateId.map { (.mealTemplateEdit(id: $0), .meals) }
+        case "recipes": (.recipes, .meals)
+        case "recipeNew": (.recipeEdit(id: nil), .meals)
         case "workouts": (.workouts, .workouts)
         case "workoutExercises": (.workoutExercises, .workouts)
         case "workoutTemplates": (.workoutTemplates, .workouts)

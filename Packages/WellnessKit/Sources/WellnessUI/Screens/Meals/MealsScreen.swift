@@ -281,10 +281,16 @@ public struct MealsScreen: View {
                     Button { showNewFood = true } label: {
                         Label(String(localized: "newFood", bundle: .module), systemImage: "carrot")
                     }
+                    Button { router.mealsPath.append(.recipeEdit(id: nil)) } label: {
+                        Label(String(localized: "newRecipe", bundle: .module), systemImage: "frying.pan")
+                    }
                 }
                 Section {
                     Button { router.mealsPath.append(.mealTemplates) } label: {
                         Label(String(localized: "mealTemplates", bundle: .module), systemImage: "list.bullet.rectangle")
+                    }
+                    Button { router.mealsPath.append(.recipes) } label: {
+                        Label(String(localized: "recipes", bundle: .module), systemImage: "book")
                     }
                     Button { router.mealsPath.append(.mealFoods) } label: {
                         Label(String(localized: "foodCatalog", bundle: .module), systemImage: "list.bullet")

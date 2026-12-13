@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 import WellnessModels
+import WellnessDomain
 import WellnessPersistence
 import WellnessStores
 import WellnessTestSupport
@@ -22,6 +23,7 @@ enum RenderDataset {
     static let foodId = "render-food-1"
     static let mealId = "render-meal-1"
     static let mealTemplateId = "render-meal-template-1"
+    static let recipeId = "recipe-render-1"
     static let exerciseId = "render-exercise-1"
     static let workoutTemplateId = "render-workout-template-1"
     static let finishedSessionId = "render-session-finished"
@@ -110,6 +112,16 @@ enum RenderDataset {
                 Fixture.mealTemplateItem(id: "render-mti-1", templateId: mealTemplateId, foodId: "render-food-3", amount: 80),
                 Fixture.mealTemplateItem(id: "render-mti-2", templateId: mealTemplateId, foodId: "render-food-2", amount: 100),
             ]))
+
+        // A recipe (L11): its food and its ingredient rows, weighed after cooking
+        let recipe = Recipe(
+            id: recipeId, name: name("שקשוקה", "Shakshuka"), components: [
+                RecipeComponent(id: "render-rc-1", foodId: "render-food-2", amount: 2),
+                RecipeComponent(id: "render-rc-2", foodId: foodId, amount: 3),
+            ], servings: 4, cookedGrams: 800, createdAt: referenceNow, updatedAt: referenceNow)
+        try await data.insertFood(FoodNutritionMath.recipeFood(
+            recipe, foods: [foodId: rice, "render-food-2": chicken, "render-food-3": oats]))
+        try await data.insertMealTemplate(RecipeCodec.template(for: recipe))
 
         // Exercises and a workout template
         let squat = Fixture.exercise(id: exerciseId, name: name("סקוואט", "Squat"), primaryMuscle: "legs")

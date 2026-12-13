@@ -63,7 +63,7 @@ the store shows a recovery screen instead of crashing.
 |---|---|
 | `SDFoodItem` | Food catalog, nutrition per unit, allergen tags |
 | `SDMeal` / `SDMealItem` | Logged meals (`date`, `loggedAt`, optional `sourceEventId`) |
-| `SDMealTemplate` / `SDMealTemplateItem` | Reusable meals (generated or user) |
+| `SDMealTemplate` / `SDMealTemplateItem` | Reusable meals (generated or user); also recipe ingredient rows (`origin == recipe`) |
 | `SDExercise` | Exercise library |
 | `SDWorkoutTemplate` / `SDTemplateExercise` | Workout routines, rest rows |
 | `SDWorkoutSession` / `SDSetEntry` | Sessions and logged sets |
@@ -162,6 +162,23 @@ Optional (`Preferences.micronutrientsEnabled`).
 `FoodNutritionMath` + `FoodServingKind` (WellnessDomain) is the single source of truth for
 unit conversion, macro computation, and localized unit labels. Screens don't do unit
 math.
+
+### Recipes (L11)
+
+A `Recipe` (WellnessModels) is ingredients (`foodId` + amount), servings and an optional
+cooked weight — one shape for the user's recipes and future catalog recipes (Tzameret).
+Stored without a schema change (`RecipeCodec`, WellnessDomain):
+
+- its **food** (same id, `recipe-…`) is the nutrition snapshot that food search logs: per
+  serving (`serving` unit), or per 100 g when the cooked weight is known (logged in grams,
+  with a "one serving" shortcut). `FoodNutritionMath.recipeFood` builds it; ingredient
+  tags carry over.
+- a **meal-template row** with `origin == .recipe` (same id) holds the ingredients; item ids
+  are `<id>#c000…` (rows have no order column), plus yield rows under the sentinel food ids
+  `recipe-yield:servings` / `recipe-yield:cookedGrams`.
+
+`MealFeatureStore` keeps these rows out of `mealTemplates` (`recipes` instead); editing a
+recipe rewrites its food, so logged meal items (own kcal/macros) never change.
 
 ---
 

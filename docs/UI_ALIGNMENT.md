@@ -21,7 +21,7 @@ Hebrew). It replaces the top toolbar's add buttons.
 
 | Page | Menu |
 |---|---|
-| Meals | Quick meal · From template — New meal template · New food — Meal templates · Food catalog |
+| Meals | Quick meal · From template — New meal template · New food · New recipe — Meal templates · Recipes · Food catalog |
 | Workouts | Quick workout · New template — Workout templates · Exercise library |
 | Sleep | Log sleep · Start sleep timer (when none is running) |
 
@@ -38,6 +38,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Workouts | Today / this week summary at the top |
 | Workout session | Exercise name and muscle centered between the ‹ › buttons |
 | Sleep | "Start sleep timer" button |
+| Recipe editor (L11) | "Per serving" / "Per 100 grams" nutrition cards (summaries); the name, ingredient and yield rows stay form rows |
 
 - Dashboard "Today's activity" (Apple Health) and the connect card: centered cards.
 - Dashboard water card (W3, behind `ReleaseScope.showsWaterTracking`): centered card —

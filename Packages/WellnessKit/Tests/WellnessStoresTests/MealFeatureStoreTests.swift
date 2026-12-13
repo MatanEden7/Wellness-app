@@ -3,6 +3,7 @@ import Foundation
 import WellnessModels
 import WellnessTestSupport
 import WellnessServices
+import WellnessDomain
 @testable import WellnessStores
 
 /// 08:00 and 23:30 of one day: day-dependent behaviour is asserted at both, so a store
@@ -669,4 +670,92 @@ struct BarcodeLookupTests {
 
 private extension Meal {
     func with(date: Int) -> Meal { var m = self; m.date = date; return m }
+}
+
+// MARK: - Recipes (L11)
+
+@Suite("Meals — recipes (L11)")
+struct RecipeStoreTests {
+    @MainActor private func seeded() async throws -> (StoreHarness, MealFeatureStore) {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await store.insertFood(Fixture.food(id: "egg", name: "Eggs", unit: "100g", kcal: 143, protein: 12.6, carbs: 0.7, fat: 9.5))
+        try await store.insertFood(Fixture.food(id: "tom", name: "Tomatoes", unit: "100g", kcal: 18, protein: 0.9, carbs: 3.9, fat: 0.2))
+        return (h, store)
+    }
+
+    private func shakshuka(id: String = "recipe-s", cooked: Double? = nil) -> Recipe {
+        Recipe(id: id, name: "Shakshuka", components: [
+            RecipeComponent(id: "c1", foodId: "egg", amount: 3),
+            RecipeComponent(id: "c2", foodId: "tom", amount: 4),
+        ], servings: 3, cookedGrams: cooked, createdAt: referenceNow, updatedAt: referenceNow)
+    }
+
+    @Test("a saved recipe is a food in search, not a meal template")
+    @MainActor func savedRecipeIsAFood() async throws {
+        let (_, store) = try await seeded()
+        try await store.saveRecipe(shakshuka())
+        #expect(store.recipes.map(\.id) == ["recipe-s"])
+        #expect(store.mealTemplates.isEmpty)
+        let food = try #require(store.food(byId: "recipe-s"))
+        #expect(food.servingKind == .perCount)
+        #expect(abs(food.kcalPerUnit - (429 + 72) / 3) < 1e-9)
+
+        // Reloading from the database gives the same recipe back.
+        await store.loadTemplates()
+        #expect(store.recipe(byId: "recipe-s")?.components.count == 2)
+        #expect(store.recipe(byId: "recipe-s")?.servings == 3)
+    }
+
+    @Test("editing a recipe updates its food but not meals already logged")
+    @MainActor func editKeepsLoggedMeals() async throws {
+        let (_, store) = try await seeded()
+        try await store.saveRecipe(shakshuka())
+        let food = try #require(store.food(byId: "recipe-s"))
+        let m = FoodNutritionMath.computeMacros(food, storedQuantity: 1)
+        let meal = Fixture.meal(id: "m1", date: store.selectedDate, name: "Dinner", items: [
+            MealItem(id: "i1", mealId: "m1", foodId: food.id, amount: 1,
+                     kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat)])
+        try await store.addMeal(meal)
+
+        var edited = try #require(store.recipe(byId: "recipe-s"))
+        edited.servings = 6
+        edited.cookedGrams = 900
+        try await store.saveRecipe(edited)
+
+        #expect(store.food(byId: "recipe-s")?.servingKind == .per100g)
+        #expect(store.recipe(byId: "recipe-s")?.cookedGrams == 900)
+        let logged = try #require(store.todayMeals.first?.items.first)
+        #expect(abs(logged.kcal - m.kcal) < 1e-9)
+        // The logged "1 serving" is restated in the new unit: one 150 g serving.
+        #expect(abs(logged.amount - 1.5) < 1e-9)
+    }
+
+    @Test("removing the cooked weight drops its row")
+    @MainActor func clearWeight() async throws {
+        let (_, store) = try await seeded()
+        try await store.saveRecipe(shakshuka(cooked: 700))
+        var r = try #require(store.recipe(byId: "recipe-s"))
+        r.cookedGrams = nil
+        try await store.saveRecipe(r)
+        await store.loadTemplates()
+        #expect(store.recipe(byId: "recipe-s")?.cookedGrams == nil)
+        #expect(store.food(byId: "recipe-s")?.servingKind == .perCount)
+    }
+
+    @Test("duplicate makes an independent copy; delete removes recipe and food")
+    @MainActor func duplicateAndDelete() async throws {
+        let (_, store) = try await seeded()
+        try await store.saveRecipe(shakshuka())
+        let copy = try await store.duplicateRecipe(try #require(store.recipe(byId: "recipe-s")), name: "Shakshuka 2")
+        #expect(store.recipes.count == 2)
+        #expect(Recipe.isRecipeId(copy.id))
+        #expect(store.food(byId: copy.id)?.name == "Shakshuka 2")
+
+        try await store.deleteRecipe(id: "recipe-s")
+        #expect(store.recipes.map(\.id) == [copy.id])
+        #expect(store.food(byId: "recipe-s") == nil)
+        await store.loadTemplates()
+        #expect(store.recipes.map(\.id) == [copy.id])
+    }
 }

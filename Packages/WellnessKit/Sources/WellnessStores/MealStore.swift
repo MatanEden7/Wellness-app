@@ -41,7 +41,12 @@ public final class MealFeatureStore {
     /// (ARC-7). The technical detail goes to os.Logger.
     public var didFail = false
     public private(set) var foods: [FoodItem] = []
+    /// Meal templates the user picks from; recipe rows (`origin == .recipe`) are
+    /// kept apart in `recipes`.
     public private(set) var mealTemplates: [MealTemplate] = []
+    /// The user's recipes (L11), by name.
+    public private(set) var recipes: [Recipe] = []
+    private var recipeTemplates: [MealTemplate] = []
 
     private let store: any MealStore
     private let foodStore: any FoodStore
@@ -196,6 +201,7 @@ public final class MealFeatureStore {
     public func loadFoods() async {
         do {
             foods = try await foodStore.allFoods()
+            if !recipeTemplates.isEmpty { rebuildRecipes() }
         } catch {
             report(error, "load foods")
         }
@@ -258,10 +264,93 @@ public final class MealFeatureStore {
 
     public func loadTemplates() async {
         do {
-            mealTemplates = try await templateStore.allMealTemplates()
+            let all = try await templateStore.allMealTemplates()
+            mealTemplates = all.filter { $0.origin != .recipe }
+            recipeTemplates = all.filter { $0.origin == .recipe }
+            rebuildRecipes()
         } catch {
             report(error, "load templates")
         }
+    }
+
+    private func rebuildRecipes() {
+        recipes = recipeTemplates
+            .compactMap { RecipeCodec.recipe(from: $0, food: food(byId: $0.id)) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    // MARK: - Recipes (L11)
+
+    public func recipe(byId id: String) -> Recipe? {
+        recipes.first { $0.id == id }
+    }
+
+    /// Foods by id, for recipe nutrition.
+    public var foodsById: [String: FoodItem] {
+        Dictionary(foods.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Saves a recipe: its food (the nutrition snapshot it is logged by) and its
+    /// ingredient rows. Meals already logged keep their own numbers.
+    public func saveRecipe(_ recipe: Recipe) async throws {
+        var recipe = recipe
+        recipe.servings = FoodNutritionMath.validServings(recipe.servings)
+        recipe.cookedGrams = FoodNutritionMath.validCookedGrams(recipe.cookedGrams)
+        recipe.updatedAt = now()
+        let food = FoodNutritionMath.recipeFood(recipe, foods: foodsById)
+        let template = RecipeCodec.template(for: recipe)
+        let previous = self.recipe(byId: recipe.id)
+        let exists = recipeTemplates.contains { $0.id == recipe.id }
+        if exists {
+            if self.food(byId: recipe.id) != nil {
+                try await foodStore.updateFood(food)
+            } else {
+                try await foodStore.insertFood(food)
+            }
+            try await updateMealTemplate(template)
+            if let previous { try await restateLoggedAmounts(from: previous, to: recipe) }
+        } else {
+            try await foodStore.insertFood(food)
+            try await insertMealTemplate(template)
+        }
+        await loadFoods()
+        rebuildRecipes()
+    }
+
+    /// After a recipe switched between per serving and per 100 g, logged items of it
+    /// keep meaning the same portion (their calories never change).
+    private func restateLoggedAmounts(from old: Recipe, to new: Recipe) async throws {
+        guard FoodNutritionMath.recipeAmountAfterUnitChange(1, from: old, to: new) != nil else { return }
+        var changed = false
+        for meal in try await store.allMeals() {
+            for var item in meal.items where item.foodId == new.id {
+                guard let amount = FoodNutritionMath.recipeAmountAfterUnitChange(item.amount, from: old, to: new)
+                else { continue }
+                item.amount = amount
+                try await store.updateMealItem(item)
+                changed = true
+            }
+        }
+        if changed { await load() }
+    }
+
+    /// Deletes a recipe and its food. Logged meal items keep their numbers.
+    public func deleteRecipe(id: String) async throws {
+        withAnimation { recipes.removeAll { $0.id == id } }
+        recipeTemplates.removeAll { $0.id == id }
+        try await templateStore.deleteMealTemplate(id: id)
+        if food(byId: id) != nil {
+            try await foodStore.deleteFood(id: id)
+        }
+        await loadFoods()
+    }
+
+    /// Saves a copy of `recipe` named `name`; returns it.
+    @discardableResult
+    public func duplicateRecipe(_ recipe: Recipe, name: String) async throws -> Recipe {
+        let copy = RecipeCodec.duplicate(recipe, name: name, id: Recipe.makeId(), now: now())
+        try await saveRecipe(copy)
+        return copy
     }
 
     public func insertMealTemplate(_ template: MealTemplate) async throws {

@@ -10,6 +10,7 @@ public struct FoodCatalogScreen: View {
     @State private var showStarter = true
     @State private var editingFood: FoodItem?
     @State private var showNewFood = false
+    @State private var editingRecipe: RecipeRef?
 
     public init() {}
 
@@ -26,7 +27,7 @@ public struct FoodCatalogScreen: View {
 
             ForEach(filteredFoods) { food in
                 Button {
-                    editingFood = food
+                    edit(food)
                 } label: {
                     FoodRow(food: food)
                 }
@@ -34,21 +35,21 @@ public struct FoodCatalogScreen: View {
                 .swipeActions(edge: .trailing) {
                     if !food.isStarter {
                         Button(role: .destructive) {
-                            Task { await mealStore.attempt { try await mealStore.deleteFood(id: food.id) } }
+                            delete(food)
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
                     }
                 }
                 .contextMenu {
-                    Button { editingFood = food } label: {
+                    Button { edit(food) } label: {
                         Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
                     }
                     // Starter foods can be edited but not deleted, as with the swipe.
                     if !food.isStarter {
                         Divider()
                         Button(role: .destructive) {
-                            Task { await mealStore.attempt { try await mealStore.deleteFood(id: food.id) } }
+                            delete(food)
                         } label: {
                             Label(String(localized: "delete", bundle: .module), systemImage: "trash")
                         }
@@ -77,13 +78,42 @@ public struct FoodCatalogScreen: View {
                 FoodEditorSheet(food: nil)
             }
         }
-        .task { await mealStore.loadFoods() }
+        .sheet(item: $editingRecipe) { ref in
+            NavigationStack {
+                RecipeEditorScreen(recipeId: ref.id, onSaved: { _ in })
+            }
+        }
+        .task {
+            await mealStore.loadFoods()
+            await mealStore.loadTemplates()
+        }
         .alert(Text("somethingWentWrong", bundle: .module),
                isPresented: Binding(get: { mealStore.didFail },
                                     set: { if !$0 { mealStore.didFail = false } })) {
             Button { } label: { Text("ok", bundle: .module) }
         } message: {
             Text("saveFailed", bundle: .module)
+        }
+    }
+
+    /// A recipe's food opens the recipe (its values come from the ingredients).
+    private func edit(_ food: FoodItem) {
+        if mealStore.recipe(byId: food.id) != nil {
+            editingRecipe = RecipeRef(id: food.id)
+        } else {
+            editingFood = food
+        }
+    }
+
+    private func delete(_ food: FoodItem) {
+        Task {
+            await mealStore.attempt {
+                if mealStore.recipe(byId: food.id) != nil {
+                    try await mealStore.deleteRecipe(id: food.id)
+                } else {
+                    try await mealStore.deleteFood(id: food.id)
+                }
+            }
         }
     }
 
@@ -98,4 +128,8 @@ public struct FoodCatalogScreen: View {
         }
         return result
     }
+}
+
+private struct RecipeRef: Identifiable {
+    let id: String
 }
