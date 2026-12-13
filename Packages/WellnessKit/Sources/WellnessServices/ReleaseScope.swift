@@ -89,14 +89,6 @@ public enum ReleaseScope {
     /// photos (never uploaded, never in iCloud or the backup file), Analytics chart.
     public static let proMeasurements = false
 
-    /// Pro: Custom Home extras (§25 H3–H5) — card sizes, extra Home pages, the Today
-    /// widget's "which numbers" configuration and the "My stats" widget.
-    public static let proCustomHome = false
-
-    /// Custom Home free core (§25 H1, H2, H6) — Home edit mode, the card gallery and
-    /// the interactive widget buttons (+1 glass, Weigh in, Mark done). Free.
-    public static let showsHomeEditor = false
-
     /// Water tracking (W3): glasses per day vs. a goal, a Dashboard tile, water in
     /// the Today widget, optional Apple Health write. Free; hidden until switched on.
     public static let showsWaterTracking = false
@@ -111,13 +103,16 @@ public enum ReleaseScope {
     public static let showsLabelScan = false
 
     /// Custom Home (F6 H1/H2, `docs/FEATURE_BRIEFS.md` §25): long-press or "Edit Home"
-    /// to reorder, remove and add cards from a gallery. Free; hidden until switched on.
+    /// to reorder, remove and add cards from a gallery; also the interactive widget
+    /// buttons (H6: +1 glass, Weigh in, Mark done). Free; hidden until switched on.
     /// `false`: Home is the fixed card list it has always been.
     public static let showsHomeEditor = false
 
-    /// Pro: Custom Home extras (F6 H3/H4) — small / medium / large cards and up to three
-    /// Home pages. Needs `showsHomeEditor` on to be reachable.
+    /// Pro: Custom Home extras (F6 H3–H5) — small / medium / large cards, up to three
+    /// Home pages, the "Today, your way" and "My stats" widgets. Home extras need
+    /// `showsHomeEditor` on to be reachable.
     public static let proCustomHome = false
+
     /// The Pro subscription (StoreKit 2, paywall, Settings → Pro, early-user gift).
     /// `false`: no store code runs and each `pro…` flag alone shows its feature.
     /// `true`: a Pro feature shows when its flag is on **and** the user has Pro;
