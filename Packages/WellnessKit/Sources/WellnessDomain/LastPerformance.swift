@@ -56,12 +56,15 @@ public enum LastPerformance {
     /// The weight to put in the entry field before the next set: the set just done
     /// in this session, else last time's (with the increment when earned), else the
     /// plan's. Empty (0) while a beginner is still finding the weight (W-2).
+    /// `planFirst` (smart progression, W-7): the plan already holds the next weight,
+    /// so it comes before last time's.
     public static func draftWeight(
         lastThisSession: SetEntry?, previous: [SetEntry], targetReps: Int?,
-        planWeight: Double?, startLight: Bool
+        planWeight: Double?, startLight: Bool, planFirst: Bool = false
     ) -> Double {
         if let weight = lastThisSession?.weight { return weight }
         if startLight { return 0 }
+        if planFirst, let planWeight, planWeight > 0 { return planWeight }
         return suggestedWeight(previous: previous, targetReps: targetReps) ?? planWeight ?? 0
     }
 }

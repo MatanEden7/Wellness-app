@@ -151,6 +151,11 @@ public enum SmartProgression {
         public var reason: DeloadReason
         /// The first day after the deload.
         public var until: Date
+
+        public init(reason: DeloadReason, until: Date) {
+            self.reason = reason
+            self.until = until
+        }
     }
 
     /// Everything the engine keeps between sessions (stored as JSON on the device).

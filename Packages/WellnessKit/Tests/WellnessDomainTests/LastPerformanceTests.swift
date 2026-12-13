@@ -91,4 +91,18 @@ struct StartLightTests {
         #expect(LastPerformance.draftWeight(
             lastThisSession: nil, previous: prev, targetReps: 8, planWeight: 40, startLight: false) == 22.5)
     }
+
+    @Test("with smart progression the plan's weight comes before last time's (W-7)")
+    func draftWeightPlanFirst() {
+        let prev = [set(0, reps: 8, kg: 20), set(1, reps: 8, kg: 20)]
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: nil, previous: prev, targetReps: 8, planWeight: 25, startLight: false, planFirst: true) == 25)
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: nil, previous: prev, targetReps: 8, planWeight: nil, startLight: false, planFirst: true) == 22.5)
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: nil, previous: prev, targetReps: 8, planWeight: 25, startLight: true, planFirst: true) == 0)
+        #expect(LastPerformance.draftWeight(
+            lastThisSession: set(2, reps: 8, kg: 21), previous: prev, targetReps: 8, planWeight: 25, startLight: false,
+            planFirst: true) == 21)
+    }
 }

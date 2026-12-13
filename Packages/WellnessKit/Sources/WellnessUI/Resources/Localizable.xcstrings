@@ -25575,6 +25575,312 @@
           }
         }
       }
+    },
+    "planAdjustedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your plan adjusted"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התוכנית שלכם עודכנה"
+          }
+        }
+      }
+    },
+    "progressionFromTo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ → %3$@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: מ־%2$@ ל־%3$@"
+          }
+        }
+      }
+    },
+    "progressionReasonHitAllReps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every rep done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמדתם בכל החזרות"
+          }
+        }
+      }
+    },
+    "progressionReasonRepsUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every rep done, one more rep next time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמדתם בכל החזרות, עוד חזרה בפעם הבאה"
+          }
+        }
+      }
+    },
+    "progressionReasonTopOfRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "top of the rep range, so more weight with fewer reps"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגעתם לראש טווח החזרות, אז יותר משקל ופחות חזרות"
+          }
+        }
+      }
+    },
+    "progressionReasonMissed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reps missed three times in a row, a little lighter to build back up"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלוש פעמים ברצף החזרות לא הושלמו, קצת יותר קל כדי לבנות מחדש"
+          }
+        }
+      }
+    },
+    "progressionReasonFoundWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the weight you found on your first time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל שמצאתם בפעם הראשונה"
+          }
+        }
+      }
+    },
+    "progressionReasonKept": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you changed this by hand, so your value stays and progress starts from it"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיניתם את זה ידנית, אז הערך שלכם נשאר וההתקדמות תתחיל ממנו"
+          }
+        }
+      }
+    },
+    "progressionWasYourValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(this was a value you set)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(זה היה ערך שקבעתם)"
+          }
+        }
+      }
+    },
+    "progressionHarderTry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: you reached %2$d reps — try %3$@ next time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: הגעתם ל־%2$d חזרות — נסו בפעם הבאה את %3$@"
+          }
+        }
+      }
+    },
+    "progressionHarderBand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: you reached %2$d reps — switch to a stronger band"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: הגעתם ל־%2$d חזרות — עברו לגומייה חזקה יותר"
+          }
+        }
+      }
+    },
+    "progressionHarderGeneric": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: you reached %2$d reps — make it harder: slower reps or a pause at the hardest point"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: הגעתם ל־%2$d חזרות — הקשו על עצמכם: חזרות איטיות יותר או עצירה בנקודה הקשה"
+          }
+        }
+      }
+    },
+    "deloadTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deload week"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שבוע הורדת עומס"
+          }
+        }
+      }
+    },
+    "deloadScheduled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every fifth week is lighter on purpose: fewer sets, same weights. Recovery is when you get stronger."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל שבוע חמישי קל יותר בכוונה: פחות סטים, אותם משקלים. בזמן ההתאוששות מתחזקים."
+          }
+        }
+      }
+    },
+    "deloadStalled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most of your lifts stalled twice in a row, so this week is lighter: fewer sets, same weights. You'll come back stronger."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רוב התרגילים נתקעו פעמיים ברצף, אז השבוע קל יותר: פחות סטים, אותם משקלים. תחזרו חזקים יותר."
+          }
+        }
+      }
+    },
+    "deloadUntil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the full plan on %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חוזרים לתוכנית המלאה ב־%@"
+          }
+        }
+      }
+    },
+    "planHistoryTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan changes"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינויים בתוכנית"
+          }
+        }
+      }
+    },
+    "planHistoryFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart progression adjusts weights and reps after each workout, from what you logged."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התקדמות חכמה מעדכנת משקלים וחזרות אחרי כל אימון, לפי מה שרשמתם."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

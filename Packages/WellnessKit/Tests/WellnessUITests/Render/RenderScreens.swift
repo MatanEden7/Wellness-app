@@ -2,6 +2,7 @@
 import Foundation
 import SwiftUI
 import Testing
+import WellnessDomain
 import WellnessModels
 import WellnessServices
 import WellnessStores
@@ -22,6 +23,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
     case exerciseSwap, exerciseSwapInSession
     case workoutHistory, exerciseProgressList, strengthProgress
+    // Smart progression (W-7, Pro): the session's notes and a template's history
+    case planAdjustedCard, deloadScheduled, deloadStalled, planChangeHistory
     // Calendar, sleep, weight
     case eventSchedulingNew, eventSchedulingEdit, addSleepNew, addSleepEdit, bodyWeightSheet
     // Pro features switched on (ReleaseScope `pro…` flags are false in the shipped build)
@@ -38,11 +41,32 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     var datasets: [RenderDatasetKind] {
         switch self {
         case .setupOverlayIdle, .setupOverlayRunning, .setupOverlayFailed,
-             .setEdit, .setEditBodyweight, .barcodeScanner, .copyDay, .copyMeal:
+             .setEdit, .setEditBodyweight, .barcodeScanner, .copyDay, .copyMeal,
+             .deloadScheduled, .deloadStalled:
             [.empty]
         default:
             RenderDatasetKind.allCases
         }
+    }
+
+    /// One change of every kind (exercise names come from the dataset, blank when empty).
+    static var progressionChanges: [SmartProgression.Change] {
+        func change(_ reason: SmartProgression.Reason, _ from: SmartProgression.Prescription,
+                    _ to: SmartProgression.Prescription, handSet: Bool = false, suggested: String? = nil)
+            -> SmartProgression.Change {
+            SmartProgression.Change(templateId: "t", rowId: reason.rawValue, exerciseId: "e1", sessionId: "s",
+                                    date: at(2026, 3, 9), from: from, to: to, reason: reason,
+                                    overridesHandSet: handSet, suggestedExerciseId: suggested)
+        }
+        return [
+            change(.hitAllReps, .init(sets: 3, reps: 8, weight: 60), .init(sets: 3, reps: 8, weight: 62.5), handSet: true),
+            change(.repsUp, .init(sets: 3, reps: 10, weight: 10), .init(sets: 3, reps: 11, weight: 10)),
+            change(.topOfRange, .init(sets: 3, reps: 14, weight: 10), .init(sets: 3, reps: 10, weight: 12.5)),
+            change(.missedThreeTimes, .init(sets: 3, reps: 8, weight: 80), .init(sets: 3, reps: 8, weight: 72.5)),
+            change(.foundYourWeight, .init(sets: 3, reps: 8, weight: 40), .init(sets: 3, reps: 8, weight: 25)),
+            change(.keptYourValue, .init(sets: 3, reps: 8, weight: 62.5), .init(sets: 3, reps: 8, weight: 70)),
+            change(.harderVariation, .init(sets: 3, reps: 20, weight: nil), .init(sets: 3, reps: 20, weight: nil)),
+        ]
     }
 
     @MainActor
@@ -88,6 +112,14 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .exerciseEditorNew: return AnyView(ExerciseEditorSheet(exercise: nil))
         case .exerciseEditorEdit:
             return AnyView(ExerciseEditorSheet(exercise: Fixture.exercise(id: "edit", name: "Squat", primaryMuscle: "legs", equipment: [.barbellRack])))
+        case .planAdjustedCard:
+            return AnyView(ScrollView { PlanAdjustedCard(changes: Self.progressionChanges, onClose: {}) })
+        case .deloadScheduled:
+            return AnyView(ScrollView { DeloadBanner(deload: .init(reason: .scheduled, until: at(2026, 3, 15))) })
+        case .deloadStalled:
+            return AnyView(ScrollView { DeloadBanner(deload: .init(reason: .stalled, until: at(2026, 3, 15))) })
+        case .planChangeHistory:
+            return AnyView(NavigationStack { PlanChangeHistoryScreen(changes: Self.progressionChanges) })
         case .workoutHistory: return AnyView(WorkoutHistoryScreen())
         case .exerciseProgressList: return AnyView(ExerciseProgressListScreen())
         case .strengthProgress:
