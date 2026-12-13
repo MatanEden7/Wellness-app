@@ -52,8 +52,9 @@ database, not readable by the developer).
 - Never add `@Attribute(.unique)`; give every new attribute a default or make it optional.
 - Keep references by id (no `@Relationship`); if one is ever needed it must be optional
   with an inverse.
-- Every model change needs a new schema version (current: 4.0.0): freeze the previous
-  one the way `SchemaV3Models.swift` froze 3.0.0, and add a stage. Day-keyed tables
+- Every model change needs a new schema version (current: 5.0.0): freeze the previous
+  one the way `SchemaV4Models.swift` froze 4.0.0, and add a stage. Progress photos (Pro
+  F5) are files outside the store: only their ids sync, the images never do. Day-keyed tables
   (`SDWaterDay`) use a fixed id per day so two devices update one row; `deduplicate()`
   merges the copies sync brings in.
 - `CloudKitSchemaTests` fails on any of the above.

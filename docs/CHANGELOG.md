@@ -4,6 +4,16 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Fasting timer and body measurements (Pro, hidden)
+
+- **Intermittent fasting** (F5, `proFasting` = off): start / end a fast with 16:8, 18:6,
+  20:4 or custom (12–24 h), a Home card with a ring, a "fast complete" notification and a
+  history with streak. Own switch under "What to show".
+- **Body measurements + progress photos** (F5, `proMeasurements` = off): five sites in cm
+  and up to 4 photos per entry, a trend chart on Analytics. Photos stay on the device —
+  never uploaded, never in iCloud or the backup file.
+- Data: schema 5.0.0 (two new tables, lightweight migration); backup format 1.10.0.
+
 ## 2026-12-13 — "What to show"
 
 - **Choose your areas** (L14): Settings → "מה להציג" turns Meals, Workouts, Sleep, body

@@ -101,7 +101,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 
 | Id | Item | Pri | Size | Owner |
 |---|---|---|---|---|
-| F5 | **Pro candidates from the competitor review (2026-12-13):** intermittent-fasting timer; body measurements + progress photos (on device); a dietitian channel like the trainer platform (interviews first) | P2 | M | |
+| F5 | **Pro candidates from the competitor review (2026-12-13):** intermittent-fasting timer — **BUILT, behind FF** `proFasting` (2026-12-13); body measurements + progress photos (on device) — **BUILT, behind FF** `proMeasurements` (2026-12-13; schema 5.0.0, backup 1.10.0, FEATURE_BRIEFS §23–24); a dietitian channel like the trainer platform (interviews first) — open | P2 | M | me (turn the FFs on with Pro; cap / photo-export calls) |
 | P2 | Watch actions through the iPhone: reminder buttons from the wrist, compact Watch Live Activity (workout, sleep) | P1 | S | |
 | P3 | Watch app: in-progress workout on the wrist (Digital Crown sets, rest haptics, live heart rate via `HKWorkoutSession`), today's meals with "Log", complications. Works without the phone once P1 is on | P2 | L | **me** (paired Watch) |
 | T | **Trainer platform** — separate product, `docs/TRAINER_PLATFORM_PLAN.md`. Gate: 10 trainer interviews, a no-server pilot (trainer builds plans, sends the backup file over WhatsApp, trainee imports), and 3+ trainers willing to pay | — | L | **me** (gate) |
