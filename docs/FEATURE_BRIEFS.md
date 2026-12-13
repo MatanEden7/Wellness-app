@@ -391,6 +391,56 @@ who saw at least one insight vs. those who didn't.
 
 ---
 
+### 22. "What to show" — choose the app's areas — Free (planned 2026-12-13)
+
+**Problem.** The app does food, workouts and sleep. Many people want only one or two
+(a calorie counter, or just a training log). Everything on screen for an area they never
+use is clutter, unused reminders feel like nagging, and empty cards make the app look
+half-used — the user leaves for a single-purpose competitor.
+**What it is.** Settings → **"מה להציג"** (top of Settings): one switch per area. Turning
+an area off **hides** it; nothing is deleted, and turning it back on restores it as it was.
+
+| Area | Off hides | Default |
+|---|---|---|
+| Meals (nutrition) | Meals tab, nutrition card, meal reminders, calorie/macro insights, food widget lines | on |
+| Workouts | Workouts tab, workout tile, workout reminders, training insights, Live Activity for workouts | on |
+| Sleep | Sleep tab, sleep tile, bedtime/wake reminders, sleep insights, sleep Live Activity | on |
+| Body weight | Weight tile, weigh-in sheet, weight trend in analytics | on |
+| Schedule (calendar) | Calendar button, "today's schedule" card, event reminders | on |
+| Insights | Insights card on Home (Analytics keeps them) | on |
+| Water | (moves here from its own section) | off |
+| Vitamins & minerals (Pro) | (moves here; shows only when available) | off |
+
+**Rules.**
+- At least **one** of Meals / Workouts / Sleep stays on (the switch of the last one is
+  disabled, with a one-line reason). Home and Settings always stay.
+- Off = hidden **and quiet**: its reminders are cancelled; on again = rebuilt from the
+  saved schedule (through the existing notification pipeline — `NotificationCoordinator`).
+- Insights and the weekly summary only use areas that are on; cross-area insights need
+  both areas. A hidden area's data keeps counting nowhere it would surprise the user.
+- A link or notification into a hidden area opens Home instead (no dead end).
+- Analytics shows only the sections of areas that are on; the Today widget too.
+- Stored in preferences, included in backup; no database change.
+- Never a nag. One quiet line under the switches: "Turning areas off hides them —
+  your data stays." Deep insights (Pro) list which areas they need.
+
+**Onboarding (decision).** Option 1 — Settings only (cheapest, no new friction).
+Option 2 — one multi-select on the goal step, "What do you want to track?", all ticked
+by default (one tap to continue); it also skips the workout plan when Workouts is off and
+the meal plan when Meals is off. **Recommended: 2** — the plan reveal is the activation
+moment, and showing a calorie-only user a workout plan they didn't ask for wastes it.
+**Business effect.** Keeps single-purpose users (the biggest group in calorie apps — a
+guess, not measured) instead of losing them to a simpler app; makes the all-in-one
+position a choice, not a burden. Free: personalisation is never paywalled.
+**Metric.** Day-7 / day-30 retention of users with fewer areas vs. all (App Store
+Connect cohorts can't split this — interviews / opt-in stats M3 later); feedback mentions
+of "too much".
+**Risk.** Fewer areas on = fewer cross-area insights, which are the Pro hook — mitigated
+by defaults all on and by deep insights naming the area they need (no pressure).
+Notification bugs when areas toggle — needs tests for cancel/rebuild.
+**Needs.** No schema change, no network, no FF needed for safety beyond a
+`ReleaseScope.showsAreaChoices` flag (on when it ships). Hebrew strings; RTL; render tests.
+
 ## Dropped
 
 **AI photo logging** — decided 2026-12-12: photo calorie estimates are not accurate
