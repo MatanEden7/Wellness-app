@@ -16,6 +16,8 @@ public final class FakeHealthSource: HealthDataSource, @unchecked Sendable {
     public private(set) var savedWorkouts: [(start: Date, end: Date)] = []
     public private(set) var savedWeights: [(kg: Double, date: Date)] = []
     public private(set) var savedSleep: [(start: Date, end: Date)] = []
+    /// Water written and not taken back, oldest first.
+    public private(set) var savedWater: [(ml: Double, date: Date)] = []
 
     public init(isAvailable: Bool = true) { self.isAvailable = isAvailable }
 
@@ -33,4 +35,8 @@ public final class FakeHealthSource: HealthDataSource, @unchecked Sendable {
     public func saveWorkout(start: Date, end: Date) async throws { savedWorkouts.append((start, end)) }
     public func saveWeight(kg: Double, at date: Date) async throws { savedWeights.append((kg, date)) }
     public func saveSleep(start: Date, end: Date) async throws { savedSleep.append((start, end)) }
+    public func saveWater(ml: Double, at date: Date) async throws { savedWater.append((ml, date)) }
+    public func removeLatestWater(from start: Date, to end: Date) async throws {
+        if let i = savedWater.lastIndex(where: { $0.date >= start && $0.date < end }) { savedWater.remove(at: i) }
+    }
 }

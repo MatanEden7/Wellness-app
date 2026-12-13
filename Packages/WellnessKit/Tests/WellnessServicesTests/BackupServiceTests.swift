@@ -16,7 +16,7 @@ private func makeService(
         food: store, meal: store, mealTemplate: store, exercise: store,
         workoutTemplate: store, workoutSession: store, sleep: store,
         bodyWeight: store, event: store, profile: store,
-        occurrence: store, prefs: prefs)
+        occurrence: store, prefs: prefs, water: store)
 }
 
 private func newStore() throws -> (SwiftDataStore, ModelContainer) {
@@ -183,6 +183,37 @@ struct BackupCompletenessTests {
         let items = try await dst.mealItems(byMealId: "m")
         #expect(items == [quick])
         #expect(items.first?.isQuickAdd == true)
+    }
+
+    @Test("water days survive a round trip; restoring a day replaces it, other days stay")
+    func waterRoundTrip() async throws {
+        let src = try newStore().0
+        let d1 = LocalDate(year: 2026, month: 6, day: 1), d2 = LocalDate(year: 2026, month: 6, day: 2)
+        let w1 = WaterDay(date: d1, glasses: 6, glassMl: 300, updatedAt: t0)
+        let w2 = WaterDay(date: d2, glasses: 2, updatedAt: t0)
+        try await src.saveWaterDay(w1)
+        try await src.saveWaterDay(w2)
+
+        let data = try await makeService(src).exportToJSON()
+        let dst = try newStore().0
+        let d3 = LocalDate(year: 2026, month: 6, day: 3)
+        try await dst.saveWaterDay(WaterDay(date: d1, glasses: 1, updatedAt: t0))
+        try await dst.saveWaterDay(WaterDay(date: d3, glasses: 4, updatedAt: t0))
+        try await makeService(dst).importFromJSON(data)
+
+        #expect(try await dst.waterDay(on: d1) == w1)
+        #expect(try await dst.waterDay(on: d2) == w2)
+        #expect(try await dst.waterDay(on: d3)?.glasses == 4)
+        #expect(try await makeService(dst).rowCounts().waterDays == 3)
+    }
+
+    @Test("a backup from before water (no waterDays list) imports and leaves water alone")
+    func preWaterBackup() async throws {
+        let dst = try newStore().0
+        let d1 = LocalDate(year: 2026, month: 6, day: 1)
+        try await dst.saveWaterDay(WaterDay(date: d1, glasses: 3, updatedAt: t0))
+        try await makeService(dst).importFromJSON(try json(["version": "1.7.0", "data": [String: Any]()]))
+        #expect(try await dst.waterDay(on: d1)?.glasses == 3)
     }
 
     @Test("a full round trip preserves content, not just counts")

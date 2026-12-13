@@ -58,6 +58,11 @@ public final class StoreHarness {
     public private(set) lazy var health = HealthFeatureStore(
         source: healthSource, prefs: Preferences(suiteName: "health-\(UUID().uuidString)"), now: clock.read)
 
+    /// Water over the shared data, its own preferences suite and the Health fake.
+    public private(set) lazy var waterPrefs = Preferences(suiteName: "water-\(UUID().uuidString)")
+    public private(set) lazy var water = WaterFeatureStore(
+        store: data, prefs: waterPrefs, health: health, now: clock.read)
+
     // MARK: - Fault injection
 
     /// The same data behind a switch: everything works until `flaky.failing = true`,

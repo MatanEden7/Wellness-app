@@ -57,6 +57,54 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Self.micronutrientsEnabledKey) }
     }
 
+    // MARK: - Water (W3)
+
+    /// The user's own switch for water tracking, under Settings. Off by default:
+    /// the Dashboard stays as it was until asked (only read while
+    /// `ReleaseScope.showsWaterTracking` is on).
+    public static let waterTrackingEnabledKey = "water_tracking_enabled"
+    public static let waterGlassMlKey = "water_glass_ml"
+    public static let waterGoalGlassesKey = "water_goal_glasses"
+    /// Write each glass to Apple Health as dietary water (only while Health is connected).
+    public static let waterWritesToHealthKey = "water_writes_to_health"
+
+    public var waterTrackingEnabled: Bool {
+        get { defaults.bool(forKey: Self.waterTrackingEnabledKey) }
+        set { defaults.set(newValue, forKey: Self.waterTrackingEnabledKey) }
+    }
+
+    /// Glass size, ml: 250 until changed, always inside `WaterDay.glassMlRange`.
+    public var waterGlassMl: Int {
+        get {
+            let v = defaults.integer(forKey: Self.waterGlassMlKey)
+            return v > 0 ? min(max(v, WaterDay.glassMlRange.lowerBound), WaterDay.glassMlRange.upperBound)
+                : WaterDay.defaultGlassMl
+        }
+        set {
+            defaults.set(min(max(newValue, WaterDay.glassMlRange.lowerBound), WaterDay.glassMlRange.upperBound),
+                         forKey: Self.waterGlassMlKey)
+        }
+    }
+
+    /// Daily goal, glasses: 8 until changed, always inside `WaterDay.goalGlassesRange`.
+    public var waterGoalGlasses: Int {
+        get {
+            let v = defaults.integer(forKey: Self.waterGoalGlassesKey)
+            return v > 0 ? min(max(v, WaterDay.goalGlassesRange.lowerBound), WaterDay.goalGlassesRange.upperBound)
+                : WaterDay.defaultGoalGlasses
+        }
+        set {
+            defaults.set(min(max(newValue, WaterDay.goalGlassesRange.lowerBound), WaterDay.goalGlassesRange.upperBound),
+                         forKey: Self.waterGoalGlassesKey)
+        }
+    }
+
+    /// On until turned off; it only matters while Apple Health is connected.
+    public var waterWritesToHealth: Bool {
+        get { defaults.object(forKey: Self.waterWritesToHealthKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Self.waterWritesToHealthKey) }
+    }
+
     // MARK: - Advanced theme
 
     /// `ThemePreset.id`, or `ThemePreset.customId` when the user edited colours.
@@ -273,6 +321,8 @@ public final class Preferences: @unchecked Sendable {
         (appearanceModeKey, .string), (accentColorHexKey, .string),
         (themePresetKey, .string), (themeCustomPaletteKey, .string),
         (micronutrientsEnabledKey, .bool),
+        (waterTrackingEnabledKey, .bool), (waterGlassMlKey, .int),
+        (waterGoalGlassesKey, .int), (waterWritesToHealthKey, .bool),
     ]
 
     /// Keys `restoreAll` will accept; anything else in a backup is ignored.

@@ -21,9 +21,16 @@ public protocol HealthDataSource: Sendable {
     func saveWorkout(start: Date, end: Date) async throws
     func saveWeight(kg: Double, at date: Date) async throws
     func saveSleep(start: Date, end: Date) async throws
+    /// One glass of water as dietary water (W3).
+    func saveWater(ml: Double, at date: Date) async throws
+    /// Takes back the newest water sample this app wrote in `start..<end` (a −1 glass).
+    func removeLatestWater(from start: Date, to end: Date) async throws
 }
 
 extension HealthDataSource {
     /// Sources that can't read the body profile report nothing.
     public func bodyProfile() async throws -> HealthBodyProfile { .empty }
+    /// Sources that can't write water ignore it.
+    public func saveWater(ml: Double, at date: Date) async throws {}
+    public func removeLatestWater(from start: Date, to end: Date) async throws {}
 }

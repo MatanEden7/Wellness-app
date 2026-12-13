@@ -156,7 +156,8 @@ public struct BackupSettingsScreen: View {
         BackupService(
             food: store, meal: store, mealTemplate: store, exercise: store,
             workoutTemplate: store, workoutSession: store, sleep: store,
-            bodyWeight: store, event: store, profile: store, occurrence: store, prefs: Preferences()
+            bodyWeight: store, event: store, profile: store, occurrence: store, prefs: Preferences(),
+            water: store
         )
     }
 

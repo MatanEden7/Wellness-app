@@ -18,6 +18,11 @@ import WellnessModels
 ///   (`separateDeleteButtons`, FR-E): one "Delete all my data" under Backup
 ///   replaces both.
 ///
+/// Free features built ahead and hidden until switched on — read them through
+/// `LaterFeatures`, never directly in a view:
+/// - Water tracking (`showsWaterTracking`, W3).
+/// - Nutrition-label photo (`showsLabelScan`, Q5).
+///
 /// Paid (Pro) features — `docs/FEATURE_BRIEFS.md` "FF". Each has its own `pro…` flag:
 /// `false` = hidden (the free app as shipped), `true` = on. Once the subscription
 /// exists a Pro feature shows only when its flag is `true` and the user has Pro.
@@ -48,6 +53,14 @@ public enum ReleaseScope {
 
     /// Pro: Vitamins & minerals (Settings switch, Meals card, `MicronutrientsScreen`).
     public static let proMicronutrients = false
+
+    /// Water tracking (W3): glasses per day vs. a goal, a Dashboard tile, water in
+    /// the Today widget, optional Apple Health write. Free; hidden until switched on.
+    public static let showsWaterTracking = false
+
+    /// Photograph a nutrition label (Q5) on the barcode "not found" / offline path:
+    /// on-device text reading fills the food editor. Free; hidden until switched on.
+    public static let showsLabelScan = false
 
     /// iCloud sync of all data (CloudKit private database). Off: needs the paid
     /// Apple Developer account and the iCloud capability — docs/ICLOUD_SYNC.md.
