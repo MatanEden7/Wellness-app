@@ -10,12 +10,16 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 - Agents work in finish credits mode and validate their own work. The coordinator reviews and merges.
 - "Remove" means park the feature behind a ReleaseScope flag; never delete code.
 - Never push without asking.
+- Never commit or merge into `main`: the user merges to main personally. Commits on the finish-credits/review branches are fine. Review branch → working branch only with the user's OK.
+- Finish credits mode = never stop, and keep the sub-agents running (resume them after usage limits).
 
 ## Log
 
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 8 | (auto) 94c4963 installed on the iPhone and simulator, all features on: new rows + single widgets + Apple widgets. Sim check found 3 layout issues, sent to custom-home | DONE |
+| 7 | Keep everything running and never stop; don't merge to main; commits on finish-credits are OK; keep the sub-agents working | ONGOING (standing rule) |
 | 6 | "install and build now" | DONE (iPhone + simulator, review branch, all features) |
 | 5 | Status report + reinstall on phone and simulator with all features | DONE |
 | 4 | Write every request into an md right away | DONE (this file) |
