@@ -34,6 +34,8 @@ public struct AppShell: View {
         .modifier(AppearanceModifier())
         // "Your plan is ready" once, after onboarding's setup (O-7).
         .modifier(PlanRevealPresenter())
+        // Apple's review sheet after the 7th logged day (L9).
+        .modifier(LoggedDaysRatingTrigger())
     }
 }
 

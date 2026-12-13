@@ -236,6 +236,14 @@ struct AppContentView: View {
         return .current
     }
 
+    /// L9's rating prompts; none during UI tests, so Apple's sheet never covers a run.
+    private var ratingPrompts: RatingPromptStore? {
+        #if DEBUG
+        if UITestSupport.isUITesting { return nil }
+        #endif
+        return RatingPromptStore()
+    }
+
     var body: some View {
         ZStack {
             RootView()
@@ -253,6 +261,7 @@ struct AppContentView: View {
                 .environment(environment.pro)
                 .environment(\.proFeatures, proFeatures)
                 .environment(\.laterFeatures, laterFeatures)
+                .environment(\.ratingPrompts, ratingPrompts)
                 #if DEBUG
                 .environment(environment.demoSeeder)
                 #endif
@@ -285,6 +294,10 @@ struct AppContentView: View {
         .task {
             // Entitlements + Transaction.updates; a no-op while the subscription is off.
             await environment.pro.start()
+        }
+        .task {
+            // The rating prompt's quiet period starts at the first launch (L9).
+            ratingPrompts?.noteLaunch()
         }
         .task {
             #if DEBUG

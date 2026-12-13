@@ -53,6 +53,10 @@ public struct AnalyticsScreen: View {
             }
         }
         .navigationTitle(Text("analyticsTitle", bundle: .module))
+        // Share the week as a picture (L12).
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { ShareWeekButton() }
+        }
         // `.task(id:)` cancels the previous load when the range changes, and the
         // store publishes all four series together, so a quick Year -> Week can't
         // leave year data under "Week" (UI-6).
