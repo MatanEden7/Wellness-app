@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import WellnessDomain
 import WellnessModels
@@ -11,6 +12,8 @@ public struct WorkoutSessionScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.restNotificationScheduler) private var restScheduler
     @Environment(\.proFeatures) private var proFeatures
+    @Environment(\.ratingPrompts) private var ratingPrompts
+    @Environment(\.requestReview) private var requestReview
 
     let sessionId: String
 
@@ -24,6 +27,8 @@ public struct WorkoutSessionScreen: View {
     @State private var showExercisePicker = false
     @Environment(HealthFeatureStore.self) private var health
     @State private var showFinishConfirm = false
+    /// The personal-best share card being previewed (L12).
+    @State private var sharing: ShareCardPresentation?
     @State private var currentExerciseIndex = 0
 
     // Actual reps / weight for the set about to be logged (WO-1).
@@ -96,6 +101,9 @@ public struct WorkoutSessionScreen: View {
         .confirmationDialog(String(localized: "finishWorkoutQuestion", bundle: .module), isPresented: $showFinishConfirm) {
             Button(String(localized: "completeWorkout", bundle: .module)) { finishWorkout() }
             Button(String(localized: "cancel", bundle: .module), role: .cancel) {}
+        }
+        .sheet(item: $sharing) { item in
+            NavigationStack { ShareCardSheet(card: item.card) }
         }
         .sheet(isPresented: $showExercisePicker) {
             NavigationStack {
@@ -973,6 +981,20 @@ public struct WorkoutSessionScreen: View {
                         }
                         .font(.subheadline.weight(.semibold))
                     }
+                    // Share the record as a picture (L12): the first one, with its best set.
+                    if let id = recap.personalBests.first {
+                        Button {
+                            sharing = ShareCardPresentation(card: .personalBest(
+                                exercise: workoutStore.exercise(byId: id)?.name ?? "",
+                                detail: bestSet(of: id, in: session).map(setSummary) ?? ""))
+                        } label: {
+                            Label { Text("sharePersonalBest", bundle: .module) } icon: {
+                                Image(systemName: "square.and.arrow.up")
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                    }
                     // The Apple Watch's recording of this session, if it ran one.
                     if let watch = HealthMerge.watchRecording(of: session, in: health.workouts) {
                         HealthWorkoutRow(workout: watch)
@@ -1053,8 +1075,38 @@ public struct WorkoutSessionScreen: View {
                 await workoutStore.applySmartProgression(
                     sessionId: sessionId, profile: profileStore.profile, store: progressionStore)
             }
-            if ok { dismiss() }
+            guard ok else { return }
+            let moment = ratingMoment()
+            dismiss()
+            // Apple's review sheet after a good workout (L9), once the screen has
+            // closed: the workout is over and nothing covers the sheet.
+            if let moment, let ratingPrompts {
+                try? await Task.sleep(for: .seconds(1))
+                if ratingPrompts.claim(moment, isOnboarding: isStillOnboarding(),
+                                       isInWorkout: workoutStore.activeSession != nil) {
+                    requestReview()
+                }
+            }
         }
+    }
+
+    /// The session's heaviest set of `exerciseId` by estimated one-rep max.
+    private func bestSet(of exerciseId: String, in session: WorkoutSession) -> SetEntry? {
+        session.sets
+            .filter { $0.exerciseId == exerciseId && ($0.weight ?? 0) > 0 && $0.reps > 0 }
+            .max { estimatedOneRepMax($0.weight ?? 0, reps: $0.reps) < estimatedOneRepMax($1.weight ?? 0, reps: $1.reps) }
+    }
+
+    /// A personal best, or the session that met the week's training-days goal.
+    private func ratingMoment() -> RatingPrompt.Moment? {
+        guard let session else { return nil }
+        let recap = SessionRecap.of(session, history: history)
+        return RatingPrompt.workoutMoment(
+            recap: recap,
+            // The 20 most recent sessions cover any week; `history` holds only this
+            // workout's exercises.
+            completedThisWeek: RatingPrompt.completedInWeek(of: session, sessions: workoutStore.recentSessions),
+            weeklyGoal: profileStore.profile?.trainingDaysPerWeek ?? 0)
     }
 
     private func finishRestIfDue(alert: Bool) {

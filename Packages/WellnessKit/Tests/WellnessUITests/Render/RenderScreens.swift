@@ -39,6 +39,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // Free features built ahead (ReleaseScope water / label flags are false in the shipped build)
     case dashboardWater, waterCard, settingsWater
     case foodEditorLabelOffer, foodEditorLabelRead, foodEditorLabelNotRead
+    // Share cards (L12): the preview sheets and the card with every opt-in number on
+    case shareWeekSheet, sharePersonalBestSheet, shareWeekCardAll, shareWeekCardSparse, shareWeekCardDark
 
     var testDescription: String { rawValue }
 
@@ -50,7 +52,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         switch self {
         case .setupOverlayIdle, .setupOverlayRunning, .setupOverlayFailed,
              .setEdit, .setEditBodyweight, .barcodeScanner, .copyDay, .copyMeal,
-             .deloadScheduled, .deloadStalled:
+             .deloadScheduled, .deloadStalled,
+             .shareWeekSheet, .sharePersonalBestSheet, .shareWeekCardAll, .shareWeekCardSparse, .shareWeekCardDark:
             [.empty]
         default:
             RenderDatasetKind.allCases
@@ -196,6 +199,20 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             // The screen's `.task` refreshes and finds the early-user gift.
             let store = Self.proStore(client)
             return AnyView(ProSettingsScreen().environment(store))
+        case .shareWeekSheet:
+            return AnyView(NavigationStack { ShareCardSheet(card: .week(Self.shareStats)) })
+        case .sharePersonalBestSheet:
+            return AnyView(NavigationStack {
+                ShareCardSheet(card: .personalBest(exercise: "Squat", detail: "100 × 5"))
+            })
+        case .shareWeekCardAll:
+            return AnyView(ShareCardView(card: .week(Self.shareStats), showsKcal: true, showsWeight: true))
+        case .shareWeekCardDark:
+            return AnyView(ShareCardView(card: .week(Self.shareStats), showsKcal: true, showsWeight: true)
+                .environment(\.colorScheme, .dark))
+        case .shareWeekCardSparse:
+            return AnyView(ShareCardView(card: .week(WeeklyShareStats(
+                workouts: 0, personalBests: 0, loggedDays: 1, averageKcal: nil, weightChangeKg: nil))))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
@@ -205,6 +222,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     }
 
     // MARK: - Fixture data
+
+    private static let shareStats = WeeklyShareStats(
+        workouts: 3, personalBests: 2, loggedDays: 6, averageKcal: 2140, weightChangeKg: -0.4)
 
     @MainActor private static func labelEditor(_ notice: BarcodeNotice) -> some View {
         var food = Fixture.food(id: "label", name: "", unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)

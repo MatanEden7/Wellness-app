@@ -50,14 +50,7 @@ public struct WeeklySummary: Equatable, Sendable {
     ) -> WeeklySummary? {
         let view = AnalyticsView.compute(range: week, bucket: .day, targets: targets, snapshot: snapshot)
 
-        var days = Set<Date>()
-        for day in snapshot.nutrition where day.logged {
-            days.insert(calendar.startOfDay(for: DateHelpers.intToDate(day.dateInt)))
-        }
-        for session in snapshot.sessions { days.insert(calendar.startOfDay(for: session.startedAt)) }
-        for night in snapshot.sleep { days.insert(calendar.startOfDay(for: night.day)) }
-        for weighIn in snapshot.weighIns { days.insert(calendar.startOfDay(for: weighIn.day)) }
-        let loggedDays = days.filter(week.contains).count
+        let loggedDays = snapshot.loggedDays(calendar: calendar).filter(week.contains).count
         guard loggedDays >= minLoggedDays else { return nil }
 
         let workouts = Int(view.sessionCount.total ?? 0)
