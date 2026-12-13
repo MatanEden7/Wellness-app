@@ -30675,6 +30675,24 @@
           }
         }
       }
+    },
+    "homeMoveToPage %@": {
+      "comment": "Home edit mode (Pro): move a card to another page; the argument is the page name.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to “%@”"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העברה לעמוד „%@”"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

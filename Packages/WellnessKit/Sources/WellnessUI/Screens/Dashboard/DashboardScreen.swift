@@ -259,6 +259,11 @@ public struct DashboardScreen: View {
                 onResize: { size in
                     withAnimation { save(layout.resizing(card.kind, to: size)) }
                 },
+                pageTargets: pages.filter { $0.index != page.index }.map { ($0.index, pageTitle($0)) },
+                onMoveToPage: { target in
+                    withAnimation { save(layout.moving(card.kind, toPage: target)) }
+                    dropTick += 1
+                },
                 onPickUp: { pickUpTick += 1 },
                 onDrop: { id in
                     guard let dragged = HomeCardKind(rawValue: id), dragged != card.kind,

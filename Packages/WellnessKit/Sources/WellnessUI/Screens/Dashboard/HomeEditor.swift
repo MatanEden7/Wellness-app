@@ -19,6 +19,9 @@ struct HomeEditableCard<Content: View>: View {
     let onRemove: () -> Void
     let onMove: (Int) -> Void
     let onResize: (HomeCardSize) -> Void
+    /// Other pages this card can move to (Pro pages): index and title.
+    var pageTargets: [(index: Int, title: String)] = []
+    var onMoveToPage: (Int) -> Void = { _ in }
     let onPickUp: () -> Void
     /// A card id was dropped on this card: it takes this card's place.
     let onDrop: (String) -> Bool
@@ -59,9 +62,9 @@ struct HomeEditableCard<Content: View>: View {
                 .accessibilityIdentifier("home.remove.\(card.id)")
             }
             .overlay(alignment: .topTrailing) {
-                if sizes.count > 1 {
+                if sizes.count > 1 || !pageTargets.isEmpty {
                     Menu {
-                        ForEach(sizes, id: \.self) { size in
+                        ForEach(sizes.count > 1 ? sizes : [], id: \.self) { size in
                             Button {
                                 onResize(size)
                             } label: {
@@ -72,15 +75,26 @@ struct HomeEditableCard<Content: View>: View {
                                 }
                             }
                         }
+                        if !pageTargets.isEmpty {
+                            Divider()
+                            ForEach(pageTargets, id: \.index) { target in
+                                Button {
+                                    onMoveToPage(target.index)
+                                } label: {
+                                    Label(String(localized: "homeMoveToPage \(target.title)", bundle: .module),
+                                          systemImage: "arrow.right.doc.on.clipboard")
+                                }
+                            }
+                        }
                     } label: {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right.circle.fill")
+                        Image(systemName: "ellipsis.circle.fill")
                             .font(.title2)
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .gray)
                     }
                     .buttonStyle(.plain)
                     .offset(x: 6, y: -4)
-                    .accessibilityIdentifier("home.resize.\(card.id)")
+                    .accessibilityIdentifier("home.cardMenu.\(card.id)")
                 }
             }
             .rotationEffect(.degrees(wiggle ? 0.9 : -0.9))
@@ -102,6 +116,11 @@ struct HomeEditableCard<Content: View>: View {
                 Button(String(localized: "homeRemoveCard", bundle: .module), action: onRemove)
                 ForEach(sizes.filter { $0 != card.size }, id: \.self) { size in
                     Button(HomeSizeCopy.title(size)) { onResize(size) }
+                }
+                ForEach(pageTargets, id: \.index) { target in
+                    Button(String(localized: "homeMoveToPage \(target.title)", bundle: .module)) {
+                        onMoveToPage(target.index)
+                    }
                 }
             }
     }
