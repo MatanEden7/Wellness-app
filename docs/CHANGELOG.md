@@ -4,6 +4,23 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Custom Home: edit mode, card gallery, sizes and pages (hidden)
+
+- **Edit mode** (F6 H1, `showsHomeEditor` = off): long-press Home or "Edit Home" in the
+  new floating + → cards wiggle; drag to reorder, "−" to remove, "Add card" opens a
+  gallery, "Done", and "Reset" with a confirmation. Haptics on pick-up and drop;
+  VoiceOver actions Move up / Move down / Remove. An empty Home shows a hint and "+".
+- **Card gallery** (H2, free): every Home card plus seven new ones — macro rings, next
+  workout, workout streak, last night's sleep, 30-day weight sparkline, Apple Health
+  steps, quick log (meal / glass of water / weight). Cards of an area hidden under
+  "What to show" leave Home and the gallery and come back in place.
+- **Sizes and pages** (H3/H4, Pro `proCustomHome` = off): small (two per row, right to
+  left in Hebrew), medium, large; up to 3 pages with swipe, page dots, rename and delete.
+  Without Pro: every card medium, pages 2–3 kept but hidden, a Pro-badge entry in edit mode.
+- Live workout / sleep banners move to the top while the editor is on. Editor off = Home
+  exactly as before. Layout in preferences (`home_layout`, no schema change); backup
+  format 1.11.0.
+
 ## 2026-12-13 — Fasting timer and body measurements (Pro, hidden)
 
 - **Intermittent fasting** (F5, `proFasting` = off): start / end a fast with 16:8, 18:6,
