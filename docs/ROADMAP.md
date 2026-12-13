@@ -78,8 +78,8 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | W-3 | **Swap exercise** in a session and a template (same pattern, available equipment) | P1 | M | **[DONE 2026-12-12]** |
 | I-2 | One action per insight (protein → high-protein foods, sleep → bedtime reminder, …) | P1 | M | **[DONE 2026-12-12]** |
 | I-5 | Insight cooldown + "not relevant" dismiss | P2 | S | **[DONE 2026-12-12]** |
-| W3 | **Water tracking**: glasses per day vs. a goal; dashboard and widget | P2 | S | |
-| Q5 | Barcode follow-ups: label photo for not-found products; contribute back to Open Food Facts | P2 | M | |
+| W3 | **Water tracking**: glasses per day vs. a goal; dashboard and widget | P2 | S | **[BUILT 2026-12-13, FF `showsWaterTracking` off]** |
+| Q5 | Barcode follow-ups: label photo for not-found products; contribute back to Open Food Facts | P2 | M | **[label photo BUILT 2026-12-13, FF `showsLabelScan` off — check Hebrew text reading on a real iPhone]**; contribute-back open |
 
 ## Phase 4 — Start charging (v1.3+)
 
@@ -87,8 +87,8 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 |---|---|---|---|---|
 | $1 | Osek patur registration; accountant on VAT and Apple income | P0 | S | **me** |
 | $2 | Paid Apps agreement, bank and tax forms, Small Business Program (15%) | P0 | S | **me** |
-| $3 | Pro subscription with StoreKit 2 behind a `ReleaseScope` flag: paywall with terms / privacy links, restore purchases; early users kept whole via `AppTransaction.originalAppVersion` | P0 | M | |
-| $4 | Pro features — **new** ones only (candidates: the theme editor and Vitamins & minerals held back in F3, deeper insights `proDeepInsights` (I-7), smart progression with deloads `proSmartProgression` (W-7); long analytics and the adaptive target stay free). Never lock what free users already have | P1 | L | **me** (pick) + Claude |
+| $3 | Pro subscription with StoreKit 2 behind a `ReleaseScope` flag: paywall with terms / privacy links, restore purchases; early users kept whole via `AppTransaction.originalAppVersion` | P0 | M | **[BUILT 2026-12-13, FF `proSubscription` off]** — products / prices to set in App Store Connect |
+| $4 | Pro features — **new** ones only (candidates: the theme editor and Vitamins & minerals held back in F3, deeper insights `proDeepInsights` (I-7), smart progression with deloads `proSmartProgression` (W-7); long analytics and the adaptive target stay free). Never lock what free users already have | P1 | L | **[smart progression + deep insights BUILT 2026-12-13, FFs off]**; trainer review of progression rules (W-6) |
 | $5 | Price around ₪14.90 / month or ₪79–99 / year (under Kaloria's ₪29.90 / ₪99.90); test with price experiments | P1 | S | **me** |
 
 ## Phase 5 — When there is demand

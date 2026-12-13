@@ -4,6 +4,20 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Built ahead, hidden behind feature flags (all off)
+
+- **Pro subscription** (`proSubscription`): StoreKit 2, monthly ₪14.90 / yearly ₪89.90
+  with a 7-day trial, paywall only from a locked feature or Settings → Pro, restore,
+  30 days free for early users.
+- **Smart progression** (`proSmartProgression`, Pro): the plan updates weights / reps
+  from what was logged, deload weeks, "your plan adjusted" note and history.
+- **Deep insights** (`proDeepInsights`, Pro): twelve-week insights across food,
+  training and sleep, and a monthly report.
+- **Water tracking** (`showsWaterTracking`, free): Dashboard card, goal, widget,
+  backup, optional Apple Health. Schema V4.
+- **Nutrition-label photo** (`showsLabelScan`, free): on-device reading when a barcode
+  isn't found.
+
 ## 2026-12-13 — Home exercises
 
 - **16 band and bodyweight push/pull exercises**, so home plans (even with a shoulder,
