@@ -206,29 +206,80 @@ already has `ITSAppUsesNonExemptEncryption = NO`.
 
 Distribute in **Israel only** for v1 → declare **not a trader**.
 
-## Notes for App Review (English)
+## Notes for App Review (English) — L8
+
+Paste into App Store Connect → App Review Information → Notes (limit 4,000 chars).
+Leave "Sign-in required" **unchecked**. Re-read before each submission: if L10 (food
+name search) has shipped, swap in the "pending" line below.
 
 ```
-No account or login is needed. The app opens to a short onboarding; any answers work.
+NO LOGIN
+No account or sign-in exists. On first launch a short onboarding asks for goal, body
+data, equipment and training days; any answers work, and the optional steps can be
+skipped. It ends with a daily calorie/protein target and a weekly plan.
 
-All user data stays on the device: there is no server, no analytics and no ads.
-The only network call is the optional barcode lookup: when the user scans a food
-barcode that is not saved yet, only the barcode number is sent to Open Food Facts
-(openfoodfacts.org) to fetch the product's name and nutrition. The camera is used
-only for that scan. In the simulator, Add food → Scan barcode falls back to typing
-the number.
+DATA STAYS ON THE DEVICE
+All user data is stored only on the iPhone. There is no server of ours, no analytics,
+no ads and no tracking SDK. Settings -> Backup exports a file the user keeps;
+"Delete all my data" there erases everything.
 
-Apple Health is optional: Settings → Apple Health → Connect. The app reads steps,
-active energy, exercise minutes, heart rate, resting heart rate, body weight, sleep
-and workouts to show them and compute targets, and writes workouts, body weight and
-sleep the user logs. Health data is never used for advertising and never leaves the
-device.
+THE ONLY NETWORK CALL
+Barcode lookup in Open Food Facts (world.openfoodfacts.org), a free public food
+database. When the user scans a barcode that is not saved on the phone yet, only the
+barcode number is sent, to fetch the product's name and nutrition values; the user
+checks them before saving. No user data, device id or cookie is sent. The camera is
+used only for this scan and no image is stored or sent. With no connection, the user
+types the values from the label.
 
-The app is in Hebrew (right-to-left) for this first release.
+APPLE HEALTH (optional)
+Asked only when the user taps "מילוי מ-Apple Health" in onboarding or connects in
+Settings (gear icon on the Home tab) -> Apple Health -> "חיבור ל-Apple Health".
+Reads: steps, active energy, exercise minutes, heart rate, resting heart rate, body
+weight, sleep and workouts - to show them next to the user's logs and compute
+targets. Writes: workouts, body weight and sleep the user logs. Health data never
+leaves the device and is never used for advertising or marketing.
 
-Privacy policy and accessibility statement are also inside the app:
-Settings → Privacy & legal.
+LANGUAGE
+The interface is Hebrew only (right-to-left), so the tab bar starts on the right.
+Tabs, right to left: בית (Home), ארוחות (Meals), אימונים (Workouts), שינה (Sleep).
+Each tab has a floating "+" button for adding things.
+
+MAIN FEATURES IN 3 TAPS OR FEWER
+- Log food: Meals -> "+" -> "ארוחה מהירה" (quick meal) -> "הוסף מזון" (add food).
+- Scan a barcode: in "הוסף מזון", tap "סריקת ברקוד".
+- Start a workout: Workouts -> "התחלה" (start) next to today's workout under
+  "אימוני היום", or "+" -> "אימון מהיר" (quick workout) on a rest day.
+  Swap an exercise: in the workout, "החלפת תרגיל" on the exercise card (before its
+  first set is logged).
+- Log sleep: Sleep -> "+".
+- Calendar / charts and insights: Home -> calendar or chart icon at the top.
+- Settings (Apple Health, reminders, Shabbat mode, privacy policy): Home -> gear icon.
+
+NO MEDICAL CLAIMS
+This is a general fitness, nutrition and sleep tracker. It does not diagnose, treat
+or prevent any disease, is not a medical device, and says so in the app and in the
+store text. Targets use standard formulas (BMR/TDEE); no fat-loss plan is offered
+under age 18 or at BMI under 18.5.
+
+The privacy policy and accessibility statement are also inside the app:
+Settings -> "מדיניות פרטיות" / "הצהרת נגישות".
 ```
+
+Pending line (use only once L10, food search by name, ships):
+
+```
+Open Food Facts is also used for food search by name when the built-in list has no
+match: only the typed search text is sent.
+```
+
+Things to confirm before pasting (**me** or a device check):
+- The tap paths: labels and buttons are read from the code (`MealsScreen`,
+  `FoodSelectorSheet`, `WorkoutsScreen`, `WorkoutSessionScreen`), not re-tested on a
+  device. Today's workout appears only on a scheduled day; the quick-workout line
+  covers rest days.
+- Open Food Facts host `world.openfoodfacts.org` is the one the code calls (checked).
+- If the Pro subscription is ever switched on, add IAP review steps (and a sandbox
+  note) to this block.
 
 ## Screenshots
 
