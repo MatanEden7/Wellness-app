@@ -318,7 +318,7 @@ public final class CalendarFeatureStore {
     }
 
     /// The foreground path (NTF-6): reschedules only when events, completions,
-    /// preferences, language or the day changed since the last full reschedule —
+    /// preferences, shown areas, language or the day changed since the last full reschedule —
     /// otherwise the pending requests are already right (PERF-3).
     public func rescheduleNotificationsIfChanged() async {
         #if canImport(UserNotifications)
@@ -332,6 +332,7 @@ public final class CalendarFeatureStore {
         let events: [ScheduledEvent]
         let records: [EventOccurrence]
         let prefs: NotificationPrefs
+        let areas: AreaChoices
         let language: AppLanguage
         let day: LocalDate
     }
@@ -339,7 +340,7 @@ public final class CalendarFeatureStore {
     #if canImport(UserNotifications)
     private func inputs(at date: Date, coordinator: NotificationCoordinator) -> ScheduleInputs {
         ScheduleInputs(events: events, records: occurrenceRecords, prefs: coordinator.currentPrefs(),
-                       language: languageProvider(), day: LocalDate(date))
+                       areas: coordinator.currentAreas(), language: languageProvider(), day: LocalDate(date))
     }
     #endif
 

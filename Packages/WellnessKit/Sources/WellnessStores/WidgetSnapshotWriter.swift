@@ -118,7 +118,8 @@ public final class WidgetSnapshotWriter {
             meals: await weekMeals, sessions: await history, sleep: await nights,
             upcoming: upcoming, targets: preferences.effectiveTargets(for: userProfile),
             water: waterDays, waterGoal: waterGoal)
-        save(WidgetSnapshotBuilder.build(input, now: at, calendar: cal))
+        let areas = AreaChoices.effective(stored: preferences.areaChoices)
+        save(areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal)))
         reload()
     }
 }

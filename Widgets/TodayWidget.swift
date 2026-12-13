@@ -47,6 +47,8 @@ struct TodayWidgetView: View {
     var body: some View {
         if let snapshot = entry.snapshot {
             VStack(alignment: .leading, spacing: 8) {
+                // Meals hidden in the app (L14): no calorie or macro lines.
+                if snapshot.shows(.meals) {
                 HStack {
                     ProgressRing(progress: snapshot.kcalProgress, color: .green, size: 44)
                         .overlay {
@@ -65,6 +67,7 @@ struct TodayWidgetView: View {
                     MacroChip(label: "P", grams: Int(snapshot.todayProtein), color: .blue)
                     MacroChip(label: "C", grams: Int(snapshot.todayCarbs), color: .orange)
                     MacroChip(label: "F", grams: Int(snapshot.todayFat), color: .yellow)
+                }
                 }
                 if snapshot.showsWater {
                     HStack(spacing: 4) {

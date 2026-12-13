@@ -32,7 +32,9 @@ public enum WeeklySummaryNotifier {
                 calorieGoal: targets.kcal, proteinGoal: targets.protein,
                 trainingDaysPerWeek: profile.trainingDaysPerWeek,
                 sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal)
-            guard let summary = WeeklySummary.compute(snapshot: snapshot, targets: goals, week: week)
+            // Only the areas the user shows (L14).
+            guard let full = WeeklySummary.compute(snapshot: snapshot, targets: goals, week: week),
+                  let summary = AreaChoices.effective(stored: prefs.areaChoices).limit(full)
             else { return nil }
             return copy(for: summary)
         }
