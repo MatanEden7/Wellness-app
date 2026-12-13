@@ -78,3 +78,47 @@ struct AnalyticsLoadTests {
         #expect(h.analytics.insights.contains { $0.kind == .proteinShortfall }, "back after the cooldown")
     }
 }
+
+@Suite("Analytics — deep insights and monthly report (I-7)")
+struct AnalyticsDeepInsightsTests {
+    /// Sixteen squat workouts over eleven weeks: after 8-hour nights the top set is
+    /// 110, after 5-hour nights 100.
+    @MainActor private func sleepPattern(_ h: StoreHarness) async throws -> [Exercise] {
+        let cal = Calendar.wellnessGregorian
+        for i in 0..<16 {
+            let day = cal.date(byAdding: .day, value: -(80 - i * 5), to: at(2026, 3, 10, 18))!
+            let good = i % 2 == 0
+            let wake = cal.date(bySettingHour: 7, minute: 0, second: 0, of: day)!
+            try await h.data.insertSleepEntry(Fixture.sleep(
+                id: "n\(i)", startedAt: wake.addingTimeInterval(good ? -8 * 3_600 : -5 * 3_600), endedAt: wake))
+            try await h.data.insertWorkoutSession(Fixture.session(
+                id: "s\(i)", startedAt: day, endedAt: day.addingTimeInterval(3_600),
+                sets: [Fixture.setEntry(id: "se\(i)", sessionId: "s\(i)", exerciseId: "e1", reps: 1,
+                                        weight: good ? 110 : 100)]))
+        }
+        return [Fixture.exercise(id: "e1", unit: "kg")]
+    }
+
+    @Test("deep insights join the card only when asked for (the FF)")
+    @MainActor func deepOnlyWhenOn() async throws {
+        let h = try StoreHarness()
+        let exercises = try await sleepPattern(h)
+        await h.analytics.loadInsights(exercises: exercises, targets: GoalTargets(), now: referenceNow)
+        #expect(!h.analytics.insights.contains { $0.kind == .sleepPerformance })
+        await h.analytics.loadInsights(exercises: exercises, targets: GoalTargets(), now: referenceNow,
+                                       includeDeep: true)
+        #expect(h.analytics.insights.contains { $0.kind == .sleepPerformance })
+    }
+
+    @Test("the monthly report reads the month, the month before and twelve weeks of patterns")
+    @MainActor func monthlyReport() async throws {
+        let h = try StoreHarness()
+        let exercises = try await sleepPattern(h)
+        let report = try #require(await h.analytics.monthlyReport(
+            containing: referenceNow, targets: GoalTargets(), exercises: exercises, now: referenceNow))
+        #expect(report.month.start == at(2026, 3, 1, 0))
+        #expect(report.current.workouts == 1)          // 5 March
+        #expect(report.previous.workouts == 6)
+        #expect(report.insights.contains { $0.kind == .sleepPerformance })
+    }
+}

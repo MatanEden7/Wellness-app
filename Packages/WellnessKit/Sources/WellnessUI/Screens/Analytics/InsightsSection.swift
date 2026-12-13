@@ -13,6 +13,7 @@ struct InsightsSection: View {
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(AppRouter.self) private var router
+    @Environment(\.proFeatures) private var proFeatures
     let insights: [Insight]
     var readiness: InsightReadiness? = nil
     /// On the Analytics screen an insight that points at Analytics has nowhere to go.
@@ -92,7 +93,8 @@ struct InsightsSection: View {
         analyticsStore.hideInsight(insight)
         Task {
             await refreshInsights(analytics: analyticsStore, profile: profileStore.profile,
-                                  workouts: workoutStore, dismissals: dismissals)
+                                  workouts: workoutStore, dismissals: dismissals,
+                                  includeDeep: proFeatures.deepInsights)
         }
     }
 
@@ -122,20 +124,27 @@ struct InsightsSection: View {
 @MainActor
 func refreshInsights(
     analytics: AnalyticsFeatureStore, profile: UserProfile?, workouts: WorkoutFeatureStore,
-    dismissals: InsightDismissals? = nil
+    dismissals: InsightDismissals? = nil, includeDeep: Bool = false
 ) async {
     guard let profile else { return }
-    let prefs = Preferences()
-    let targets = prefs.effectiveTargets(for: profile)
     if workouts.allExercises.isEmpty { await workouts.loadExercises() }
     await analytics.loadInsights(
         exercises: workouts.allExercises,
-        targets: GoalTargets(
-            calorieGoal: targets.kcal, proteinGoal: targets.protein,
-            trainingDaysPerWeek: profile.trainingDaysPerWeek,
-            sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal),
+        targets: insightTargets(profile),
         profile: profile,
-        dismissals: dismissals ?? InsightDismissalStore().load())
+        dismissals: dismissals ?? InsightDismissalStore().load(),
+        includeDeep: includeDeep)
+}
+
+/// The goals insights are judged against: the profile's effective targets.
+@MainActor
+func insightTargets(_ profile: UserProfile) -> GoalTargets {
+    let prefs = Preferences()
+    let targets = prefs.effectiveTargets(for: profile)
+    return GoalTargets(
+        calorieGoal: targets.kcal, proteinGoal: targets.protein,
+        trainingDaysPerWeek: profile.trainingDaysPerWeek,
+        sleepGoalHours: prefs.sleepGoalHours, profileGoal: profile.goal)
 }
 
 /// "Getting to know you" (I-3): the days left while the rules still lack their
@@ -211,7 +220,7 @@ func trainingSlotLabel(_ raw: String?) -> String {
 /// The weekday's full name (1 = Sunday … 7 = Saturday) in the app's language.
 func weekdayName(_ weekday: Int) -> String {
     var calendar = Calendar.wellnessGregorian
-    calendar.locale = Locale(identifier: Bundle.module.preferredLocalizations.first ?? "he")
+    calendar.locale = Bundle.module.preferredLocalizations.first.map(Locale.init(identifier:)) ?? .current
     let names = calendar.weekdaySymbols
     return names[min(max(weekday, 1), 7) - 1]
 }

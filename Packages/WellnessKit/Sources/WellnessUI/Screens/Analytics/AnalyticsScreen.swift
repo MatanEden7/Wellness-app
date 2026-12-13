@@ -11,6 +11,7 @@ public struct AnalyticsScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(ProfileFeatureStore.self) private var profileStore
+    @Environment(\.proFeatures) private var proFeatures
     @State private var allTimeLoaded = false
     @State private var selectedRange: AnalyticsRange = .week
     @State private var showWeightSheet = false
@@ -32,6 +33,10 @@ public struct AnalyticsScreen: View {
                 LazyVStack(spacing: 16) {
                     InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness,
                                     isOnAnalytics: true)
+                    // Pro (I-7): the monthly report.
+                    if proFeatures.deepInsights {
+                        MonthlyReportEntry()
+                    }
                     NutritionChartSection(meals: analyticsStore.meals, range: selectedRange, targetKcal: targetKcal)
                     TrainingChartSection(sessions: analyticsStore.sessions, range: selectedRange)
                     StrengthProgressSection(allSessions: analyticsStore.allSessions, period: period)
@@ -87,7 +92,8 @@ public struct AnalyticsScreen: View {
     }
 
     private func loadInsights() async {
-        await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore)
+        await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore,
+                              includeDeep: proFeatures.deepInsights)
     }
 
     /// Daily calorie target (the user's override if set), drawn as the goal line.

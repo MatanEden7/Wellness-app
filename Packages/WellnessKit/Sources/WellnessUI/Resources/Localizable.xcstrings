@@ -25575,6 +25575,759 @@
           }
         }
       }
+    },
+    "insightSleepPerformance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After nights of at least %1$@, your top sets tend to be %2$@ stronger."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחרי לילות של %1$@ לפחות, הסטים המובילים שלכם נוטים להיות חזקים יותר ב־%2$@."
+          }
+        }
+      }
+    },
+    "insightProteinStrengthMet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You reached your protein goal on %1$@ of complete days, and your top sets rose %2$@ over %3$@ weeks. The two tend to go together."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגעתם ליעד החלבון ב־%1$@ מהימים המלאים, והסטים המובילים שלכם עלו ב־%2$@ במשך %3$@ שבועות. השניים נוטים ללכת יחד."
+          }
+        }
+      }
+    },
+    "insightProteinStrengthShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your top sets have held steady for %3$@ weeks while protein averaged %1$@ of %2$@ on complete days. Reaching the protein goal tends to support strength."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסטים המובילים שלכם יציבים כבר %3$@ שבועות, וממוצע החלבון בימים מלאים הוא %1$@ מתוך %2$@. הגעה ליעד החלבון נוטה לתמוך בעלייה בכוח."
+          }
+        }
+      }
+    },
+    "insightConsistencyWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In weeks with %1$@ or more workouts, your weight tends to move toward your goal faster — about %2$@ a week."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בשבועות עם %1$@ אימונים ומעלה, המשקל שלכם נוטה להתקדם מהר יותר לעבר היעד — בערך %2$@ בשבוע."
+          }
+        }
+      }
+    },
+    "insightBestTrainingTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workouts tend to go best %1$@ — top sets about %2$@ stronger."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימונים שלכם נוטים להצליח יותר %1$@ — סטים מובילים חזקים יותר בכ־%2$@."
+          }
+        }
+      }
+    },
+    "insightBestTrainingDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your workouts tend to go best on %1$@ — top sets about %2$@ stronger."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האימונים שלכם נוטים להצליח יותר ב%1$@ — סטים מובילים חזקים יותר בכ־%2$@."
+          }
+        }
+      }
+    },
+    "trainingSlotMorning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the morning"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בבוקר"
+          }
+        }
+      }
+    },
+    "trainingSlotAfternoon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the afternoon"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אחר הצהריים"
+          }
+        }
+      }
+    },
+    "trainingSlotEvening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the evening"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בערב"
+          }
+        }
+      }
+    },
+    "monthlyReportTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly report"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דוח חודשי"
+          }
+        }
+      }
+    },
+    "monthlyReportEntryHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your month across food, training and sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החודש שלכם בתזונה, באימונים ובשינה"
+          }
+        }
+      }
+    },
+    "monthlyReportPrevious": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החודש הקודם"
+          }
+        }
+      }
+    },
+    "monthlyReportNext": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החודש הבא"
+          }
+        }
+      }
+    },
+    "monthlyReportHighlights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlights"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נקודות אור"
+          }
+        }
+      }
+    },
+    "monthlyReportFreshStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every day you log adds to next month's report."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל יום שתתעדו מוסיף לדוח של החודש הבא."
+          }
+        }
+      }
+    },
+    "monthlyReportNoData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing logged this month yet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא תועד דבר החודש."
+          }
+        }
+      }
+    },
+    "monthlyReportTraining": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים"
+          }
+        }
+      }
+    },
+    "monthlyReportWorkouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אימונים"
+          }
+        }
+      }
+    },
+    "monthlyReportTrainingTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training time"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן אימון"
+          }
+        }
+      }
+    },
+    "monthlyReportRecords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שיאים"
+          }
+        }
+      }
+    },
+    "monthlyReportFood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food on complete days"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תזונה בימים מלאים"
+          }
+        }
+      }
+    },
+    "monthlyReportAvgCalories": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average calories"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע קלוריות"
+          }
+        }
+      }
+    },
+    "monthlyReportAvgProtein": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average protein"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע חלבון"
+          }
+        }
+      }
+    },
+    "monthlyReportCompleteDays": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete days"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימים מלאים"
+          }
+        }
+      }
+    },
+    "monthlyReportSleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינה"
+          }
+        }
+      }
+    },
+    "monthlyReportAvgSleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average night"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לילה ממוצע"
+          }
+        }
+      }
+    },
+    "monthlyReportNights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nights logged"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לילות מתועדים"
+          }
+        }
+      }
+    },
+    "monthlyReportWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body weight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משקל גוף"
+          }
+        }
+      }
+    },
+    "monthlyReportWeightChange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change this month"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שינוי החודש"
+          }
+        }
+      }
+    },
+    "monthlyReportLastMonth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last month: %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחודש הקודם: %@"
+          }
+        }
+      }
+    },
+    "monthlyReportDeepInsights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patterns from recent weeks"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דפוסים מהשבועות האחרונים"
+          }
+        }
+      }
+    },
+    "monthlyReportNoDeepInsights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patterns appear after about eight weeks of logging food, training and sleep."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דפוסים יופיעו אחרי כשמונה שבועות של תיעוד תזונה, אימונים ושינה."
+          }
+        }
+      }
+    },
+    "monthlyReportFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patterns in your own logs, not medical advice."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דפוסים מתוך התיעוד שלכם, לא ייעוץ רפואי."
+          }
+        }
+      }
+    },
+    "monthlyHighlightMoreSleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ more sleep a night than last month"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בערך %@ יותר שינה בלילה לעומת החודש הקודם"
+          }
+        }
+      }
+    },
+    "monthlyHighlightWeightTowardGoal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weight moved %@ toward your goal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל שלכם התקדם ב־%@ לעבר היעד"
+          }
+        }
+      }
+    },
+    "monthlyHighlightWeightSteady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weight held steady"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשקל שלכם נשמר יציב"
+          }
+        }
+      }
+    },
+    "%lld more workouts than last month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 more workout than last month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more workouts than last month"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "אימון אחד יותר מהחודש הקודם"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שני אימונים יותר מהחודש הקודם"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld אימונים יותר מהחודש הקודם"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new personal records this month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 new personal record this month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new personal records this month"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שיא אישי חדש אחד החודש"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "שני שיאים אישיים חדשים החודש"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld שיאים אישיים חדשים החודש"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more fully logged days than last month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 more fully logged day than last month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more fully logged days than last month"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "יום מתועד מלא אחד יותר מהחודש הקודם"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "יומיים מתועדים מלאים יותר מהחודש הקודם"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ימים מתועדים מלאים יותר מהחודש הקודם"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"
