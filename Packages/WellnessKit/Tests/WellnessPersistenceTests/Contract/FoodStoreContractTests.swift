@@ -126,4 +126,41 @@ struct FoodStoreContractTests {
         #expect(try await foods.userFoods().map(\.id) == ["u1"])
         #expect(try await foods.allFoods().count == 3)
     }
+
+    @Test("batch insert upserts like insertFood and revives a deleted id", arguments: StoreBackend.allCases)
+    func batchInsert(backend: StoreBackend) async throws {
+        let foods = try backend.makeStores().foods
+        try await foods.insertFood(Fixture.food(id: "a", name: "Old A"))
+        try await foods.insertFood(Fixture.food(id: "gone", name: "Gone"))
+        try await foods.deleteFood(id: "gone")
+        try await foods.insertFoods([
+            Fixture.food(id: "a", name: "New A"),
+            Fixture.food(id: "b", name: "B"),
+            Fixture.food(id: "gone", name: "Back"),
+        ])
+        try await foods.insertFoods([])
+
+        let all = try await foods.allFoods().sorted { $0.id < $1.id }
+        #expect(all.map(\.id) == ["a", "b", "gone"])
+        #expect(all.map(\.name) == ["New A", "B", "Back"])
+    }
+
+    @Test("batch update rewrites live foods and skips missing or deleted ones", arguments: StoreBackend.allCases)
+    func batchUpdate(backend: StoreBackend) async throws {
+        let foods = try backend.makeStores().foods
+        try await foods.insertFood(Fixture.food(id: "a", name: "A"))
+        try await foods.insertFood(Fixture.food(id: "gone", name: "Gone"))
+        try await foods.deleteFood(id: "gone")
+        try await foods.updateFoods([
+            Fixture.food(id: "a", name: "A2", kcal: 7),
+            Fixture.food(id: "gone", name: "Gone2"),
+            Fixture.food(id: "missing", name: "M"),
+        ])
+
+        let all = try await foods.allFoods()
+        #expect(all.map(\.id) == ["a"])
+        #expect(all.first?.name == "A2")
+        #expect(all.first?.kcalPerUnit == 7)
+        #expect(try await foods.food(byId: "gone") == nil)
+    }
 }

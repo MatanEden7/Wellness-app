@@ -24,6 +24,13 @@ extension FoodItem {
 }
 
 public enum FoodNutritionMath: Sendable {
+    /// Grams in `count` household measures of `gramsPerMeasure` each ("2 slices of
+    /// 30 g" = 60 g). 0 for a non-positive or non-finite count, so it can't log.
+    public static func grams(ofMeasures count: Double, gramsPerMeasure: Double) -> Double {
+        guard count.isFinite, count > 0, gramsPerMeasure.isFinite, gramsPerMeasure > 0 else { return 0 }
+        return count * gramsPerMeasure
+    }
+
     public static func macroMultiplier(_ kind: FoodServingKind, storedQuantity: Double) -> Double {
         storedQuantity
     }

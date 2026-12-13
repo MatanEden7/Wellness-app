@@ -2,6 +2,7 @@ import SwiftUI
 import WellnessModels
 import WellnessStores
 import WellnessDomain
+import WellnessCatalog
 
 struct FoodSelectorSheet: View {
     @Environment(MealFeatureStore.self) private var mealStore
@@ -219,6 +220,12 @@ struct FoodSelectorSheet: View {
                 }
             } header: {
                 Text("amount", bundle: .module)
+            }
+            // Tzameret household measures (slice, cup, spoon…) for per-100 g foods.
+            if food.servingKind == .per100g {
+                HouseholdMeasureSection(measures: Catalog.householdMeasures(forFoodId: food.id),
+                                        grams: $amount)
+                    .id(food.id)
             }
             Section {
                 LabeledContent(String(localized: "calories", bundle: .module), value: "\(FoodNutritionMath.roundedInt(macros.kcal)) \(String(localized: "kcal", bundle: .module))")

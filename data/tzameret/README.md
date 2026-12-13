@@ -12,3 +12,7 @@ Credit in the app: "מאגר צמרת, משרד הבריאות".
 | `moh_yehidot_mida_lemitzrachim.csv` | weight per unit per food (household measures) | yes (2026-12-13) |
 
 Raw input for the catalog import (`tools/` script → `WellnessCatalog` resources); the app never reads these files.
+
+Build: `python3 tools/tzameret/build.py` reads `moh_mitzrachim.csv`, `moh_yehidot_mida.csv` and
+`moh_yehidot_mida_lemitzrachim.csv` and writes `tzameret_foods.json` plus `tools/tzameret/REPORT.md`
+(counts, drop reasons, starter matches). The recipe-ingredient file is not used yet.

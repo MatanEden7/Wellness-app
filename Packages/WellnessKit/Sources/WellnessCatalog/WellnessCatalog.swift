@@ -89,10 +89,24 @@ public struct TzameretFood: Decodable, Sendable {
     public let fat: Double
     public let fiber: Double?
     public let alcohol: Double?
+    /// Sugar alcohols (g), for sugar-free sweets whose energy counts them lower.
+    public let polyols: Double?
     public let category: FoodCategory
     public let tags: [FoodTag]?
     let micro: [Double?]
     let retinol: Double?
+    /// Household measures as `[unit code, grams]` (see `Catalog.householdMeasures`).
+    let units: [UnitWeight]?
+
+    struct UnitWeight: Decodable, Sendable {
+        let unit: String
+        let grams: Double
+        init(from decoder: any Decoder) throws {
+            var c = try decoder.unkeyedContainer()
+            unit = try c.decode(String.self)
+            grams = try c.decode(Double.self)
+        }
+    }
 
     /// The database code (`smlmitzrach`).
     public var code: String { String(id.dropFirst(TzameretSource.idPrefix.count)) }
@@ -124,6 +138,24 @@ public struct TzameretFood: Decodable, Sendable {
     }
 }
 
+/// A household measure of one food — "פרוסה בינונית = 30 g" — from Tzameret's
+/// weight-per-unit table. Lives in the catalog only: `FoodItem` keeps one serving
+/// unit, so the amount screen converts a count of measures to grams when logging.
+public struct HouseholdMeasure: Sendable, Hashable, Identifiable {
+    /// Tzameret's unit code (`smlmida`), e.g. "500" = slice.
+    public let code: String
+    public let nameHe: String
+    public let nameEn: String
+    /// Grams in one measure of this food.
+    public let grams: Double
+
+    public var id: String { code }
+
+    public func name(_ language: AppLanguage) -> String {
+        language == .hebrew ? nameHe : nameEn
+    }
+}
+
 /// Where a catalog food comes from, for the credit the open licence asks for.
 public enum TzameretSource {
     public static let idPrefix = "tz-"
@@ -151,9 +183,31 @@ public enum Catalog: Sendable {
         TzameretSource.isTzameret(foodId: id) ? tzameretMicronutrients[id] : micronutrients[id]
     }
 
+    /// Household measures of a Tzameret food (unit, slice, cup, spoon…), best first.
+    /// Empty for starter and user foods, and for Tzameret foods without measures.
+    public static func householdMeasures(forFoodId id: String) -> [HouseholdMeasure] {
+        guard TzameretSource.isTzameret(foodId: id) else { return [] }
+        return tzameretMeasures[id] ?? []
+    }
+
+    private static let tzameretMeasures: [String: [HouseholdMeasure]] = {
+        let names = tzameretFile.units
+        var out: [String: [HouseholdMeasure]] = [:]
+        for food in tzameretFile.foods {
+            let measures = (food.units ?? []).compactMap { u -> HouseholdMeasure? in
+                guard let name = names[u.unit], u.grams > 0 else { return nil }
+                return HouseholdMeasure(code: u.unit, nameHe: name.he, nameEn: name.en, grams: u.grams)
+            }
+            if !measures.isEmpty { out[food.id] = measures }
+        }
+        return out
+    }()
+
     struct TzameretFile: Decodable {
+        struct UnitName: Decodable { let he: String; let en: String }
         let credit: String
         let nutrients: [String]
+        let units: [String: UnitName]
         let foods: [TzameretFood]
     }
 

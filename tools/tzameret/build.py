@@ -19,8 +19,8 @@ shells, peel), drinking water (the water tracker covers it), rows with missing
 macros, and rows whose energy disagrees badly with 4·P + 4·C + 9·F + 7·alcohol.
 Cooked dishes and recipes are kept: they are the Israeli home-cooking gap.
 
-Household measures (spoon, slice, unit) are a later step: `moh_yehidot_mida_lemitzrachim.csv`
-is keyed by the same `smlmitzrach` code, which is kept in every food's id (`tz-<code>`).
+Household measures (unit, slice, cup, spoon…) come from `moh_yehidot_mida.csv` (names)
+and `moh_yehidot_mida_lemitzrachim.csv` (grams per measure, keyed by the food's `Code`).
 """
 from __future__ import annotations
 
@@ -37,6 +37,33 @@ CSV_PATH = ROOT / "data/tzameret/moh_mitzrachim.csv"
 STARTER_PATH = ROOT / "Packages/WellnessKit/Sources/WellnessCatalog/Resources/starter_foods.json"
 OUT_PATH = ROOT / "Packages/WellnessKit/Sources/WellnessCatalog/Resources/tzameret_foods.json"
 REPORT_PATH = ROOT / "tools/tzameret/REPORT.md"
+UNITS_PATH = ROOT / "data/tzameret/moh_yehidot_mida.csv"
+FOOD_UNITS_PATH = ROOT / "data/tzameret/moh_yehidot_mida_lemitzrachim.csv"
+
+# Household measures offered per food, best first (at most MAX_UNITS). Grams (700)
+# and kilograms (2000) are implicit; big packs, jars and cartons are left out.
+# English names are ours (the database has Hebrew unit names only).
+UNIT_PRIORITY = OrderedDict([
+    ("100", "unit"), ("103", "medium unit"), ("102", "small unit"), ("104", "large unit"),
+    ("101", "very small unit"), ("105", "very large unit"),
+    ("500", "slice"), ("502", "medium slice"), ("501", "thin slice"), ("503", "thick slice"),
+    ("800", "portion"), ("802", "medium portion"), ("801", "small portion"), ("803", "large portion"),
+    ("200", "cup"), ("201", "measuring cup"), ("207", "cup, chopped"), ("205", "cup, cubed"),
+    ("206", "cup, sliced"), ("208", "cup, mashed"), ("202", "mug"),
+    ("300", "tablespoon"), ("301", "level tablespoon"), ("302", "heaped tablespoon"),
+    ("308", "measuring tablespoon"),
+    ("400", "teaspoon"), ("401", "level teaspoon"), ("402", "heaped teaspoon"),
+    ("600", "cup (container)"), ("603", "medium cup (container)"), ("602", "small cup (container)"),
+    ("604", "large cup (container)"), ("601", "very small cup (container)"),
+    ("905", "single-serve pack"), ("903", "bag"), ("901", "pack"), ("902", "bar"),
+    ("1104", "can"), ("1101", "small bottle"), ("1100", "bottle"),
+    ("1207", "square / cube"), ("1204", "ball"), ("1205", "wedge"), ("1206", "triangle"),
+    ("1208", "finger"), ("1202", "stick"), ("1203", "leaf"), ("1229", "small fillet"),
+    ("1230", "medium fillet"), ("1231", "large fillet"), ("1211", "clove"), ("1210", "tablet"),
+    ("1006", "compote bowl"), ("1005", "soup bowl"), ("1004", "soup plate"),
+    ("204", "wine glass"), ("209", "small wine glass"),
+])
+MAX_UNITS = 5
 
 CREDIT = "מאגר צמרת, משרד הבריאות"
 
@@ -376,9 +403,37 @@ def rounded(x: float | None, places: int = 2) -> float | None:
     return 0.0 if r == 0 else r
 
 
+def load_units() -> tuple[dict[str, str], dict[str, list[tuple[str, float]]]]:
+    """Unit names (Hebrew) and, per food `Code`, its household measures in grams."""
+    with UNITS_PATH.open(encoding="utf-8-sig", newline="") as fh:
+        names = {r["smlmida"].strip(): tidy(r["shmmida"]) for r in csv.DictReader(fh)}
+    rank = {code: i for i, code in enumerate(UNIT_PRIORITY)}
+    per_food: dict[str, dict[str, float]] = {}
+    with FOOD_UNITS_PATH.open(encoding="utf-8-sig", newline="") as fh:
+        for r in csv.DictReader(fh):
+            unit, grams = r["mida"].strip(), num(r["mishkal"])
+            if unit not in rank or grams is None or not 0 < grams < 2000:
+                continue
+            per_food.setdefault(r["mmitzrach"].strip(), {}).setdefault(unit, grams)
+    out = {}
+    for food, units in per_food.items():
+        ordered = sorted(units.items(), key=lambda kv: rank[kv[0]])
+        # Same weight under two names (e.g. "slice" = "medium slice"): keep the first.
+        picked, weights = [], set()
+        for unit, grams in ordered:
+            if round(grams, 1) in weights:
+                continue
+            weights.add(round(grams, 1))
+            picked.append((unit, grams))
+        out[food] = picked[:MAX_UNITS]
+    return names, out
+
+
 def main() -> int:
     with CSV_PATH.open(encoding="utf-8-sig", newline="") as fh:
         rows = list(csv.DictReader(fh))
+    unit_names, food_units = load_units()
+    used_units: Counter = Counter()
     starters = json.loads(STARTER_PATH.read_text(encoding="utf-8"))
     starter_by_key: dict[str, dict] = {}
     for s in starters:
@@ -436,10 +491,17 @@ def main() -> int:
         alcohol = num(row["alcohol"]) or 0
         if alcohol > 0:
             food["alcohol"] = rounded(alcohol)
+        polyols = num(row["sugar_alcohols"]) or 0
+        if polyols > 0:
+            food["polyols"] = rounded(polyols)
         food["category"] = cat
         tags = tags_for(code, he, en, row["makor"].strip(), c, cat)
         if tags:
             food["tags"] = tags
+        units = food_units.get(row["Code"].strip(), [])
+        if units:
+            food["units"] = [[unit, rounded(grams, 1)] for unit, grams in units]
+            used_units.update(unit for unit, _ in units)
         food["micro"] = micro
         if retinol is not None:
             food["retinol"] = retinol
@@ -449,11 +511,16 @@ def main() -> int:
     about = ("Israeli national nutrition database (Tzameret), Ministry of Health, data.gov.il dataset "
              "'nutrition-database', open licence with credit. Values per 100 g. 'micro' follows "
              "'nutrients' (null = not analysed); 'retinol' = vitamin A RE minus carotene/6. "
+             "'units' = household measures [unit code, grams] (moh_yehidot_mida_lemitzrachim.csv), names in "
+             "the top-level 'units'. "
              "Generated by tools/tzameret/build.py from data/tzameret/moh_mitzrachim.csv; do not edit by hand.")
     lines = ["{",
              f'"_about": {json.dumps(about, ensure_ascii=False)},',
              f'"credit": {json.dumps(CREDIT, ensure_ascii=False)},',
              f'"nutrients": {json.dumps(list(MICRO_COLUMNS), ensure_ascii=False)},',
+             '"units": {' + ",".join(
+                 f'{json.dumps(code)}:{json.dumps({"he": unit_names[code], "en": UNIT_PRIORITY[code]}, ensure_ascii=False)}'
+                 for code in UNIT_PRIORITY if used_units[code]) + "},",
              '"foods": [']
     for i, food in enumerate(kept):
         sep = "," if i < len(kept) - 1 else ""
@@ -467,7 +534,9 @@ def main() -> int:
               f"- Rows in CSV: **{total}**",
               f"- Kept: **{len(kept)}**",
               f"- Dropped: **{sum(len(v) for v in dropped.values())}**",
-              f"- Duplicate code / name rows skipped: **{duplicates}**", "",
+              f"- Duplicate code / name rows skipped: **{duplicates}**",
+              f"- Kept foods with household measures: **{sum(1 for f in kept if 'units' in f)}** "
+              f"({sum(len(f.get('units', [])) for f in kept)} measures, at most {MAX_UNITS} per food)", "",
               "## Kept per category", "", "| Category | Foods |", "|---|---|"]
     for cat, n in sorted(Counter(f["category"] for f in kept).items(), key=lambda x: -x[1]):
         report.append(f"| {cat} | {n} |")
@@ -485,6 +554,7 @@ def main() -> int:
         report += [f"- {code} {he}" for code, he in dropped[key]]
     REPORT_PATH.write_text("\n".join(report) + "\n", encoding="utf-8")
 
+    print(f"units: {sum(1 for f in kept if 'units' in f)} foods")
     print(f"kept {len(kept)} of {total}; dropped " +
           ", ".join(f"{k} {len(v)}" for k, v in dropped.items()) + f"; duplicates {duplicates}")
     return 0
