@@ -60,6 +60,7 @@ final class AppLauncher {
         try Self.deleteStoreFiles()
         SetupFlags.resetSetup()
         WidgetSnapshotStore.clear()
+        ProgressPhotoStore().deleteAll()
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         state = Self.attempt()
     }
@@ -262,6 +263,8 @@ struct AppContentView: View {
                 .environment(stores.health)
                 .environment(stores.bodyWeight)
                 .environment(stores.water)
+                .environment(stores.fasting)
+                .environment(stores.measurements)
                 .environment(environment.router)
                 .environment(\.contentRegenerator, environment.regenerator)
                 .environment(environment.pro)
@@ -288,6 +291,8 @@ struct AppContentView: View {
                 .environment(stores.health)
                 .environment(stores.bodyWeight)
                 .environment(stores.water)
+                .environment(stores.fasting)
+                .environment(stores.measurements)
                 .environment(environment.router)
                 .environment(environment.pro)
                 .environment(\.proFeatures, proFeatures)
@@ -342,6 +347,7 @@ struct AppContentView: View {
             #endif
             // Loaded: watch the stores from here on, end any Live Activity left
             // by a killed session, and put real data in the widgets (WID-1/2).
+            await stores.refreshProFeatures(proFeatures, atLaunch: true)
             environment.widgetWriter.start()
             environment.liveActivities.start()
             await environment.widgetWriter.refresh()
@@ -367,6 +373,7 @@ struct AppContentView: View {
                     await stores.calendar.load()
                     await stores.calendar.rescheduleNotificationsIfChanged()
                     await stores.refreshWeeklySummary()
+                    await stores.refreshProFeatures(proFeatures)
                     await environment.widgetWriter.refresh()
                 }
             case .background:
@@ -470,6 +477,18 @@ final class DemoSeeder {
 #endif
 
 extension AppStores {
+    /// Pro (F5), only while the feature is on: re-posts (or withdraws) the running
+    /// fast's end notification; at launch only (no editor can be open then), drops
+    /// progress photos no entry refers to.
+    @MainActor
+    func refreshProFeatures(_ features: ProFeatures, atLaunch: Bool = false) async {
+        if features.fasting { await fasting.refreshNotification() }
+        if features.measurements, atLaunch {
+            await measurements.load()
+            measurements.removeOrphanPhotos()
+        }
+    }
+
     /// Rebuilds the pending weekly summary (W1) from this week's logs.
     @MainActor
     func refreshWeeklySummary() async {
@@ -490,6 +509,11 @@ struct AppStores {
     let bodyWeight: BodyWeightFeatureStore
     /// Water tracking (W3); its views stay hidden while `ReleaseScope.showsWaterTracking` is off.
     let water: WaterFeatureStore
+    /// Intermittent fasting (Pro, F5); hidden while `ReleaseScope.proFasting` is off.
+    let fasting: FastingFeatureStore
+    /// Body measurements + on-device progress photos (Pro, F5); hidden while
+    /// `ReleaseScope.proMeasurements` is off.
+    let measurements: MeasurementFeatureStore
     /// The single store instance behind every feature store.
     let dataStore: SwiftDataStore
 
@@ -550,6 +574,8 @@ struct AppStores {
         }
         sleep.onNightLogged = { entry in Task { await health.record(sleep: entry) } }
         water = WaterFeatureStore(store: store, health: health)
+        fasting = FastingFeatureStore(store: store, notifier: FastingNotifications.notifier())
+        measurements = MeasurementFeatureStore(store: store)
 
         // A finished session started from a planned workout completes that day's
         // occurrence, so the calendar and dashboard stop showing it as planned (WO-5).

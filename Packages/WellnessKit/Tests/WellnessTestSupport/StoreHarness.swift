@@ -71,6 +71,19 @@ public final class StoreHarness {
     public private(set) lazy var water = WaterFeatureStore(
         store: data, prefs: waterPrefs, health: health, now: clock.read)
 
+    /// Fasting (Pro, F5) over the shared data, its own preferences suite and a
+    /// recording notifier.
+    public private(set) lazy var fastingPrefs = Preferences(suiteName: "fasting-\(UUID().uuidString)")
+    public let fastingNotifier = RecordingFastingNotifier()
+    public private(set) lazy var fasting = FastingFeatureStore(
+        store: data, prefs: fastingPrefs, notifier: fastingNotifier, now: clock.read)
+
+    /// Body measurements (Pro, F5) over the shared data; photos in a fresh temp folder.
+    public private(set) lazy var photoDirectory = URL.temporaryDirectory
+        .appending(path: "progress-photos-\(UUID().uuidString)", directoryHint: .isDirectory)
+    public private(set) lazy var measurements = MeasurementFeatureStore(
+        store: data, photos: ProgressPhotoStore(directory: photoDirectory), now: clock.read)
+
     // MARK: - Fault injection
 
     /// The same data behind a switch: everything works until `flaky.failing = true`,

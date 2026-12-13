@@ -28747,6 +28747,852 @@
           }
         }
       }
+    },
+    "fastingTitle": {
+      "comment": "Fasting card / screen title and its What to show switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intermittent fasting"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צום לסירוגין"
+          }
+        }
+      }
+    },
+    "fastingStart": {
+      "comment": "Fasting screen: start button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start fast"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחילו צום"
+          }
+        }
+      }
+    },
+    "fastingStartPreset %@": {
+      "comment": "Home fasting card: start with the last preset, e.g. 16:8.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start %@ fast"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחילו צום %@"
+          }
+        }
+      }
+    },
+    "fastingStop": {
+      "comment": "End the running fast.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End fast"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סיימו את הצום"
+          }
+        }
+      }
+    },
+    "fastingElapsed": {
+      "comment": "Accessibility label of the fasting ring.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time fasted"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זמן בצום"
+          }
+        }
+      }
+    },
+    "fastingRemaining %@": {
+      "comment": "Time left to the fasting target, h:mm.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותרו %@"
+          }
+        }
+      }
+    },
+    "fastingEndsAt %@": {
+      "comment": "The time the fast reaches its target.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends at %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצום מסתיים ב־%@"
+          }
+        }
+      }
+    },
+    "fastingReached": {
+      "comment": "Fast passed its target.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target reached! End the fast whenever you like."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגעתם ליעד! אפשר לסיים את הצום מתי שתרצו."
+          }
+        }
+      }
+    },
+    "fastingIdleHint": {
+      "comment": "Fasting idle hint.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a fasting window and start when you finish eating."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו חלון צום והתחילו כשסיימתם לאכול."
+          }
+        }
+      }
+    },
+    "fastingDetails": {
+      "comment": "Link from the Home fasting card to the fasting screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details and history"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרטים והיסטוריה"
+          }
+        }
+      }
+    },
+    "fastingPreset": {
+      "comment": "Preset picker label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting window"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חלון צום"
+          }
+        }
+      }
+    },
+    "fastingPresetCustom": {
+      "comment": "The custom fasting preset.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מותאם אישית"
+          }
+        }
+      }
+    },
+    "fastingCustomHours %lld": {
+      "comment": "Custom fast length, 12–24 hours.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hours fasting"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld שעות צום"
+          }
+        }
+      }
+    },
+    "fastingStartedAt": {
+      "comment": "When the fast began (can be earlier than now).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started at"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שעת התחלה"
+          }
+        }
+      }
+    },
+    "fastingHistory": {
+      "comment": "Fasting history section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היסטוריה"
+          }
+        }
+      }
+    },
+    "fastingHistoryEmpty": {
+      "comment": "Empty fasting history.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No finished fasts yet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד אין צומות שהסתיימו."
+          }
+        }
+      }
+    },
+    "fastingReachedBadge": {
+      "comment": "Accessibility label of the check on a history row.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target reached"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגיע ליעד"
+          }
+        }
+      }
+    },
+    "fastingStatCompleted": {
+      "comment": "Fasts that reached their target.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הושלמו"
+          }
+        }
+      }
+    },
+    "fastingStatAverage": {
+      "comment": "Average fast length.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ממוצע"
+          }
+        }
+      }
+    },
+    "fastingStatLongest": {
+      "comment": "Longest fast.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הארוך ביותר"
+          }
+        }
+      }
+    },
+    "fastingStatStreak": {
+      "comment": "Days in a row with a completed fast.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day streak"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ימים ברצף"
+          }
+        }
+      }
+    },
+    "fastingDisclaimer": {
+      "comment": "Fasting screen footer (safety).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting isn't for everyone. If you are pregnant or breastfeeding, have diabetes, take medication, or have a history of eating disorders, talk to a doctor first. This is not medical advice."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צום אינו מתאים לכולם. אם אתם בהריון או מניקות, חולי סוכרת, נוטלים תרופות או עם היסטוריה של הפרעות אכילה, התייעצו עם רופא לפני כן. אין זו עצה רפואית."
+          }
+        }
+      }
+    },
+    "fastingNotificationTitle": {
+      "comment": "Notification when the fasting target is reached.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast complete"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצום הושלם"
+          }
+        }
+      }
+    },
+    "fastingNotificationBody %lld": {
+      "comment": "Notification body; the fast's target hours.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You fasted %lld hours. Enjoy your meal!"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השלמתם %lld שעות צום. בתיאבון!"
+          }
+        }
+      }
+    },
+    "measurementsTitle": {
+      "comment": "Analytics card / screen title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body measurements"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידות גוף"
+          }
+        }
+      }
+    },
+    "measurementSite": {
+      "comment": "Site picker label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידה"
+          }
+        }
+      }
+    },
+    "measurementSiteWaist": {
+      "comment": "Body site.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waist"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מותניים"
+          }
+        }
+      }
+    },
+    "measurementSiteChest": {
+      "comment": "Body site.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזה"
+          }
+        }
+      }
+    },
+    "measurementSiteHips": {
+      "comment": "Body site (hips).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hips"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אגן"
+          }
+        }
+      }
+    },
+    "measurementSiteArm": {
+      "comment": "Body site.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arm"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זרוע"
+          }
+        }
+      }
+    },
+    "measurementSiteThigh": {
+      "comment": "Body site.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thigh"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ירך"
+          }
+        }
+      }
+    },
+    "measurementCm %@": {
+      "comment": "A length in centimetres.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cm"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ס״מ"
+          }
+        }
+      }
+    },
+    "measurementCmUnit": {
+      "comment": "Centimetre unit.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cm"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ס״מ"
+          }
+        }
+      }
+    },
+    "measurementsEmpty": {
+      "comment": "Empty measurements.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No measurements yet. Measure every 2–4 weeks, at the same time of day."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד אין מדידות. מדדו כל שבועיים עד ארבעה, באותה שעה ביום."
+          }
+        }
+      }
+    },
+    "measurementsAdd": {
+      "comment": "Add a measurement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add measurement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסיפו מדידה"
+          }
+        }
+      }
+    },
+    "measurementsAll": {
+      "comment": "Open the list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All measurements"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל המדידות"
+          }
+        }
+      }
+    },
+    "measurementEditorTitle": {
+      "comment": "Editor title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדידה"
+          }
+        }
+      }
+    },
+    "measurementHowTo": {
+      "comment": "Editor footer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure with a soft tape, relaxed, at the same spot each time. Fill in only what you measured."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מדדו בסרט מדידה רך, בגוף רפוי ובאותה נקודה בכל פעם. מלאו רק את מה שמדדתם."
+          }
+        }
+      }
+    },
+    "measurementNeedsValue": {
+      "comment": "Editor validation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter at least one measurement (10–300 cm) or a photo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הזינו לפחות מידה אחת (10–300 ס״מ) או תמונה."
+          }
+        }
+      }
+    },
+    "measurementPhotos": {
+      "comment": "Photos section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress photos"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמונות התקדמות"
+          }
+        }
+      }
+    },
+    "measurementAddPhoto": {
+      "comment": "Pick from the library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add photo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסיפו תמונה"
+          }
+        }
+      }
+    },
+    "measurementRemovePhoto": {
+      "comment": "Accessibility label.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove photo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסירו את התמונה"
+          }
+        }
+      }
+    },
+    "measurementPhotoMissing": {
+      "comment": "Placeholder when the file isn't here.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This photo is on another device"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התמונה שמורה במכשיר אחר"
+          }
+        }
+      }
+    },
+    "measurementPhotosPrivacy": {
+      "comment": "Privacy promise for progress photos.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos stay on this device only. They are never uploaded: not to a server, not to iCloud and not to the backup file."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התמונות נשמרות רק במכשיר הזה. הן לא עולות לשום מקום: לא לשרת, לא ל־iCloud ולא לקובץ הגיבוי."
+          }
+        }
+      }
+    },
+    "backupPhotosNote": {
+      "comment": "Backup screen footer when measurements are on.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress photos are not in the backup file; they stay on this device."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמונות ההתקדמות לא נכללות בקובץ הגיבוי ונשארות במכשיר הזה."
+          }
+        }
+      }
+    },
+    "proFeatureFasting": {
+      "comment": "Paywall: what Pro includes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intermittent fasting timer and history"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "טיימר לצום לסירוגין והיסטוריה"
+          }
+        }
+      }
+    },
+    "proFeatureMeasurements": {
+      "comment": "Paywall: what Pro includes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body measurements and progress photos"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מידות גוף ותמונות התקדמות"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

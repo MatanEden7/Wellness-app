@@ -9,6 +9,8 @@ public enum ProFeature: String, CaseIterable, Sendable, Hashable {
     case micronutrients
     case smartProgression
     case deepInsights
+    case fasting
+    case measurements
 
     /// The feature's own `pro…` flag in `ReleaseScope`.
     public var isFlagOn: Bool {
@@ -17,6 +19,8 @@ public enum ProFeature: String, CaseIterable, Sendable, Hashable {
         case .micronutrients: ReleaseScope.proMicronutrients
         case .smartProgression: ReleaseScope.proSmartProgression
         case .deepInsights: ReleaseScope.proDeepInsights
+        case .fasting: ReleaseScope.proFasting
+        case .measurements: ReleaseScope.proMeasurements
         }
     }
 
@@ -40,6 +44,10 @@ public struct ProFeatures: Equatable, Sendable {
     public var smartProgression: Bool
     /// Deep insights and the monthly report (`ReleaseScope.proDeepInsights`).
     public var deepInsights: Bool
+    /// Intermittent fasting timer, Home card and history (`ReleaseScope.proFasting`, F5).
+    public var fasting: Bool
+    /// Body measurements, progress photos and their chart (`ReleaseScope.proMeasurements`, F5).
+    public var measurements: Bool
     /// Features whose flag is on but the user has no Pro: their entry shows with a
     /// Pro badge that opens the paywall. Always empty while the subscription is off.
     public var locked: Set<ProFeature>
@@ -47,12 +55,15 @@ public struct ProFeatures: Equatable, Sendable {
     public init(
         themeEditor: Bool, micronutrients: Bool,
         smartProgression: Bool = false, deepInsights: Bool = false,
+        fasting: Bool = false, measurements: Bool = false,
         locked: Set<ProFeature> = []
     ) {
         self.themeEditor = themeEditor
         self.micronutrients = micronutrients
         self.smartProgression = smartProgression
         self.deepInsights = deepInsights
+        self.fasting = fasting
+        self.measurements = measurements
         self.locked = locked
     }
 
@@ -63,6 +74,8 @@ public struct ProFeatures: Equatable, Sendable {
             micronutrients: enabled.contains(.micronutrients),
             smartProgression: enabled.contains(.smartProgression),
             deepInsights: enabled.contains(.deepInsights),
+            fasting: enabled.contains(.fasting),
+            measurements: enabled.contains(.measurements),
             locked: locked.subtracting(enabled)
         )
     }
@@ -92,6 +105,8 @@ public struct ProFeatures: Equatable, Sendable {
         case .micronutrients: micronutrients
         case .smartProgression: smartProgression
         case .deepInsights: deepInsights
+        case .fasting: fasting
+        case .measurements: measurements
         }
     }
 
@@ -108,6 +123,12 @@ public struct ProFeatures: Equatable, Sendable {
     /// switched on by the user in Settings.
     public func showsMicronutrients(enabledByUser: Bool) -> Bool {
         micronutrients && enabledByUser
+    }
+
+    /// The fasting card on Home: the feature must be available and left on by the
+    /// user under Settings → What to show (on by default).
+    public func showsFasting(enabledByUser: Bool) -> Bool {
+        fasting && enabledByUser
     }
 
     /// The theme actually applied. A saved Custom theme is only used while the

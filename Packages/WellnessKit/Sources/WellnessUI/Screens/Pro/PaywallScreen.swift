@@ -17,6 +17,8 @@ enum ProFeatureCopy {
         case .micronutrients: "proFeatureMicronutrients"
         case .smartProgression: "proFeatureSmartProgression"
         case .deepInsights: "proFeatureDeepInsights"
+        case .fasting: "proFeatureFasting"
+        case .measurements: "proFeatureMeasurements"
         }
     }
 
@@ -26,6 +28,8 @@ enum ProFeatureCopy {
         case .micronutrients: "pills"
         case .smartProgression: "chart.line.uptrend.xyaxis"
         case .deepInsights: "sparkles"
+        case .fasting: "timer"
+        case .measurements: "ruler"
         }
     }
 }

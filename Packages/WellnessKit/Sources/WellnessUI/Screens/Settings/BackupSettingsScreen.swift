@@ -19,6 +19,9 @@ public struct BackupSettingsScreen: View {
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(SleepFeatureStore.self) private var sleepStore
     @Environment(CalendarFeatureStore.self) private var calendarStore
+    @Environment(\.proFeatures) private var proFeatures
+    @Environment(FastingFeatureStore.self) private var fastingStore: FastingFeatureStore?
+    @Environment(MeasurementFeatureStore.self) private var measurementStore: MeasurementFeatureStore?
 
     @State private var isWorking = false
     @State private var shareItem: ShareItem?
@@ -61,7 +64,13 @@ public struct BackupSettingsScreen: View {
                 Text("exportSection", bundle: .module)
             } footer: {
                 // The export is plaintext JSON of health data (SEC-2).
-                Text("backupUnencryptedNote", bundle: .module)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("backupUnencryptedNote", bundle: .module)
+                    // Progress photos stay on the device (F5 measurements).
+                    if proFeatures.measurements {
+                        Text("backupPhotosNote", bundle: .module)
+                    }
+                }
             }
 
             Section {
@@ -157,7 +166,7 @@ public struct BackupSettingsScreen: View {
             food: store, meal: store, mealTemplate: store, exercise: store,
             workoutTemplate: store, workoutSession: store, sleep: store,
             bodyWeight: store, event: store, profile: store, occurrence: store, prefs: Preferences(),
-            water: store
+            water: store, fasting: store, measurements: store
         )
     }
 
@@ -245,6 +254,8 @@ public struct BackupSettingsScreen: View {
             return
         }
         AppReset.clearSettings()
+        // Progress photos are files, not rows: they go too.
+        (measurementStore?.photos ?? ProgressPhotoStore()).deleteAll()
         await calendarStore.cancelAllNotifications()
         clearPendingNotifications()
         clearDeliveredNotifications()
@@ -272,6 +283,8 @@ public struct BackupSettingsScreen: View {
         await workoutStore.loadExercises()
         await sleepStore.load()
         await calendarStore.load()
+        await fastingStore?.refreshNotification()
+        await measurementStore?.load()
     }
 
     /// Housekeeping: drop tombstones past the sync horizon (DATA-5). Opening this

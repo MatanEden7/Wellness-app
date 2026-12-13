@@ -141,6 +141,24 @@ public protocol WaterStore: Sendable {
     func deleteWaterDay(on date: LocalDate) async throws
 }
 
+/// Intermittent fasts (Pro, schema 5.0.0). Oldest first; saving an id replaces it.
+public protocol FastingStore: Sendable {
+    func allFastingSessions() async throws -> [FastingSession]
+    func fastingSession(byId id: String) async throws -> FastingSession?
+    /// Insert or replace (revives a deleted one).
+    func saveFastingSession(_ session: FastingSession) async throws
+    func deleteFastingSession(id: String) async throws
+}
+
+/// Body measurements (Pro, schema 5.0.0). Oldest first; saving an id replaces it.
+public protocol BodyMeasurementStore: Sendable {
+    func allBodyMeasurements() async throws -> [BodyMeasurementEntry]
+    func bodyMeasurement(byId id: String) async throws -> BodyMeasurementEntry?
+    /// Insert or replace (revives a deleted one).
+    func saveBodyMeasurement(_ entry: BodyMeasurementEntry) async throws
+    func deleteBodyMeasurement(id: String) async throws
+}
+
 public protocol ScheduledEventStore: Sendable {
     func allScheduledEvents() async throws -> [ScheduledEvent]
     func scheduledEvent(byId id: String) async throws -> ScheduledEvent?

@@ -321,6 +321,30 @@ public final class InMemoryWaterStore: WaterStore, @unchecked Sendable {
     public func deleteWaterDay(on date: LocalDate) async throws { table.softDelete(WaterDay.key(date)) }
 }
 
+public final class InMemoryFastingStore: FastingStore, @unchecked Sendable {
+    private var table = Table<FastingSession>()
+    public init() {}
+
+    public func allFastingSessions() async throws -> [FastingSession] {
+        table.live.sorted { $0.startedAt < $1.startedAt }
+    }
+    public func fastingSession(byId id: String) async throws -> FastingSession? { table.live(id) }
+    public func saveFastingSession(_ session: FastingSession) async throws { table.upsert(session.id, session) }
+    public func deleteFastingSession(id: String) async throws { table.softDelete(id) }
+}
+
+public final class InMemoryBodyMeasurementStore: BodyMeasurementStore, @unchecked Sendable {
+    private var table = Table<BodyMeasurementEntry>()
+    public init() {}
+
+    public func allBodyMeasurements() async throws -> [BodyMeasurementEntry] {
+        table.live.sorted { $0.recordedAt < $1.recordedAt }
+    }
+    public func bodyMeasurement(byId id: String) async throws -> BodyMeasurementEntry? { table.live(id) }
+    public func saveBodyMeasurement(_ entry: BodyMeasurementEntry) async throws { table.upsert(entry.id, entry) }
+    public func deleteBodyMeasurement(id: String) async throws { table.softDelete(id) }
+}
+
 public final class InMemoryScheduledEventStore: ScheduledEventStore, @unchecked Sendable {
     private var table = Table<ScheduledEvent>()
     public init() {}

@@ -8,7 +8,8 @@ extension StoreSet {
             food: foods, meal: meals, mealTemplate: mealTemplates, exercise: exercises,
             workoutTemplate: workoutTemplates, workoutSession: sessions, sleep: sleep,
             bodyWeight: bodyWeight, event: events, profile: profile,
-            occurrence: occurrences, prefs: prefs, water: water)
+            occurrence: occurrences, prefs: prefs, water: water,
+            fasting: fasting, measurements: measurements)
     }
 
     #if DEBUG
