@@ -16,6 +16,10 @@ public enum InsightDestination: Equatable {
         case .plateau, .neglectedMuscle: self = .route(.workoutTemplates, .workouts)
         case .volumeDrop: self = .link(.workouts)
         case .personalBest, .consistencyWin: self = .link(.analytics)
+        // Deep insights (I-7)
+        case .sleepPerformance: self = .link(.sleep)
+        case .proteinStrength: self = .link(.meals)
+        case .consistencyWeight, .bestTrainingTime, .bestTrainingDay: self = .link(.workouts)
         }
     }
 

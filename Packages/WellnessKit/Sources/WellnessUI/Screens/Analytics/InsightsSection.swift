@@ -177,7 +177,43 @@ func insightText(_ insight: Insight, exerciseName: String?) -> String {
         return fmt("insightConsistencyWin", int(.days))
     case .neglectedMuscle:
         return fmt("insightNeglectedMuscle", int(.sets), muscleLabel(insight.subjectId ?? ""))
+    case .sleepPerformance:
+        let hours = "\(formatWeight(value(.hours))) \(String(localized: "hoursShort", bundle: .module))"
+        return fmt("insightSleepPerformance", hours, percent(value(.lift)))
+    case .proteinStrength:
+        if insight.subjectId == "short" {
+            return fmt("insightProteinStrengthShort", gramsValue(value(.actual).rounded()),
+                       gramsValue(value(.goal).rounded()), int(.weeks))
+        }
+        return fmt("insightProteinStrengthMet", percent(value(.share)), percent(value(.change)), int(.weeks))
+    case .consistencyWeight:
+        return fmt("insightConsistencyWeight", int(.days), "\(formatWeight(value(.rate))) \(kg)")
+    case .bestTrainingTime:
+        return fmt("insightBestTrainingTime", trainingSlotLabel(insight.subjectId), percent(value(.lift)))
+    case .bestTrainingDay:
+        return fmt("insightBestTrainingDay", weekdayName(Int(value(.weekday))), percent(value(.lift)))
     }
+}
+
+private func percent(_ share: Double) -> String {
+    share.formatted(.percent.precision(.fractionLength(0)))
+}
+
+/// "in the morning" / "in the afternoon" / "in the evening" for `TrainingTimeSlot`.
+func trainingSlotLabel(_ raw: String?) -> String {
+    switch raw.flatMap(TrainingTimeSlot.init(rawValue:)) {
+    case .morning: String(localized: "trainingSlotMorning", bundle: .module)
+    case .afternoon: String(localized: "trainingSlotAfternoon", bundle: .module)
+    case .evening, nil: String(localized: "trainingSlotEvening", bundle: .module)
+    }
+}
+
+/// The weekday's full name (1 = Sunday … 7 = Saturday) in the app's language.
+func weekdayName(_ weekday: Int) -> String {
+    var calendar = Calendar.wellnessGregorian
+    calendar.locale = Locale(identifier: Bundle.module.preferredLocalizations.first ?? "he")
+    let names = calendar.weekdaySymbols
+    return names[min(max(weekday, 1), 7) - 1]
 }
 
 private typealias LocalizationValue = String.LocalizationValue

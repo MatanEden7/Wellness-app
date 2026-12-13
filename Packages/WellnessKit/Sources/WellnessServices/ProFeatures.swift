@@ -11,20 +11,24 @@ public struct ProFeatures: Equatable, Sendable {
     public var themeEditor: Bool
     /// Vitamins & minerals (`ReleaseScope.proMicronutrients`).
     public var micronutrients: Bool
+    /// Deep insights and the monthly report (`ReleaseScope.proDeepInsights`).
+    public var deepInsights: Bool
 
-    public init(themeEditor: Bool, micronutrients: Bool) {
+    public init(themeEditor: Bool, micronutrients: Bool, deepInsights: Bool = false) {
         self.themeEditor = themeEditor
         self.micronutrients = micronutrients
+        self.deepInsights = deepInsights
     }
 
     /// What this release ships.
     public static let current = ProFeatures(
         themeEditor: ReleaseScope.proThemeEditor,
-        micronutrients: ReleaseScope.proMicronutrients
+        micronutrients: ReleaseScope.proMicronutrients,
+        deepInsights: ReleaseScope.proDeepInsights
     )
 
     /// Every Pro feature on (tests, and later a Pro user).
-    public static let allOn = ProFeatures(themeEditor: true, micronutrients: true)
+    public static let allOn = ProFeatures(themeEditor: true, micronutrients: true, deepInsights: true)
 
     /// The Vitamins & minerals card on Meals: the feature must be available and
     /// switched on by the user in Settings.

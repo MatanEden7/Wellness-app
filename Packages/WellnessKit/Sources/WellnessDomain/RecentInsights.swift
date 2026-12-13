@@ -72,11 +72,14 @@ public enum RecentInsights {
     /// a chart is showing.
     public static func compute(
         snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current,
-        dismissals: InsightDismissals = InsightDismissals()
+        dismissals: InsightDismissals = InsightDismissals(), deepSnapshot: AnalyticsSnapshot? = nil
     ) -> [Insight] {
         let view = AnalyticsView.compute(
             range: window(now: now, calendar: calendar), bucket: .day, targets: targets, snapshot: snapshot)
-        return generateInsights(view, hiding: dismissals, now: now)
+        // Deep insights (Pro, I-7) join the same ranking, dismissals and cooldown;
+        // without a deep snapshot the free card is exactly as before.
+        let deep = deepSnapshot.map { DeepInsights.find(snapshot: $0, targets: targets, now: now) } ?? []
+        return rankInsights((allInsights(view) + deep).filter { !dismissals.isHidden($0, now: now) })
     }
 
     /// How far a new user is from their first insight (I-3). A day counts when it
@@ -118,6 +121,8 @@ public struct InsightReadiness: Equatable, Sendable {
 /// The keys `generateInsights` writes into `Insight.values`.
 public enum InsightValue: String, Sendable, CaseIterable {
     case weight, days, sessions, e1rm, actual, goal, direction, drop, nights, sets
+    /// Deep insights (`DeepInsights`).
+    case hours, lift, share, change, weeks, rate, weekday
 }
 
 extension Insight {
