@@ -53,10 +53,15 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | L3 | App Store Connect: privacy label, age rating, regulatory status, non-trader (Israel only), store texts from `docs/STORE_LISTING.md` | P0 | S | **me** |
 | L4 | Screenshots (6.9", Hebrew) from the screenshot tour | P0 | S | |
 | Q1–Q4 | **Barcode scanning** — see Epic Q below. Biggest gap against Hebrew calorie apps | P1 | M | **[DONE 2026-12-12]** |
-| L5 | Grow the Israeli food catalog: check Tzameret (Ministry of Health) licence, then import common Israeli foods | P1 | M | **me** (licence) + Claude |
+| L5 | Grow the Israeli food catalog from **Tzameret** (Ministry of Health national nutrition database, `data.gov.il` dataset `nutrition-database`): 4,500+ foods, ~1,400 Israeli recipes, household measures, 74 nutrients. **Free, open licence, no application** (checked 2026-12-13); credit "מאגר צמרת, משרד הבריאות" in the app. Import a curated set (common foods + recipes) into the catalog | P0 | M | **me** (download the 4 CSVs — the portal blocks scripts) + Claude |
 | L6 | Feedback button in Settings (pre-filled email or form) | P1 | S | **[DONE 2026-12-12]** |
 | L7 | TestFlight beta, 20–50 people, 1–2 weeks; Release build tested on the iOS 18 phone | P0 | M | **me** |
 | L8 | Review notes for App Review (no login, Apple Health, data on device, Hebrew) | P1 | S | |
+| L9 | **Rating prompt**: Apple's `requestReview` after a good moment (finished workout, goal met, 7th logged day); never on first sessions, at most Apple's limit | P0 | S | |
+| L10 | **Food search by name in Open Food Facts** when the local list has no match (Israeli products); only the search text is sent; results go through the food editor | P0 | M | |
+| L11 | **Recipe builder**: combine foods into a dish with total servings; per-serving nutrition; log by serving | P0 | M | |
+| L12 | **Share card**: weekly summary / new personal best as an image (ShareLink), app name on it, no personal data beyond what the user chooses | P1 | S | |
+| L13 | **Store keywords** (Hebrew ASO) and the listing text; review notes (L8) | P0 | S | **me** (approve) + Claude |
 
 ## Phase 2 — Launch v1.0 (free, Israel)
 
@@ -95,6 +100,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 
 | Id | Item | Pri | Size | Owner |
 |---|---|---|---|---|
+| F5 | **Pro candidates from the competitor review (2026-12-13):** intermittent-fasting timer; body measurements + progress photos (on device); a dietitian channel like the trainer platform (interviews first) | P2 | M | |
 | P2 | Watch actions through the iPhone: reminder buttons from the wrist, compact Watch Live Activity (workout, sleep) | P1 | S | |
 | P3 | Watch app: in-progress workout on the wrist (Digital Crown sets, rest haptics, live heart rate via `HKWorkoutSession`), today's meals with "Log", complications. Works without the phone once P1 is on | P2 | L | **me** (paired Watch) |
 | T | **Trainer platform** — separate product, `docs/TRAINER_PLATFORM_PLAN.md`. Gate: 10 trainer interviews, a no-server pilot (trainer builds plans, sends the backup file over WhatsApp, trainee imports), and 3+ trainers willing to pay | — | L | **me** (gate) |
