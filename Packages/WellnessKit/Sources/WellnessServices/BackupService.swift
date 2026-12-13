@@ -18,7 +18,9 @@ public struct BackupService: Sendable {
     /// with the same id already has on this device. Older apps ignore both keys.
     /// 1.11.0 (F6): the Custom Home layout, `preferences.home_layout` (JSON text).
     /// Older apps ignore the key; older files simply have none (Home stays as it is).
-    public static let currentVersion = "1.11.0"
+    /// 1.12.0 (F6): the layout's text is format 2 (rows of single widgets). A 1.11.0
+    /// file's format 1 layout is moved to rows when read (`HomeLayout.decoded`).
+    public static let currentVersion = "1.12.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore

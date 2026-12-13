@@ -3,6 +3,7 @@ import WellnessDomain
 import WellnessModels
 import WellnessServices
 import WellnessStores
+import WellnessWidgetsUI
 
 private enum DashboardTimeframe: String {
     case day, week
@@ -46,41 +47,54 @@ public struct DashboardScreen: View {
 
     @Environment(\.laterFeatures) private var laterFeatures
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The stored layout (JSON); empty = today's Home.
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(AppRouter.self) private var router: AppRouter?
+    @Environment(WaterFeatureStore.self) private var waterStore: WaterFeatureStore?
+    @Environment(FastingFeatureStore.self) private var fastingStore: FastingFeatureStore?
+    @Environment(BodyWeightFeatureStore.self) private var weightStore: BodyWeightFeatureStore?
+    /// The stored layout (JSON); empty = the default Home.
     @AppStorage(Preferences.homeLayoutKey) private var layoutText = ""
     /// Tests: a layout that never touches the stored one.
-    @State private var previewLayout: HomeLayout?
+    @State private var fixedLayout: HomeLayout?
     @State private var editing = false
     @State private var currentPage: Int? = 0
     @State private var showsGallery = false
     @State private var confirmsReset = false
     @State private var renamingPage: Int?
     @State private var pageName = ""
-    // Haptics: entering edit mode, picking a card up, dropping it.
+    @State private var settingsKind: HomeCardKind?
+    /// The widget being dragged, and the gap it hovers over.
+    @State private var draggedKind: HomeCardKind?
+    @State private var targetedGap: HomeDropTarget?
+    /// The daily series behind the widgets' trend lines (`loadRangeData`).
+    @State private var history = HomeWidgetHistory()
+    // Haptics: entering edit mode, picking a widget up, dropping it.
     @State private var editTick = 0
     @State private var pickUpTick = 0
     @State private var dropTick = 0
 
     /// Tests and previews: Home with `layout` (never stored), optionally in edit mode.
     init(previewLayout: HomeLayout?, editing: Bool = false, page: Int = 0) {
-        _previewLayout = State(initialValue: previewLayout)
+        _fixedLayout = State(initialValue: previewLayout)
         _editing = State(initialValue: editing)
         _currentPage = State(initialValue: page)
     }
 
-    /// The editor is built in (`ReleaseScope.showsHomeEditor`). Off: today's fixed Home.
+    /// The editor is built in (`ReleaseScope.showsHomeEditor`). Off: today's Home with
+    /// its combined cards, exactly as it has always been.
     private var editorOn: Bool { laterFeatures.homeEditor }
 
     private var layout: HomeLayout {
-        guard editorOn else { return .standard }
-        return previewLayout ?? HomeLayout.decoded(layoutText)
+        guard editorOn else { return .classic }
+        return fixedLayout ?? HomeLayout.decoded(layoutText)
     }
 
     private var homeContext: HomeContext {
         var pro = proFeatures
         pro.customHome = pro.customHome && editorOn
         return HomeContext(areas: areas, pro: pro, waterBuiltIn: laterFeatures.waterTracking,
-                           waterShown: waterShown, fastingShown: fastingShown)
+                           waterShown: waterShown, fastingShown: fastingShown,
+                           combinedCards: editorOn ? ReleaseScope.showsCombinedHomeCards : true)
     }
 
     @AppStorage(Preferences.waterTrackingEnabledKey) private var waterShown = false
@@ -102,14 +116,27 @@ public struct DashboardScreen: View {
     }
 
     private func save(_ new: HomeLayout) {
-        if previewLayout != nil { previewLayout = new; return }
+        if fixedLayout != nil { fixedLayout = new; return }
         layoutText = new.isStandard ? "" : new.encoded()
+    }
+
+    /// Layout changes spring into place, like the iPhone home screen.
+    private func change(_ new: HomeLayout) {
+        guard new != layout else { return }
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) { save(new) }
     }
 
     private func startEditing() {
         guard editorOn, !editing else { return }
         editTick += 1
         withAnimation { editing = true }
+    }
+
+    private func stopEditing() {
+        draggedKind = nil
+        targetedGap = nil
+        dropTick += 1
+        withAnimation { editing = false }
     }
 
     public var body: some View {
@@ -120,9 +147,13 @@ public struct DashboardScreen: View {
                 pageView(pages[0])
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if editing { editTopBar }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if editorOn { bottomControls }
         }
+        .environment(\.homeWidgetPalette, widgetPalette)
         .sheet(isPresented: $showWeightSheet) {
             BodyWeightSheet { refreshTick += 1 }
         }
@@ -134,13 +165,22 @@ public struct DashboardScreen: View {
                     return nil
                 },
                 onAdd: { kind in
-                    save(layout.adding(kind, toPage: pages[pageIndex].index))
+                    change(layout.adding(kind, toPage: pages[pageIndex].index))
                     dropTick += 1
+                },
+                preview: { kind in
+                    widgetBody(ResolvedHomeCard(kind: kind), width: .half, interactive: false)
                 })
+            .environment(\.homeWidgetPalette, widgetPalette)
+        }
+        .sheet(item: Binding(get: { settingsKind.map(HomeSettingsTarget.init) }, set: { settingsKind = $0?.kind })) { target in
+            HomeWidgetSettingsSheet(kind: target.kind, options: layout.card(target.kind)?.options ?? .standard) { options in
+                change(layout.settingOptions(target.kind, options))
+            }
         }
         .confirmationDialog(Text("homeResetTitle", bundle: .module), isPresented: $confirmsReset, titleVisibility: .visible) {
             Button(String(localized: "homeResetConfirm", bundle: .module), role: .destructive) {
-                save(.standard)
+                change(.standard)
                 currentPage = 0
             }
         } message: {
@@ -164,11 +204,18 @@ public struct DashboardScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshTick += 1 }
             // Like the iPhone home screen: edit mode ends when the app goes away.
-            if phase == .background { editing = false }
+            if phase == .background, editing { stopEditing() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             refreshTick += 1
         }
+    }
+
+    private var widgetPalette: HomeWidgetPalette {
+        HomeWidgetPalette(background: theme.surface, accents: [
+            .calories: .green, .protein: theme.protein, .carbs: theme.carbs, .fat: theme.fat,
+            .workouts: theme.workout, .sleep: theme.sleep, .weight: theme.weight, .general: theme.accent,
+        ])
     }
 
     // MARK: Pages
@@ -189,18 +236,17 @@ public struct DashboardScreen: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $currentPage)
         .scrollIndicators(.hidden)
+        .scrollDisabled(draggedKind != nil)
     }
 
     private func pageView(_ page: ResolvedHomePage) -> some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: editorOn ? HomeWidgetMetrics.rowSpacing : 16) {
                 Picker(String(localized: "timeframe", bundle: .module), selection: $timeframeRaw) {
                     Text("timeframeDay", bundle: .module).tag(DashboardTimeframe.day.rawValue)
                     Text("timeframeWeek", bundle: .module).tag(DashboardTimeframe.week.rawValue)
                 }
                 .pickerStyle(.segmented)
-
-                if editing { editBar }
 
                 // Live cards are not part of the layout: with the editor on they sit on
                 // top of the first page while active (before it, at the bottom).
@@ -210,11 +256,12 @@ public struct DashboardScreen: View {
 
                 if page.isEmpty {
                     emptyPage
+                    if editing { rowGap(page: page.index, row: 0) }
                 } else {
-                    ForEach(page.rows(collapseSmall: dynamicTypeSize.isAccessibilitySize)) { row in
-                        rowView(row, page: page)
-                    }
+                    rows(page)
                 }
+
+                if editorOn, !editing, page.index == pages[0].index { prompts(page) }
 
                 if !editorOn { liveBanners }
             }
@@ -224,6 +271,53 @@ public struct DashboardScreen: View {
                 isEnabled: editorOn && !editing
             )
         }
+    }
+
+    /// The rows, each widget sharing its row's width. Outside edit mode widgets with
+    /// nothing to show that should step aside (Health not connected, no insight) are
+    /// left out and the rest of their row grows; the largest text sizes draw one widget
+    /// per row.
+    @ViewBuilder
+    private func rows(_ page: ResolvedHomePage) -> some View {
+        let shown = page.rows(hiding: editing ? [] : stepAside(page), maxPerRow: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
+        if editing { rowGap(page: page.index, row: shown.first?.storedIndex ?? 0) }
+        ForEach(Array(shown.enumerated()), id: \.element.id) { offset, row in
+            HStack(alignment: .top, spacing: HomeWidgetMetrics.rowSpacing) {
+                ForEach(row.cards) { card in
+                    slot(card, width: row.width, page: page)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            if editing {
+                let next = offset + 1 < shown.count ? shown[offset + 1].storedIndex : row.storedIndex + 1
+                rowGap(page: page.index, row: max(next, row.storedIndex + 1))
+            }
+        }
+    }
+
+    /// Widgets that leave Home while empty (`HomeCardKind.hidesWhenEmpty`).
+    private func stepAside(_ page: ResolvedHomePage) -> Set<HomeCardKind> {
+        Set(page.cards.filter { $0.locked == nil && $0.kind.hidesWhenEmpty && reading($0).empty != nil }.map(\.kind))
+    }
+
+    private func rowGap(page: Int, row: Int) -> some View {
+        let target = HomeDropTarget.newRow(page: page, row: row)
+        return HomeRowGap(
+            isTargeted: targetedGap == target,
+            onHover: {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { targetedGap = target }
+                if let kind = draggedKind { change(layout.placing(kind, on: target, homeContext)) }
+            },
+            onDrop: { finishDrop() },
+            onExit: { if targetedGap == target { withAnimation { targetedGap = nil } } })
+    }
+
+    private func finishDrop() {
+        draggedKind = nil
+        targetedGap = nil
+        dropTick += 1
     }
 
     @ViewBuilder
@@ -237,180 +331,384 @@ public struct DashboardScreen: View {
         }
     }
 
+    /// Prompts that used to live inside the combined cards: the calorie-target
+    /// suggestion and the offer to connect Apple Health. Each hides itself when it has
+    /// nothing to say.
     @ViewBuilder
-    private func rowView(_ row: HomeRow, page: ResolvedHomePage) -> some View {
-        switch row {
-        case .full(let card):
-            cardSlot(card, page: page)
-        case .pair(let first, let second):
-            // Laid out in reading order: the first card is on the right in Hebrew.
-            HStack(alignment: .top, spacing: 12) {
-                cardSlot(first, page: page).frame(maxWidth: .infinity, maxHeight: .infinity)
-                if let second {
-                    cardSlot(second, page: page).frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    Color.clear.frame(maxWidth: .infinity)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
+    private func prompts(_ page: ResolvedHomePage) -> some View {
+        let kinds = Set(page.cards.map(\.kind))
+        if let profile = profileStore.profile, !kinds.isDisjoint(with: [.calories, .protein, .carbs, .fat]) {
+            TargetSuggestionCard(
+                estimate: analyticsStore.energyEstimate,
+                currentTarget: Preferences().effectiveTargets(for: profile).kcal
+            ) { refreshTick += 1 }
+            .id(refreshTick)
+        }
+        if !kinds.isDisjoint(with: [.steps, .activeEnergy, .heartRate]) {
+            HealthConnectCard()
         }
     }
 
+    // MARK: One widget
+
     @ViewBuilder
-    private func cardSlot(_ card: ResolvedHomeCard, page: ResolvedHomePage) -> some View {
+    private func slot(_ card: ResolvedHomeCard, width: HomeWidgetWidth, page: ResolvedHomePage) -> some View {
         if editing {
             HomeEditableCard(
                 card: card,
-                sizes: homeContext.customHome && card.locked == nil ? card.kind.supportedSizes.sortedBySize : [],
+                canBeBig: card.locked == nil && !card.kind.isCombined,
+                onSettings: settingsAction(card),
                 canMoveUp: layout.canMove(card.kind, by: -1, homeContext),
                 canMoveDown: layout.canMove(card.kind, by: 1, homeContext),
-                onRemove: {
-                    withAnimation { save(layout.removing(card.kind)) }
-                },
+                isDragged: draggedKind == card.kind,
+                onRemove: { change(layout.removing(card.kind)) },
                 onMove: { offset in
-                    withAnimation { save(layout.moving(card.kind, by: offset, homeContext)) }
+                    change(layout.moving(card.kind, by: offset, homeContext))
                     dropTick += 1
                 },
-                onResize: { size in
-                    withAnimation { save(layout.resizing(card.kind, to: size)) }
+                onSetBig: { big in
+                    change(layout.settingBig(card.kind, big))
+                    dropTick += 1
                 },
                 pageTargets: pages.filter { $0.index != page.index }.map { ($0.index, pageTitle($0)) },
                 onMoveToPage: { target in
-                    withAnimation { save(layout.moving(card.kind, toPage: target)) }
+                    change(layout.moving(card.kind, toPage: target))
                     dropTick += 1
                 },
-                onPickUp: { pickUpTick += 1 },
-                onDrop: { id in
-                    guard let dragged = HomeCardKind(rawValue: id), dragged != card.kind,
-                          let target = page.cards.firstIndex(of: card) else { return false }
-                    withAnimation { save(layout.moving(dragged, toVisibleIndex: target, homeContext)) }
-                    dropTick += 1
-                    return true
-                }
+                onPickUp: {
+                    draggedKind = card.kind
+                    pickUpTick += 1
+                },
+                onHover: {
+                    guard let dragged = draggedKind, dragged != card.kind else { return }
+                    targetedGap = nil
+                    change(layout.placing(dragged, on: .card(card.kind), homeContext))
+                },
+                onDrop: { finishDrop() }
             ) {
-                VStack(spacing: 16) {
-                    if card.locked == nil, cardFacts.drawsNothing(card.kind) {
-                        EmptyHomeCardPlaceholder(kind: card.kind)
-                    } else {
-                        cardContent(card)
-                    }
-                }
-                    // Never an empty box: cards whose switch is off are filtered out by
-                    // the layout; the rest that draw nothing get a placeholder above.
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(Color.secondary.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [4]))
-                    }
+                cardView(card, width: width, interactive: false)
             }
         } else {
-            cardContent(card)
+            cardView(card, width: width, interactive: true)
         }
     }
 
-    /// One card as Home draws it. Today's cards are drawn exactly as before.
+    /// Settings (Pro) for widgets that have them; locked Pro opens nothing here (the
+    /// "+" menu carries the Pro entry).
+    private func settingsAction(_ card: ResolvedHomeCard) -> (() -> Void)? {
+        guard card.locked == nil, card.kind.hasSettings, homeContext.customHome else { return nil }
+        return { settingsKind = card.kind }
+    }
+
     @ViewBuilder
-    private func cardContent(_ card: ResolvedHomeCard) -> some View {
+    private func cardView(_ card: ResolvedHomeCard, width: HomeWidgetWidth, interactive: Bool) -> some View {
         if let feature = card.locked {
-            LockedHomeCard(kind: card.kind, feature: feature)
-        } else {
-            switch card.kind {
-            case .nutrition:
-                if let profile = profileStore.profile {
-                    calorieCard(profile: profile)
-                    TargetSuggestionCard(
-                        estimate: analyticsStore.energyEstimate,
-                        currentTarget: Preferences().effectiveTargets(for: profile).kcal
-                    ) { refreshTick += 1 }
-                    .id(refreshTick)
-                }
-            case .schedule:
-                todayEventsCard
-            case .water:
-                // Water (W3): hidden unless built in and switched on in Settings.
-                WaterCard()
-            case .fasting:
-                // Intermittent fasting (Pro, F5): hidden unless the feature is on and
-                // left on under Settings → What to show.
-                FastingCard()
-            case .quickStats:
-                quickStatsRow
-            case .health:
-                // Apple Health: today's steps, calories and heart rate, or the offer to connect.
-                HealthActivityCard(summary: health.today)
-                HealthConnectCard()
-            case .insights:
-                InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness)
-            case .workoutsStat:
-                workoutsStat
-            case .sleepStat:
-                sleepStat
-            case .weightStat:
-                weightStat
-            case .macroRings:
-                if let profile = profileStore.profile {
-                    MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
-                                   targets: rangeTargets(profile: profile), size: card.size)
-                }
-            case .nextWorkout:
-                NextWorkoutCard(size: card.size)
-            case .streak:
-                StreakCard(size: card.size)
-            case .lastNightSleep:
-                LastNightSleepCard(size: card.size)
-            case .weightTrend:
-                WeightTrendCard(size: card.size) { showWeightSheet = true }
-            case .steps:
-                StepsCard(size: card.size)
-            case .quickLog:
-                QuickLogCard { showWeightSheet = true }
+            LockedHomeCard(kind: card.kind, feature: feature, width: width)
+        } else if card.kind.isCombined || !editorOn {
+            // Today's cards, drawn exactly as before (the editor off, or a parked
+            // combined card). In edit mode a card with nothing to draw gets a line.
+            if editing, cardFacts.drawsNothing(card.kind) {
+                EmptyHomeCardPlaceholder(kind: card.kind)
+            } else {
+                VStack(spacing: 16) { classicContent(card) }
             }
+        } else {
+            widgetBody(card, width: width, interactive: interactive)
+        }
+    }
+
+    // MARK: Widget content
+
+    /// Everything the widgets read, from the stores and the loaded history.
+    private func widgetInputs(now: Date = Date()) -> HomeWidgetInputs {
+        let shown = DisplayedMacros(meals: rangeMeals)
+        let targets = profileStore.profile.map(rangeTargets(profile:))
+        let events = calendarStore.eventsForDate(now)
+        let water = laterFeatures.showsWater(enabledByUser: waterShown) ? waterStore : nil
+        let latestHeart = health.today.latestHeartRate ?? health.today.restingHeartRate
+        return HomeWidgetInputs(
+            now: now, isWeek: timeframe == .week, hasProfile: profileStore.profile != nil,
+            kcal: Double(shown.kcal), protein: Double(shown.protein), carbs: Double(shown.carbs), fat: Double(shown.fat),
+            kcalGoal: targets?.kcal ?? 0, proteinGoal: targets?.protein ?? 0,
+            carbsGoal: targets?.carbs ?? 0, fatGoal: targets?.fat ?? 0,
+            dailyKcal: history.macros.map { Double($0.kcal) }, dailyProtein: history.macros.map { Double($0.protein) },
+            dailyCarbs: history.macros.map { Double($0.carbs) }, dailyFat: history.macros.map { Double($0.fat) },
+            waterGlasses: water?.glasses, waterGoal: water?.goal ?? 0,
+            dailyWater: (water?.week ?? []).map { Double($0.glasses) },
+            nextWorkout: nextWorkout(now: now),
+            todayDone: events.filter { $0.status == .completed }.count,
+            todayPlanned: events.filter { $0.status == .planned }.count,
+            fastStartedAt: fastingStore?.active?.startedAt, fastTargetMinutes: fastingStore?.active?.targetMinutes,
+            sessions: rangeSessions.filter { $0.endedAt != nil }.count, dailySessions: history.sessions,
+            streak: history.streak,
+            sleepHours: sleepHours, dailySleep: history.sleep, sleepGoalHours: Preferences().sleepGoalHours,
+            lastNightStart: history.lastNightStart, lastNightEnd: history.lastNightEnd,
+            weightKg: analyticsStore.latestWeight?.kg, weightSeries: history.weights,
+            healthConnected: health.isEnabled, steps: health.today.steps,
+            activeKcal: health.today.activeEnergyKcal, heartRate: latestHeart,
+            insight: topInsight)
+    }
+
+    private func reading(_ card: ResolvedHomeCard, now: Date = Date()) -> HomeWidgetReading {
+        HomeWidgetReading.make(card.kind, widgetInputs(now: now), options: card.options)
+    }
+
+    /// One widget: the shared widget view with the app's own actions around it.
+    @ViewBuilder
+    private func widgetBody(_ card: ResolvedHomeCard, width: HomeWidgetWidth, interactive: Bool) -> some View {
+        let shownWidth: HomeWidgetWidth = card.big ? .full : width
+        switch card.kind {
+        case .fasting:
+            // The timer moves on by itself.
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                HomeWidgetView(kind: card.kind, reading: reading(card, now: context.date), width: shownWidth, big: card.big) {
+                    if interactive { fastingButton(compact: shownWidth == .third) }
+                }
+            }
+            .task { await fastingStore?.load() }
+        case .water:
+            HomeWidgetView(kind: card.kind, reading: reading(card), width: shownWidth, big: card.big) {
+                if interactive { waterButton(compact: shownWidth == .third) }
+            }
+            .task { if let waterStore, waterStore.today == nil { await waterStore.load() } }
+        case .quickLog:
+            HomeWidgetView(kind: card.kind, reading: reading(card), width: shownWidth, big: card.big) {
+                QuickLogButtons(compact: shownWidth == .third) { showWeightSheet = true }
+                    .allowsHitTesting(interactive)
+            }
+        default:
+            let view = HomeWidgetView(kind: card.kind, reading: reading(card), width: shownWidth, big: card.big)
+            if interactive, let action = tapAction(card.kind) {
+                Button(action: action) { view }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home.widget.\(card.kind.rawValue)")
+            } else {
+                view.accessibilityIdentifier("home.widget.\(card.kind.rawValue)")
+            }
+        }
+    }
+
+    /// Where tapping a widget goes.
+    private func tapAction(_ kind: HomeCardKind) -> (() -> Void)? {
+        switch kind {
+        case .weightStat, .weightTrend:
+            return { showWeightSheet = true }
+        case .insights:
+            guard let top = analyticsStore.insights.first, let router else { return nil }
+            return { router.open(InsightDestination(top.kind)) }
+        case .steps, .activeEnergy, .heartRate:
+            guard !health.isEnabled, let router else { return nil }
+            return { router.navigate(to: .settingsHealth, in: .dashboard) }
+        default:
+            return nil
+        }
+    }
+
+    private func waterButton(compact: Bool) -> some View {
+        Button {
+            Task { await waterStore?.addGlass() }
+        } label: {
+            Label(String(localized: "homeLogWater", bundle: .module), systemImage: "plus")
+                .labelStyle(AdaptiveLabelStyle(iconOnly: compact))
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .tint(.cyan)
+        .disabled(!(waterStore?.canAdd ?? false))
+        .accessibilityIdentifier("home.water.add")
+    }
+
+    @ViewBuilder
+    private func fastingButton(compact: Bool) -> some View {
+        if let fastingStore {
+            Button {
+                Task {
+                    if fastingStore.active != nil { await fastingStore.stop() }
+                    else { await fastingStore.start(preset: fastingStore.preset) }
+                }
+            } label: {
+                Group {
+                    if fastingStore.active != nil {
+                        Label(String(localized: "fastingStop", bundle: .module), systemImage: "stop.fill")
+                    } else {
+                        Label(String(localized: "fastingStartPreset \(FastingFormat.presetLabel(fastingStore.preset))", bundle: .module),
+                              systemImage: "play.fill")
+                    }
+                }
+                .labelStyle(AdaptiveLabelStyle(iconOnly: compact))
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 30)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.orange)
+            .accessibilityIdentifier(fastingStore.active != nil ? "fasting.stop" : "fasting.start")
+        }
+    }
+
+    /// The next planned workout in the coming week, from the calendar.
+    private func nextWorkout(now: Date) -> WidgetEvent? {
+        guard areas.workouts else { return nil }
+        let cal = Calendar.wellnessGregorian
+        var upcoming: [LocalDate: [ScheduledEvent]] = [:]
+        for offset in 0..<8 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)) else { continue }
+            let workouts = calendarStore.eventsForDate(day).filter { $0.type == .workout }
+            if !workouts.isEmpty { upcoming[LocalDate(day, calendar: cal)] = workouts }
+        }
+        return WidgetSnapshotBuilder.nextEvents(upcoming, now: now, calendar: cal).first
+    }
+
+    /// Last night's hours (day) or the week's average (week), as the sleep stat shows.
+    private var sleepHours: Double? {
+        let nights = (timeframe == .week ? rangeSleep : yesterdaySleep).filter { $0.endedAt != nil }
+        guard !nights.isEmpty else { return nil }
+        let total = nights.compactMap(\.durationInHours).reduce(0, +)
+        return timeframe == .week ? total / Double(nights.count) : total
+    }
+
+    /// The top insight in words, or the "getting to know you" line.
+    private var topInsight: String? {
+        if let top = analyticsStore.insights.first {
+            return insightText(top, exerciseName: top.subjectId.flatMap { workoutStore.exercise(byId: $0)?.name })
+        }
+        if let readiness = analyticsStore.insightReadiness, readiness.isLearning {
+            return insightLearningText(readiness)
+        }
+        return nil
+    }
+
+    /// The trend lines' data and the few values the stores don't keep at hand.
+    private func loadHistory() async {
+        let cal = Calendar.wellnessGregorian
+        let now = Date()
+        let today = LocalDate(now, calendar: cal)
+        let todayStart = cal.startOfDay(for: now)
+        guard let end = cal.date(byAdding: .day, value: 1, to: todayStart),
+              let weekStart = cal.date(byAdding: .day, value: -6, to: todayStart),
+              let streakStart = cal.date(byAdding: .day, value: -120, to: todayStart) else { return }
+        let meals = await mealStore.mealsInRange(start: weekStart, end: end)
+        let sessions = await workoutStore.sessionsInRange(start: streakStart, end: end)
+        let nights = await sleepStore.entriesInRange(start: weekStart.addingTimeInterval(-86_400), end: end)
+        if let weightStore, weightStore.entries.isEmpty { await weightStore.load() }
+        let cutoff = now.addingTimeInterval(-30 * 86_400)
+        let lastNight = HomeWidgetSeries.lastNight(nights, now: now)
+        history = HomeWidgetHistory(
+            macros: HomeWidgetSeries.dailyMacros(meals, today: today, calendar: cal),
+            sessions: HomeWidgetSeries.dailySessions(sessions, today: today, calendar: cal),
+            sleep: HomeWidgetSeries.dailySleep(nights, today: today, calendar: cal),
+            streak: WidgetSnapshotBuilder.workoutStreak(sessions: sessions, today: today, calendar: cal),
+            lastNightStart: lastNight?.startedAt, lastNightEnd: lastNight?.endedAt,
+            weights: (weightStore?.entries ?? []).filter { $0.recordedAt >= cutoff }
+                .sorted { $0.recordedAt < $1.recordedAt }.map(\.kg))
+    }
+
+    /// Today's cards as Home has always drawn them (the editor off, or a parked
+    /// combined card).
+    @ViewBuilder
+    private func classicContent(_ card: ResolvedHomeCard) -> some View {
+        switch card.kind {
+        case .nutrition:
+            if let profile = profileStore.profile {
+                calorieCard(profile: profile)
+                TargetSuggestionCard(
+                    estimate: analyticsStore.energyEstimate,
+                    currentTarget: Preferences().effectiveTargets(for: profile).kcal
+                ) { refreshTick += 1 }
+                .id(refreshTick)
+            }
+        case .schedule:
+            todayEventsCard
+        case .water:
+            // Water (W3): hidden unless built in and switched on in Settings.
+            WaterCard()
+        case .fasting:
+            // Intermittent fasting (Pro, F5): hidden unless the feature is on and
+            // left on under Settings → What to show.
+            FastingCard()
+        case .quickStats:
+            quickStatsRow
+        case .health:
+            // Apple Health: today's steps, calories and heart rate, or the offer to connect.
+            HealthActivityCard(summary: health.today)
+            HealthConnectCard()
+        case .insights:
+            InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness)
+        case .macroRings:
+            if let profile = profileStore.profile {
+                MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
+                               targets: rangeTargets(profile: profile), size: .medium)
+            }
+        case .workoutsStat:
+            workoutsStat
+        case .sleepStat:
+            sleepStat
+        case .weightStat:
+            weightStat
+        default:
+            widgetBody(card, width: .full, interactive: true)
         }
     }
 
     // MARK: Edit controls
 
-    /// Reset · Add card · Done, centered (single actions: docs/UI_ALIGNMENT.md).
-    private var editBar: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                Button(role: .destructive) { confirmsReset = true } label: {
-                    Text("homeReset", bundle: .module)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("home.reset")
+    /// Edit mode's only bar: "+" (add a widget, add a page, reset) and Done.
+    private var editTopBar: some View {
+        HStack {
+            Menu {
                 Button { showsGallery = true } label: {
-                    Label(String(localized: "homeAddCard", bundle: .module), systemImage: "plus")
+                    Label(String(localized: "homeAddWidget", bundle: .module), systemImage: "plus.square.on.square")
                 }
-                .buttonStyle(.bordered)
                 .accessibilityIdentifier("home.addCard")
-                Button {
-                    dropTick += 1
-                    withAnimation { editing = false }
-                } label: {
-                    Text("homeDone", bundle: .module).bold()
+                if homeContext.customHome, layout.canAddPage {
+                    Button {
+                        let added = layout.addingPage()
+                        save(added)
+                        withAnimation { currentPage = added.pages.count - 1 }
+                    } label: {
+                        Label(String(localized: "homeAddPage", bundle: .module), systemImage: "rectangle.stack.badge.plus")
+                    }
+                    .accessibilityIdentifier("home.addPage")
                 }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("home.done")
+                Divider()
+                Button(role: .destructive) { confirmsReset = true } label: {
+                    Label(String(localized: "homeReset", bundle: .module), systemImage: "arrow.counterclockwise")
+                }
+                .accessibilityIdentifier("home.reset")
+            } label: {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 36, height: 36)
+                    .background(.regularMaterial, in: Circle())
             }
-            if homeContext.customHome, layout.canAddPage {
-                Button {
-                    let added = layout.addingPage()
-                    save(added)
-                    withAnimation { currentPage = added.pages.count - 1 }
-                } label: {
-                    Label(String(localized: "homeAddPage", bundle: .module), systemImage: "rectangle.stack.badge.plus")
-                }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("home.addPage")
-            } else if proFeatures.isLocked(.customHome) {
+            .menuOrder(.fixed)
+            .accessibilityLabel(Text("add", bundle: .module))
+            .accessibilityIdentifier("home.editAdd")
+
+            Spacer()
+
+            if proFeatures.isLocked(.customHome) {
                 ProLockedEntry(feature: .customHome) {
-                    Label(String(localized: "homeProExtras", bundle: .module), systemImage: "square.grid.2x2")
+                    Text("homeProExtras", bundle: .module).font(.caption.weight(.semibold))
                 }
                 .fixedSize()
             }
+
+            Button(action: stopEditing) {
+                Text("homeDone", bundle: .module)
+                    .font(.body.weight(.semibold))
+                    .padding(.horizontal, 16)
+                    .frame(height: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .accessibilityIdentifier("home.done")
         }
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(.bar)
     }
 
     /// The page's name, centered; in edit mode with pages (Pro) also rename / delete.
@@ -450,7 +748,7 @@ public struct DashboardScreen: View {
             : String(localized: "homePageNumber \(page.index + 1)", bundle: .module)
     }
 
-    /// No card left: one line and the "+" (an empty Home is never just blank).
+    /// No widget left: one line and the "+" (an empty Home is never just blank).
     private var emptyPage: some View {
         VStack(spacing: 12) {
             Text("homeEmptyHint", bundle: .module)
@@ -458,7 +756,7 @@ public struct DashboardScreen: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button { showsGallery = true } label: {
-                Label(String(localized: "homeAddCard", bundle: .module), systemImage: "plus")
+                Label(String(localized: "homeAddWidget", bundle: .module), systemImage: "plus")
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("home.emptyAdd")
@@ -467,7 +765,7 @@ public struct DashboardScreen: View {
         .padding(.vertical, 32)
     }
 
-    /// The page dots, and the floating + with "Edit Home" and "Add card".
+    /// The page dots, and the floating + with "Edit Home" and "Add widget".
     private var bottomControls: some View {
         VStack(spacing: 6) {
             if pages.count > 1 {
@@ -481,7 +779,7 @@ public struct DashboardScreen: View {
                     }
                     .accessibilityIdentifier("home.edit")
                     Button { showsGallery = true } label: {
-                        Label(String(localized: "homeAddCard", bundle: .module), systemImage: "plus.square.on.square")
+                        Label(String(localized: "homeAddWidget", bundle: .module), systemImage: "plus.square.on.square")
                     }
                 }
             }
@@ -508,6 +806,7 @@ public struct DashboardScreen: View {
         }
         await refreshInsights(analytics: analyticsStore, profile: profileStore.profile, workouts: workoutStore,
                               includeDeep: proFeatures.deepInsights)
+        if editorOn { await loadHistory() }
     }
 
     // MARK: - Nutrition Card
@@ -734,9 +1033,36 @@ public struct DashboardScreen: View {
     }
 }
 
-private extension Array where Element == HomeCardSize {
-    /// Small, medium, large: the order the size menu lists them in.
-    var sortedBySize: [HomeCardSize] {
-        sorted { HomeCardSize.allCases.firstIndex(of: $0)! < HomeCardSize.allCases.firstIndex(of: $1)! }
+/// The daily series behind the widgets' trend lines, loaded with the range data.
+struct HomeWidgetHistory: Equatable {
+    var macros: [DisplayedMacros] = []
+    var sessions: [Double] = []
+    var sleep: [Double] = []
+    var streak = 0
+    var lastNightStart: Date?
+    var lastNightEnd: Date?
+    var weights: [Double] = []
+}
+
+/// Identifies the widget whose settings sheet is open.
+private struct HomeSettingsTarget: Identifiable {
+    let kind: HomeCardKind
+    var id: String { kind.rawValue }
+}
+
+/// Icon and title, or the icon alone in a narrow widget (the title stays the
+/// accessibility label).
+private struct AdaptiveLabelStyle: LabelStyle {
+    let iconOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly {
+            Label(configuration).labelStyle(.iconOnly)
+        } else {
+            HStack(spacing: 4) {
+                configuration.icon
+                configuration.title.lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
     }
 }

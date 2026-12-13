@@ -53,14 +53,15 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
   body weight — centered title, site picker, chart, latest / change stats, two buttons.
   The measurements list and editor are list / form rows.
 
-- Dashboard Custom Home (F6, behind `showsHomeEditor` / Pro `proCustomHome`): every new
-  gallery card (macro rings, next workout, streak, last night, weight trend, steps, quick
-  log) is a centered summary card; the edit bar (Reset · Add card · Done), the page name,
-  the empty-Home hint and its "+" are centered single actions. Small cards sit two to a
-  row, filling in reading order (right to left in Hebrew); the "−" sits on the card's
-  leading corner (top right in Hebrew), the size menu on the trailing one. The gallery
-  sheet is a list (list rows). Home gets the floating "+" only with the editor on: "Edit
-  Home" and "Add card".
+- Dashboard Custom Home (F6, behind `showsHomeEditor` / Pro `proCustomHome`): the
+  widgets are **leading-aligned, on purpose** — they copy iOS widgets (icon and title on
+  top, value below, all from the leading edge: the right in Hebrew), so they read as
+  widgets, not summary cards. Rows fill in reading order (right to left in Hebrew). The
+  page name, the empty-Home hint and its "+" are centered single actions. Edit mode: a top
+  bar with "+" at the leading end and "סיום" at the trailing end; the "−" sits on each
+  widget's leading corner (top right in Hebrew). The gallery is a two-column grid of
+  widget previews. With the editor off, Home's cards are today's centered cards. Home gets
+  the floating "+" only with the editor on: "Edit Home" and "Add widget".
 
 ## Not changed (on purpose)
 

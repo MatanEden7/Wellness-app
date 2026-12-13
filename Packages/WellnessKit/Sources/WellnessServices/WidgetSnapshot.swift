@@ -108,7 +108,7 @@ public struct WidgetSnapshot: Codable, Sendable {
     }
 }
 
-public struct WidgetEvent: Codable, Sendable, Identifiable {
+public struct WidgetEvent: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
     public var type: String
