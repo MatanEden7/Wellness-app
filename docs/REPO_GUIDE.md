@@ -144,6 +144,14 @@ Optional (`Preferences.micronutrientsEnabled`).
 - **Last time / next weight:** `LastPerformance` finds the latest finished session with an
   exercise; the session screen shows the matching set and seeds the first set with
   double progression (+2.5 kg when every set hit the template's reps at one weight).
+- **Smart progression (W-7, Pro, off — `ReleaseScope.proSmartProgression`):**
+  `SmartProgression` (WellnessDomain, pure) updates a template's weight / reps after each
+  finished session (upper +2.5 / lower +5 kg, light lifts by reps, bodyweight / band by
+  reps then a harder variation, misses hold then −7.5%), plans deload weeks (5th week, or
+  most lifts stalled twice: ~60% of the sets) and keeps hand edits. State and history live
+  in UserDefaults (`SmartProgressionStore`, WellnessServices); `WorkoutFeatureStore
+  .applySmartProgression` / `.smartDeload` (WellnessStores) wire it; the session shows
+  `DeloadBanner` / `PlanAdjustedCard`, the template editor links `PlanChangeHistoryScreen`.
 - **Recent foods:** `RecentFoods` ranks the last 30 days' foods for the food picker, each
   with its last amount. `MealFeatureStore.copyForToday` powers "Log again today".
 

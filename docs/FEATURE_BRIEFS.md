@@ -338,7 +338,7 @@ template; I found no "swap exercise" action.
 | W-4 | **"Why this plan"** note: split, sets, progression rule in 3 plain lines | Credibility; users stick with what they understand | S |
 | W-5 | **Known split names** in Hebrew: full body, upper / lower, push / pull / legs | Gym-goers recognise them; looks professional | XS |
 | W-6 | **Programs reviewed by an Israeli certified trainer** | Marketing line ("reviewed by…"), catches mistakes, and the first trainer relationship for the B2B pilot | **me** |
-| W-7 | **Smart progression** (later): the plan updates itself from logs — weight steps, deload weeks | A **new** feature → a fair **Pro** candidate (`proSmartProgression`) | L |
+| W-7 | **Smart progression** (built, hidden — FF `proSmartProgression = false`): the plan updates itself from logs — weight steps, deload weeks, "your plan adjusted" note, per-template history | A **new** feature → a fair **Pro** candidate (`proSmartProgression`) | L |
 
 **Metric.** Share who start a first workout within 3 days; session completion rate;
 how often templates are edited (many edits = poor fit); swaps per session.
