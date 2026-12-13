@@ -16,7 +16,9 @@ public struct BackupService: Sendable {
     /// without their photo ids: progress photos never leave the device, so the file
     /// holds no photo and no pointer to one. A restore keeps the photos an entry
     /// with the same id already has on this device. Older apps ignore both keys.
-    public static let currentVersion = "1.10.0"
+    /// 1.11.0 (F6): the Custom Home layout, `preferences.home_layout` (JSON text).
+    /// Older apps ignore the key; older files simply have none (Home stays as it is).
+    public static let currentVersion = "1.11.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore

@@ -22,6 +22,7 @@ import WellnessModels
 /// `LaterFeatures`, never directly in a view:
 /// - Water tracking (`showsWaterTracking`, W3).
 /// - Nutrition-label photo (`showsLabelScan`, Q5).
+/// - Custom Home editor (`showsHomeEditor`, F6 H1/H2): edit mode and the card gallery.
 ///
 /// Paid (Pro) features — `docs/FEATURE_BRIEFS.md` "FF". Each has its own `pro…` flag:
 /// `false` = hidden (the free app as shipped), `true` = on. Once the subscription
@@ -41,6 +42,8 @@ import WellnessModels
 /// - Body measurements (`proMeasurements`, F5): waist, chest, hips, arm and thigh in
 ///   cm with optional progress photos kept on the device only, and a trend chart on
 ///   Analytics.
+/// - Custom Home extras (`proCustomHome`, F6 H3/H4): card sizes and up to three
+///   Home pages. Locked: every card medium, pages 2–3 kept but hidden.
 ///
 /// The subscription itself (`proSubscription`, §16): StoreKit 2, the paywall, the
 /// Settings → Pro row and the early-user gift. While it is `false` the app behaves
@@ -98,6 +101,15 @@ public enum ReleaseScope {
     /// Photograph a nutrition label (Q5) on the barcode "not found" / offline path:
     /// on-device text reading fills the food editor. Free; hidden until switched on.
     public static let showsLabelScan = false
+
+    /// Custom Home (F6 H1/H2, `docs/FEATURE_BRIEFS.md` §25): long-press or "Edit Home"
+    /// to reorder, remove and add cards from a gallery. Free; hidden until switched on.
+    /// `false`: Home is the fixed card list it has always been.
+    public static let showsHomeEditor = false
+
+    /// Pro: Custom Home extras (F6 H3/H4) — small / medium / large cards and up to three
+    /// Home pages. Needs `showsHomeEditor` on to be reachable.
+    public static let proCustomHome = false
     /// The Pro subscription (StoreKit 2, paywall, Settings → Pro, early-user gift).
     /// `false`: no store code runs and each `pro…` flag alone shows its feature.
     /// `true`: a Pro feature shows when its flag is on **and** the user has Pro;

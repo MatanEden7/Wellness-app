@@ -412,7 +412,7 @@ struct BackupFastingMeasurementTests {
         #expect(!text.contains("7C0D3B8E"), "photo ids never leave the device")
         #expect(!text.contains("photoIds"))
         let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(root["version"] as? String == "1.10.0")
+        #expect(root["version"] as? String == BackupService.currentVersion)
 
         let dst = try newStore().0
         try await makeService(dst).importFromJSON(data)

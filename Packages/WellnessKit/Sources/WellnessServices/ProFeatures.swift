@@ -11,6 +11,7 @@ public enum ProFeature: String, CaseIterable, Sendable, Hashable {
     case deepInsights
     case fasting
     case measurements
+    case customHome
 
     /// The feature's own `pro…` flag in `ReleaseScope`.
     public var isFlagOn: Bool {
@@ -21,6 +22,7 @@ public enum ProFeature: String, CaseIterable, Sendable, Hashable {
         case .deepInsights: ReleaseScope.proDeepInsights
         case .fasting: ReleaseScope.proFasting
         case .measurements: ReleaseScope.proMeasurements
+        case .customHome: ReleaseScope.proCustomHome
         }
     }
 
@@ -48,6 +50,8 @@ public struct ProFeatures: Equatable, Sendable {
     public var fasting: Bool
     /// Body measurements, progress photos and their chart (`ReleaseScope.proMeasurements`, F5).
     public var measurements: Bool
+    /// Custom Home sizes and pages (`ReleaseScope.proCustomHome`, F6 H3/H4).
+    public var customHome: Bool
     /// Features whose flag is on but the user has no Pro: their entry shows with a
     /// Pro badge that opens the paywall. Always empty while the subscription is off.
     public var locked: Set<ProFeature>
@@ -56,6 +60,7 @@ public struct ProFeatures: Equatable, Sendable {
         themeEditor: Bool, micronutrients: Bool,
         smartProgression: Bool = false, deepInsights: Bool = false,
         fasting: Bool = false, measurements: Bool = false,
+        customHome: Bool = false,
         locked: Set<ProFeature> = []
     ) {
         self.themeEditor = themeEditor
@@ -64,6 +69,7 @@ public struct ProFeatures: Equatable, Sendable {
         self.deepInsights = deepInsights
         self.fasting = fasting
         self.measurements = measurements
+        self.customHome = customHome
         self.locked = locked
     }
 
@@ -76,6 +82,7 @@ public struct ProFeatures: Equatable, Sendable {
             deepInsights: enabled.contains(.deepInsights),
             fasting: enabled.contains(.fasting),
             measurements: enabled.contains(.measurements),
+            customHome: enabled.contains(.customHome),
             locked: locked.subtracting(enabled)
         )
     }
@@ -107,6 +114,7 @@ public struct ProFeatures: Equatable, Sendable {
         case .deepInsights: deepInsights
         case .fasting: fasting
         case .measurements: measurements
+        case .customHome: customHome
         }
     }
 

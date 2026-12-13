@@ -19,6 +19,7 @@ enum ProFeatureCopy {
         case .deepInsights: "proFeatureDeepInsights"
         case .fasting: "proFeatureFasting"
         case .measurements: "proFeatureMeasurements"
+        case .customHome: "proFeatureCustomHome"
         }
     }
 
@@ -30,6 +31,7 @@ enum ProFeatureCopy {
         case .deepInsights: "sparkles"
         case .fasting: "timer"
         case .measurements: "ruler"
+        case .customHome: "square.grid.2x2"
         }
     }
 }

@@ -13,7 +13,7 @@ public struct EffectiveTargets: Sendable, Equatable {
 }
 
 public final class Preferences: @unchecked Sendable {
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -368,6 +368,7 @@ public final class Preferences: @unchecked Sendable {
         (waterTrackingEnabledKey, .bool), (waterGlassMlKey, .int),
         (waterGoalGlassesKey, .int), (waterWritesToHealthKey, .bool),
         (fastingShownKey, .bool), (fastingPresetKey, .string), (fastingCustomHoursKey, .int),
+        (homeLayoutKey, .string),
     ] + AppArea.allCases.map { ($0.storageKey, Kind.bool) }
 
     /// Keys `restoreAll` will accept; anything else in a backup is ignored.
