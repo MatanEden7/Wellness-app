@@ -59,7 +59,7 @@ final class ScreenshotTourTests: XCTestCase {
     static let sheets = [
         "foodEditorNew", "foodSelector", "micronutrientsDay", "setEdit", "exercisePicker",
         "exerciseEditorNew", "workoutHistory", "exerciseProgressList", "eventSchedulingNew",
-        "addSleepNew", "bodyWeightSheet", "barcodeScanner", "labelScan",
+        "addSleepNew", "bodyWeightSheet", "barcodeScanner", "labelScan", "foodSearchOnline",
     ]
 
     func testB_Pages() {

@@ -27565,6 +27565,193 @@
           }
         }
       }
+    },
+    "onlineSearchOffer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search more products online"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש מוצרים נוספים ברשת"
+          }
+        }
+      }
+    },
+    "onlineSearchPrivacyNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searches Open Food Facts. Only the search text is sent."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "החיפוש נעשה במאגר Open Food Facts. רק טקסט החיפוש נשלח."
+          }
+        }
+      }
+    },
+    "onlineSearchLoading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching online…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחפשים ברשת…"
+          }
+        }
+      }
+    },
+    "onlineSearchResultsHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Open Food Facts"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מהמאגר של Open Food Facts"
+          }
+        }
+      }
+    },
+    "onlineSearchResultsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values as listed online. Pick a product to check its values and save it as your own food."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערכים כפי שהם מופיעים ברשת. בחרו מוצר כדי לבדוק את הערכים ולשמור אותו כמזון שלכם."
+          }
+        }
+      }
+    },
+    "onlineSearchNoResults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No products with this name were found online. You can create the food yourself."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נמצאו ברשת מוצרים בשם הזה. אפשר ליצור את המזון בעצמכם."
+          }
+        }
+      }
+    },
+    "onlineSearchOffline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection, so we couldn't search online. Try again later or create the food yourself."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין חיבור לאינטרנט, ולכן לא ניתן היה לחפש ברשת. נסו שוב מאוחר יותר או צרו את המזון בעצמכם."
+          }
+        }
+      }
+    },
+    "onlineSearchRetry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ניסיון נוסף"
+          }
+        }
+      }
+    },
+    "onlineSearchCreateFood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a food"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יצירת מזון חדש"
+          }
+        }
+      }
+    },
+    "onlineSearchIncomplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values missing"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חסרים ערכים"
+          }
+        }
+      }
+    },
+    "onlineFoundIncomplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found on Open Food Facts, but some values are missing. Fill them in from the label, then save."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נמצא במאגר Open Food Facts, אבל חלק מהערכים חסרים. השלימו אותם מהתווית ושמרו."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

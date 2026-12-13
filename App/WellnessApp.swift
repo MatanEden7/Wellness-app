@@ -461,6 +461,15 @@ struct AppStores {
         return OpenFoodFactsClient()
     }
 
+    /// "Search more products online" (L10): Open Food Facts by name, only the
+    /// search text is sent. DEBUG tour / fake flags swap in a fixed answer.
+    private static var foodSearch: OnlineFoodSearch {
+        #if DEBUG
+        if DebugFoodSearch.usesFake { return OnlineFoodSearch(searcher: DebugFoodSearch.Searcher()) }
+        #endif
+        return OnlineFoodSearch(searcher: OpenFoodFactsClient())
+    }
+
     init(container: ModelContainer) {
         let store = SwiftDataStore(modelContainer: container)
         dataStore = store
@@ -469,7 +478,8 @@ struct AppStores {
         // Barcode lookup: own foods first, then Open Food Facts (only the barcode is sent).
         meals = MealFeatureStore(
             store: store, foodStore: store, templateStore: store,
-            onlineLookup: Self.barcodeLookup
+            onlineLookup: Self.barcodeLookup,
+            onlineSearch: Self.foodSearch
         )
         workouts = WorkoutFeatureStore(
             templateStore: store, sessionStore: store, exerciseStore: store

@@ -19,6 +19,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // Meals
     case foodEditorNew, foodEditorEdit, foodSelector, micronutrientsDay, micronutrientsWeek
     case barcodeScanner, foodEditorScanned, foodEditorBarcodeOffline, copyDay, copyMeal
+    // Online name search (L10): the offer, results, no results, offline, an incomplete pick
+    case foodSearchOnlineOffer, foodSearchOnlineResults, foodSearchOnlineNoResults, foodSearchOnlineOffline
+    case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
     case exerciseSwap, exerciseSwapInSession
@@ -96,6 +99,23 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             var food = Fixture.food(id: "scan", name: "", unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
             food.barcode = "7290000066318"
             return AnyView(FoodEditorSheet(draft: food, notice: .offline))
+        case .foodSearchOnlineOffer:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית"))
+        case .foodSearchOnlineResults:
+            h.onlineFoodSearch.results["חומוס"] = [
+                OnlineFoodProduct(barcode: "7290000066318", name: "חומוס צבר", brand: "צבר",
+                                  kcalPer100g: 281, proteinPer100g: 7.2, carbsPer100g: 11, fatPer100g: 23.5),
+                OnlineFoodProduct(barcode: "", name: "סלט חומוס ביתי עם הרבה מאוד תוספות וטחינה גולמית", kcalPer100g: 250),
+            ]
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "חומוס", startsOnlineSearch: true))
+        case .foodSearchOnlineNoResults:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
+        case .foodSearchOnlineOffline:
+            h.onlineFoodSearch.offline = true
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
+        case .foodEditorOnlineIncomplete:
+            let food = Fixture.food(id: "online", name: "סלט חומוס", unit: "100g", kcal: 250, protein: 0, carbs: 0, fat: 0)
+            return AnyView(FoodEditorSheet(draft: food, notice: .foundOnlineIncomplete))
         case .copyDay:
             return AnyView(CopyToDateSheet(subject: .day(Fixture.referenceDay, mealCount: 3), now: referenceNow, onCopy: { _ in }))
         case .copyMeal:

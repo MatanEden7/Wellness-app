@@ -10,6 +10,8 @@ import Vision
 enum BarcodeNotice: Equatable {
     /// Prefilled from Open Food Facts: check the values, then save.
     case foundOnline
+    /// Picked from the online name search (L10) with some of the four values missing.
+    case foundOnlineIncomplete
     /// No one knows this product: enter it once, the next scan finds it.
     case notFound
     /// The lookup got no answer.
@@ -24,7 +26,7 @@ enum BarcodeNotice: Equatable {
     /// The barcode lookup came back empty: the label photo is offered here.
     var offersLabelPhoto: Bool {
         switch self {
-        case .notFound, .offline, .labelRead, .labelNotRead: true
+        case .notFound, .offline, .labelRead, .labelNotRead, .foundOnlineIncomplete: true
         case .foundOnline, .alreadySaved: false
         }
     }
@@ -32,6 +34,7 @@ enum BarcodeNotice: Equatable {
     var text: Text {
         switch self {
         case .foundOnline: Text("barcodeFoundOnline", bundle: .module)
+        case .foundOnlineIncomplete: Text("onlineFoundIncomplete", bundle: .module)
         case .notFound: Text("barcodeNotFound", bundle: .module)
         case .offline: Text("barcodeOffline", bundle: .module)
         case .alreadySaved(let name): Text("barcodeAlreadySaved \(name)", bundle: .module)
@@ -43,6 +46,7 @@ enum BarcodeNotice: Equatable {
     var systemImage: String {
         switch self {
         case .foundOnline: "checkmark.seal"
+        case .foundOnlineIncomplete: "exclamationmark.circle"
         case .notFound: "questionmark.circle"
         case .offline: "wifi.slash"
         case .alreadySaved: "info.circle"
