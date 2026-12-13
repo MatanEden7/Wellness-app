@@ -89,6 +89,9 @@ public final class AppRouter {
     public var mealsPath: [AppRoute] = []
     public var workoutsPath: [AppRoute] = []
     public var sleepPath: [AppRoute] = []
+    /// Set by the "Weigh in" link (§25 H6); Analytics opens its weigh-in sheet and
+    /// clears it.
+    public var weighInRequested = false
 
     public init() {}
 
@@ -140,6 +143,12 @@ public final class AppRouter {
         case .analytics:
             popToRoot(tab: .dashboard)
             navigate(to: .analytics, in: .dashboard)
+        case .weighIn:
+            popToRoot(tab: .dashboard)
+            // Weight hidden (L14): Home, no dead end.
+            guard areas.bodyWeight else { select(.dashboard); return }
+            navigate(to: .analytics, in: .dashboard)
+            weighInRequested = true
         }
     }
 

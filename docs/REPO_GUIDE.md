@@ -252,6 +252,24 @@ screen off-screen in both languages (`Render/`).
   a `WidgetSnapshot` that the app writes to the App Group (`WidgetSnapshotWriter`) on
   launch, on foreground and after data changes, then reloads the timelines. Each widget
   checks the snapshot is from today and deep-links through the app's URL scheme.
+- **Custom Home on the widgets** (§25, both flags `false`): pure logic in
+  `WellnessServices/WidgetCustomHome.swift`, WidgetKit glue in `Widgets/WidgetButtons.swift`
+  and `Widgets/CustomHomeWidgets.swift`.
+  - *Buttons* (H6, free, `showsHomeEditor`): "+1 glass" / "Weigh in" on Today, "Mark done"
+    on Next Up. The extension can't reach SwiftData, so a tap is queued in the App Group
+    (`WidgetActionQueue`); `WidgetSnapshotStore.loadResolved` lays pending taps on the
+    snapshot so the widget updates at once, and the app's `WidgetActionInbox` writes them
+    into the water / calendar stores at launch and on every activation (then removes them).
+    "Weigh in" is a link to `wellness://weight/new` (Analytics opens its weigh-in sheet).
+  - *Widgets you configure* (H5, Pro, `proCustomHome`): "Today, your way"
+    (`TodayCustomWidget`, App Intent: calories / macros / water) and "My stats"
+    (`MyStatsWidget`, up to 4 of `WidgetStat`, small/medium/large). The free Today widget
+    stays a `StaticConfiguration` so nobody gets an "Edit widget" menu that does nothing.
+    **Hiding a kind**: `WidgetBundleBuilder` has no `if`, so both are always in the bundle and
+    return no `supportedFamilies` while `WidgetFeatureGate.customHome` is false — a widget
+    with no families never shows in the gallery. Pro is read from `WidgetProState`, the
+    resolved `ProFeatures` the app shares in the App Group (same rule as
+    `ProFeatures.resolved`; feature id `"customHome"`).
 - **Live Activities**: Workout (exercise, sets, rest end) and Sleep (elapsed). Started,
   updated and ended by `LiveActivityController` from the session and sleep lifecycle;
   stale ones are ended at launch.
@@ -260,6 +278,7 @@ screen off-screen in both languages (`Render/`).
   deep link. The `AppShortcutsProvider` (Siri phrases, en + he) has to live in the app
   target (`App/AppShortcuts.swift`): the system ignores a provider declared in a package.
 - **Deep links**: `wellness://tab/<tab>`, `wellness://meals/new`, `wellness://calendar`,
+  `wellness://weight/new` (weigh-in),
   parsed by `WellnessDeepLink` and routed by `AppRouter.open(url:)`.
 - **Background refresh**: `App/BackgroundRefresh.swift` (`com.matan.wellnessx123.refresh`)
   tops up notifications and widgets roughly every 12 hours.

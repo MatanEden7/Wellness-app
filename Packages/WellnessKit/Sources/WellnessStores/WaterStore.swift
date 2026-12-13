@@ -84,6 +84,33 @@ public final class WaterFeatureStore {
         return ok
     }
 
+    /// `count` glasses tapped on a widget (§25 H6), for `day` — not necessarily today,
+    /// when the app opens after midnight. Each glass goes to Apple Health at its tap
+    /// time (`times`, one per glass) when water writing is on. Returns false on a
+    /// failed save; nothing above `WaterDay.maxGlasses`.
+    @discardableResult
+    public func addGlasses(_ count: Int, on day: LocalDate, times: [Date] = []) async -> Bool {
+        guard count > 0 else { return true }
+        do {
+            let existing = try await store.waterDay(on: day)
+            let before = existing?.glasses ?? 0
+            let after = min(before + count, WaterDay.maxGlasses)
+            guard after > before else { return true }
+            let ml = existing?.glassMl ?? prefs.waterGlassMl
+            try await store.saveWaterDay(WaterDay(date: day, glasses: after, glassMl: ml, updatedAt: now()))
+            if prefs.waterWritesToHealth {
+                for at in times.prefix(after - before) { await health?.record(waterMl: ml, at: at) }
+            }
+            await load()
+            onChange?()
+            return true
+        } catch {
+            Self.log.error("save water failed: \(String(describing: error), privacy: .public)")
+            didFail = true
+            return false
+        }
+    }
+
     private func save(glasses: Int, glassMl: Int) async -> Bool {
         let day = WaterDay(date: todayDate, glasses: glasses, glassMl: glassMl, updatedAt: now())
         do {

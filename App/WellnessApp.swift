@@ -6,6 +6,7 @@ import WellnessServices
 import WellnessStores
 import WellnessUI
 import UserNotifications
+import WidgetKit
 
 @main
 struct WellnessApp: App {
@@ -101,6 +102,8 @@ final class AppEnvironment {
     let router = AppRouter()
     let setupProgress: SetupProgress
     let widgetWriter: WidgetSnapshotWriter
+    /// Widget-button taps (§25 H6) waiting in the app group, written into the stores.
+    let widgetInbox: WidgetActionInbox
     let liveActivities: LiveActivityCoordinator
     /// Pro subscription state. Inert while `ReleaseScope.proSubscription` is off.
     let pro = ProStore(client: StoreKitProClient())
@@ -132,6 +135,7 @@ final class AppEnvironment {
         self.widgetWriter = WidgetSnapshotWriter(
             profile: stores.profile, meals: stores.meals, workouts: stores.workouts,
             sleep: stores.sleep, calendar: stores.calendar, water: stores.water)
+        self.widgetInbox = WidgetActionInbox(water: stores.water, calendar: stores.calendar)
         self.liveActivities = LiveActivityCoordinator(
             workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared)
         #if DEBUG
@@ -313,6 +317,11 @@ struct AppContentView: View {
                 await environment.widgetWriter.refresh()
             }
         }
+        // The widget extension can't see `\.proFeatures`: share what this user has,
+        // so the Pro widget options (§25 H5) follow the same rule.
+        .onChange(of: proFeatures, initial: true) { _, features in
+            if WidgetProState.save(features) { WidgetCenter.shared.reloadAllTimelines() }
+        }
         .onOpenURL { url in
             environment.router.open(url: url)
         }
@@ -348,6 +357,7 @@ struct AppContentView: View {
             // Loaded: watch the stores from here on, end any Live Activity left
             // by a killed session, and put real data in the widgets (WID-1/2).
             await stores.refreshProFeatures(proFeatures, atLaunch: true)
+            await environment.widgetInbox.drain()
             environment.widgetWriter.start()
             environment.liveActivities.start()
             await environment.widgetWriter.refresh()
@@ -374,6 +384,8 @@ struct AppContentView: View {
                     await stores.calendar.rescheduleNotificationsIfChanged()
                     await stores.refreshWeeklySummary()
                     await stores.refreshProFeatures(proFeatures)
+                    // Taps on widget buttons since the last visit (§25 H6).
+                    await environment.widgetInbox.drain()
                     await environment.widgetWriter.refresh()
                 }
             case .background:

@@ -4,6 +4,17 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Custom Home on the widgets (hidden)
+
+- **Widget buttons** (§25 H6, free, `showsHomeEditor` = off): "עוד כוס" (+1 glass, only
+  while water tracking is on) and "שקילה" (opens the weigh-in) on the Today widget, a ✓
+  "Mark done" for today's next item on Next Up. Taps show on the widget at once and reach
+  the app's data the next time it opens. Respects "What to show".
+- **Widgets you configure** (§25 H5, Pro, `proCustomHome` = off): "Today, your way" — pick
+  calories / macros / water — and a new "My stats" widget (small, medium, large) with up to
+  4 stats. Not in the widget gallery while the flag is off or Pro is locked; the free
+  widgets are unchanged.
+
 ## 2026-12-13 — Fasting timer and body measurements (Pro, hidden)
 
 - **Intermittent fasting** (F5, `proFasting` = off): start / end a fast with 16:8, 18:6,

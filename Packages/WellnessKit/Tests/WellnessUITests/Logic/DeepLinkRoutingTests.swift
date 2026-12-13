@@ -33,6 +33,20 @@ struct DeepLinkRoutingTests {
         #expect(r.dashboardPath == [.analytics])
     }
 
+    @Test @MainActor func weighInOpensAnalyticsAndAsksForTheSheet() {
+        let r = AppRouter()
+        #expect(r.open(url: URL(string: "wellness://weight/new")!))
+        #expect(r.selectedTab == .dashboard && r.dashboardPath == [.analytics])
+        #expect(r.weighInRequested)
+    }
+
+    @Test @MainActor func weighInWithWeightHiddenStaysHome() {
+        let r = AppRouter()
+        r.areas = AreaChoices(hidden: [.bodyWeight])
+        r.open(.weighIn)
+        #expect(r.dashboardPath.isEmpty && !r.weighInRequested)
+    }
+
     @Test @MainActor func foreignURLsAreRejected() {
         let r = AppRouter()
         #expect(!r.open(url: URL(string: "https://example.com")!))

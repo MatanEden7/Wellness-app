@@ -86,6 +86,14 @@ public enum ReleaseScope {
     /// photos (never uploaded, never in iCloud or the backup file), Analytics chart.
     public static let proMeasurements = false
 
+    /// Pro: Custom Home extras (§25 H3–H5) — card sizes, extra Home pages, the Today
+    /// widget's "which numbers" configuration and the "My stats" widget.
+    public static let proCustomHome = false
+
+    /// Custom Home free core (§25 H1, H2, H6) — Home edit mode, the card gallery and
+    /// the interactive widget buttons (+1 glass, Weigh in, Mark done). Free.
+    public static let showsHomeEditor = false
+
     /// Water tracking (W3): glasses per day vs. a goal, a Dashboard tile, water in
     /// the Today widget, optional Apple Health write. Free; hidden until switched on.
     public static let showsWaterTracking = false

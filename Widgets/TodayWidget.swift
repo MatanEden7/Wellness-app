@@ -4,18 +4,16 @@ import WellnessServices
 
 struct TodayProvider: TimelineProvider {
     func placeholder(in context: Context) -> TodayEntry {
-        TodayEntry(date: .now, snapshot: nil)
+        TodayEntry(date: .now, snapshot: nil, actions: .none)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
-        completion(TodayEntry(date: .now, snapshot: WidgetSnapshotStore.loadResolved(at: .now)))
+        completion(TodayEntry.at(.now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
         // One entry now and one at midnight, so "today" rolls to zero on time.
-        let entries = WidgetSnapshotStore.timelineDates().map {
-            TodayEntry(date: $0, snapshot: WidgetSnapshotStore.loadResolved(at: $0))
-        }
+        let entries = WidgetSnapshotStore.timelineDates().map(TodayEntry.at)
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
         completion(Timeline(entries: entries, policy: .after(nextUpdate)))
     }
@@ -24,6 +22,14 @@ struct TodayProvider: TimelineProvider {
 struct TodayEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot?
+    /// The buttons (§25 H6); `.none` while `ReleaseScope.showsHomeEditor` is off.
+    let actions: WidgetQuickActions
+
+    static func at(_ date: Date) -> TodayEntry {
+        let snapshot = WidgetSnapshotStore.loadResolved(at: date)
+        return TodayEntry(date: date, snapshot: snapshot,
+                          actions: WidgetQuickActions.resolve(snapshot: snapshot, at: date))
+    }
 }
 
 struct TodayWidget: Widget {
@@ -43,12 +49,16 @@ struct TodayWidget: Widget {
 
 struct TodayWidgetView: View {
     let entry: TodayEntry
+    /// Which numbers to show (§25 H5, Pro); `.all` = the widget as it has always been.
+    var options: TodayWidgetOptions = .all
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
         if let snapshot = entry.snapshot {
             VStack(alignment: .leading, spacing: 8) {
                 // Meals hidden in the app (L14): no calorie or macro lines.
                 if snapshot.shows(.meals) {
+                if options.calories {
                 HStack {
                     ProgressRing(progress: snapshot.kcalProgress, color: .green, size: 44)
                         .overlay {
@@ -63,13 +73,16 @@ struct TodayWidgetView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                }
+                if options.macros {
                 HStack(spacing: 8) {
                     MacroChip(label: "P", grams: Int(snapshot.todayProtein), color: .blue)
                     MacroChip(label: "C", grams: Int(snapshot.todayCarbs), color: .orange)
                     MacroChip(label: "F", grams: Int(snapshot.todayFat), color: .yellow)
                 }
                 }
-                if snapshot.showsWater {
+                }
+                if snapshot.showsWater && options.water {
                     HStack(spacing: 4) {
                         Image(systemName: "drop.fill")
                             .font(.system(size: 10))
@@ -79,13 +92,41 @@ struct TodayWidgetView: View {
                             .foregroundStyle(.secondary)
                         ProgressView(value: snapshot.waterProgress)
                             .tint(.cyan)
+                        // Small: a compact "+" in the water line (§25 H6).
+                        if entry.actions.addWater && family == .systemSmall {
+                            Button(intent: AddWaterGlassIntent()) {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.system(size: 16))
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.cyan)
+                            .accessibilityLabel(Text("Add a glass of water"))
+                        }
                     }
                 }
+                buttons
             }
         } else {
             Text("Open the app to start tracking")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension TodayWidgetView {
+    /// "+1 glass" and "Weigh in" (§25 H6), medium and up. A small widget has its
+    /// "+" in the water line and no "Weigh in" (links need a medium widget).
+    @ViewBuilder
+    var buttons: some View {
+        let roomy = family != .systemSmall
+        let water = roomy && entry.actions.addWater && options.water
+        let weigh = roomy && entry.actions.weighIn
+        if water || weigh {
+            HStack(spacing: 6) {
+                if water { AddWaterButton() }
+                if weigh { WeighInLink() }
+            }
         }
     }
 }
