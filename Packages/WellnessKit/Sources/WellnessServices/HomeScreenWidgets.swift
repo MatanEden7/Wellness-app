@@ -23,6 +23,8 @@ public enum HomeScreenWidgetKind: String, CaseIterable, Sendable, Codable {
     case weightTrend
     case steps, activeEnergy, heartRate
     case insights, quickLog
+    /// The combined "Calories & macros" card (§25), medium and large only.
+    case nutrition
 
     /// The WidgetKit kind string.
     public var widgetKind: String { "Home.\(rawValue)" }
@@ -109,7 +111,8 @@ public enum HomeScreenWidgetGate {
     ) -> [HomeWidgetFamily] {
         guard enabled else { return [] }
         if let pro = kind.proFeature, !flagOn(pro) { return [] }
-        var result: [HomeWidgetFamily] = [.small, .medium]
+        // The combined nutrition card needs the width: medium and large.
+        var result: [HomeWidgetFamily] = kind == .nutrition ? [.medium] : [.small, .medium]
         if !HomeScreenWidgetKind.largeIsPro
             || Self.unlocked(.customHome, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn) {
             result.append(.large)
@@ -127,6 +130,8 @@ public enum HomeScreenWidgetContent: Equatable, Sendable {
     case reading(HomeWidgetReading)
     /// The quick-log buttons that apply now.
     case quickLog(HomeWidgetQuickLog)
+    /// The combined nutrition card's four readings (calories and macros).
+    case nutrition(HomeNutritionReading)
     /// The widget's area or feature is off for this user (it stays placed but says so).
     case hidden
     /// Needs Pro the user doesn't have.
@@ -190,6 +195,8 @@ public extension HomeScreenWidgetKind {
                 weight: s.shows(.bodyWeight),
                 fast: s.fasting != nil && has(.fasting))
             return log.isEmpty ? .hidden : .quickLog(log)
+        case .nutrition:
+            return .nutrition(HomeNutritionReading.make(HomeWidgetInputs(snapshot: s, now: now, calendar: calendar)))
         default:
             let options = effectiveOptions(
                 options, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
@@ -201,7 +208,7 @@ public extension HomeScreenWidgetKind {
     /// The deep link a tap on the widget opens.
     var deepLink: WellnessDeepLink {
         switch self {
-        case .calories, .protein, .carbs, .fat: .meals
+        case .calories, .protein, .carbs, .fat, .nutrition: .meals
         case .water, .steps, .activeEnergy, .heartRate, .quickLog, .fastTimer: .dashboard
         case .sleep, .lastNight: .sleep
         case .weight, .weightTrend, .insights: .analytics

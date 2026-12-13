@@ -605,6 +605,8 @@ preview shows that kind. Rules as built:
   (no unlock needed), "Log a meal" (opens the app), "Start or stop fast" (Pro fasting).
   Compiled in with `WELLNESS_CONTROLS` / `WELLNESS_FAST_CONTROL` on the widget target —
   **turn those on with `showsHomeEditor` / `proFasting`** (a test fails if they drift).
+- "קלוריות ומאקרו" (combined nutrition) Home Screen widget, medium and large, drawn with
+  the shared `HomeNutritionWidgetView`; large adds macro goals and the week's trend.
 - Smart Stack: the fast timer rises while a fast runs, next workout an hour before it,
   water from 13:00–21:00 while under the goal.
 - A running fast ticks live (system timer), on the Home Screen and the Lock Screen.

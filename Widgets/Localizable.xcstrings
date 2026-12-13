@@ -1973,6 +1973,38 @@
           }
         }
       }
+    },
+    "Calories & macros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories & macros"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קלוריות ומאקרו"
+          }
+        }
+      }
+    },
+    "Today's calories with protein, carbs and fat — and the week's trend in large.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's calories with protein, carbs and fat — and the week's trend in large."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקלוריות של היום עם חלבון, פחמימות ושומן — ובגודל הגדול גם מגמת השבוע."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

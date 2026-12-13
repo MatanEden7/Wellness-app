@@ -43,6 +43,7 @@ enum ActiveEnergyKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .ac
 enum HeartRateKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .heartRate } }
 enum InsightsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .insights } }
 enum QuickLogKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .quickLog } }
+enum NutritionKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .nutrition } }
 
 // MARK: - Families
 
@@ -224,7 +225,9 @@ struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent
 /// The families a kind offers: per `HomeScreenWidgetGate`, or all of them for previews.
 func homeKindFamilies(_ kind: HomeScreenWidgetKind, allFamilies: Bool) -> [WidgetFamily] {
     let all: [HomeWidgetFamily] = allFamilies
-        ? HomeWidgetFamily.allCases.filter { !$0.isLockScreen || kind.onLockScreen }
+        ? HomeWidgetFamily.allCases.filter {
+            kind == .nutrition ? ($0 == .medium || $0 == .large) : (!$0.isLockScreen || kind.onLockScreen)
+        }
         : HomeScreenWidgetGate.families(kind, unlocked: WidgetProState.load())
     return all.map(\.widgetFamily)
 }
@@ -288,6 +291,7 @@ extension HomeScreenWidgetKind {
         case .heartRate: "Heart rate"
         case .insights: "Insights"
         case .quickLog: "Quick log"
+        case .nutrition: "Calories & macros"
         }
     }
 
@@ -313,6 +317,7 @@ extension HomeScreenWidgetKind {
         case .heartRate: "Your latest heart rate from Apple Health."
         case .insights: "Your top insight from the last weeks."
         case .quickLog: "Log water, a meal, your weight or a fast in one tap."
+        case .nutrition: "Today's calories with protein, carbs and fat — and the week's trend in large."
         }
     }
 
@@ -381,6 +386,8 @@ struct HomeKindSystemView: View {
                             .minimumScaleFactor(0.7)
                     }
                 }
+            case .nutrition(let nutrition):
+                HomeNutritionWidgetView(reading: nutrition, big: big)
             case .quickLog(let log):
                 HomeWidgetView(kind: .quickLog, reading: HomeWidgetReading(), width: width, big: big) {
                     QuickLogButtons(log: log, family: family)
@@ -685,7 +692,7 @@ struct HomeKindRectangular: View {
             Text("Part of Pro").font(.caption).lineLimit(1)
         case .hidden:
             Text("Turned off in What to show").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
-        case .quickLog, .noSnapshot:
+        case .quickLog, .nutrition, .noSnapshot:
             Text("Open the app to get started").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
         }
     }
@@ -775,6 +782,14 @@ private func previewEntry(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
 #Preview("Fasting · medium", as: .systemMedium) {
     HomeKindWidget<FastTimerKind>(allFamilies: true)
 } timeline: { previewEntry(.fastTimer) }
+
+#Preview("Calories & macros · medium", as: .systemMedium) {
+    HomeKindWidget<NutritionKind>(allFamilies: true)
+} timeline: { previewEntry(.nutrition) }
+
+#Preview("Calories & macros · large", as: .systemLarge) {
+    HomeKindWidget<NutritionKind>(allFamilies: true)
+} timeline: { previewEntry(.nutrition) }
 
 #Preview("Quick log · medium", as: .systemMedium) {
     HomeKindWidget<QuickLogKind>(allFamilies: true)

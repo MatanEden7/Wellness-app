@@ -179,7 +179,7 @@ struct HomeScreenContentTests {
     @Test("one Home Screen kind per single-metric Home widget, same ids")
     func kindsMirrorHome() {
         let single = Set(HomeCardKind.allCases.filter { !$0.isCombined })
-        #expect(Set(HomeScreenWidgetKind.allCases.map(\.homeCard)) == single)
+        #expect(Set(HomeScreenWidgetKind.allCases.map(\.homeCard)) == single.union([.nutrition]))
         for kind in HomeScreenWidgetKind.allCases {
             #expect(HomeCardKind(rawValue: kind.rawValue) == kind.homeCard, "\(kind)")
         }
@@ -196,7 +196,7 @@ struct HomeScreenContentTests {
     @Test("the reading is exactly the in-app widget's, from the same inputs")
     func sameAsInApp() {
         let s = full()
-        for kind in HomeScreenWidgetKind.allCases where kind != .quickLog {
+        for kind in HomeScreenWidgetKind.allCases where kind != .quickLog && kind != .nutrition {
             let inApp = HomeWidgetReading.make(kind.homeCard, HomeWidgetInputs(snapshot: s, now: now))
             #expect(content(kind, s) == .reading(inApp), "\(kind)")
         }
@@ -580,5 +580,34 @@ struct WidgetControlsTests {
                 "turn WELLNESS_CONTROLS on / off in the widget extension's build settings with showsHomeEditor")
         #expect(project.contains("WELLNESS_FAST_CONTROL") == WidgetControlsGate.fastControl,
                 "turn WELLNESS_FAST_CONTROL on / off with showsHomeEditor && proFasting")
+    }
+}
+
+@Suite("Home Screen widgets: combined nutrition")
+struct HomeScreenNutritionTests {
+    private let on: (ProFeature) -> Bool = { _ in true }
+
+    @Test("the four readings are the in-app combined card's")
+    func sameAsInApp() {
+        let s = full()
+        let content = HomeScreenWidgetKind.nutrition.content(
+            snapshot: s, family: .medium, at: now, unlocked: [], subscriptionEnabled: true, flagOn: on)
+        #expect(content == .nutrition(HomeNutritionReading.make(HomeWidgetInputs(snapshot: s, now: now))))
+        #expect(content.reading == nil)
+    }
+
+    @Test("medium and large only, never the Lock Screen")
+    func families() {
+        #expect(HomeScreenWidgetGate.families(.nutrition, enabled: true, unlocked: [], subscriptionEnabled: true,
+                                              flagOn: on) == [.medium, .large])
+        #expect(HomeScreenWidgetKind.nutrition.deepLink == .meals)
+        #expect(!HomeScreenWidgetKind.nutrition.hasSettings)
+    }
+
+    @Test("meals turned off hides it")
+    func hidden() {
+        let content = HomeScreenWidgetKind.nutrition.content(
+            snapshot: full(hidden: [.meals]), family: .medium, at: now, unlocked: [], subscriptionEnabled: true, flagOn: on)
+        #expect(content == .hidden)
     }
 }

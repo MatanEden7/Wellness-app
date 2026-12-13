@@ -19,6 +19,7 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- **Calories & macros** Home Screen widget (medium, large), the combined nutrition card.
 - **Controls** for Control Center, the Lock Screen and the Action button: +1 glass of
   water, log a meal, start/stop fast (hidden until the Home editor ships).
 - **Smart Stack**: the fast timer, next workout and water widgets rise when they matter.
