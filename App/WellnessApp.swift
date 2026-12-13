@@ -220,6 +220,22 @@ struct AppContentView: View {
 
     private var stores: AppStores { environment.stores }
 
+    /// The Pro features this user sees; DEBUG `--all-features` unlocks every one.
+    private var proFeatures: ProFeatures {
+        #if DEBUG
+        if UITestSupport.allFeatures { return .allOn }
+        #endif
+        return environment.pro.features
+    }
+
+    /// The free features built ahead; DEBUG `--all-features` shows them all.
+    private var laterFeatures: LaterFeatures {
+        #if DEBUG
+        if UITestSupport.allFeatures { return .allOn }
+        #endif
+        return .current
+    }
+
     var body: some View {
         ZStack {
             RootView()
@@ -235,7 +251,8 @@ struct AppContentView: View {
                 .environment(environment.router)
                 .environment(\.contentRegenerator, environment.regenerator)
                 .environment(environment.pro)
-                .environment(\.proFeatures, environment.pro.features)
+                .environment(\.proFeatures, proFeatures)
+                .environment(\.laterFeatures, laterFeatures)
                 #if DEBUG
                 .environment(environment.demoSeeder)
                 #endif
@@ -257,7 +274,8 @@ struct AppContentView: View {
                 .environment(stores.water)
                 .environment(environment.router)
                 .environment(environment.pro)
-                .environment(\.proFeatures, environment.pro.features)
+                .environment(\.proFeatures, proFeatures)
+                .environment(\.laterFeatures, laterFeatures)
         }
         #endif
         // Widget taps: wellness://tab/meals, wellness://calendar ...

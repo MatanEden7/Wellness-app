@@ -55,6 +55,16 @@ enum UITestSupport {
         return args[i + 1]
     }
 
+    /// `--all-features`: every feature built ahead switched on — all Pro features
+    /// unlocked and the free ones (water, label photo) shown — for manual testing.
+    /// DEBUG only; the shipped flags in `ReleaseScope` stay as they are. Sticks across
+    /// relaunches through the `debugAllFeatures` default
+    /// (`xcrun simctl spawn <device> defaults write <bundle> debugAllFeatures -bool YES`).
+    static var allFeatures: Bool {
+        ProcessInfo.processInfo.arguments.contains("--all-features")
+            || UserDefaults.standard.bool(forKey: "debugAllFeatures")
+    }
+
     static var shouldSeedMinimal: Bool {
         ProcessInfo.processInfo.arguments.contains(Argument.seedMinimal)
     }
