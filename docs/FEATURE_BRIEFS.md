@@ -594,8 +594,14 @@ preview shows that kind. Rules as built:
 - Kind ids (`Home.<id>`) are stable: renaming one blanks placed widgets.
 - The numbers are the in-app widget's own reading from the snapshot (one test checks every
   kind against `HomeWidgetReading.make`); the insight is worded by the app, in its language.
-- Per-widget settings (Pro: show what's left, hide the trend) aren't on the Home Screen yet:
-  that needs an App Intent configuration per kind.
+- Per-widget settings (Pro): widgets that have them in the app get an iOS edit menu —
+  "show what's left" (calories, macros, water) and "hide the trend" (those plus workouts,
+  sleep, weight). Applied only while Pro Custom Home is unlocked, as in the app; without
+  it the menu is there but the widget draws the defaults (iOS can't hide an edit menu per
+  user).
+- A running fast ticks live (system timer), on the Home Screen and the Lock Screen.
+- Lock Screen forms are the shared `HomeWidgetAccessoryView`; values hide on a locked phone
+  when the user asks iOS to (privacy-sensitive).
 
 ## Dropped
 

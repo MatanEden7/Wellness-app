@@ -311,7 +311,14 @@ screen off-screen in both languages (`Render/`).
     snapshot carries Health (steps, active energy, heart rate), last night, sleep goal,
     weight + 30-day trend, next / today's workouts, today's plan, fasting and the top insight
     (worded by the app through `widgetTopInsight`); the writer watches Health, body weight
-    and fasting too. Start / stop fast is a queued
+    and fasting too. Kinds with settings use `HomeKindSettingsWidget` (App Intent edit menu:
+    `HomeGoalWidgetSettings` / `HomeTrendWidgetSettings`, applied through
+    `effectiveOptions` only with Pro Custom Home). Lock Screen = `HomeWidgetAccessoryView`;
+    a running fast is drawn live (`LiveFastView`, `Text(.timer)`). Timelines read the
+    snapshot once (`WidgetSnapshotStore.loadResolved(at: [Date])`) and hold a handful of
+    entries.
+  - *Tap queue*: one App Group defaults key per tap (`widget_action.<id>`), so the
+    extension appending and the app removing never rewrite each other's list. Start / stop fast is a queued
     widget tap like water (`.startFast` / `.stopFast`, written by `WidgetActionInbox`
     through `FastingFeatureStore`). The old Lock Screen calorie and streak widgets leave the
     gallery once these show (placed ones keep working).

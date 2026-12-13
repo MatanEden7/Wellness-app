@@ -594,49 +594,35 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
     return start...start.addingTimeInterval(minutes * 60)
 }
 
+/// The shared Lock Screen form (`HomeWidgetAccessoryView`, WellnessWidgetsUI) for a
+/// reading, with the WidgetKit-only touches: accent in tinted mode, hidden values on a
+/// locked phone when the user asks iOS to. A running fast stays live (`.timer`), and a
+/// placed widget's own states (off, Pro, no data yet) are drawn here.
+@MainActor
+private func sharedAccessory(_ entry: HomeKindEntry, _ style: HomeWidgetAccessoryStyle) -> AnyView? {
+    guard let reading = entry.content.reading, !reading.isRunningFast else { return nil }
+    return AnyView(HomeWidgetAccessoryView(kind: entry.kind.homeCard, reading: reading, style: style)
+        .widgetAccentable()
+        .privacySensitive())
+}
+
 struct HomeKindCircular: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        if let reading = entry.content.reading, reading.empty == nil {
-            if reading.isRunningFast, let range = fastRange(reading) {
-                ProgressView(timerInterval: range, countsDown: false) {
-                    Image(systemName: entry.kind.icon)
-                }
-                .progressViewStyle(.circular)
-                .widgetAccentable()
-            } else if entry.kind == .nextWorkout, let date = reading.date {
-                badge {
-                    Text(date, format: .dateTime.hour().minute())
-                        .font(.caption2.bold())
-                }
-            } else if let progress = reading.progress {
-                Gauge(value: progress) {
-                    Image(systemName: entry.kind.icon)
-                } currentValueLabel: {
-                    Text(reading.valueText).minimumScaleFactor(0.5).privacySensitive()
-                }
-                .gaugeStyle(.accessoryCircularCapacity)
-                .widgetAccentable()
-            } else {
-                badge { Text(reading.valueText).font(.headline) }
+        if let shared = sharedAccessory(entry, .circular) {
+            shared
+        } else if let reading = entry.content.reading, let range = fastRange(reading) {
+            ProgressView(timerInterval: range, countsDown: false) {
+                Image(systemName: entry.kind.icon)
             }
+            .progressViewStyle(.circular)
+            .widgetAccentable()
         } else {
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: entry.kind.icon).widgetAccentable()
+                Image(systemName: stateIcon(entry.content) ?? entry.kind.icon).widgetAccentable()
             }
-        }
-    }
-
-    private func badge(@ViewBuilder _ value: () -> some View) -> some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: 0) {
-                Image(systemName: entry.kind.icon).font(.caption).widgetAccentable()
-                value().minimumScaleFactor(0.5).lineLimit(1)
-            }
-            .padding(4)
         }
     }
 }
@@ -645,38 +631,35 @@ struct HomeKindRectangular: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label {
-                Text(entry.kind.galleryName)
-            } icon: {
-                Image(systemName: entry.kind.icon)
+        if let shared = sharedAccessory(entry, .rectangular) {
+            shared
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                Label {
+                    Text(entry.kind.galleryName)
+                } icon: {
+                    Image(systemName: entry.kind.icon)
+                }
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .widgetAccentable()
+                content
             }
-            .font(.caption.bold())
-            .lineLimit(1)
-            .widgetAccentable()
-            // Health numbers on a locked phone: hidden when the user asks iOS to hide them.
-            content.privacySensitive()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private var content: some View {
         switch entry.content {
         case .reading(let reading):
-            if let empty = reading.empty {
-                Text(HomeWidgetCopy.emptyMessage(empty)).font(.caption).lineLimit(2).minimumScaleFactor(0.7)
-            } else if reading.isRunningFast, let range = fastRange(reading) {
-                Text(range.lowerBound, style: .timer).font(.headline).monospacedDigit().lineLimit(1)
+            if let range = fastRange(reading) {
+                Text(range.lowerBound, style: .timer)
+                    .font(.system(.title3, design: .rounded).bold())
+                    .monospacedDigit()
+                    .lineLimit(1)
                 ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            } else if let text = reading.text {
-                Text(text).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
-                if let date = reading.date {
-                    Text(date, format: .dateTime.weekday(.abbreviated).hour().minute()).font(.caption).lineLimit(1)
-                }
-            } else {
-                Text(reading.valueWithUnit).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
-                if let progress = reading.progress { ProgressView(value: progress).widgetAccentable() }
+                    .widgetAccentable()
             }
         case .locked:
             Text("Part of Pro").font(.caption).lineLimit(1)
@@ -692,21 +675,27 @@ struct HomeKindInline: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        if let reading = entry.content.reading, reading.empty == nil {
-            if reading.isRunningFast, let start = reading.date {
-                Label { Text(start, style: .timer) } icon: { Image(systemName: entry.kind.icon) }
-            } else if let text = reading.text {
-                // Inline is one short line beside the date: time first, the name cut short.
-                Label {
-                    Text(reading.date.map { "\($0.formatted(date: .omitted, time: .shortened)) \(text.prefix(14))" }
-                         ?? String(text.prefix(20)))
-                } icon: { Image(systemName: entry.kind.icon) }
-            } else {
-                Label { Text(reading.valueWithUnit) } icon: { Image(systemName: entry.kind.icon) }
-            }
+        if let reading = entry.content.reading, entry.kind == .nextWorkout, reading.empty == nil,
+           let text = reading.text, let date = reading.date {
+            // Inline is one short line beside the date: time first, the name cut short.
+            Label {
+                Text("\(date.formatted(date: .omitted, time: .shortened)) \(text.prefix(14))")
+            } icon: { Image(systemName: entry.kind.icon) }
+        } else if let shared = sharedAccessory(entry, .inline) {
+            shared
+        } else if let reading = entry.content.reading, let start = reading.date, reading.isRunningFast {
+            Label { Text(start, style: .timer) } icon: { Image(systemName: entry.kind.icon) }
         } else {
-            Label { Text(entry.kind.galleryName) } icon: { Image(systemName: entry.kind.icon) }
+            Label { Text(entry.kind.galleryName) } icon: { Image(systemName: stateIcon(entry.content) ?? entry.kind.icon) }
         }
+    }
+}
+
+private func stateIcon(_ content: HomeScreenWidgetContent) -> String? {
+    switch content {
+    case .locked: "lock.fill"
+    case .hidden: "eye.slash"
+    default: nil
     }
 }
 
