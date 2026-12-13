@@ -281,8 +281,35 @@ Things to confirm before pasting (**me** or a device check):
 - If the Pro subscription is ever switched on, add IAP review steps (and a sandbox
   note) to this block.
 
-## Screenshots
+## Screenshots — plan (L4)
 
-6.9" set (1320 × 2868), Hebrew, from the screenshot tour on an iPhone Pro Max
-simulator: dashboard, meals, workout session, calendar, analytics, sleep. Claude makes
-them on request.
+6.9" set (1320 × 2868), Hebrew, from the DEBUG screenshot tour
+(`UITests/ScreenshotTourTests`: `--reset-state --demo-seed`, then `--tour <name>`) on
+an iPhone Pro Max simulator. Apple shows the first 3 in search results, so they carry
+the pitch: plan → food → training. Captions go on top of each shot (≤ 6 words).
+
+| # | `--tour` name | Screen | Caption (Hebrew) |
+|---|---|---|---|
+| 1 | `dashboard` | Home: today's target, macros, workout, sleep | התזונה, האימונים והשינה – במקום אחד |
+| 2 | `mealEdit` | A logged meal with foods and macros | יומן אכילה בעברית, בהקשה |
+| 3 | `foodSelector` | Food picker with "סריקת ברקוד" on top | סורקים ברקוד ומוסיפים |
+| 4 | `workoutSession` | A workout with sets, last time, swap button | רושמים סטים, רואים התקדמות |
+| 5 | `workoutTemplateEdit` | A generated plan (split name, exercises) | תוכנית אימונים לפי הציוד שלכם |
+| 6 | `analytics` | Insights card + charts | תובנות וגרפים לאורך זמן |
+| 7 | `sleep` | Last night, 7-night average | שינה ומשקל, בלי מאמץ |
+| 8 | `settingsNotifications` (the `-scrolled` shot, Shabbat section) | Reminders + Shabbat mode | מצב שבת: בלי תזכורות |
+
+Reserve: `calendar` (week view) — "כל השבוע במבט אחד" — if one of 6–8 looks weak.
+
+Notes:
+- All captions are 3–5 words.
+- 7 says "ומשקל": check the `sleep` shot shows body weight; if not, use
+  "השינה שלכם, לילה אחרי לילה".
+- Not in the tour, and the strongest first shot would be the onboarding
+  "your plan is ready" summary — needs a `--tour` entry (code, out of scope here).
+- No shot of anything behind an off flag (`labelScan`, `micronutrientsDay`,
+  `settingsAdvancedTheme`) and none from `--all-features` runs.
+- `barcodeScanner` is skipped: the simulator has no camera, so it shows the
+  type-the-number fallback.
+- Use the demo seed's Hebrew content; check RTL and that no English slips in.
+- Captions and the frame design (background colour, font) are **me** to approve.
