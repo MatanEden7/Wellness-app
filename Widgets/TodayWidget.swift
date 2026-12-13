@@ -55,6 +55,7 @@ struct TodayWidgetView: View {
 
     var body: some View {
         if let snapshot = entry.snapshot {
+            HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 8) {
                 // Meals hidden in the app (L14): no calorie or macro lines.
                 if snapshot.shows(.meals) {
@@ -104,7 +105,8 @@ struct TodayWidgetView: View {
                         }
                     }
                 }
-                buttons
+            }
+            buttons
             }
         } else {
             Text("Open the app to start tracking")
@@ -115,18 +117,21 @@ struct TodayWidgetView: View {
 }
 
 extension TodayWidgetView {
-    /// "+1 glass" and "Weigh in" (§25 H6), medium and up. A small widget has its
-    /// "+" in the water line and no "Weigh in" (links need a medium widget).
+    /// "+1 glass" and "Weigh in" (§25 H6), medium and up, in a column at the trailing
+    /// edge (the left in Hebrew) so the numbers keep their height. A small widget has
+    /// its "+" in the water line and no "Weigh in" (links need a medium widget).
     @ViewBuilder
     var buttons: some View {
         let roomy = family != .systemSmall
-        let water = roomy && entry.actions.addWater && options.water
+        let water = roomy && entry.actions.addWater && options.water && entry.snapshot?.showsWater == true
         let weigh = roomy && entry.actions.weighIn
         if water || weigh {
-            HStack(spacing: 6) {
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 6) {
                 if water { AddWaterButton() }
                 if weigh { WeighInLink() }
             }
+            .fixedSize()
         }
     }
 }

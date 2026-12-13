@@ -130,6 +130,32 @@ struct WidgetActionQueueTests {
         #expect(WidgetSnapshotStore.load(defaults: d)?.waterGlasses == 2)   // the saved one is untouched
     }
 
+    @Test func theMidnightEntryDropsTodaysPendingGlasses() {
+        let d = TestDefaults.make()
+        WidgetSnapshotStore.save(snapshot(water: 2), defaults: d)
+        WidgetActionQueue(defaults: d).append(.addWater(at: now))
+        let midnight = WidgetSnapshotStore.timelineDates(from: now)[1]
+        #expect(WidgetSnapshotStore.loadResolved(at: midnight, defaults: d)?.waterGlasses == 0)
+    }
+
+    @Test func afterMarkDoneTheNextItemOfTodayIsOffered() throws {
+        let d = TestDefaults.make()
+        let lunch = event("lunch", at(2026, 9, 30, 13)), dinner = event("dinner", at(2026, 9, 30, 19))
+        WidgetSnapshotStore.save(snapshot(events: [lunch, dinner]), defaults: d)
+        #expect(WidgetIntentHandler.markDone(widgetEventId: lunch.id, defaults: d, at: now, enabled: true))
+        let shown = WidgetSnapshotStore.loadResolved(at: now, defaults: d)
+        #expect(shown?.nextEvents.map(\.id) == [dinner.id])
+        #expect(WidgetQuickActions.resolve(snapshot: shown, at: now, enabled: true).markDoneEventId == dinner.id)
+    }
+
+    @Test func plusOneGlassStopsOfferingItselfAtTheCapIncludingPendingTaps() {
+        let d = TestDefaults.make()
+        WidgetSnapshotStore.save(snapshot(water: WaterDay.maxGlasses - 1), defaults: d)
+        #expect(WidgetIntentHandler.addWater(defaults: d, at: now, enabled: true))
+        #expect(!WidgetIntentHandler.addWater(defaults: d, at: now, enabled: true))
+        #expect(WidgetActionQueue(defaults: d).pending().count == 1)
+    }
+
     @Test func deleteAllMyDataForgetsPendingTaps() {
         let widgets = TestDefaults.make()
         WidgetActionQueue(defaults: widgets).append(.addWater(at: now))
