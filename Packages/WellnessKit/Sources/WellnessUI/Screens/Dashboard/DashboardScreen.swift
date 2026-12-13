@@ -59,6 +59,9 @@ public struct DashboardScreen: View {
 
                 todayEventsCard
 
+                // Water (W3): hidden unless built in and switched on in Settings.
+                WaterCard()
+
                 HStack(spacing: 12) {
                     quickStatCard(
                         value: workoutCountText,

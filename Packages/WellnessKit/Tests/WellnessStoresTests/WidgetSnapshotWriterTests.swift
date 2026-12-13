@@ -50,6 +50,35 @@ struct WidgetSnapshotWriterTests {
         #expect(rec.reloads == 1)
     }
 
+    @Test func waterShowsOnlyWithTheFlagAndTheUserSwitch() async throws {
+        let h = try StoreHarness(now: now)
+        try await h.data.saveProfile(profile)
+        await h.profile.load()
+        await h.water.addGlass()
+        await h.water.addGlass()
+        let rec = Recorder()
+        func writer(_ features: LaterFeatures) -> WidgetSnapshotWriter {
+            WidgetSnapshotWriter(
+                profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
+                preferences: h.waterPrefs, water: h.water, laterFeatures: features,
+                now: h.clock.read, save: { rec.saved.append($0) }, reload: {})
+        }
+
+        await writer(.allOn).refresh()
+        #expect(rec.saved.last?.showsWater == false)      // user switch off
+
+        h.waterPrefs.waterTrackingEnabled = true
+        await writer(LaterFeatures(waterTracking: false, labelScan: false)).refresh()
+        #expect(rec.saved.last?.waterGlasses == nil)       // flag off
+
+        await writer(.allOn).refresh()
+        let snap = try #require(rec.saved.last)
+        #expect(snap.waterGlasses == 2 && snap.waterGoal == 8)
+        #expect(snap.waterProgress == 0.25)
+        // After midnight the count reads zero until the app writes again.
+        #expect(snap.resolved(at: now.addingTimeInterval(86_400)).waterGlasses == 0)
+    }
+
     @Test func noProfileWritesNothing() async throws {
         let h = try StoreHarness(now: now)
         let rec = Recorder()

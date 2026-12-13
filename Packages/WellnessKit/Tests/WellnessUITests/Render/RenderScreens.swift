@@ -28,6 +28,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case settingsPro, appearancePro, advancedThemePro, mealsPro
     // Notification settings with Shabbat mode on (its time pickers showing)
     case notificationsShabbat
+    // Free features built ahead (ReleaseScope water / label flags are false in the shipped build)
+    case dashboardWater, waterCard, settingsWater
 
     var testDescription: String { rawValue }
 
@@ -110,6 +112,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .appearancePro: return AnyView(AppearanceSettingsScreen().environment(\.proFeatures, .allOn))
         case .advancedThemePro: return AnyView(AdvancedThemeScreen().environment(\.proFeatures, .allOn))
         case .mealsPro: return AnyView(MealsScreen().environment(\.proFeatures, .allOn))
+        case .dashboardWater: return AnyView(DashboardScreen().environment(\.laterFeatures, .allOn))
+        case .waterCard: return AnyView(WaterCard(enabledOverride: true).environment(\.laterFeatures, .allOn))
+        case .settingsWater: return AnyView(SettingsScreen().environment(\.laterFeatures, .allOn))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))

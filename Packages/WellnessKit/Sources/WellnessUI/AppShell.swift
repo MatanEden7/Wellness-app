@@ -274,3 +274,15 @@ public extension EnvironmentValues {
         set { self[ProFeaturesKey.self] = newValue }
     }
 }
+
+private struct LaterFeaturesKey: EnvironmentKey {
+    static let defaultValue = LaterFeatures.current
+}
+
+public extension EnvironmentValues {
+    /// Which free features built ahead this build shows (`ReleaseScope` water / label flags).
+    var laterFeatures: LaterFeatures {
+        get { self[LaterFeaturesKey.self] }
+        set { self[LaterFeaturesKey.self] = newValue }
+    }
+}

@@ -516,6 +516,23 @@
           }
         }
       }
+    },
+    "Water %lld/%lld": {
+      "comment": "Today widget: glasses of water drunk / daily goal.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water %lld/%lld"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מים %lld/%lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
