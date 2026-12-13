@@ -4,6 +4,12 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Home exercises
+
+- **16 band and bodyweight push/pull exercises**, so home plans (even with a shoulder,
+  elbow or knee injury) no longer repeat the same exercise; added to existing installs.
+- Plan-quality test now strict over 1,260 combinations (bodyweight and bands included).
+
 ## 2026-12-12 — Swap exercise, better plans, smoother workouts
 
 - **Swap exercise** in a workout and in the template editor: same movement, fits your
