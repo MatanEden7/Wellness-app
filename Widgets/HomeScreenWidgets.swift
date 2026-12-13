@@ -217,7 +217,7 @@ struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent
         .configurationDisplayName(Text(kind.galleryName))
         .description(Text(kind.galleryDescription))
         .supportedFamilies(homeKindFamilies(kind, allFamilies: allFamilies))
-        .contentMarginsDisabled()
+        // Host mode leaves the margins to the system.
     }
 }
 
@@ -245,8 +245,7 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         .configurationDisplayName(Text(kind.galleryName))
         .description(Text(kind.galleryDescription))
         .supportedFamilies(homeKindFamilies(kind, allFamilies: allFamilies))
-        // The shared widget view pads itself like the in-app widget (11–14 pt).
-        .contentMarginsDisabled()
+        // Host mode leaves the margins to the system.
     }
 }
 
@@ -371,8 +370,6 @@ struct HomeKindSystemView: View {
     var body: some View {
         Group {
             switch entry.content {
-            case .reading(let reading) where kind == .fastTimer && reading.isRunningFast:
-                LiveFastView(reading: reading, width: width, big: big)
             case .reading(let reading):
                 HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
                     accessory(reading)
@@ -393,8 +390,10 @@ struct HomeKindSystemView: View {
             case .noSnapshot: note("Open the app to get started", icon: "arrow.up.forward.app")
             }
         }
-        // The widget's own surface is the container background.
+        // The widget's own surface is the container background; host mode fills the
+        // system's size inside its margins, ticks a fast live and marks accent parts.
         .environment(\.homeWidgetPalette, HomeWidgetPalette(background: Color.clear))
+        .environment(\.homeWidgetIsWidgetKitHost, true)
     }
 
     @ViewBuilder
@@ -442,10 +441,11 @@ struct HomeKindSystemView: View {
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(HomeWidgetMetrics.padding(width))
     }
 }
 
+/// Parked: the shared view's host mode now ticks a running fast live
+/// (`homeWidgetIsWidgetKitHost`). Kept as a fallback.
 /// A running fast, ticking live: the in-app fast widget's layout with the clock drawn by
 /// the system (`Text(.timer)`, `ProgressView(timerInterval:)`) instead of a fixed number,
 /// so it moves every second without timeline entries.
@@ -619,7 +619,8 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
 /// placed widget's own states (off, Pro, no data yet) are drawn here.
 @MainActor
 private func sharedAccessory(_ entry: HomeKindEntry, _ style: HomeWidgetAccessoryStyle) -> AnyView? {
-    guard let reading = entry.content.reading, !reading.isRunningFast else { return nil }
+    // The shared form ticks a running fast live too.
+    guard let reading = entry.content.reading else { return nil }
     return AnyView(HomeWidgetAccessoryView(kind: entry.kind.homeCard, reading: reading, style: style)
         .widgetAccentable()
         .privacySensitive())
