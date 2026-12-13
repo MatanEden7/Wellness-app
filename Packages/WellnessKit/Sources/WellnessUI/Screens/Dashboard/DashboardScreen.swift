@@ -102,8 +102,7 @@ public struct DashboardScreen: View {
         var pro = proFeatures
         pro.customHome = pro.customHome && editorOn
         return HomeContext(areas: areas, pro: pro, waterBuiltIn: laterFeatures.waterTracking,
-                           waterShown: waterShown, fastingShown: fastingShown,
-                           combinedCards: editorOn ? ReleaseScope.showsCombinedHomeCards : true)
+                           waterShown: waterShown, fastingShown: fastingShown)
     }
 
     @AppStorage(Preferences.waterTrackingEnabledKey) private var waterShown = false
@@ -174,7 +173,9 @@ public struct DashboardScreen: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if editing { editTopBar }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // An overlay, not a safe-area inset (the inset didn't reach the paged scroll
+        // views): each page adds its own bottom margin to clear it.
+        .overlay(alignment: .bottom) {
             if editorOn { bottomControls }
         }
         .overlay(alignment: .bottom) {
@@ -210,7 +211,12 @@ public struct DashboardScreen: View {
                     dropTick += 1
                 },
                 preview: { kind in
-                    widgetBody(ResolvedHomeCard(kind: kind), width: .half, interactive: false)
+                    if kind.isCombined {
+                        VStack(spacing: 16) { classicContent(ResolvedHomeCard(kind: kind)) }
+                            .allowsHitTesting(false)
+                    } else {
+                        widgetBody(ResolvedHomeCard(kind: kind), width: .half, interactive: false)
+                    }
                 })
             .environment(\.homeWidgetPalette, widgetPalette)
         }
@@ -312,6 +318,7 @@ public struct DashboardScreen: View {
                 isEnabled: editorOn && !editing
             )
         }
+        .contentMargins(.bottom, bottomClearance, for: .scrollContent)
         .scrollPosition(Binding(
             get: { pageScroll[page.index] ?? ScrollPosition(edge: .top) },
             set: { pageScroll[page.index] = $0 }))
@@ -416,14 +423,16 @@ public struct DashboardScreen: View {
     @ViewBuilder
     private func prompts(_ page: ResolvedHomePage) -> some View {
         let kinds = Set(page.cards.map(\.kind))
-        if let profile = profileStore.profile, !kinds.isDisjoint(with: [.calories, .protein, .carbs, .fat]) {
+        // The nutrition and Health cards carry these prompts themselves.
+        if let profile = profileStore.profile, !kinds.contains(.nutrition),
+           !kinds.isDisjoint(with: [.calories, .protein, .carbs, .fat]) {
             TargetSuggestionCard(
                 estimate: analyticsStore.energyEstimate,
                 currentTarget: Preferences().effectiveTargets(for: profile).kcal
             ) { refreshTick += 1 }
             .id(refreshTick)
         }
-        if !kinds.isDisjoint(with: [.steps, .activeEnergy, .heartRate]) {
+        if !kinds.contains(.health), !kinds.isDisjoint(with: [.steps, .activeEnergy, .heartRate]) {
             HealthConnectCard()
         }
     }
@@ -435,7 +444,7 @@ public struct DashboardScreen: View {
         if editing {
             HomeEditableCard(
                 card: card,
-                canBeBig: card.locked == nil && !card.kind.isCombined,
+                canBeBig: card.locked == nil && card.kind.canBeBig,
                 onSettings: settingsAction(card),
                 canMoveUp: layout.canMove(card.kind, by: -1, homeContext),
                 canMoveDown: layout.canMove(card.kind, by: 1, homeContext),
@@ -492,12 +501,19 @@ public struct DashboardScreen: View {
         if let feature = card.locked {
             LockedHomeCard(kind: card.kind, feature: feature, width: width)
         } else if card.kind.isCombined || !editorOn {
-            // Today's cards, drawn exactly as before (the editor off, or a parked
-            // combined card). In edit mode a card with nothing to draw gets a line.
+            // Today's cards, drawn exactly as before (the editor off, or a card chosen
+            // in the gallery). In edit mode a card with nothing to draw gets a line.
             if editing, cardFacts.drawsNothing(card.kind) {
                 EmptyHomeCardPlaceholder(kind: card.kind)
             } else {
-                VStack(spacing: 16) { classicContent(card) }
+                VStack(spacing: 16) {
+                    classicContent(card)
+                    // Big nutrition: the macro rings under the card.
+                    if card.big, card.kind == .nutrition, let profile = profileStore.profile {
+                        MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
+                                       targets: rangeTargets(profile: profile), size: .medium)
+                    }
+                }
             }
         } else {
             widgetBody(card, width: width, interactive: interactive)
@@ -850,6 +866,13 @@ public struct DashboardScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
+    }
+
+    /// Room under the last row for the floating + (56pt and its 8pt margin) and the
+    /// page dots, so the last widget scrolls clear of them.
+    private var bottomClearance: CGFloat {
+        guard editorOn else { return 0 }
+        return (editing ? 0 : 72) + (pages.count > 1 ? 28 : 0)
     }
 
     /// The page dots, and the floating + with "Edit Home" and "Add widget".

@@ -1,5 +1,6 @@
 import SwiftUI
 import WellnessServices
+import WidgetKit
 
 // One Home widget (F6 §25), drawn like an iOS widget: a rounded 20pt container, the
 // category's icon and accent, the value with its unit, the goal and progress, and a
@@ -23,6 +24,8 @@ public struct HomeWidgetView<Accessory: View>: View {
     @Environment(\.homeWidgetPalette) private var palette
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.homeWidgetIsWidgetKitHost) private var inWidgetKit
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     let kind: HomeCardKind
     let reading: HomeWidgetReading
@@ -57,8 +60,8 @@ public struct HomeWidgetView<Accessory: View>: View {
     /// still). At accessibility text sizes (one widget per row) the widget grows
     /// instead and shows everything.
     public var body: some View {
-        let grows = typeSize.isAccessibilitySize
-        VStack(alignment: .leading, spacing: 6) {
+        let grows = typeSize.isAccessibilitySize && !inWidgetKit
+        let stack = VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 6) {
                 HomeWidgetHeader(kind: kind, accent: accent, compact: width == .third)
                 content
@@ -69,8 +72,14 @@ public struct HomeWidgetView<Accessory: View>: View {
             accessory
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(minHeight: innerHeight, maxHeight: grows ? nil : innerHeight, alignment: .topLeading)
-        .homeWidgetContainer(width: width)
+        if inWidgetKit {
+            // The system sizes the widget; no slot height, no padding of our own.
+            stack.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            stack
+                .frame(minHeight: innerHeight, maxHeight: grows ? nil : innerHeight, alignment: .topLeading)
+                .homeWidgetContainer(width: width)
+        }
     }
 
     // MARK: Content
@@ -95,6 +104,7 @@ public struct HomeWidgetView<Accessory: View>: View {
             ViewThatFits(in: .vertical) {
                 VStack(alignment: .leading, spacing: 8) {
                     valueLine(font: .system(.largeTitle, design: .rounded).bold())
+                        .widgetAccentable()
                     goalRow
                     captionLine
                     if reading.hasTrend {
@@ -128,6 +138,7 @@ public struct HomeWidgetView<Accessory: View>: View {
                     valueLine(font: .system(.title2, design: .rounded).bold())
                     if reading.progress != nil {
                         goalRow
+                        leftLine
                     } else if reading.hasTrend {
                         HomeWidgetSparkline(values: reading.trend, color: accent).frame(height: 16)
                         captionLine
@@ -145,7 +156,20 @@ public struct HomeWidgetView<Accessory: View>: View {
             ViewThatFits(in: .vertical) {
                 VStack(alignment: .leading, spacing: 4) {
                     valueLine(font: .system(.title3, design: .rounded).bold())
-                    if reading.progress != nil { progressBar } else { captionLine }
+                    if reading.progress != nil {
+                        goalRow
+                        leftLine
+                    } else {
+                        captionLine
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    valueLine(font: .system(.title3, design: .rounded).bold())
+                    if reading.progress != nil { goalRow } else { captionLine }
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    compactValue(.headline)
+                    if reading.progress != nil { progressBar }
                 }
                 compactValue(.headline)
             }
@@ -210,25 +234,33 @@ public struct HomeWidgetView<Accessory: View>: View {
         let unit = unitText
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                valueText.font(font)
+                valueText.font(font).widgetAccentable()
                 if let unit { Text(unit).font(.caption).foregroundStyle(.secondary) }
                 if kind == .lastNightSleep, !big, width != .third { sleepTimes.font(.caption) }
             }
             VStack(alignment: .leading, spacing: 0) {
-                valueText.font(font)
+                valueText.font(font).widgetAccentable()
                 if let unit { Text(unit).font(.caption2).foregroundStyle(.secondary) }
             }
             VStack(alignment: .leading, spacing: 0) {
-                valueText.font(font).minimumScaleFactor(0.55)
+                valueText.font(font).widgetAccentable().minimumScaleFactor(0.55)
                 if let unit { Text(unit).font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.7) }
             }
         }
         .lineLimit(1)
     }
 
+    /// A running fast counts live inside a widget (the app redraws every minute).
     private var valueText: Text {
-        Text(formatted(reading.value ?? 0)).monospacedDigit()
+        if inWidgetKit, kind == .fasting, reading.empty == nil, let start = reading.date {
+            return Text(start, style: .timer).monospacedDigit()
+        }
+        return Text(formatted(reading.value ?? 0)).monospacedDigit()
     }
+
+    /// Tinted / accented Home Screens draw every accentable part in one colour, so the
+    /// accent's own pale shades would vanish into it.
+    private var isFullColor: Bool { renderingMode == .fullColor }
 
     private var unitText: String? {
         HomeWidgetCopy.unit(reading.unit, value: reading.value)
@@ -260,14 +292,54 @@ public struct HomeWidgetView<Accessory: View>: View {
         }
     }
 
+    /// "48 g left" under the goal, or "Goal reached" (not when the value already is
+    /// what's left).
+    @ViewBuilder
+    private var leftLine: some View {
+        if let value = reading.value, let goal = reading.goal, reading.progress != nil,
+           reading.caption != .remainingToday, reading.caption != .remainingThisWeek {
+            Group {
+                if value >= goal {
+                    Text("widgetGoalReached", bundle: .module)
+                } else {
+                    let left = goal - value
+                    let unit = HomeWidgetCopy.unit(reading.unit, value: left)
+                    Text(String(localized: "widgetLeft \(formatted(left) + (unit.map { " " + $0 } ?? ""))", bundle: .module))
+                }
+            }
+            .font(width == .third ? .caption2 : .caption)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+        }
+    }
+
+    @ViewBuilder
     private var progressBar: some View {
+        if inWidgetKit, kind == .fasting, reading.empty == nil, let start = reading.date, let goal = reading.goal {
+            ProgressView(timerInterval: start...start.addingTimeInterval(goal * 60), countsDown: false) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .progressViewStyle(.linear)
+            .tint(accent)
+            .widgetAccentable()
+        } else {
+            staticProgressBar
+        }
+    }
+
+    private var staticProgressBar: some View {
         Capsule()
-            .fill(accent.opacity(0.2))
+            .fill(isFullColor ? AnyShapeStyle(accent.opacity(0.2)) : AnyShapeStyle(.primary.opacity(0.15)))
             .frame(minWidth: 0, maxWidth: .infinity)
             .frame(height: big ? 8 : 5)
             .overlay(alignment: .leading) {
                 GeometryReader { geo in
                     Capsule().fill(accent).frame(width: geo.size.width * (reading.progress ?? 0))
+                        .widgetAccentable()
                 }
             }
             .accessibilityHidden(true)
@@ -330,11 +402,21 @@ public struct HomeWidgetView<Accessory: View>: View {
         }
     }
 
+    /// The insight, as large as fits: smaller type before fewer words, never scaled
+    /// (scaled multi-line text can spill past the widget's edge).
     private var insightBody: some View {
-        Text(reading.text ?? "")
-            .font(width == .third ? .caption : .subheadline)
-            .lineLimit(big ? 8 : (width == .third ? 4 : 3))
-            .minimumScaleFactor(0.7)
+        let text = reading.text ?? ""
+        let lines = big ? 8 : (width == .third ? 4 : 3)
+        return ViewThatFits(in: .vertical) {
+            if width != .third {
+                Text(text).font(.subheadline).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+            }
+            Text(text).font(.caption).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.caption2).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.caption2).lineLimit(lines)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Formatting
@@ -405,12 +487,15 @@ struct HomeWidgetHeader: View {
         .foregroundStyle(.primary)
     }
 
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
     private var icon: some View {
         Image(systemName: HomeWidgetCopy.icon(kind))
             .font(.caption.weight(.bold))
             .foregroundStyle(accent)
+            .widgetAccentable()
             .frame(width: 22, height: 22)
-            .background(accent.opacity(0.15), in: Circle())
+            .background(renderingMode == .fullColor ? accent.opacity(0.15) : Color.primary.opacity(0.12), in: Circle())
     }
 }
 

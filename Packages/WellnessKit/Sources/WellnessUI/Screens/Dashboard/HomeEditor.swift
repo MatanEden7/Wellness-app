@@ -289,6 +289,45 @@ struct HomeGallerySheet<Preview: View>: View {
     private let columns = [GridItem(.flexible(), spacing: 12, alignment: .top),
                            GridItem(.flexible(), spacing: 12, alignment: .top)]
 
+    private func sectionTitle(_ key: LocalizedStringKey) -> some View {
+        Text(key, bundle: .module)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private func entry(_ kind: HomeCardKind) -> some View {
+        if let feature = locked(kind) {
+            ProLockedEntry(feature: feature) {
+                Label(HomeCardCopy.title(kind), systemImage: HomeCardCopy.icon(kind))
+                    .font(.subheadline)
+            }
+            .frame(minHeight: HomeWidgetMetrics.regularHeight - 28)
+            .homeWidgetContainer(width: .half)
+        } else {
+            Button {
+                onAdd(kind)
+                dismiss()
+            } label: {
+                preview(kind)
+                    .allowsHitTesting(false)
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title3)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, .green)
+                            .padding(6)
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(HomeCardCopy.title(kind)))
+            .accessibilityHint(Text("homeGalleryAddHint", bundle: .module))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("home.gallery.\(kind.rawValue)")
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -299,36 +338,18 @@ struct HomeGallerySheet<Preview: View>: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                 }
-                LazyVGrid(columns: columns, spacing: 16) {
-                    ForEach(kinds, id: \.self) { kind in
-                        if let feature = locked(kind) {
-                            ProLockedEntry(feature: feature) {
-                                Label(HomeCardCopy.title(kind), systemImage: HomeCardCopy.icon(kind))
-                                    .font(.subheadline)
-                            }
-                            .frame(minHeight: HomeWidgetMetrics.regularHeight - 28)
-                            .homeWidgetContainer(width: .half)
-                        } else {
-                            Button {
-                                onAdd(kind)
-                                dismiss()
-                            } label: {
-                                preview(kind)
-                                    .allowsHitTesting(false)
-                                    .overlay(alignment: .topTrailing) {
-                                        Image(systemName: "plus.circle.fill")
-                                            .font(.title3)
-                                            .symbolRenderingMode(.palette)
-                                            .foregroundStyle(.white, .green)
-                                            .padding(6)
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(HomeCardCopy.title(kind)))
-                            .accessibilityHint(Text("homeGalleryAddHint", bundle: .module))
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("home.gallery.\(kind.rawValue)")
+                let cards = kinds.filter(\.isCombined)
+                let widgets = kinds.filter { !$0.isCombined }
+                VStack(alignment: .leading, spacing: 12) {
+                    if !cards.isEmpty {
+                        sectionTitle("homeGalleryCards")
+                        // Today's Home cards, full width as they will look.
+                        ForEach(cards, id: \.self) { kind in entry(kind) }
+                    }
+                    if !widgets.isEmpty {
+                        sectionTitle("homeGalleryWidgets").padding(.top, cards.isEmpty ? 0 : 8)
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(widgets, id: \.self) { kind in entry(kind) }
                         }
                     }
                 }

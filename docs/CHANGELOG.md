@@ -32,6 +32,14 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **The nutrition card is back** (user's call): calories with the protein / carbs / fat
+  bars, exactly as before, is the default top of Home again and a "Cards" choice in
+  the gallery ("קלוריות ומאקרו", big adds the macro rings). The single calories /
+  protein / carbs / fat widgets stay in the gallery, next to the card or instead of it.
+  The other old cards (schedule, quick stats, Apple Health, macro rings) are gallery
+  cards too; `showsCombinedHomeCards` is gone. Layout format 3: a format 2 layout whose
+  split nutrition rows are untouched folds back into the card; changed layouts stay.
+
 - **One widget per metric** (§25 H2, free, `showsHomeEditor` = off): the combined cards are
   split — calories, protein, carbs, fat, water, today's plan, next workout, fast timer,
   workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart
@@ -61,6 +69,14 @@ see `CLAUDE.md` for the full doc-tracking rules.
   (fades instead of springs and jiggle), VoiceOver "Join the row above" and "Own row".
   Lock Screen forms (`HomeWidgetAccessoryView`: circular, rectangular, inline) for the
   iOS widgets.
+- **Simulator review fixes**: ⅓-width goal widgets (protein, carbs, fat…) show the
+  value, the bar with "מתוך X" and "נותרו X" / "היעד הושג" — no empty gap; the last
+  row scrolls clear of the floating "+" and page dots; the insight steps down its type
+  size instead of scaling (no text past the edge).
+- **For the iOS widgets** (`homeWidgetIsWidgetKitHost`): fills the system's size, a
+  running fast counts live, `widgetAccentable` parts and no accent-on-accent fills in
+  tinted / accented Home Screens; Lock Screen forms with a live fast and
+  `AccessoryWidgetBackground`.
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
 - **Home Screen** (§25, `showsHomeEditor` = off): 15 widgets in the iOS gallery, each with

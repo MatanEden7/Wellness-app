@@ -330,13 +330,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Today's nutrition"
+            "value": "Calories & macros"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "תזונה של היום"
+            "value": "קלוריות ומאקרו"
           }
         }
       }
@@ -966,6 +966,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "מתוך %@"
+          }
+        }
+      }
+    },
+    "widgetLeft %@": {
+      "comment": "Home widget: what is left to the goal, e.g. '48 g left'.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נותרו %@"
+          }
+        }
+      }
+    },
+    "widgetGoalReached": {
+      "comment": "Home widget: the value reached the goal.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal reached"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היעד הושג"
           }
         }
       }
