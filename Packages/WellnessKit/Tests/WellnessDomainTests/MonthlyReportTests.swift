@@ -16,7 +16,7 @@ private func food(_ y: Int, _ m: Int, _ d: Int, kcal: Double, protein: Double, m
                    logged: true, mealCount: meals)
 }
 
-private func sleep(_ m: Int, _ d: Int, _ hours: Double) -> SleepNight {
+private func nightOf(_ m: Int, _ d: Int, _ hours: Double) -> SleepNight {
     let end = at(2026, m, d, 7)
     return SleepNight(day: end, hours: hours, startedAt: end.addingTimeInterval(-hours * 3_600))
 }
@@ -47,7 +47,7 @@ struct MonthlyReportTests {
                 food(2026, 3, 4, kcal: 300, protein: 10, meals: 1),     // partly logged: left out
             ],
             sessions: [lift("m1", at(2026, 3, 2, 18), 100), lift("m2", at(2026, 3, 5, 18), 100)],
-            sleep: [sleep(3, 2, 7), sleep(3, 3, 8)],
+            sleep: [nightOf(3, 2, 7), nightOf(3, 3, 8)],
             weighIns: [WeighIn(day: at(2026, 3, 1, 7), kg: 80), WeighIn(day: at(2026, 3, 9, 7), kg: 79.4)])
         let report = MonthlyReport.compute(month: march, snapshot: snapshot, history: [],
                                            targets: GoalTargets(calorieGoal: 2_000), now: at(2026, 3, 10), calendar: cal)
@@ -87,7 +87,7 @@ struct MonthlyReportTests {
             sessions: [lift("f", at(2026, 2, 5, 18), 100),
                        lift("m1", at(2026, 3, 5, 18), 100), lift("m2", at(2026, 3, 7, 18), 100),
                        lift("m3", at(2026, 3, 9, 18), 100)],
-            sleep: [sleep(2, 5, 6), sleep(3, 5, 7.5)],
+            sleep: [nightOf(2, 5, 6), nightOf(3, 5, 7.5)],
             weighIns: [WeighIn(day: at(2026, 3, 1, 7), kg: 80), WeighIn(day: at(2026, 3, 28, 7), kg: 78.5)])
         let report = MonthlyReport.compute(month: march, snapshot: snapshot, history: snapshot.sessions,
                                            targets: GoalTargets(profileGoal: "fat_loss"), now: at(2026, 3, 30), calendar: cal)
