@@ -49,7 +49,7 @@ public enum DebugTour {
     public static let sheetNames = [
         "foodEditorNew", "foodSelector", "micronutrientsDay", "setEdit", "exercisePicker",
         "exerciseEditorNew", "workoutHistory", "exerciseProgressList", "eventSchedulingNew",
-        "addSleepNew", "bodyWeightSheet", "barcodeScanner",
+        "addSleepNew", "bodyWeightSheet", "barcodeScanner", "labelScan",
     ]
 }
 
@@ -79,6 +79,15 @@ public struct DebugTourSheet: View {
         case "addSleepNew": AddSleepSheet()
         case "bodyWeightSheet": BodyWeightSheet()
         case "barcodeScanner": BarcodeScannerSheet(onScan: { _ in })
+        // Q5 with its flag on: a not-found barcode, then the sample label read.
+        case "labelScan":
+            FoodEditorSheet(
+                draft: FoodItem(id: "tour-label", name: "", unit: FoodServingUnit.per100g.rawValue,
+                                kcalPerUnit: 0, proteinPerUnit: 0, carbsPerUnit: 0, fatPerUnit: 0,
+                                barcode: "7290000066318"),
+                notice: .notFound, autoReadLabel: DebugLabel.sampleImage())
+                .environment(\.laterFeatures, .allOn)
+                .environment(\.labelTextReader, DebugLabel.Reader())
         default: Text(verbatim: "Unknown tour sheet \(name)")
         }
     }

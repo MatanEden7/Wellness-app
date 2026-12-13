@@ -25793,6 +25793,111 @@
           }
         }
       }
+    },
+    "labelScanButton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photograph the nutrition label"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צלמו את טבלת הערכים התזונתיים"
+          }
+        }
+      }
+    },
+    "labelScanFooter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The label is read on your phone and nothing is sent. Check the values before saving."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התווית נקראת בטלפון ושום דבר לא נשלח. בדקו את הערכים לפני השמירה."
+          }
+        }
+      }
+    },
+    "labelPer100ml": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The label gives values per 100 ml; they are saved per 100 g."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערכים בתווית הם ל-100 מ״ל, והם נשמרים ל-100 גרם."
+          }
+        }
+      }
+    },
+    "labelRead %lld": {
+      "comment": "After reading a nutrition-label photo: how many of calories, protein, carbs and fat were read.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Read %lld of 4 values from the label. Check it before saving."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Read %lld of 4 values from the label. Check them before saving."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "נקרא ערך אחד מתוך 4 מהתווית. בדקו אותו לפני השמירה."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "נקראו %lld מתוך 4 ערכים מהתווית. בדקו אותם לפני השמירה."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "labelNotRead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the values. Try again in good light, facing the label, or type them in."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הצלחנו לקרוא את הערכים. נסו שוב באור טוב ומול התווית, או הקלידו אותם."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
