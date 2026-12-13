@@ -302,3 +302,33 @@ struct PreferencesBackupTests {
         #expect(restored.appearanceMode == .system)
     }
 }
+
+@Suite("Preferences — intermittent fasting")
+struct FastingPreferencesTests {
+    @Test("the Home card is on until switched off; preset 16:8 and 14 custom hours by default")
+    func defaults() {
+        let p = Preferences(defaults: TestDefaults.make())
+        #expect(p.fastingShown)
+        #expect(p.fastingPreset == .sixteenEight)
+        #expect(p.fastingCustomHours == FastingPreset.defaultCustomHours)
+        p.fastingShown = false
+        p.fastingPreset = .twentyFour
+        p.fastingCustomHours = 99
+        #expect(!p.fastingShown)
+        #expect(p.fastingPreset == .twentyFour)
+        #expect(p.fastingCustomHours == FastingPreset.customHoursRange.upperBound)
+    }
+
+    @Test("the fasting choices travel in the backup")
+    func backedUp() {
+        let src = Preferences(defaults: TestDefaults.make())
+        src.fastingShown = false
+        src.fastingPreset = .custom
+        src.fastingCustomHours = 13
+        let dst = Preferences(defaults: TestDefaults.make())
+        dst.restoreAll(from: src.encodeAll())
+        #expect(!dst.fastingShown)
+        #expect(dst.fastingPreset == .custom)
+        #expect(dst.fastingCustomHours == 13)
+    }
+}

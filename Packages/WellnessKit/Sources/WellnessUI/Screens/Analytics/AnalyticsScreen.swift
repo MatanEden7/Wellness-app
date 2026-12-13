@@ -53,6 +53,17 @@ public struct AnalyticsScreen: View {
                         ) {
                             showWeightSheet = true
                         }
+                        // Pro (F5): body measurements and progress photos, with weight.
+                        if proFeatures.measurements {
+                            BodyMeasurementsChartSection()
+                        } else if proFeatures.isLocked(.measurements) {
+                            ProLockedEntry(feature: .measurements) {
+                                Label(String(localized: "measurementsTitle", bundle: .module), systemImage: "ruler")
+                            }
+                            .padding()
+                            .frame(maxWidth: .infinity)
+                            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 16))
+                        }
                     }
                     if areas.sleep {
                         SleepChartSection(entries: analyticsStore.sleepEntries, range: selectedRange,
@@ -148,7 +159,7 @@ func bucketedPoints(_ days: [Date: Double], bucket: AnalyticsBucket, mean: Bool)
         .sorted { $0.date < $1.date }
 }
 
-private func chartSummary(_ points: Int, _ average: String) -> String {
+func chartSummary(_ points: Int, _ average: String) -> String {
     String(format: String(localized: "a11yChartSummary", bundle: .module), points, average)
 }
 

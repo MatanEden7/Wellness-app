@@ -83,6 +83,7 @@ public actor SwiftDataStore {
         try purge(SDSleepEntry.self);        try purge(SDBodyWeightEntry.self)
         try purge(SDScheduledEvent.self);    try purge(SDUserProfile.self)
         try purge(SDEventOccurrence.self);   try purge(SDWaterDay.self)
+        try purge(SDFastingSession.self);    try purge(SDBodyMeasurement.self)
         try modelContext.save()
     }
 }
@@ -114,6 +115,8 @@ extension SwiftDataStore {
         removed += try dedupe(SDScheduledEvent.self)
         removed += try dedupe(SDEventOccurrence.self)
         removed += try dedupe(SDWaterDay.self)
+        removed += try dedupe(SDFastingSession.self)
+        removed += try dedupe(SDBodyMeasurement.self)
         // One profile row: keep the newest under the fixed key.
         let profiles = try modelContext.fetch(FetchDescriptor<SDUserProfile>())
             .sorted { $0.syncUpdatedAt > $1.syncUpdatedAt }
@@ -155,6 +158,8 @@ extension SDBodyWeightEntry: UIDKeyed { static var uidKeyPath: KeyPath<SDBodyWei
 extension SDScheduledEvent: UIDKeyed { static var uidKeyPath: KeyPath<SDScheduledEvent, String> & Sendable { \SDScheduledEvent.uid } }
 extension SDEventOccurrence: UIDKeyed { static var uidKeyPath: KeyPath<SDEventOccurrence, String> & Sendable { \SDEventOccurrence.uid } }
 extension SDWaterDay: UIDKeyed { static var uidKeyPath: KeyPath<SDWaterDay, String> & Sendable { \SDWaterDay.uid } }
+extension SDFastingSession: UIDKeyed { static var uidKeyPath: KeyPath<SDFastingSession, String> & Sendable { \SDFastingSession.uid } }
+extension SDBodyMeasurement: UIDKeyed { static var uidKeyPath: KeyPath<SDBodyMeasurement, String> & Sendable { \SDBodyMeasurement.uid } }
 
 // MARK: - FoodStore
 
@@ -752,6 +757,52 @@ extension SwiftDataStore: WaterStore {
     }
 }
 
+// MARK: - FastingStore
+
+extension SwiftDataStore: FastingStore {
+    public func allFastingSessions() throws -> [FastingSession] {
+        try fetchLive(FetchDescriptor<SDFastingSession>(sortBy: [SortDescriptor(\.startedAt)])).map(\.asModel)
+    }
+
+    public func fastingSession(byId id: String) throws -> FastingSession? {
+        try find(SDFastingSession.self, uid: id)?.asModel
+    }
+
+    public func saveFastingSession(_ session: FastingSession) throws {
+        try upsert(session.id, { SDFastingSession(session) }, { $0.apply(session) })
+        try modelContext.save()
+    }
+
+    public func deleteFastingSession(id: String) throws {
+        guard let sd = try find(SDFastingSession.self, uid: id) else { return }
+        sd.markDeleted()
+        try modelContext.save()
+    }
+}
+
+// MARK: - BodyMeasurementStore
+
+extension SwiftDataStore: BodyMeasurementStore {
+    public func allBodyMeasurements() throws -> [BodyMeasurementEntry] {
+        try fetchLive(FetchDescriptor<SDBodyMeasurement>(sortBy: [SortDescriptor(\.recordedAt)])).map(\.asModel)
+    }
+
+    public func bodyMeasurement(byId id: String) throws -> BodyMeasurementEntry? {
+        try find(SDBodyMeasurement.self, uid: id)?.asModel
+    }
+
+    public func saveBodyMeasurement(_ entry: BodyMeasurementEntry) throws {
+        try upsert(entry.id, { SDBodyMeasurement(entry) }, { $0.apply(entry) })
+        try modelContext.save()
+    }
+
+    public func deleteBodyMeasurement(id: String) throws {
+        guard let sd = try find(SDBodyMeasurement.self, uid: id) else { return }
+        sd.markDeleted()
+        try modelContext.save()
+    }
+}
+
 // MARK: - ScheduledEventStore
 
 extension SwiftDataStore: ScheduledEventStore {
@@ -853,6 +904,8 @@ extension SwiftDataStore {
         try modelContext.delete(model: SDEventOccurrence.self)
         try modelContext.delete(model: SDUserProfile.self)
         try modelContext.delete(model: SDWaterDay.self)
+        try modelContext.delete(model: SDFastingSession.self)
+        try modelContext.delete(model: SDBodyMeasurement.self)
         try modelContext.save()
     }
 }

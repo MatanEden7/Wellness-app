@@ -12,7 +12,11 @@ public enum BackupError: Error, Equatable, Sendable {
 public struct BackupService: Sendable {
     /// 1.9.0 (L11): recipes — a food plus a meal template with `origin == "recipe"`
     /// holding the ingredients. No new keys, so every older backup still imports.
-    public static let currentVersion = "1.9.0"
+    /// 1.10.0 (F5, Pro): `fastingSessions` and `bodyMeasurements`. Measurements go
+    /// without their photo ids: progress photos never leave the device, so the file
+    /// holds no photo and no pointer to one. A restore keeps the photos an entry
+    /// with the same id already has on this device. Older apps ignore both keys.
+    public static let currentVersion = "1.10.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore
@@ -28,6 +32,8 @@ public struct BackupService: Sendable {
     private let occurrence: (any EventOccurrenceStore)?
     private let prefs: Preferences?
     private let water: (any WaterStore)?
+    private let fasting: (any FastingStore)?
+    private let measurements: (any BodyMeasurementStore)?
 
     public init(
         food: any FoodStore,
@@ -42,7 +48,9 @@ public struct BackupService: Sendable {
         profile: any UserProfileStore,
         occurrence: (any EventOccurrenceStore)? = nil,
         prefs: Preferences? = nil,
-        water: (any WaterStore)? = nil
+        water: (any WaterStore)? = nil,
+        fasting: (any FastingStore)? = nil,
+        measurements: (any BodyMeasurementStore)? = nil
     ) {
         self.food = food; self.meal = meal; self.mealTemplate = mealTemplate
         self.exercise = exercise; self.workoutTemplate = workoutTemplate
@@ -50,6 +58,8 @@ public struct BackupService: Sendable {
         self.bodyWeight = bodyWeight; self.event = event
         self.profile = profile; self.occurrence = occurrence; self.prefs = prefs
         self.water = water
+        self.fasting = fasting
+        self.measurements = measurements
     }
 
     // MARK: - Export
@@ -71,6 +81,8 @@ public struct BackupService: Sendable {
         let occurrences = try await occurrence?.allEventOccurrences() ?? []
         let userProfile = try await profile.profile()
         let waterDays = try await water?.allWaterDays() ?? []
+        let fasts = try await fasting?.allFastingSessions() ?? []
+        let bodyMeasurements = try await measurements?.allBodyMeasurements() ?? []
 
         var data: [String: Any] = [
             "foods": foods.map { encode($0) },
@@ -90,6 +102,9 @@ public struct BackupService: Sendable {
             "eventOccurrences": occurrences.sorted { $0.id < $1.id }.map { encode($0) },
             // Glasses of water per day (v1.8+, W3).
             "waterDays": waterDays.sorted { $0.date < $1.date }.map { encode($0) },
+            // Fasts and body measurements (v1.10+, F5). No photos: see `currentVersion`.
+            "fastingSessions": fasts.sorted { $0.startedAt < $1.startedAt }.map { encode($0) },
+            "bodyMeasurements": bodyMeasurements.sorted { $0.recordedAt < $1.recordedAt }.map { encode($0) },
         ]
 
         if let p = userProfile {
@@ -185,6 +200,8 @@ public struct BackupService: Sendable {
         let hasOccurrenceList = data["eventOccurrences"] != nil
         let occurrences = readArray(data, "eventOccurrences", decodeEventOccurrence)
         let waterDays = readArray(data, "waterDays", decodeWaterDay)
+        let fasts = readArray(data, "fastingSessions", decodeFastingSession)
+        let bodyMeasurements = readArray(data, "bodyMeasurements", decodeBodyMeasurement)
 
         // --- write ---
         for f in foods { try await food.insertFood(f) }
@@ -228,6 +245,18 @@ public struct BackupService: Sendable {
             for w in waterDays { try await water.saveWaterDay(w) }
         }
 
+        // Fasts and measurements: restored by id, the rest left alone. A measurement
+        // keeps the photos its namesake already has here (the file never has any).
+        if let fasting {
+            for f in fasts { try await fasting.saveFastingSession(f) }
+        }
+        if let measurements {
+            for var m in bodyMeasurements {
+                m.photoIds = try await measurements.bodyMeasurement(byId: m.id)?.photoIds ?? []
+                try await measurements.saveBodyMeasurement(m)
+            }
+        }
+
         if let p = decodedProfile { try await profile.saveProfile(p) }
 
         if let prefs, let prefDict = data["preferences"] as? [String: Any] {
@@ -254,6 +283,8 @@ public struct BackupService: Sendable {
         public var eventOccurrences: Int
         public var hasProfile: Bool
         public var waterDays: Int = 0
+        public var fastingSessions: Int = 0
+        public var bodyMeasurements: Int = 0
     }
 
     public func rowCounts() async throws -> RowCounts {
@@ -287,7 +318,9 @@ public struct BackupService: Sendable {
             scheduledEvents: try await event.allScheduledEvents().count,
             eventOccurrences: try await occurrence?.allEventOccurrences().count ?? 0,
             hasProfile: try await profile.profile() != nil,
-            waterDays: try await water?.allWaterDays().count ?? 0
+            waterDays: try await water?.allWaterDays().count ?? 0,
+            fastingSessions: try await fasting?.allFastingSessions().count ?? 0,
+            bodyMeasurements: try await measurements?.allBodyMeasurements().count ?? 0
         )
     }
 }
@@ -444,6 +477,27 @@ private func encode(_ w: WaterDay) -> [String: Any] {
         "glasses": w.glasses, "glassMl": w.glassMl,
         "updatedAt": isoString(w.updatedAt),
     ]
+}
+
+private func encode(_ f: FastingSession) -> [String: Any] {
+    var d: [String: Any] = [
+        "id": f.id, "startedAt": isoString(f.startedAt), "targetMinutes": f.targetMinutes,
+        "preset": f.preset.rawValue, "updatedAt": isoString(f.updatedAt),
+    ]
+    if let e = f.endedAt { d["endedAt"] = isoString(e) }
+    return d
+}
+
+/// Photo ids are left out on purpose: progress photos stay on the device.
+private func encode(_ m: BodyMeasurementEntry) -> [String: Any] {
+    var d: [String: Any] = [
+        "id": m.id, "recordedAt": isoString(m.recordedAt), "updatedAt": isoString(m.updatedAt),
+    ]
+    for site in BodyMeasurementSite.allCases {
+        if let v = m.value(site) { d["\(site.rawValue)Cm"] = v }
+    }
+    if let n = m.note { d["note"] = n }
+    return d
 }
 
 private func encode(_ e: ScheduledEvent) -> [String: Any] {
@@ -679,4 +733,27 @@ private func decodeWaterDay(_ d: [String: Any]) -> WaterDay? {
         glassMl: d["glassMl"] as? Int ?? WaterDay.defaultGlassMl,
         updatedAt: date(d, "updatedAt") ?? .distantPast
     )
+}
+
+private func decodeFastingSession(_ d: [String: Any]) -> FastingSession? {
+    guard let id = d["id"] as? String, let start = date(d, "startedAt"),
+          let minutes = d["targetMinutes"] as? Int, minutes > 0
+    else { return nil }
+    return FastingSession(
+        id: id, startedAt: start, targetMinutes: minutes,
+        preset: (d["preset"] as? String).flatMap(FastingPreset.init(rawValue:)) ?? .custom,
+        endedAt: date(d, "endedAt"),
+        updatedAt: date(d, "updatedAt") ?? start
+    )
+}
+
+private func decodeBodyMeasurement(_ d: [String: Any]) -> BodyMeasurementEntry? {
+    guard let id = d["id"] as? String, let recorded = date(d, "recordedAt") else { return nil }
+    var m = BodyMeasurementEntry(
+        id: id, recordedAt: recorded, note: d["note"] as? String,
+        updatedAt: date(d, "updatedAt") ?? recorded)
+    for site in BodyMeasurementSite.allCases {
+        m.set(site, (d["\(site.rawValue)Cm"] as? NSNumber)?.doubleValue)
+    }
+    return m.hasContent ? m : nil
 }

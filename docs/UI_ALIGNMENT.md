@@ -44,6 +44,13 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 - Dashboard water card (W3, behind `ReleaseScope.showsWaterTracking`): centered card —
   title, −1 / count / +1, ml total. Its Settings section is form rows (not centered).
 - Food editor "Photograph the nutrition label" (Q5, behind `showsLabelScan`): a form row.
+- Dashboard fasting card (Pro F5, behind `proFasting`): centered card — title, ring with
+  elapsed time, time left / target reached, end time, one End / Start button, "Details".
+  The fasting screen's status block on top is centered; its start form and history are
+  form / list rows.
+- Analytics body-measurements card (Pro F5, behind `proMeasurements`): a chart card like
+  body weight — centered title, site picker, chart, latest / change stats, two buttons.
+  The measurements list and editor are list / form rows.
 
 ## Not changed (on purpose)
 
@@ -66,6 +73,6 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Template editor → Plan changes (W-7, Pro) | change rows | list rows |
 | Already centered before | Quick-stat cards, sleep summary card, workout set editor, rest timer, finish and empty screens, calendar headers | — |
 | Apple Health | Health workout rows (Workouts), Health nights (Sleep) | list rows |
-| Settings → What to show (L14) | Area switches, water / vitamins switches, the last-area reason line | form rows |
+| Settings → What to show (L14) | Area switches, water / vitamins / fasting switches, the last-area reason line | form rows |
 | Onboarding goal step (L14) | "What do you want to track?" checkmark rows | form rows (multi-select list) |
 | Plan reveal (L14) | "Go to Sleep" action for a sleep-only plan | centered single action, like start workout / log meal |

@@ -48,6 +48,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case shareWeekSheetFewAreas, monthlyReportFewAreas
     case onboardingGoalAreas, onboardingGoalNoWorkouts, onboardingSummaryMealsOnly, onboardingRemindersSleepOnly
     case planRevealMealsOnly
+    // Pro F5 (ReleaseScope.proFasting / proMeasurements are false in the shipped build)
+    case dashboardFasting, fastingCard, fastingScreen, settingsFasting
+    case analyticsMeasurements, measurementsList, measurementEditorNew, measurementEditorEdit, analyticsProLocked
 
     var testDescription: String { rawValue }
 
@@ -263,6 +266,15 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             })
         case .planRevealMealsOnly:
             return AnyView(PlanRevealSheet().environment(\.areaChoices, AreaChoices(hidden: [.workouts, .sleep])))
+        case .dashboardFasting: return AnyView(DashboardScreen().environment(\.proFeatures, .allOn))
+        case .fastingCard: return AnyView(FastingCard().environment(\.proFeatures, .allOn))
+        case .fastingScreen: return AnyView(FastingScreen())
+        case .settingsFasting: return AnyView(SettingsScreen().environment(\.proFeatures, .allOn))
+        case .analyticsMeasurements: return AnyView(AnalyticsScreen().environment(\.proFeatures, .allOn))
+        case .measurementsList: return AnyView(MeasurementsScreen())
+        case .measurementEditorNew: return AnyView(MeasurementEditorSheet(entry: nil))
+        case .measurementEditorEdit: return AnyView(MeasurementEditorSheet(entry: h.measurements.latest))
+        case .analyticsProLocked: return AnyView(AnalyticsScreen().environment(\.proFeatures, Self.lockedPro))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))

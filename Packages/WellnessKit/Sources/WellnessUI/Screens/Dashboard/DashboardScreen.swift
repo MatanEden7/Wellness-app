@@ -67,6 +67,10 @@ public struct DashboardScreen: View {
                 // Water (W3): hidden unless built in and switched on in Settings.
                 WaterCard()
 
+                // Intermittent fasting (Pro, F5): hidden unless the feature is on and
+                // left on under Settings → What to show.
+                FastingCard()
+
                 if areas.workouts || areas.sleep || areas.bodyWeight {
                 HStack(spacing: 12) {
                     if areas.workouts {

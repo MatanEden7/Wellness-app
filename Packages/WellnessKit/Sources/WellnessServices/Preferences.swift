@@ -57,6 +57,39 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Self.micronutrientsEnabledKey) }
     }
 
+    // MARK: - Intermittent fasting (Pro, F5)
+
+    /// The user's own switch for the fasting card on Home, under Settings → What
+    /// to show. On by default (missing = on): someone who bought Pro sees what they
+    /// bought; only read while `ReleaseScope.proFasting` is on.
+    public static let fastingShownKey = "fasting_shown"
+    /// The preset the timer starts with next time (`FastingPreset.rawValue`).
+    public static let fastingPresetKey = "fasting_preset"
+    /// The hours of a custom fast, inside `FastingPreset.customHoursRange`.
+    public static let fastingCustomHoursKey = "fasting_custom_hours"
+
+    public var fastingShown: Bool {
+        get { defaults.object(forKey: Self.fastingShownKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Self.fastingShownKey) }
+    }
+
+    public var fastingPreset: FastingPreset {
+        get { defaults.string(forKey: Self.fastingPresetKey).flatMap(FastingPreset.init(rawValue:)) ?? .sixteenEight }
+        set { defaults.set(newValue.rawValue, forKey: Self.fastingPresetKey) }
+    }
+
+    public var fastingCustomHours: Int {
+        get {
+            let v = defaults.integer(forKey: Self.fastingCustomHoursKey)
+            let r = FastingPreset.customHoursRange
+            return v > 0 ? min(max(v, r.lowerBound), r.upperBound) : FastingPreset.defaultCustomHours
+        }
+        set {
+            let r = FastingPreset.customHoursRange
+            defaults.set(min(max(newValue, r.lowerBound), r.upperBound), forKey: Self.fastingCustomHoursKey)
+        }
+    }
+
     // MARK: - Water (W3)
 
     /// The user's own switch for water tracking, under Settings. Off by default:
@@ -334,6 +367,7 @@ public final class Preferences: @unchecked Sendable {
         (micronutrientsEnabledKey, .bool),
         (waterTrackingEnabledKey, .bool), (waterGlassMlKey, .int),
         (waterGoalGlassesKey, .int), (waterWritesToHealthKey, .bool),
+        (fastingShownKey, .bool), (fastingPresetKey, .string), (fastingCustomHoursKey, .int),
     ] + AppArea.allCases.map { ($0.storageKey, Kind.bool) }
 
     /// Keys `restoreAll` will accept; anything else in a backup is ignored.

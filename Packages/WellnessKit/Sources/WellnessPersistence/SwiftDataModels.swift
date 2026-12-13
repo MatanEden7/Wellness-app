@@ -560,6 +560,80 @@ import WellnessModels
     }
 }
 
+// MARK: - Fasting (schema 5.0.0)
+
+/// One intermittent fast (Pro). `endedAt` nil = running.
+@Model final class SDFastingSession: SyncTracked {
+    var uid: String = ""
+
+    // Sync envelope — see SyncMetadata.swift.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
+    var startedAt: Date = Date.distantPast
+    var targetMinutes: Int = 960
+    /// `FastingPreset.rawValue`.
+    var presetValue: String = FastingPreset.sixteenEight.rawValue
+    var endedAt: Date?
+    var updatedAt: Date = Date.distantPast
+
+    init(_ m: FastingSession) { apply(m) }
+
+    var asModel: FastingSession {
+        FastingSession(
+            id: uid, startedAt: startedAt, targetMinutes: targetMinutes,
+            preset: FastingPreset(rawValue: presetValue) ?? .custom,
+            endedAt: endedAt, updatedAt: updatedAt)
+    }
+
+    func apply(_ m: FastingSession) {
+        uid = m.id; startedAt = m.startedAt; targetMinutes = m.targetMinutes
+        presetValue = m.preset.rawValue; endedAt = m.endedAt; updatedAt = m.updatedAt
+    }
+}
+
+// MARK: - Body measurements (schema 5.0.0)
+
+/// One measuring session (Pro). Photos are only referenced by id; the image files
+/// stay on the device (`ProgressPhotoStore`), outside the store and iCloud.
+@Model final class SDBodyMeasurement: SyncTracked {
+    var uid: String = ""
+
+    // Sync envelope — see SyncMetadata.swift.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
+    var recordedAt: Date = Date.distantPast
+    var waistCm: Double?
+    var chestCm: Double?
+    var hipsCm: Double?
+    var armCm: Double?
+    var thighCm: Double?
+    var note: String?
+    var photoIds: [String] = []
+    var updatedAt: Date = Date.distantPast
+
+    init(_ m: BodyMeasurementEntry) { apply(m) }
+
+    var asModel: BodyMeasurementEntry {
+        BodyMeasurementEntry(
+            id: uid, recordedAt: recordedAt, waistCm: waistCm, chestCm: chestCm,
+            hipsCm: hipsCm, armCm: armCm, thighCm: thighCm, note: note,
+            photoIds: photoIds, updatedAt: updatedAt)
+    }
+
+    func apply(_ m: BodyMeasurementEntry) {
+        uid = m.id; recordedAt = m.recordedAt
+        waistCm = m.waistCm; chestCm = m.chestCm; hipsCm = m.hipsCm
+        armCm = m.armCm; thighCm = m.thighCm; note = m.note
+        photoIds = m.photoIds; updatedAt = m.updatedAt
+    }
+}
+
 // MARK: - Calendar
 
 @Model final class SDScheduledEvent: SyncTracked {

@@ -36,6 +36,11 @@ import WellnessModels
 ///   and a per-template history. Off: the "+2.5 kg" hint as before.
 /// - Deep insights (`proDeepInsights`, I-7): twelve-week insights across food,
 ///   training and sleep in the insights card, and the monthly report.
+/// - Intermittent fasting (`proFasting`, F5): a fasting timer with 16:8 / 18:6 /
+///   20:4 / custom, a centered Home card, an end-of-fast notification and a history.
+/// - Body measurements (`proMeasurements`, F5): waist, chest, hips, arm and thigh in
+///   cm with optional progress photos kept on the device only, and a trend chart on
+///   Analytics.
 ///
 /// The subscription itself (`proSubscription`, §16): StoreKit 2, the paywall, the
 /// Settings → Pro row and the early-user gift. While it is `false` the app behaves
@@ -72,6 +77,14 @@ public enum ReleaseScope {
     /// Pro: deep insights (I-7) — cross-area insights in the insights card and the
     /// monthly report on Analytics.
     public static let proDeepInsights = false
+
+    /// Pro: intermittent fasting (F5) — the fasting timer, its Home card, the
+    /// end-of-fast notification and the history list.
+    public static let proFasting = false
+
+    /// Pro: body measurements (F5) — five sites in cm, optional on-device progress
+    /// photos (never uploaded, never in iCloud or the backup file), Analytics chart.
+    public static let proMeasurements = false
 
     /// Water tracking (W3): glasses per day vs. a goal, a Dashboard tile, water in
     /// the Today widget, optional Apple Health write. Free; hidden until switched on.

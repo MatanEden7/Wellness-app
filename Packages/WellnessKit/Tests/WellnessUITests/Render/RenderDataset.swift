@@ -57,6 +57,7 @@ enum RenderDataset {
             try await d.allSleepEntries().count, try await d.allBodyWeightEntries().count,
             try await d.allScheduledEvents().count, try await d.allEventOccurrences().count,
             try await d.profile() == nil ? 0 : 1,
+            try await d.allFastingSessions().count, try await d.allBodyMeasurements().count,
         ]
     }
 
@@ -75,6 +76,8 @@ enum RenderDataset {
         await h.workouts.loadExercises()
         await h.sleep.load()
         await h.calendar.load()
+        await h.fasting.load()
+        await h.measurements.load()
         await h.analytics.load(range: at(2026, 2, 8, 0)...at(2026, 3, 10, 23, 59))
         return h
     }
@@ -157,6 +160,26 @@ enum RenderDataset {
         // Body weight
         for (day, kg) in [(1, 81.0), (5, 80.5), (9, 80.0)] {
             try await data.insertBodyWeightEntry(Fixture.bodyWeight(id: "render-bw-\(day)", recordedAt: at(2026, 3, day, 7), kg: kg))
+        }
+
+        // Fasting (Pro): two finished fasts and one running since 04:00
+        try await data.saveFastingSession(FastingSession(
+            id: "render-fast-1", startedAt: at(2026, 3, 8, 20), targetMinutes: 960, preset: .sixteenEight,
+            endedAt: at(2026, 3, 9, 12, 30), updatedAt: at(2026, 3, 9, 12, 30)))
+        try await data.saveFastingSession(FastingSession(
+            id: "render-fast-2", startedAt: at(2026, 3, 9, 21), targetMinutes: 1080, preset: .eighteenSix,
+            endedAt: at(2026, 3, 10, 2), updatedAt: at(2026, 3, 10, 2)))
+        try await data.saveFastingSession(FastingSession(
+            id: "render-fast-open", startedAt: at(2026, 3, 10, 4), targetMinutes: 840, preset: .custom,
+            updatedAt: at(2026, 3, 10, 4)))
+
+        // Body measurements (Pro): three sessions; the last lists a photo that is not on this device
+        for (day, waist, arm) in [(1, 84.5, 34.0), (5, 83.0, 34.5), (9, 82.2, 35.0)] {
+            try await data.saveBodyMeasurement(BodyMeasurementEntry(
+                id: "render-bm-\(day)", recordedAt: at(2026, 3, day, 8), waistCm: waist, chestCm: 100,
+                hipsCm: 98, armCm: arm, thighCm: 57, note: day == 9 ? name("אחרי ריצה", "After a run") : nil,
+                photoIds: day == 9 ? ["7C0D3B8E-0000-4000-8000-0000000000AA"] : [],
+                updatedAt: at(2026, 3, day, 8)))
         }
 
         // Calendar: one-off, daily and weekly events, one occurrence completed

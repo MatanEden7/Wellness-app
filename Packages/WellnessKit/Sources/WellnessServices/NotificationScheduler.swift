@@ -328,6 +328,33 @@ public struct NotificationScheduler: @unchecked Sendable {
         center.removePendingRequests(withIdentifiers: [Self.restEndIdentifier])
     }
 
+    // MARK: - Fasting (Pro, F5)
+
+    /// Single slot: the one running fast's "fast complete" alert.
+    public static let fastingEndIdentifier = "fasting_end"
+
+    /// "Your fast is complete" at the fast's target end. Replaces any pending one.
+    /// Skipped when the end is already past, or when it falls in Shabbat mode's
+    /// window (`quietWindow`): Shabbat mode silences reminders, it doesn't delay them.
+    /// Not an event request, so `cancelEventRequests` leaves it.
+    public func scheduleFastingEnd(
+        at fireDate: Date, title: String, body: String, soundEnabled: Bool,
+        quietWindow: WeeklyWindow? = nil, now: Date = .now
+    ) async throws {
+        center.removePendingRequests(withIdentifiers: [Self.fastingEndIdentifier])
+        guard fireDate > now else { return }
+        if let quietWindow, quietWindow.contains(fireDate, calendar: calendar ?? .current) { return }
+        try await schedule(
+            identifier: Self.fastingEndIdentifier, fireDate: fireDate,
+            title: title, body: body, categoryId: "",
+            soundEnabled: soundEnabled, userInfo: [:]
+        )
+    }
+
+    public func cancelFastingEnd() {
+        center.removePendingRequests(withIdentifiers: [Self.fastingEndIdentifier])
+    }
+
     // MARK: - Weekly summary (W1)
 
     /// One pending summary at a time: `weekly_<yyyy-MM-dd>` of the Saturday it

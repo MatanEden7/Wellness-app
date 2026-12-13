@@ -44,10 +44,18 @@ container from `WellnessContainer.create()` in `App/WellnessApp.swift`. A failur
 the store shows a recovery screen instead of crashing.
 
 - **Schema:** `WellnessContainer.modelTypes` is the single model list; the current
-  version (`WellnessSchemaV4`, 4.0.0) reads it. 1.0.0–3.0.0 are frozen copies
-  (`SchemaV1Models.swift` … `SchemaV3Models.swift`) and `WellnessMigrationPlan` holds a
+  version (`WellnessSchemaV5`, 5.0.0) reads it. 1.0.0–4.0.0 are frozen copies
+  (`SchemaV1Models.swift` … `SchemaV4Models.swift`) and `WellnessMigrationPlan` holds a
   lightweight stage for each step (V3→V4 added the `SDWaterDay` table, one row per day,
-  keyed `water:yyyy-MM-dd`). New attributes must be optional or have a literal default.
+  keyed `water:yyyy-MM-dd`; V4→V5 added `SDFastingSession` and `SDBodyMeasurement`,
+  both Pro F5). New attributes must be optional or have a literal default.
+- **Pro F5 (hidden):** `FastingFeatureStore` (`WellnessStores/FastingStore.swift`, one
+  running fast, `FastingEndNotifier` → `NotificationScheduler.scheduleFastingEnd`, slot
+  `fasting_end`) and `MeasurementFeatureStore` (`MeasurementStore.swift`) over
+  `ProgressPhotoStore` (`WellnessServices`): photo files in Application Support /
+  `ProgressPhotos`, excluded from backup, only ids in the database, never in the backup
+  file (format 1.10.0). UI in `Screens/Fasting/` and `Screens/Measurements/`; both injected
+  as environment stores by the app (`AppStores.fasting` / `.measurements`).
 - **Sync metadata and tombstones:** every row is `SyncTracked`. Deletes are soft
   (`syncDeletedAt`). The tombstone filter sits *inside* fetch predicates, before
   `fetchLimit`. `purgeTombstones` runs from the Backup screen.

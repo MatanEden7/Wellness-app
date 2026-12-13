@@ -10,6 +10,10 @@ struct ProFeaturesTests {
         #expect(!ReleaseScope.proMicronutrients)
         #expect(!ReleaseScope.proSmartProgression)
         #expect(!ReleaseScope.proDeepInsights)
+        #expect(!ReleaseScope.proFasting)
+        #expect(!ReleaseScope.proMeasurements)
+        #expect(!ProFeatures.current.fasting && !ProFeatures.current.measurements)
+        #expect(ProFeatures.allOn.fasting && ProFeatures.allOn.measurements)
         #expect(ProFeatures.current == ProFeatures(themeEditor: false, micronutrients: false, smartProgression: false, deepInsights: false))
         #expect(!ProFeatures.current.smartProgression)
         #expect(ProFeatures.allOn.smartProgression)
@@ -74,5 +78,12 @@ struct ProFeaturesTests {
         }
         #expect(ProFeatures(enabled: [.themeEditor], locked: [.themeEditor]).locked.isEmpty,
                 "an unlocked feature is never also locked")
+    }
+
+    @Test("the fasting card shows only with the feature on and the user's switch on")
+    func fastingGate() {
+        #expect(ProFeatures.allOn.showsFasting(enabledByUser: true))
+        #expect(!ProFeatures.allOn.showsFasting(enabledByUser: false))
+        #expect(!ProFeatures.current.showsFasting(enabledByUser: true))
     }
 }

@@ -4,7 +4,7 @@ import WellnessStores
 import WellnessServices
 
 /// Settings → "What to show" (L14, `docs/FEATURE_BRIEFS.md` §22): one switch per
-/// area, then water and (when available) vitamins. Off hides the area and quiets its
+/// area, then water and (when available) vitamins and intermittent fasting. Off hides the area and quiets its
 /// reminders; nothing is deleted. The switch of the last main area still shown is
 /// disabled, with the reason under it. Form rows, so not centered.
 struct AreaChoicesSection: View {
@@ -14,6 +14,7 @@ struct AreaChoicesSection: View {
     @Environment(HealthFeatureStore.self) private var health: HealthFeatureStore?
     @AppStorage(Preferences.waterTrackingEnabledKey) private var waterEnabled = false
     @AppStorage(Preferences.micronutrientsEnabledKey) private var micronutrientsEnabled = false
+    @AppStorage(Preferences.fastingShownKey) private var fastingShown = true
 
     var body: some View {
         Section {
@@ -35,6 +36,17 @@ struct AreaChoicesSection: View {
             } else if proFeatures.isLocked(.micronutrients) {
                 ProLockedEntry(feature: .micronutrients) {
                     Label(String(localized: "micronutrientsToggle", bundle: .module), systemImage: "pills")
+                }
+            }
+            // Intermittent fasting's Home card is a Pro feature (ReleaseScope.proFasting).
+            if proFeatures.fasting {
+                Toggle(isOn: $fastingShown) {
+                    Label(String(localized: "fastingTitle", bundle: .module), systemImage: "timer")
+                }
+                .accessibilityIdentifier("settings.fasting")
+            } else if proFeatures.isLocked(.fasting) {
+                ProLockedEntry(feature: .fasting) {
+                    Label(String(localized: "fastingTitle", bundle: .module), systemImage: "timer")
                 }
             }
         } header: {

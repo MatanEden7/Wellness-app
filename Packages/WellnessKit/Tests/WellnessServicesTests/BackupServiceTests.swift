@@ -17,7 +17,7 @@ private func makeService(
         food: store, meal: store, mealTemplate: store, exercise: store,
         workoutTemplate: store, workoutSession: store, sleep: store,
         bodyWeight: store, event: store, profile: store,
-        occurrence: store, prefs: prefs, water: store)
+        occurrence: store, prefs: prefs, water: store, fasting: store, measurements: store)
 }
 
 private func newStore() throws -> (SwiftDataStore, ModelContainer) {
@@ -387,4 +387,76 @@ struct BackupCompletenessTests {
     let importedFood = try await fresh.foods.food(byId: "f-1")
     #expect(importedFood?.name == "Chicken")
     #expect(importedFood?.tags.contains(.meat) == true)
+}
+
+// MARK: - F5: fasting and body measurements (1.10.0)
+
+@Suite("Backup — fasting and body measurements")
+struct BackupFastingMeasurementTests {
+    @Test("fasts and measurements round-trip; the file holds no photo id")
+    func roundTripWithoutPhotos() async throws {
+        let src = try newStore().0
+        let fast = FastingSession(id: "f1", startedAt: t0, targetMinutes: 1080, preset: .eighteenSix,
+                                  endedAt: t0.addingTimeInterval(18 * 3600), updatedAt: t0)
+        let running = FastingSession(id: "f2", startedAt: t0.addingTimeInterval(86_400), targetMinutes: 840,
+                                     preset: .custom, updatedAt: t0)
+        let m = BodyMeasurementEntry(id: "m1", recordedAt: t0, waistCm: 80.5, chestCm: 99, hipsCm: 97,
+                                     armCm: 34, thighCm: 57.5, note: "after run",
+                                     photoIds: ["7C0D3B8E-0000-4000-8000-000000000001"], updatedAt: t0)
+        try await src.saveFastingSession(fast)
+        try await src.saveFastingSession(running)
+        try await src.saveBodyMeasurement(m)
+
+        let data = try await makeService(src).exportToJSON()
+        let text = try #require(String(data: data, encoding: .utf8))
+        #expect(!text.contains("7C0D3B8E"), "photo ids never leave the device")
+        #expect(!text.contains("photoIds"))
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(root["version"] as? String == "1.10.0")
+
+        let dst = try newStore().0
+        try await makeService(dst).importFromJSON(data)
+        #expect(try await dst.allFastingSessions() == [fast, running])
+        var expected = m
+        expected.photoIds = []
+        #expect(try await dst.bodyMeasurement(byId: "m1") == expected)
+        let counts = try await makeService(dst).rowCounts()
+        #expect(counts.fastingSessions == 2 && counts.bodyMeasurements == 1)
+    }
+
+    @Test("restoring on the same device keeps the photos an entry already has")
+    func restoreKeepsLocalPhotos() async throws {
+        let store = try newStore().0
+        let photo = "7C0D3B8E-0000-4000-8000-000000000002"
+        try await store.saveBodyMeasurement(BodyMeasurementEntry(
+            id: "m1", recordedAt: t0, waistCm: 80, photoIds: [photo], updatedAt: t0))
+        let data = try await makeService(store).exportToJSON()
+        try await store.saveBodyMeasurement(BodyMeasurementEntry(
+            id: "m1", recordedAt: t0, waistCm: 79, photoIds: [photo], updatedAt: t0))
+        try await makeService(store).importFromJSON(data)
+        let restored = try #require(try await store.bodyMeasurement(byId: "m1"))
+        #expect(restored.waistCm == 80)
+        #expect(restored.photoIds == [photo])
+    }
+
+    @Test("a backup from before F5 imports and leaves fasts and measurements alone")
+    func preF5Backup() async throws {
+        let dst = try newStore().0
+        try await dst.saveFastingSession(FastingSession(id: "f", startedAt: t0, targetMinutes: 960,
+                                                        preset: .sixteenEight, updatedAt: t0))
+        try await makeService(dst).importFromJSON(try json(["version": "1.9.0", "data": [String: Any]()]))
+        #expect(try await dst.allFastingSessions().count == 1)
+    }
+
+    @Test("malformed fasts and empty measurements are skipped, not fatal")
+    func malformedRows() async throws {
+        let dst = try newStore().0
+        let payload: [String: Any] = ["version": "1.10.0", "data": [
+            "fastingSessions": [["id": "x"], ["id": "y", "startedAt": "2026-03-01T20:00:00Z", "targetMinutes": 0]],
+            "bodyMeasurements": [["id": "m", "recordedAt": "2026-03-01T08:00:00Z", "waistCm": 5]],
+        ]]
+        try await makeService(dst).importFromJSON(try json(payload))
+        #expect(try await dst.allFastingSessions().isEmpty)
+        #expect(try await dst.allBodyMeasurements().isEmpty)
+    }
 }

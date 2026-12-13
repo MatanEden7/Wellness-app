@@ -54,6 +54,8 @@ wrong. Written 2026-12-12. Reference only; the order of work is the roadmap's.
 | 19 | Onboarding improvements | 1 | Free | Activate | M |
 | 20 | Workout plan improvements | 1 / later | Free (+ Pro progression) | Trust | M |
 | 21 | Insights improvements | 1 / 3 | Free (+ Pro deep insights) | Retain | M |
+| 23 | Intermittent-fasting timer | built, hidden · `proFasting` | **Pro** | Earn, retain | S |
+| 24 | Body measurements + progress photos | built, hidden · `proMeasurements` | **Pro** | Earn, retain | M |
 | — | AI photo logging | — | **Dropped** | Not accurate enough | — |
 
 Items 14 and 15 were proposed as Pro and **kept free** (decided 2026-12-12).
@@ -441,6 +443,57 @@ Notification bugs when areas toggle — needs tests for cancel/rebuild.
 **Needs.** No schema change, no network, no FF needed for safety beyond a
 `ReleaseScope.showsAreaChoices` flag (on when it ships). Hebrew strings; RTL; render tests.
 
+### 23. Intermittent-fasting timer — **Pro** · `proFasting` (built 2026-12-13, hidden)
+
+**What.** Start / end a fast with 16:8, 18:6, 20:4 or a custom 12–24 h window; the start
+can be set up to a day back. A centered Home card (ring, time left, end time, one-tap
+start with the last preset), a fasting screen with the history, completed count,
+average, longest and a day streak, and a "fast complete" notification at the target end
+(follows the sound setting; skipped inside Shabbat mode's window). Settings → "What to
+show" has its own switch for the Home card (on by default, L14 pattern like water and
+vitamins); the paywall lists it.
+**Why Pro.** Fasting is a top search term and the most common paid "extra" in the
+competitor review; it costs us nothing to run, and the users who fast are the engaged
+ones who log daily. It is not core logging, so free users lose nothing (rule 1).
+**Needs.** Schema 5.0.0 table `SDFastingSession` (lightweight migration); backup 1.10.0
+carries the fasts; `fasting_end` notification slot (not touched by calendar reschedules).
+No network, no Health write. Hebrew strings; RTL checked in render tests.
+**Metric.** Share of Pro trials that start a fast in week 1; fasts per active faster per
+week; Pro conversion of fasters vs. non-fasters (App Store Connect + opt-in stats M3).
+**Risk.** Health: fasting is wrong for pregnancy, diabetes, some medications and eating
+disorders — the screen carries a "talk to a doctor / not medical advice" footer, custom
+fasts are capped at 24 h, and the app never praises longer fasts. App Review: health
+claims stay out of the store text. **Decide (me):** keep the 24 h cap; whether the
+fasting window should also mute meal reminders (not built).
+
+### 24. Body measurements + progress photos — **Pro** · `proMeasurements` (built 2026-12-13, hidden)
+
+**What.** Waist, chest, hips, arm and thigh in cm (any subset, 10–300 cm, 0.1 cm), a
+note and up to 4 photos from the library per entry. Analytics shows a trend card under
+body weight (site picker, latest, change — neutral colour, never red) with "add" and
+"all measurements"; the list edits and deletes. Hidden with the body-weight area (no own
+switch: it belongs to that area under L14).
+**Photos — decided.** On the device only: JPEG files in Application Support /
+`ProgressPhotos`, re-encoded on import (max 1600 px, camera metadata incl. GPS dropped),
+complete file protection, folder marked `isExcludedFromBackup` (no iCloud device backup).
+The database row holds only photo ids, so iCloud sync, when switched on, never carries an
+image (another device shows "this photo is on another device"). The **backup file
+excludes photos and their ids** (size and privacy; it is plaintext JSON); restoring on the
+same device keeps the photos an entry already has. "Delete all my data" deletes the
+folder; deleting an entry or a photo deletes its file; orphan files are cleaned at launch.
+No photo is analysed or uploaded — no AI.
+**Why Pro.** Progress beyond the scale keeps people going after the weight plateaus
+(day 30–90, when rule 3 says to ask for money). Competitors charge for it.
+**Needs.** Schema 5.0.0 table `SDBodyMeasurement`; backup 1.10.0 (measurements without
+photos); PhotosPicker (no photo-library permission prompt). Hebrew strings; RTL.
+**Metric.** Entries per active Pro user per month; retention at day 60 of users with ≥ 2
+entries vs. without.
+**Risk.** Photos are sensitive: a leak would be serious — hence device-only, excluded from
+every backup, and said plainly in the editor and on the backup screen. Users who expect
+photos to move to a new phone will lose them: **decide (me)** whether to offer an
+explicit, separate "export photos" later. Body-image sensitivity: changes are shown
+neutrally, never judged.
+
 ## Dropped
 
 **AI photo logging** — decided 2026-12-12: photo calorie estimates are not accurate
@@ -462,3 +515,4 @@ a good Israeli catalog.
 | 17 | Watch app free or Pro |
 | 20 | W-6: find an Israeli certified trainer to review the programs |
 | 20, 21 | New Pro candidates: `proSmartProgression`, `proDeepInsights` |
+| 23, 24 | New Pro candidates: `proFasting`, `proMeasurements`; fasting cap 24 h; photo export later or never |
