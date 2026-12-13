@@ -56,7 +56,7 @@ Apple Health
 
 פרטיות
 • כל הנתונים נשמרים במכשיר שלך בלבד
-• בסריקת ברקוד נשלח רק מספר הברקוד, כדי למצוא את המוצר
+• בסריקת ברקוד נשלח רק מספר הברקוד, ובחיפוש ברשת רק טקסט החיפוש, כדי למצוא את המוצר
 • בלי חשבון, בלי פרסומות, בלי מעקב
 • גיבוי ידני ומחיקה מלאה בהקשה
 
@@ -81,7 +81,8 @@ Apple Health
 
 - "Do you or your third-party partners collect data from this app?" → **No.**
   Collection in Apple's sense means data leaves the device and is kept. The one thing
-  that leaves it is a scanned **barcode number** (Epic Q), sent to Open Food Facts to
+  that leaves it is a scanned **barcode number** (Epic Q), or the **search text** when
+  the user taps "search more products online" (L10), sent to Open Food Facts to
   look the product up: it is not linked to the user, identifies no one, carries no
   device id or cookie, and is not used for tracking — product lookup data, not user
   data. Health data read from Apple Health and kept on the device is not "collected".
@@ -108,7 +109,9 @@ The only network call is the optional barcode lookup: when the user scans a food
 barcode that is not saved yet, only the barcode number is sent to Open Food Facts
 (openfoodfacts.org) to fetch the product's name and nutrition. The camera is used
 only for that scan. In the simulator, Add food → Scan barcode falls back to typing
-the number.
+the number. Likewise, when a food search finds few matches on the device, the user
+can tap "search more products online": only the typed search text is sent to Open
+Food Facts; nothing is sent while typing before that tap.
 
 Apple Health is optional: Settings → Apple Health → Connect. The app reads steps,
 active energy, exercise minutes, heart rate, resting heart rate, body weight, sleep
