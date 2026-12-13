@@ -62,7 +62,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | L11 | **Recipe builder**: combine foods into a dish with total servings; per-serving nutrition; log by serving | P0 | M | **[DONE 2026-12-13]** (no schema change; backup 1.9.0) |
 | L12 | **Share card**: weekly summary / new personal best as an image (ShareLink), app name on it, no personal data beyond what the user chooses | P1 | S | **[DONE 2026-12-13]** |
 | L13 | **Store keywords** (Hebrew ASO) and the listing text; review notes (L8) | P0 | S | **[DONE 2026-12-13]** Option A chosen: "WellnessX: ספירת קלוריות" / "תוכנית אימונים, ברקוד, שינה" — check the name is free in App Store Connect (L1) |
-| L14 | **"What to show" preferences** (FEATURE_BRIEFS §22): Settings switches to hide Meals / Workouts / Sleep / weight / schedule / insights / water / vitamins; hidden = quiet, data kept; onboarding "what to track" question (**option 2 chosen 2026-12-13**) | P1 | M | |
+| L14 | **"What to show" preferences** (FEATURE_BRIEFS §22): Settings switches to hide Meals / Workouts / Sleep / weight / schedule / insights / water / vitamins; hidden = quiet, data kept; onboarding "what to track" question (**option 2 chosen 2026-12-13**) | P1 | M | **DONE** 2026-12-13 (onboarding option 2 included) |
 
 ## Phase 2 — Launch v1.0 (free, Israel)
 

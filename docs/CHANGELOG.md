@@ -4,6 +4,13 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — "What to show"
+
+- **Choose your areas** (L14): Settings → "מה להציג" turns Meals, Workouts, Sleep, body
+  weight, schedule, insights, water and vitamins on or off. A hidden area disappears
+  everywhere (tab, Home, Analytics, widgets, Live Activities) and its reminders stop;
+  data is kept. Onboarding asks "what do you want to track?" and skips unneeded steps.
+
 ## 2026-12-13 — Release crash fix, Tzameret foods
 
 - **Crash fix** (BR-3): the release app no longer crashes at launch or at the end of
