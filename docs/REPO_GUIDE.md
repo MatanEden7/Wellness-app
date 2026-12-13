@@ -314,9 +314,12 @@ screen off-screen in both languages (`Render/`).
     and fasting too. Kinds with settings use `HomeKindSettingsWidget` (App Intent edit menu:
     `HomeGoalWidgetSettings` / `HomeTrendWidgetSettings`, applied through
     `effectiveOptions` only with Pro Custom Home). Lock Screen = `HomeWidgetAccessoryView`;
-    a running fast is drawn live (`LiveFastView`, `Text(.timer)`). Timelines read the
+    the system sizes draw `HomeWidgetView` in WidgetKit host mode (`homeWidgetIsWidgetKitHost`: system margins, live fast, accent marks); `LiveFastView` is parked. Timelines read the
     snapshot once (`WidgetSnapshotStore.loadResolved(at: [Date])`) and hold a handful of
     entries.
+  - *Controls*: `Widgets/WidgetControls.swift` (water, meal, fast), gated by compilation
+    conditions mirrored in `WidgetControlsGate`. Smart Stack rules:
+    `HomeScreenWidgetKind.relevance` / `relevanceDates`.
   - *Tap queue*: one App Group defaults key per tap (`widget_action.<id>`), so the
     extension appending and the app removing never rewrite each other's list. Start / stop fast is a queued
     widget tap like water (`.startFast` / `.stopFast`, written by `WidgetActionInbox`

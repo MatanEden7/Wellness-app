@@ -43,6 +43,7 @@ enum ActiveEnergyKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .ac
 enum HeartRateKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .heartRate } }
 enum InsightsKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .insights } }
 enum QuickLogKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .quickLog } }
+enum NutritionKind: HomeKindTag { static var kind: HomeScreenWidgetKind { .nutrition } }
 
 // MARK: - Families
 
@@ -76,6 +77,10 @@ struct HomeKindEntry: TimelineEntry {
     let date: Date
     let kind: HomeScreenWidgetKind
     let content: HomeScreenWidgetContent
+    /// Smart Stack: how much this entry wants the top (`HomeScreenWidgetKind.relevance`).
+    var relevance: TimelineEntryRelevance? = nil
+    /// The edit menu was set without Pro Custom Home: the widget says so in one line.
+    var settingsNeedPro = false
 
     static func at(_ date: Date, kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
                    options: HomeWidgetOptions = .standard) -> HomeKindEntry {
@@ -87,9 +92,14 @@ struct HomeKindEntry: TimelineEntry {
     static func timeline(at dates: [Date], kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
                          options: HomeWidgetOptions) -> [HomeKindEntry] {
         let unlocked = WidgetProState.load()
+        let needsPro = kind.settingsNeedPro(options, unlocked: unlocked)
         return zip(dates, WidgetSnapshotStore.loadResolved(at: dates)).map { date, snapshot in
-            HomeKindEntry(date: date, kind: kind, content: kind.content(
-                snapshot: snapshot, family: family, at: date, unlocked: unlocked, options: options))
+            let content = kind.content(snapshot: snapshot, family: family, at: date, unlocked: unlocked, options: options)
+            let relevance = kind.relevance(content: content, snapshot: snapshot, at: date)
+            return HomeKindEntry(
+                date: date, kind: kind, content: content,
+                relevance: relevance.map { TimelineEntryRelevance(score: $0.score, duration: $0.duration) },
+                settingsNeedPro: needsPro)
         }
     }
 
@@ -105,6 +115,9 @@ struct HomeKindEntry: TimelineEntry {
             if kind == .nextWorkout, let start = snapshot.nextWorkouts?.first?.scheduledAt, start > now {
                 dates.append(start.addingTimeInterval(1))
             }
+            // Smart Stack: an entry where the relevance changes (an hour before a workout,
+            // the water afternoon).
+            dates += kind.relevanceDates(snapshot: snapshot, from: now)
         }
         let entries = timeline(at: Set(dates).sorted(), kind: kind, family: family, options: options)
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60)))
@@ -205,14 +218,16 @@ struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent
         .configurationDisplayName(Text(kind.galleryName))
         .description(Text(kind.galleryDescription))
         .supportedFamilies(homeKindFamilies(kind, allFamilies: allFamilies))
-        .contentMarginsDisabled()
+        // Host mode leaves the margins to the system.
     }
 }
 
 /// The families a kind offers: per `HomeScreenWidgetGate`, or all of them for previews.
 func homeKindFamilies(_ kind: HomeScreenWidgetKind, allFamilies: Bool) -> [WidgetFamily] {
     let all: [HomeWidgetFamily] = allFamilies
-        ? HomeWidgetFamily.allCases.filter { !$0.isLockScreen || kind.onLockScreen }
+        ? HomeWidgetFamily.allCases.filter {
+            kind == .nutrition ? ($0 == .medium || $0 == .large) : (!$0.isLockScreen || kind.onLockScreen)
+        }
         : HomeScreenWidgetGate.families(kind, unlocked: WidgetProState.load())
     return all.map(\.widgetFamily)
 }
@@ -233,8 +248,7 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         .configurationDisplayName(Text(kind.galleryName))
         .description(Text(kind.galleryDescription))
         .supportedFamilies(homeKindFamilies(kind, allFamilies: allFamilies))
-        // The shared widget view pads itself like the in-app widget (11–14 pt).
-        .contentMarginsDisabled()
+        // Host mode leaves the margins to the system.
     }
 }
 
@@ -277,6 +291,7 @@ extension HomeScreenWidgetKind {
         case .heartRate: "Heart rate"
         case .insights: "Insights"
         case .quickLog: "Quick log"
+        case .nutrition: "Calories & macros"
         }
     }
 
@@ -302,6 +317,7 @@ extension HomeScreenWidgetKind {
         case .heartRate: "Your latest heart rate from Apple Health."
         case .insights: "Your top insight from the last weeks."
         case .quickLog: "Log water, a meal, your weight or a fast in one tap."
+        case .nutrition: "Today's calories with protein, carbs and fat — and the week's trend in large."
         }
     }
 
@@ -359,12 +375,19 @@ struct HomeKindSystemView: View {
     var body: some View {
         Group {
             switch entry.content {
-            case .reading(let reading) where kind == .fastTimer && reading.isRunningFast:
-                LiveFastView(reading: reading, width: width, big: big)
             case .reading(let reading):
                 HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
                     accessory(reading)
+                    if entry.settingsNeedPro {
+                        Label("Settings need Pro", systemImage: "lock.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
+            case .nutrition(let nutrition):
+                HomeNutritionWidgetView(reading: nutrition, big: big)
             case .quickLog(let log):
                 HomeWidgetView(kind: .quickLog, reading: HomeWidgetReading(), width: width, big: big) {
                     QuickLogButtons(log: log, family: family)
@@ -374,8 +397,10 @@ struct HomeKindSystemView: View {
             case .noSnapshot: note("Open the app to get started", icon: "arrow.up.forward.app")
             }
         }
-        // The widget's own surface is the container background.
+        // The widget's own surface is the container background; host mode fills the
+        // system's size inside its margins, ticks a fast live and marks accent parts.
         .environment(\.homeWidgetPalette, HomeWidgetPalette(background: Color.clear))
+        .environment(\.homeWidgetIsWidgetKitHost, true)
     }
 
     @ViewBuilder
@@ -423,10 +448,11 @@ struct HomeKindSystemView: View {
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(HomeWidgetMetrics.padding(width))
     }
 }
 
+/// Parked: the shared view's host mode now ticks a running fast live
+/// (`homeWidgetIsWidgetKitHost`). Kept as a fallback.
 /// A running fast, ticking live: the in-app fast widget's layout with the clock drawn by
 /// the system (`Text(.timer)`, `ProgressView(timerInterval:)`) instead of a fixed number,
 /// so it moves every second without timeline entries.
@@ -600,7 +626,8 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
 /// placed widget's own states (off, Pro, no data yet) are drawn here.
 @MainActor
 private func sharedAccessory(_ entry: HomeKindEntry, _ style: HomeWidgetAccessoryStyle) -> AnyView? {
-    guard let reading = entry.content.reading, !reading.isRunningFast else { return nil }
+    // The shared form ticks a running fast live too.
+    guard let reading = entry.content.reading else { return nil }
     return AnyView(HomeWidgetAccessoryView(kind: entry.kind.homeCard, reading: reading, style: style)
         .widgetAccentable()
         .privacySensitive())
@@ -665,7 +692,7 @@ struct HomeKindRectangular: View {
             Text("Part of Pro").font(.caption).lineLimit(1)
         case .hidden:
             Text("Turned off in What to show").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
-        case .quickLog, .noSnapshot:
+        case .quickLog, .nutrition, .noSnapshot:
             Text("Open the app to get started").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
         }
     }
@@ -755,6 +782,14 @@ private func previewEntry(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
 #Preview("Fasting · medium", as: .systemMedium) {
     HomeKindWidget<FastTimerKind>(allFamilies: true)
 } timeline: { previewEntry(.fastTimer) }
+
+#Preview("Calories & macros · medium", as: .systemMedium) {
+    HomeKindWidget<NutritionKind>(allFamilies: true)
+} timeline: { previewEntry(.nutrition) }
+
+#Preview("Calories & macros · large", as: .systemLarge) {
+    HomeKindWidget<NutritionKind>(allFamilies: true)
+} timeline: { previewEntry(.nutrition) }
 
 #Preview("Quick log · medium", as: .systemMedium) {
     HomeKindWidget<QuickLogKind>(allFamilies: true)

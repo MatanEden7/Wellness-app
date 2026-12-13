@@ -11,12 +11,15 @@ import WellnessServices
 struct AddWaterGlassIntent: AppIntent {
     static let title: LocalizedStringResource = "Add a glass of water"
     static let isDiscoverable = false
+    /// From the Lock Screen control without unlocking: it only adds a glass.
+    static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 
     init() {}
 
     func perform() async throws -> some IntentResult {
         if WidgetIntentHandler.addWater(at: .now) {
             WidgetCenter.shared.reloadAllTimelines()
+            ControlCenter.shared.reloadAllControls()
         }
         return .result()
     }

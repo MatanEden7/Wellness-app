@@ -1813,6 +1813,198 @@
           }
         }
       }
+    },
+    "+1 glass of water": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 glass of water"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‎+1 כוס מים"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מתוך %lld"
+          }
+        }
+      }
+    },
+    "Adds a glass of water to today without opening the app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a glass of water to today without opening the app."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוסיף כוס מים להיום בלי לפתוח את האפליקציה."
+          }
+        }
+      }
+    },
+    "Log a meal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log a meal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רישום ארוחה"
+          }
+        }
+      }
+    },
+    "Opens the app on a new meal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the app on a new meal."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פותח את האפליקציה בארוחה חדשה."
+          }
+        }
+      }
+    },
+    "Fasting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בצום"
+          }
+        }
+      }
+    },
+    "Not fasting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not fasting"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא בצום"
+          }
+        }
+      }
+    },
+    "Start or stop fast": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start or stop fast"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלת או סיום צום"
+          }
+        }
+      }
+    },
+    "Starts a fast with your last plan, or ends the one running.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts a fast with your last plan, or ends the one running."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתחיל צום לפי התוכנית האחרונה, או מסיים את הצום הפעיל."
+          }
+        }
+      }
+    },
+    "Settings need Pro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings need Pro"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההגדרות דורשות Pro"
+          }
+        }
+      }
+    },
+    "Calories & macros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories & macros"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קלוריות ומאקרו"
+          }
+        }
+      }
+    },
+    "Today's calories with protein, carbs and fat — and the week's trend in large.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's calories with protein, carbs and fat — and the week's trend in large."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקלוריות של היום עם חלבון, פחמימות ושומן — ובגודל הגדול גם מגמת השבוע."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

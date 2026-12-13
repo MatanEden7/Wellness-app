@@ -23,6 +23,8 @@ public enum HomeScreenWidgetKind: String, CaseIterable, Sendable, Codable {
     case weightTrend
     case steps, activeEnergy, heartRate
     case insights, quickLog
+    /// The combined "Calories & macros" card (§25), medium and large only.
+    case nutrition
 
     /// The WidgetKit kind string.
     public var widgetKind: String { "Home.\(rawValue)" }
@@ -109,7 +111,8 @@ public enum HomeScreenWidgetGate {
     ) -> [HomeWidgetFamily] {
         guard enabled else { return [] }
         if let pro = kind.proFeature, !flagOn(pro) { return [] }
-        var result: [HomeWidgetFamily] = [.small, .medium]
+        // The combined nutrition card needs the width: medium and large.
+        var result: [HomeWidgetFamily] = kind == .nutrition ? [.medium] : [.small, .medium]
         if !HomeScreenWidgetKind.largeIsPro
             || Self.unlocked(.customHome, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn) {
             result.append(.large)
@@ -127,6 +130,8 @@ public enum HomeScreenWidgetContent: Equatable, Sendable {
     case reading(HomeWidgetReading)
     /// The quick-log buttons that apply now.
     case quickLog(HomeWidgetQuickLog)
+    /// The combined nutrition card's four readings (calories and macros).
+    case nutrition(HomeNutritionReading)
     /// The widget's area or feature is off for this user (it stays placed but says so).
     case hidden
     /// Needs Pro the user doesn't have.
@@ -190,6 +195,8 @@ public extension HomeScreenWidgetKind {
                 weight: s.shows(.bodyWeight),
                 fast: s.fasting != nil && has(.fasting))
             return log.isEmpty ? .hidden : .quickLog(log)
+        case .nutrition:
+            return .nutrition(HomeNutritionReading.make(HomeWidgetInputs(snapshot: s, now: now, calendar: calendar)))
         default:
             let options = effectiveOptions(
                 options, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
@@ -201,7 +208,7 @@ public extension HomeScreenWidgetKind {
     /// The deep link a tap on the widget opens.
     var deepLink: WellnessDeepLink {
         switch self {
-        case .calories, .protein, .carbs, .fat: .meals
+        case .calories, .protein, .carbs, .fat, .nutrition: .meals
         case .water, .steps, .activeEnergy, .heartRate, .quickLog, .fastTimer: .dashboard
         case .sleep, .lastNight: .sleep
         case .weight, .weightTrend, .insights: .analytics
@@ -209,4 +216,97 @@ public extension HomeScreenWidgetKind {
         case .todayWorkouts, .streak: .workouts
         }
     }
+}
+
+// MARK: - Smart Stack relevance
+
+/// How much a widget wants the top of a Smart Stack right now (WidgetKit's
+/// `TimelineEntryRelevance`, kept here as plain numbers so the rules are tested).
+public struct HomeWidgetRelevance: Equatable, Sendable {
+    /// 0…1; higher rises above the stack's other widgets.
+    public var score: Float
+    /// How long the score holds, seconds (0 = until the next entry).
+    public var duration: TimeInterval
+
+    public init(score: Float, duration: TimeInterval = 0) {
+        self.score = score
+        self.duration = duration
+    }
+}
+
+public extension HomeScreenWidgetKind {
+    /// When water starts asking for the top of the stack, and until when (local hours).
+    static let waterAfternoon = 13..<21
+    /// How long before a workout "next workout" rises.
+    static let workoutLead: TimeInterval = 3600
+
+    /// The moments a timeline needs an entry so relevance changes on time: an hour
+    /// before the next workout, the start of the water afternoon.
+    func relevanceDates(snapshot: WidgetSnapshot, from now: Date, calendar: Calendar = .wellnessGregorian) -> [Date] {
+        switch self {
+        case .nextWorkout:
+            guard let start = snapshot.nextWorkouts?.first(where: { $0.scheduledAt > now })?.scheduledAt else { return [] }
+            return [start.addingTimeInterval(-Self.workoutLead)].filter { $0 > now }
+        case .water:
+            let day = calendar.startOfDay(for: now)
+            return [calendar.date(byAdding: .hour, value: Self.waterAfternoon.lowerBound, to: day),
+                    calendar.date(byAdding: .hour, value: Self.waterAfternoon.upperBound, to: day)]
+                .compactMap { $0 }.filter { $0 > now }
+        default:
+            return []
+        }
+    }
+
+    /// The Smart Stack rules (§25):
+    /// - fasting timer: high while a fast runs, until it reaches its goal;
+    /// - next workout: from an hour before it starts until it starts;
+    /// - water: in the afternoon while under the goal, more the further behind;
+    /// - everything else, or a widget that is off / locked: nil (no opinion).
+    func relevance(content: HomeScreenWidgetContent, snapshot: WidgetSnapshot?, at now: Date,
+                   calendar: Calendar = .wellnessGregorian) -> HomeWidgetRelevance? {
+        guard case .reading(let reading) = content, reading.empty == nil, let s = snapshot else { return nil }
+        switch self {
+        case .fastTimer:
+            guard let active = s.fasting?.active else { return nil }
+            return HomeWidgetRelevance(score: 0.9, duration: max(active.targetEnd.timeIntervalSince(now), 0))
+        case .nextWorkout:
+            guard let start = s.nextWorkouts?.first(where: { $0.scheduledAt > now })?.scheduledAt else { return nil }
+            let lead = start.timeIntervalSince(now)
+            guard lead <= Self.workoutLead else { return nil }
+            return HomeWidgetRelevance(score: 0.8, duration: lead)
+        case .water:
+            guard Self.waterAfternoon.contains(calendar.component(.hour, from: now)),
+                  let glasses = s.waterGlasses, let goal = s.waterGoal, goal > 0, glasses < goal else { return nil }
+            let behind = Float(goal - glasses) / Float(goal)
+            return HomeWidgetRelevance(score: 0.4 + 0.4 * behind)
+        default:
+            return nil
+        }
+    }
+
+    /// True when the user set this widget's edit menu but has no Pro Custom Home, so the
+    /// widget draws the defaults: it then says so in one line instead of silently
+    /// ignoring the choice.
+    func settingsNeedPro(
+        _ configured: HomeWidgetOptions, unlocked: Set<String>?,
+        subscriptionEnabled: Bool = ReleaseScope.proSubscription,
+        flagOn: (ProFeature) -> Bool = { $0.isFlagOn }
+    ) -> Bool {
+        let asked = (configured.showsRemaining && homeCard.supportsRemaining)
+            || (configured.hidesTrend && homeCard.supportsTrend)
+        return asked && effectiveOptions(
+            configured, unlocked: unlocked, subscriptionEnabled: subscriptionEnabled, flagOn: flagOn) == .standard
+    }
+}
+
+// MARK: - Controls (Control Center, Lock Screen, Action button)
+
+/// Which iOS 18 controls the build offers. Controls can't be hidden at run time
+/// (`WidgetBundleBuilder` takes no `if`), so the extension includes them with
+/// compilation conditions set on its target; a test keeps those in step with these.
+public enum WidgetControlsGate {
+    /// "+1 glass of water" and "Log a meal": `WELLNESS_CONTROLS`.
+    public static let controls = ReleaseScope.showsHomeEditor
+    /// "Start / stop fast" also follows Pro fasting: `WELLNESS_FAST_CONTROL`.
+    public static let fastControl = ReleaseScope.showsHomeEditor && ReleaseScope.proFasting
 }
