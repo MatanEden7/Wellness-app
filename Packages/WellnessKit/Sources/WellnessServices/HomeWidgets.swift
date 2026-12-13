@@ -356,3 +356,32 @@ public enum HomeWidgetSeries {
             .max { ($0.endedAt ?? .distantPast) < ($1.endedAt ?? .distantPast) }
     }
 }
+
+/// The calories & macros card as one widget (the iOS Home Screen's "תזונה", medium
+/// and large): calories with its goal, and protein / carbs / fat with theirs — the
+/// same readings the single widgets show.
+public struct HomeNutritionReading: Equatable, Sendable {
+    public var calories: HomeWidgetReading
+    public var protein: HomeWidgetReading
+    public var carbs: HomeWidgetReading
+    public var fat: HomeWidgetReading
+
+    /// Why there is nothing to show (no profile yet), or nil.
+    public var empty: HomeWidgetEmpty? { calories.empty }
+
+    public var macros: [(kind: HomeCardKind, reading: HomeWidgetReading)] {
+        [(.protein, protein), (.carbs, carbs), (.fat, fat)]
+    }
+
+    public static func make(_ input: HomeWidgetInputs, options: HomeWidgetOptions = .standard) -> HomeNutritionReading {
+        HomeNutritionReading(
+            calories: .make(.calories, input, options: options),
+            protein: .make(.protein, input, options: options),
+            carbs: .make(.carbs, input, options: options),
+            fat: .make(.fat, input, options: options))
+    }
+
+    public static func == (a: Self, b: Self) -> Bool {
+        a.calories == b.calories && a.protein == b.protein && a.carbs == b.carbs && a.fat == b.fat
+    }
+}
