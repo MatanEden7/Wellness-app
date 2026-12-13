@@ -21,6 +21,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 15 | (auto) Installed on the iPhone and simulator, all features on: nutrition card back, gallery has the old cards. Sim found the water card button overlapping its value; sent to custom-home | DONE |
 | 14 | Bring back the whole original Home (pre-widgets) as the default, with its design kept. Keep all the new widgets as options; the user chooses | IN PROGRESS (custom-home agent, owner of the area) |
 | 13 | Keep going; when the credits run out, continue after they refresh | ONGOING (the 10-min cron resumes me and the agents after a reset) |
 | 12 | Check the agents every 10 min for progress and to see if they need help | ONGOING (10-min cron, session-only) |
