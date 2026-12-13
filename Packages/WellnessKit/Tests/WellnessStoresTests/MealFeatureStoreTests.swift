@@ -725,7 +725,10 @@ struct RecipeStoreTests {
 
         #expect(store.food(byId: "recipe-s")?.servingKind == .per100g)
         #expect(store.recipe(byId: "recipe-s")?.cookedGrams == 900)
-        #expect(abs((store.todayMeals.first?.items.first?.kcal ?? 0) - m.kcal) < 1e-9)
+        let logged = try #require(store.todayMeals.first?.items.first)
+        #expect(abs(logged.kcal - m.kcal) < 1e-9)
+        // The logged "1 serving" is restated in the new unit: one 150 g serving.
+        #expect(abs(logged.amount - 1.5) < 1e-9)
     }
 
     @Test("removing the cooked weight drops its row")

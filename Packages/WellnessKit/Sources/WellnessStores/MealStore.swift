@@ -280,6 +280,7 @@ public final class MealFeatureStore {
         recipe.updatedAt = now()
         let food = FoodNutritionMath.recipeFood(recipe, foods: foodsById)
         let template = RecipeCodec.template(for: recipe)
+        let previous = self.recipe(byId: recipe.id)
         let exists = recipeTemplates.contains { $0.id == recipe.id }
         if exists {
             if self.food(byId: recipe.id) != nil {
@@ -288,12 +289,30 @@ public final class MealFeatureStore {
                 try await foodStore.insertFood(food)
             }
             try await updateMealTemplate(template)
+            if let previous { try await restateLoggedAmounts(from: previous, to: recipe) }
         } else {
             try await foodStore.insertFood(food)
             try await insertMealTemplate(template)
         }
         await loadFoods()
         rebuildRecipes()
+    }
+
+    /// After a recipe switched between per serving and per 100 g, logged items of it
+    /// keep meaning the same portion (their calories never change).
+    private func restateLoggedAmounts(from old: Recipe, to new: Recipe) async throws {
+        guard FoodNutritionMath.recipeAmountAfterUnitChange(1, from: old, to: new) != nil else { return }
+        var changed = false
+        for meal in try await store.allMeals() {
+            for var item in meal.items where item.foodId == new.id {
+                guard let amount = FoodNutritionMath.recipeAmountAfterUnitChange(item.amount, from: old, to: new)
+                else { continue }
+                item.amount = amount
+                try await store.updateMealItem(item)
+                changed = true
+            }
+        }
+        if changed { await load() }
     }
 
     /// Deletes a recipe and its food. Logged meal items keep their numbers.

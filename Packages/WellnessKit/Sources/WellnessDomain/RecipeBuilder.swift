@@ -75,6 +75,20 @@ extension FoodNutritionMath {
             createdAt: recipe.createdAt, updatedAt: recipe.updatedAt)
     }
 
+    /// A logged amount of a recipe's food, restated after the recipe switched
+    /// between per-serving and per-100 g (a cooked weight added or removed), so a
+    /// past "1 serving" still reads as one serving. Nil when nothing changes or no
+    /// weight is known to convert with. Only the amount moves: the item keeps its
+    /// logged calories and macros.
+    public static func recipeAmountAfterUnitChange(_ amount: Double, from old: Recipe, to new: Recipe) -> Double? {
+        let oldGrams = recipeServingGrams(old), newGrams = recipeServingGrams(new)
+        switch (oldGrams, newGrams) {
+        case (nil, let grams?): return amount * grams / 100        // servings → 100 g units
+        case (let grams?, nil): return amount * 100 / grams        // 100 g units → servings
+        default: return nil
+        }
+    }
+
     private static func scaled(_ m: NutritionMacros, by factor: Double) -> NutritionMacros {
         NutritionMacros(kcal: m.kcal * factor, protein: m.protein * factor,
                         carbs: m.carbs * factor, fat: m.fat * factor)

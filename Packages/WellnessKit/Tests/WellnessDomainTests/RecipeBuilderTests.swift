@@ -72,6 +72,15 @@ struct RecipeNutritionTests {
         #expect(FoodNutritionMath.validCookedGrams(850) == 850)
     }
 
+    @Test("a logged amount is restated when the recipe changes unit")
+    func amountAfterUnitChange() {
+        let bySering = shakshuka(servings: 4), weighed = shakshuka(servings: 4, cooked: 800)
+        #expect(FoodNutritionMath.recipeAmountAfterUnitChange(1, from: bySering, to: weighed) == 2)
+        #expect(FoodNutritionMath.recipeAmountAfterUnitChange(2, from: weighed, to: bySering) == 1)
+        #expect(FoodNutritionMath.recipeAmountAfterUnitChange(1, from: weighed, to: shakshuka(servings: 2, cooked: 800)) == nil)
+        #expect(FoodNutritionMath.recipeAmountAfterUnitChange(1, from: bySering, to: bySering) == nil)
+    }
+
     @Test("unweighed recipe food is per serving; weighed is per 100 g")
     func recipeFood() {
         let bySering = FoodNutritionMath.recipeFood(shakshuka(), foods: foods)
