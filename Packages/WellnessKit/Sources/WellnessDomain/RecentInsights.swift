@@ -72,14 +72,19 @@ public enum RecentInsights {
     /// a chart is showing.
     public static func compute(
         snapshot: AnalyticsSnapshot, targets: GoalTargets, now: Date, calendar: Calendar = .current,
-        dismissals: InsightDismissals = InsightDismissals(), deepSnapshot: AnalyticsSnapshot? = nil
+        dismissals: InsightDismissals = InsightDismissals(), deepSnapshot: AnalyticsSnapshot? = nil,
+        allowing allowed: (InsightKind) -> Bool = { _ in true }
     ) -> [Insight] {
         let view = AnalyticsView.compute(
             range: window(now: now, calendar: calendar), bucket: .day, targets: targets, snapshot: snapshot)
         // Deep insights (Pro, I-7) join the same ranking, dismissals and cooldown;
         // without a deep snapshot the free card is exactly as before.
         let deep = deepSnapshot.map { DeepInsights.find(snapshot: $0, targets: targets, now: now) } ?? []
-        return rankInsights((allInsights(view) + deep).filter { !dismissals.isHidden($0, now: now) })
+        // `allowed` leaves out insights about areas the user hid (L14) before ranking,
+        // so the next one moves up into their place.
+        return rankInsights((allInsights(view) + deep).filter {
+            allowed($0.kind) && !dismissals.isHidden($0, now: now)
+        })
     }
 
     /// How far a new user is from their first insight (I-3). A day counts when it

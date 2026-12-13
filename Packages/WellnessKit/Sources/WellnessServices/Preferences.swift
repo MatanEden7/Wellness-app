@@ -105,6 +105,17 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Self.waterWritesToHealthKey) }
     }
 
+    // MARK: - What to show (L14)
+
+    /// Whether `area` is shown: `true` until the user turns it off.
+    public func areaShown(_ area: AppArea) -> Bool {
+        defaults.object(forKey: area.storageKey) as? Bool ?? true
+    }
+
+    public func setAreaShown(_ area: AppArea, _ shown: Bool) {
+        defaults.set(shown, forKey: area.storageKey)
+    }
+
     // MARK: - Advanced theme
 
     /// `ThemePreset.id`, or `ThemePreset.customId` when the user edited colours.
@@ -323,7 +334,7 @@ public final class Preferences: @unchecked Sendable {
         (micronutrientsEnabledKey, .bool),
         (waterTrackingEnabledKey, .bool), (waterGlassMlKey, .int),
         (waterGoalGlassesKey, .int), (waterWritesToHealthKey, .bool),
-    ]
+    ] + AppArea.allCases.map { ($0.storageKey, Kind.bool) }
 
     /// Keys `restoreAll` will accept; anything else in a backup is ignored.
     private static let restorableKeys = Set(backupKeys.map(\.key))

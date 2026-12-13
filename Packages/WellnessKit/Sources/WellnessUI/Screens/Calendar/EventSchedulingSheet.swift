@@ -38,6 +38,11 @@ struct EventSchedulingSheet: View {
     @State private var showWorkoutDetails = false
 
     private var isNew: Bool { existingEvent == nil }
+    /// A hidden area's type is not offered for a new event (L14); an existing
+    /// event keeps its own.
+    @Environment(\.areaChoices) private var areas
+
+    private func offers(_ t: EventType) -> Bool { areas.shows(AppArea(t)) || existingEvent?.type == t }
 
     init(event: ScheduledEvent? = nil, date: Date = .now, occurrenceDate: Date? = nil) {
         self.existingEvent = event
@@ -50,9 +55,15 @@ struct EventSchedulingSheet: View {
             Section {
                 TextField(String(localized: "eventTitle", bundle: .module), text: $title)
                 Picker(String(localized: "type", bundle: .module), selection: $type) {
-                    Label(String(localized: "workout", bundle: .module), systemImage: "dumbbell").tag(EventType.workout)
-                    Label(String(localized: "meal", bundle: .module), systemImage: "fork.knife").tag(EventType.meal)
-                    Label(String(localized: "sleep", bundle: .module), systemImage: "moon.zzz").tag(EventType.sleep)
+                    if offers(.workout) {
+                        Label(String(localized: "workout", bundle: .module), systemImage: "dumbbell").tag(EventType.workout)
+                    }
+                    if offers(.meal) {
+                        Label(String(localized: "meal", bundle: .module), systemImage: "fork.knife").tag(EventType.meal)
+                    }
+                    if offers(.sleep) {
+                        Label(String(localized: "sleep", bundle: .module), systemImage: "moon.zzz").tag(EventType.sleep)
+                    }
                 }
             }
 
@@ -191,6 +202,7 @@ struct EventSchedulingSheet: View {
                 selectedWorkoutTemplateId = e.type == .workout ? e.templateId : nil
             } else {
                 scheduledAt = Self.defaultStart(on: preselectedDate)
+                type = [EventType.workout, .meal, .sleep].first(where: offers) ?? .workout
             }
         }
         .task {

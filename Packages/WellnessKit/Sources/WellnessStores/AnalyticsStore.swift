@@ -4,6 +4,7 @@ import os
 import WellnessModels
 import WellnessDomain
 import WellnessPersistence
+import WellnessServices
 
 @MainActor @Observable
 public final class AnalyticsFeatureStore {
@@ -93,7 +94,8 @@ public final class AnalyticsFeatureStore {
     /// entered, so an alert would be noise.
     public func loadInsights(
         exercises: [Exercise], targets: GoalTargets, profile: UserProfile? = nil, now: Date = .now,
-        dismissals: InsightDismissals = InsightDismissals(), includeDeep: Bool = false
+        dismissals: InsightDismissals = InsightDismissals(), includeDeep: Bool = false,
+        areas: AreaChoices = .allOn
     ) async {
         insightGeneration += 1
         let mine = insightGeneration
@@ -121,7 +123,8 @@ public final class AnalyticsFeatureStore {
             var targets = targets
             targets.tracksSleep = targets.tracksSleep || !snapshot.sleep.isEmpty
             insights = RecentInsights.compute(snapshot: snapshot, targets: targets, now: now,
-                                              dismissals: dismissals, deepSnapshot: deep)
+                                              dismissals: dismissals, deepSnapshot: deep,
+                                              allowing: areas.allows)
             insightReadiness = RecentInsights.readiness(snapshot: snapshot, targets: targets, now: now)
             energyEstimate = profile.flatMap {
                 AdaptiveExpenditure.estimate(meals: m, weighIns: bw, profile: $0, now: now)

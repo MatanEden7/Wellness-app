@@ -12,6 +12,8 @@ struct MonthlyReportScreen: View {
     @Environment(AnalyticsFeatureStore.self) private var analyticsStore
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(ProfileFeatureStore.self) private var profileStore
+    /// Only the cards, highlights and insights of shown areas (L14).
+    @Environment(\.areaChoices) private var areas
     @State private var monthDate = Date.now
     @State private var report: MonthlyReport?
 
@@ -33,10 +35,10 @@ struct MonthlyReportScreen: View {
                             .padding(.vertical, 24)
                     } else {
                         highlightsCard(report)
-                        trainingCard(report)
-                        foodCard(report)
-                        sleepCard(report)
-                        weightCard(report)
+                        if areas.workouts { trainingCard(report) }
+                        if areas.meals { foodCard(report) }
+                        if areas.sleep { sleepCard(report) }
+                        if areas.bodyWeight { weightCard(report) }
                     }
                     deepCard(report)
                     Text("monthlyReportFooter", bundle: .module)
@@ -91,15 +93,16 @@ struct MonthlyReportScreen: View {
     // MARK: - Cards
 
     private func highlightsCard(_ report: MonthlyReport) -> some View {
-        ChartCard(title: "monthlyReportHighlights", icon: "sparkles") {
+        let highlights = report.highlights.filter(areas.allows)
+        return ChartCard(title: "monthlyReportHighlights", icon: "sparkles") {
             VStack(spacing: 8) {
-                if report.highlights.isEmpty {
+                if highlights.isEmpty {
                     Text("monthlyReportFreshStart", bundle: .module)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(report.highlights.indices, id: \.self) { i in
+                    ForEach(highlights.indices, id: \.self) { i in
                         Label {
-                            Text(monthlyHighlightText(report.highlights[i]))
+                            Text(monthlyHighlightText(highlights[i]))
                         } icon: {
                             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                         }
@@ -174,14 +177,15 @@ struct MonthlyReportScreen: View {
 
     private func deepCard(_ report: MonthlyReport) -> some View {
         ChartCard(title: "monthlyReportDeepInsights", icon: "lightbulb") {
+            let insights = areas.filter(report.insights)
             VStack(spacing: 10) {
-                if report.insights.isEmpty {
+                if insights.isEmpty {
                     Text("monthlyReportNoDeepInsights", bundle: .module)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 } else {
-                    ForEach(report.insights, id: \.self) { insight in
+                    ForEach(insights, id: \.self) { insight in
                         Text(insightText(insight, exerciseName: nil))
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)

@@ -133,7 +133,9 @@ func refreshInsights(
         targets: insightTargets(profile),
         profile: profile,
         dismissals: dismissals ?? InsightDismissalStore().load(),
-        includeDeep: includeDeep)
+        includeDeep: includeDeep,
+        // Only insights about the areas the user shows (L14).
+        areas: AreaChoices.effective(stored: Preferences().areaChoices))
 }
 
 /// The goals insights are judged against: the profile's effective targets.

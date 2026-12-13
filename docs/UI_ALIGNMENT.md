@@ -66,3 +66,6 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Template editor → Plan changes (W-7, Pro) | change rows | list rows |
 | Already centered before | Quick-stat cards, sleep summary card, workout set editor, rest timer, finish and empty screens, calendar headers | — |
 | Apple Health | Health workout rows (Workouts), Health nights (Sleep) | list rows |
+| Settings → What to show (L14) | Area switches, water / vitamins switches, the last-area reason line | form rows |
+| Onboarding goal step (L14) | "What do you want to track?" checkmark rows | form rows (multi-select list) |
+| Plan reveal (L14) | "Go to Sleep" action for a sleep-only plan | centered single action, like start workout / log meal |

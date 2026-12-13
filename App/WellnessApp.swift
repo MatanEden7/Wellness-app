@@ -214,6 +214,8 @@ extension AppContentView {
 struct AppContentView: View {
     let environment: AppEnvironment
     @Environment(\.scenePhase) private var scenePhase
+    /// Settings → "What to show" (L14), as stored.
+    @StoredAreaChoices private var storedAreas
     #if DEBUG
     @State private var tourSheet: TourSheetName?
     #endif
@@ -235,6 +237,10 @@ struct AppContentView: View {
         #endif
         return .current
     }
+
+    /// The areas the app shows: the stored switches while `ReleaseScope.showsAreaChoices`
+    /// is on, everything otherwise.
+    private var areas: AreaChoices { _storedAreas.effective }
 
     /// L9's rating prompts; none during UI tests, so Apple's sheet never covers a run.
     private var ratingPrompts: RatingPromptStore? {
@@ -261,6 +267,7 @@ struct AppContentView: View {
                 .environment(environment.pro)
                 .environment(\.proFeatures, proFeatures)
                 .environment(\.laterFeatures, laterFeatures)
+                .environment(\.areaChoices, areas)
                 .environment(\.ratingPrompts, ratingPrompts)
                 #if DEBUG
                 .environment(environment.demoSeeder)
@@ -285,9 +292,22 @@ struct AppContentView: View {
                 .environment(environment.pro)
                 .environment(\.proFeatures, proFeatures)
                 .environment(\.laterFeatures, laterFeatures)
+                .environment(\.areaChoices, areas)
         }
         #endif
         // Widget taps: wellness://tab/meals, wellness://calendar ...
+        // A hidden area is quiet (L14): its reminders, weekly-summary lines, widget
+        // lines and Live Activity go; shown again, they are rebuilt.
+        .onChange(of: areas, initial: true) { old, new in
+            environment.router.areas = new
+            guard old != new else { return }
+            environment.liveActivities.scheduleReconcile()
+            Task {
+                await stores.calendar.rescheduleNotifications()
+                await stores.refreshWeeklySummary()
+                await environment.widgetWriter.refresh()
+            }
+        }
         .onOpenURL { url in
             environment.router.open(url: url)
         }

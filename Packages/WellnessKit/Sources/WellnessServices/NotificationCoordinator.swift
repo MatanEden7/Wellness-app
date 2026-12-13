@@ -14,6 +14,8 @@ import WellnessModels
 public struct NotificationCoordinator: Sendable {
     private let scheduler: NotificationScheduler
     private let prefsStore: NotificationPreferencesStore
+    /// The shown areas (L14): a hidden area's reminders are not scheduled.
+    private let areas: @Sendable () -> AreaChoices
 
     /// iOS silently drops requests past this many pending notifications.
     public static let maxPending = 64
@@ -24,11 +26,16 @@ public struct NotificationCoordinator: Sendable {
 
     public init(
         scheduler: NotificationScheduler = NotificationScheduler(),
-        prefsStore: NotificationPreferencesStore = NotificationPreferencesStore()
+        prefsStore: NotificationPreferencesStore = NotificationPreferencesStore(),
+        areas: @escaping @Sendable () -> AreaChoices = { AreaChoices.effective(stored: Preferences().areaChoices) }
     ) {
         self.scheduler = scheduler
         self.prefsStore = prefsStore
+        self.areas = areas
     }
+
+    /// The areas reminders are built for now, so a caller can tell whether they changed.
+    public func currentAreas() -> AreaChoices { areas() }
 
     /// Drops every pending request for one event (occurrences, legacy id and
     /// any snoozes) — used when the event is deleted (NTF-7).
@@ -66,7 +73,8 @@ public struct NotificationCoordinator: Sendable {
         await scheduler.cancelEventRequests(legacyEventIds: Set(events.map(\.id)))
         let prefs = prefsStore.load()
         let planned = Self.expand(
-            events: events, occurrences: state, prefs: prefs, language: language, now: now, cal: cal
+            events: events, occurrences: state, prefs: prefs, areas: areas(),
+            language: language, now: now, cal: cal
         )
         .sorted { $0.fireDate < $1.fireDate }
         .prefix(Self.maxPending)
@@ -152,11 +160,13 @@ public struct NotificationCoordinator: Sendable {
     /// Pure expansion, exposed for testing: which occurrences within the horizon
     /// should fire and when, honoring per-type enablement, lead time, quiet hours,
     /// Shabbat mode and per-occurrence completion/skip records — without touching
-    /// `UNUserNotificationCenter`.
+    /// `UNUserNotificationCenter`. A hidden area (L14) is quiet: none of its
+    /// reminders are planned, and with the schedule hidden no event reminders at all.
     public static func expand(
         events: [ScheduledEvent],
         occurrences state: [EventOccurrence] = [],
         prefs: NotificationPrefs,
+        areas: AreaChoices = .allOn,
         language: AppLanguage,
         now: Date,
         cal: Calendar = .wellnessGregorian,
@@ -166,7 +176,7 @@ public struct NotificationCoordinator: Sendable {
         // GAP-9: the sleep reminder time drives a daily reminder unless the user
         // already has a sleep event on the calendar (which then owns it, so the
         // two never double up).
-        if prefs.sleepEnabled, !events.contains(where: { $0.type == .sleep }) {
+        if prefs.sleepEnabled, areas.remindsSleepDaily, !events.contains(where: { $0.type == .sleep }) {
             var c = cal.dateComponents([.year, .month, .day], from: now)
             c.hour = prefs.sleepReminderHour; c.minute = prefs.sleepReminderMinute
             if let at = cal.date(from: c) {
@@ -185,6 +195,12 @@ public struct NotificationCoordinator: Sendable {
         for event in all {
             guard event.status == .planned || event.status == .active else { continue }
             guard prefs.isEnabled(for: event.type) else { continue }
+            // The synthetic daily sleep reminder belongs to Settings, not the schedule.
+            if event.id == sleepReminderEventId {
+                guard areas.remindsSleepDaily else { continue }
+            } else {
+                guard areas.remindsFor(event.type) else { continue }
+            }
             let lead = prefs.leadTime(for: event.type)
 
             for offset in 0...horizonDays {

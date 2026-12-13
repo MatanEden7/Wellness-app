@@ -17,6 +17,9 @@ public struct WidgetSnapshot: Codable, Sendable {
     /// hides the line. Optional, so snapshots saved before it still decode.
     public var waterGlasses: Int?
     public var waterGoal: Int?
+    /// `AppArea` raw values the user hid (L14); nil = everything shown. Optional, so
+    /// snapshots saved before it still decode.
+    public var hiddenAreas: [String]?
 
     public init(
         todayKcal: Double = 0,
@@ -31,7 +34,8 @@ public struct WidgetSnapshot: Codable, Sendable {
         weekAdherence: [WidgetDayStatus] = [],
         updatedAt: Date = .now,
         waterGlasses: Int? = nil,
-        waterGoal: Int? = nil
+        waterGoal: Int? = nil,
+        hiddenAreas: [String]? = nil
     ) {
         self.todayKcal = todayKcal
         self.kcalGoal = kcalGoal
@@ -46,7 +50,11 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.updatedAt = updatedAt
         self.waterGlasses = waterGlasses
         self.waterGoal = waterGoal
+        self.hiddenAreas = hiddenAreas
     }
+
+    /// Whether the widgets show `area`'s lines (L14).
+    public func shows(_ area: AppArea) -> Bool { !(hiddenAreas ?? []).contains(area.rawValue) }
 
     /// Shown only while water tracking is on.
     public var showsWater: Bool { waterGlasses != nil && (waterGoal ?? 0) > 0 }

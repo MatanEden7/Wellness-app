@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import WellnessModels
 import WellnessTestSupport
+import WellnessServices
 @testable import WellnessUI
 
 @Suite("Onboarding flow (O-1, O-2, O-4, O-6)")
@@ -92,5 +93,37 @@ struct ProfileDetailsMergeTests {
         #expect(ProfileDetailsMerge.ids(["nuts", "kiwi"], edited: ["gluten"]) == ["kiwi", "gluten"])
         let knee = BodyPart.allCases[0]
         #expect(ProfileDetailsMerge.injuries([], edited: [knee]) == [knee.profileId])
+    }
+}
+
+@Suite("What do you want to track? (L14, onboarding option 2)")
+struct OnboardingAreasTests {
+    @Test("no equipment or injuries without workouts; no diet without meals")
+    func stepsFollowTheAreas() {
+        let noWorkouts = OnboardingStep.steps(fixedLanguage: .hebrew, areas: AreaChoices(hidden: [.workouts]))
+        #expect(noWorkouts == [.welcome, .goal, .body, .diet, .summary, .reminders])
+        let noMeals = OnboardingStep.steps(fixedLanguage: .hebrew, areas: AreaChoices(hidden: [.meals]))
+        #expect(noMeals == [.welcome, .goal, .body, .equipment, .injuries, .summary, .reminders])
+        let sleepOnly = OnboardingStep.steps(fixedLanguage: .hebrew, areas: AreaChoices(hidden: [.meals, .workouts]))
+        #expect(sleepOnly == [.welcome, .goal, .body, .summary, .reminders])
+        #expect(OnboardingStep.steps(fixedLanguage: .hebrew, areas: .allOn)
+                == OnboardingStep.steps(fixedLanguage: .hebrew))
+    }
+
+    @Test("the question offers the main areas and weight; the sample reminder follows them")
+    func offeredAndSample() {
+        #expect(OnboardingAreas.offered == [.meals, .workouts, .sleep, .bodyWeight])
+        #expect(OnboardingAreas.exampleReminder(.allOn) == .workout)
+        #expect(OnboardingAreas.exampleReminder(AreaChoices(hidden: [.workouts])) == .meal)
+        #expect(OnboardingAreas.exampleReminder(AreaChoices(hidden: [.workouts, .meals])) == .sleep)
+    }
+
+    @Test("the plan reveal's first action comes from a tracked area")
+    func revealAction() {
+        let workout = Fixture.event(id: "w", type: .workout, scheduledAt: referenceNow)
+        #expect(PlanFirstAction.choose(todayEvents: [workout]) == .startWorkout(workout))
+        #expect(PlanFirstAction.choose(todayEvents: [workout], areas: AreaChoices(hidden: [.workouts])) == .logFirstMeal)
+        #expect(PlanFirstAction.choose(todayEvents: [workout], areas: AreaChoices(hidden: [.workouts, .meals]))
+                == .openSleep)
     }
 }

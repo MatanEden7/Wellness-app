@@ -77,6 +77,11 @@ public enum ReleaseScope {
     /// the Today widget, optional Apple Health write. Free; hidden until switched on.
     public static let showsWaterTracking = false
 
+    /// Settings → "What to show" (L14, §22) and onboarding's "What do you want to
+    /// track?": hide Meals / Workouts / Sleep / weight / schedule / insights. Free.
+    /// `false`: every area shown and neither entry appears (the app as before).
+    public static let showsAreaChoices = true
+
     /// Photograph a nutrition label (Q5) on the barcode "not found" / offline path:
     /// on-device text reading fills the food editor. Free; hidden until switched on.
     public static let showsLabelScan = false

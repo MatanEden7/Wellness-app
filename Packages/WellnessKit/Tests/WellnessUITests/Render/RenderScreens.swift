@@ -41,6 +41,13 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case foodEditorLabelOffer, foodEditorLabelRead, foodEditorLabelNotRead
     // Share cards (L12): the preview sheets and the card with every opt-in number on
     case shareWeekSheet, sharePersonalBestSheet, shareWeekCardAll, shareWeekCardSparse, shareWeekCardDark
+    // What to show (L14): the Settings section (all features, last main area locked, flag
+    // off) and the screens with areas hidden
+    case settingsAreasAllFeatures, settingsAreasLastMain, settingsAreasFlagOff
+    case appShellFewAreas, dashboardFewAreas, analyticsFewAreas, eventSchedulingFewAreas
+    case shareWeekSheetFewAreas, monthlyReportFewAreas
+    case onboardingGoalAreas, onboardingGoalNoWorkouts, onboardingSummaryMealsOnly, onboardingRemindersSleepOnly
+    case planRevealMealsOnly
 
     var testDescription: String { rawValue }
 
@@ -53,7 +60,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .setupOverlayIdle, .setupOverlayRunning, .setupOverlayFailed,
              .setEdit, .setEditBodyweight, .barcodeScanner, .copyDay, .copyMeal,
              .deloadScheduled, .deloadStalled,
-             .shareWeekSheet, .sharePersonalBestSheet, .shareWeekCardAll, .shareWeekCardSparse, .shareWeekCardDark:
+             .shareWeekSheet, .sharePersonalBestSheet, .shareWeekCardAll, .shareWeekCardSparse, .shareWeekCardDark,
+             .shareWeekSheetFewAreas:
             [.empty]
         default:
             RenderDatasetKind.allCases
@@ -213,6 +221,48 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .shareWeekCardSparse:
             return AnyView(ShareCardView(card: .week(WeeklyShareStats(
                 workouts: 0, personalBests: 0, loggedDays: 1, averageKcal: nil, weightChangeKg: nil))))
+        case .settingsAreasAllFeatures:
+            return AnyView(SettingsScreen()
+                .environment(\.laterFeatures, .allOn)
+                .environment(\.proFeatures, .allOn))
+        case .settingsAreasLastMain:
+            // Only Sleep left: its switch is disabled, with the reason under it.
+            let defaults = TestDefaults.make()
+            Preferences(defaults: defaults).areaChoices = AreaChoices(hidden: [.meals, .workouts, .insights])
+            return AnyView(SettingsScreen().defaultAppStorage(defaults))
+        case .settingsAreasFlagOff:
+            return AnyView(SettingsScreen()
+                .environment(\.showsAreaChoices, false)
+                .environment(\.laterFeatures, .allOn)
+                .environment(\.proFeatures, .allOn))
+        case .appShellFewAreas:
+            return AnyView(AppShell().environment(\.areaChoices, Self.fewAreas))
+        case .dashboardFewAreas:
+            return AnyView(DashboardScreen().environment(\.areaChoices, Self.fewAreas))
+        case .analyticsFewAreas:
+            return AnyView(AnalyticsScreen().environment(\.areaChoices, Self.fewAreas))
+        case .eventSchedulingFewAreas:
+            return AnyView(EventSchedulingSheet(date: referenceNow).environment(\.areaChoices, Self.fewAreas))
+        case .shareWeekSheetFewAreas:
+            return AnyView(NavigationStack { ShareCardSheet(card: .week(Self.shareStats), areas: Self.fewAreas) })
+        case .monthlyReportFewAreas:
+            return AnyView(MonthlyReportScreen().environment(\.areaChoices, Self.fewAreas))
+        case .onboardingGoalAreas:
+            return AnyView(NavigationStack { OnboardingScreen(startingAt: .goal) })
+        case .onboardingGoalNoWorkouts:
+            return AnyView(NavigationStack {
+                OnboardingScreen(startingAt: .goal, areas: AreaChoices(hidden: [.workouts, .bodyWeight]))
+            })
+        case .onboardingSummaryMealsOnly:
+            return AnyView(NavigationStack {
+                OnboardingScreen(startingAt: .summary, areas: AreaChoices(hidden: [.workouts, .sleep]))
+            })
+        case .onboardingRemindersSleepOnly:
+            return AnyView(NavigationStack {
+                OnboardingScreen(startingAt: .reminders, areas: AreaChoices(hidden: [.workouts, .meals]))
+            })
+        case .planRevealMealsOnly:
+            return AnyView(PlanRevealSheet().environment(\.areaChoices, AreaChoices(hidden: [.workouts, .sleep])))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
@@ -222,6 +272,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     }
 
     // MARK: - Fixture data
+
+    /// Meals only: workouts, sleep, weight, schedule and Home insights hidden.
+    private static let fewAreas = AreaChoices(hidden: [.workouts, .sleep, .bodyWeight, .schedule, .insights])
 
     private static let shareStats = WeeklyShareStats(
         workouts: 3, personalBests: 2, loggedDays: 6, averageKcal: 2140, weightChangeKg: -0.4)

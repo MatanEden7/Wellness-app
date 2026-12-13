@@ -14,6 +14,8 @@ public final class LiveActivityCoordinator {
     private let sleep: SleepFeatureStore
     private let presenter: any LiveActivityPresenting
     private let now: @Sendable () -> Date
+    /// The shown areas (L14): no Live Activity for a hidden Workouts or Sleep.
+    private let areas: @MainActor () -> AreaChoices
     private var started = false
     private var isReconciling = false
     private var dirty = false
@@ -22,9 +24,11 @@ public final class LiveActivityCoordinator {
         workouts: WorkoutFeatureStore,
         sleep: SleepFeatureStore,
         presenter: any LiveActivityPresenting,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        areas: @escaping @MainActor () -> AreaChoices = { AreaChoices.effective(stored: Preferences().areaChoices) }
     ) {
         self.workouts = workouts; self.sleep = sleep; self.presenter = presenter; self.now = now
+        self.areas = areas
     }
 
     /// Begins watching. Call after the first `loadAll`, so "no open session" means
@@ -67,8 +71,9 @@ public final class LiveActivityCoordinator {
         if workouts.activeSession == nil, workouts.rest != nil { workouts.restEnded() }
         if workouts.activeSession != nil, workouts.allExercises.isEmpty { await workouts.loadExercises() }
 
-        await presenter.syncWorkout(workoutSummary())
-        await presenter.syncSleep(startedAt: sleep.activeSleep?.startedAt)
+        let areas = areas()
+        await presenter.syncWorkout(areas.workoutLiveActivity ? workoutSummary() : nil)
+        await presenter.syncSleep(startedAt: areas.sleepLiveActivity ? sleep.activeSleep?.startedAt : nil)
     }
 
     func workoutSummary() -> WorkoutActivitySummary? {

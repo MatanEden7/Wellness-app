@@ -34,6 +34,19 @@ public enum AppRoute: Hashable {
     case onboarding
 }
 
+public extension AppRoute {
+    /// The area a route belongs to (L14); nil for Home, Analytics, Settings and the rest.
+    var area: AppArea? {
+        switch self {
+        case .meals, .mealEdit, .mealFoods, .mealTemplates, .mealTemplateEdit: .meals
+        case .workouts, .workoutExercises, .workoutSession, .workoutTemplates, .workoutTemplateEdit: .workouts
+        case .sleep: .sleep
+        case .calendar: .schedule
+        default: nil
+        }
+    }
+}
+
 public enum AppTab: String, CaseIterable, Identifiable {
     case dashboard, meals, workouts, sleep
 
@@ -67,6 +80,11 @@ public enum AppTab: String, CaseIterable, Identifiable {
 @MainActor @Observable
 public final class AppRouter {
     public var selectedTab: AppTab = .dashboard
+    /// The areas shown (L14). A tab, link or notification into a hidden area opens
+    /// Home instead — no dead end. Setting it moves off a tab that was just hidden.
+    public var areas: AreaChoices = .allOn {
+        didSet { if !areas.shows(selectedTab) { selectedTab = .dashboard } }
+    }
     public var dashboardPath: [AppRoute] = []
     public var mealsPath: [AppRoute] = []
     public var workoutsPath: [AppRoute] = []
@@ -75,6 +93,11 @@ public final class AppRouter {
     public init() {}
 
     public func navigate(to route: AppRoute, in tab: AppTab) {
+        guard areas.shows(tab), route.area.map(areas.shows) ?? true else {
+            popToRoot(tab: .dashboard)
+            selectedTab = .dashboard
+            return
+        }
         selectedTab = tab
         switch tab {
         case .dashboard: dashboardPath.append(route)
@@ -85,7 +108,7 @@ public final class AppRouter {
     }
 
     public func select(_ tab: AppTab) {
-        selectedTab = tab
+        selectedTab = areas.shows(tab) ? tab : .dashboard
     }
 
     public func popToRoot(tab: AppTab) {
@@ -104,9 +127,10 @@ public final class AppRouter {
     public func open(_ link: WellnessDeepLink) {
         switch link {
         case .dashboard: popToRoot(tab: .dashboard); select(.dashboard)
-        case .meals: popToRoot(tab: .meals); select(.meals)
-        case .workouts: popToRoot(tab: .workouts); select(.workouts)
-        case .sleep: popToRoot(tab: .sleep); select(.sleep)
+        case .meals, .workouts, .sleep:
+            let tab: AppTab = link == .meals ? .meals : link == .workouts ? .workouts : .sleep
+            if areas.shows(tab) { popToRoot(tab: tab) } else { popToRoot(tab: .dashboard) }
+            select(tab)
         case .newMeal:
             popToRoot(tab: .meals)
             navigate(to: .mealEdit(id: nil), in: .meals)

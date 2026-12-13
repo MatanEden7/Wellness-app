@@ -66,7 +66,9 @@ struct SetupCoordinator {
                     includeSleep: !existing.contains { $0.type == .sleep },
                     makeId: { UUID().uuidString }
                 )
-                for ev in events { try await event.insertScheduledEvent(ev) }
+                // Only the areas chosen in onboarding get a plan (L14).
+                let areas = AreaChoices.effective(stored: Preferences(defaults: defaults).areaChoices)
+                for ev in areas.plan(events) { try await event.insertScheduledEvent(ev) }
             }
 
             SetupFlags.markSetupComplete(defaults)

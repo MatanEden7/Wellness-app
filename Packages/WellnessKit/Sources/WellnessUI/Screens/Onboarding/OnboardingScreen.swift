@@ -11,10 +11,13 @@ public struct OnboardingScreen: View {
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(HealthFeatureStore.self) private var health
     @Environment(\.dismiss) private var dismiss
+    /// "What do you want to track?" on the goal step (L14, option 2).
+    @Environment(\.showsAreaChoices) private var showsAreaChoices
 
     /// The language step is skipped when the release runs in one language (ReleaseScope).
-    private static let steps = OnboardingStep.steps(fixedLanguage: ReleaseScope.fixedLanguage)
-    @State private var step = OnboardingScreen.steps[0]
+    @State private var step = OnboardingStep.steps(fixedLanguage: ReleaseScope.fixedLanguage)[0]
+    /// What the person tracks: everything until they untick something.
+    @State private var areas = AreaChoices.allOn
     @State private var language: AppLanguage = ReleaseScope.fixedLanguage
         ?? (Locale.preferredLanguages.first?.hasPrefix("he") == true ? .hebrew : .english)
     @State private var sex = "male"
@@ -45,11 +48,26 @@ public struct OnboardingScreen: View {
 
     public init() {}
 
-    private var stepIndex: Int { Self.steps.firstIndex(of: step) ?? 0 }
+    /// Opens on `step` with `areas` ticked: render tests of a later step.
+    init(startingAt step: OnboardingStep, areas: AreaChoices = .allOn) {
+        _step = State(initialValue: step)
+        _areas = State(initialValue: areas)
+    }
+
+    /// The areas that shape the flow; everything while the question is off.
+    private var tracked: AreaChoices { showsAreaChoices ? areas : .allOn }
+
+    /// The steps for what the person tracks: no equipment / injuries without
+    /// workouts, no diet without meals (L14).
+    private var steps: [OnboardingStep] {
+        OnboardingStep.steps(fixedLanguage: ReleaseScope.fixedLanguage, areas: tracked)
+    }
+
+    private var stepIndex: Int { steps.firstIndex(of: step) ?? 0 }
     private var isFirstStep: Bool { stepIndex == 0 }
 
     /// Progress counts the questions, not the welcome screen.
-    private var progressSteps: [OnboardingStep] { Self.steps.filter { $0 != .welcome } }
+    private var progressSteps: [OnboardingStep] { steps.filter { $0 != .welcome } }
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -101,8 +119,8 @@ public struct OnboardingScreen: View {
 
     private func go(_ delta: Int) {
         let next = stepIndex + delta
-        guard Self.steps.indices.contains(next) else { return }
-        step = Self.steps[next]
+        guard steps.indices.contains(next) else { return }
+        step = steps[next]
     }
 
     @ViewBuilder
@@ -208,6 +226,9 @@ public struct OnboardingScreen: View {
 
     private var goalStep: some View {
         Form {
+            if showsAreaChoices {
+                OnboardingAreasSection(areas: $areas)
+            }
             Section {
                 Picker(String(localized: "onboardingGoalLabel", bundle: .module), selection: $goal) {
                     if fatLossRestriction == nil {
@@ -237,6 +258,8 @@ public struct OnboardingScreen: View {
             } header: {
                 Text("onboardingActivityLevel", bundle: .module)
             }
+            // Training questions only for someone tracking workouts (L14).
+            if tracked.workouts {
             Section {
                 Stepper(value: $trainingDays, in: 1...7) {
                     HStack {
@@ -253,6 +276,7 @@ public struct OnboardingScreen: View {
                 SessionLengthPicker(minutes: $sessionMinutes)
             } header: {
                 Text("training", bundle: .module)
+            }
             }
         }
     }
@@ -430,12 +454,15 @@ public struct OnboardingScreen: View {
         let targets = targets
         let week = OnboardingWeekPlan(trainingDays: trainingDays, sessionMinutes: sessionMinutes, mealCount: mealCount)
         return Form {
-            Section {
-                PlanDayCard(kcal: Int(targets.calorieTarget), proteinG: Int(targets.proteinG))
-                    .frame(maxWidth: .infinity)
+            // Only the areas the person tracks (L14).
+            if tracked.meals {
+                Section {
+                    PlanDayCard(kcal: Int(targets.calorieTarget), proteinG: Int(targets.proteinG))
+                        .frame(maxWidth: .infinity)
+                }
             }
             Section {
-                PlanWeekCard(week: week)
+                PlanWeekCard(week: week, areas: tracked)
                     .frame(maxWidth: .infinity)
             } header: {
                 Text("yourWeek", bundle: .module)
@@ -483,7 +510,7 @@ public struct OnboardingScreen: View {
                 .font(.title2.bold())
             Text("remindersAskBody", bundle: .module)
                 .foregroundStyle(.secondary)
-            ExampleReminderCard(minutes: sessionMinutes)
+            ExampleReminderCard(minutes: sessionMinutes, kind: OnboardingAreas.exampleReminder(tracked))
             Spacer()
             if isSaving {
                 HStack {
@@ -522,6 +549,8 @@ public struct OnboardingScreen: View {
         UserDefaults.standard.set(generateSchedule, forKey: SetupFlags.wantsScheduleKey)
         // Setup builds the templates from this as soon as the profile exists (W-1).
         Preferences().sessionLengthMinutes = sessionMinutes
+        // What to show (L14): setup plans only these areas; the app hides the rest.
+        if showsAreaChoices { Preferences().areaChoices = areas }
         let profile = SetupEngine.createUserProfile(
             sex: sex,
             ageYears: ageYears,
@@ -583,23 +612,31 @@ struct PlanDayCard: View {
 struct PlanWeekCard: View {
     let week: OnboardingWeekPlan
     var sleepHours = Int(Preferences.defaultSleepGoalHours)
+    /// Lines only for tracked areas (L14).
+    var areas: AreaChoices = .allOn
 
     var body: some View {
         VStack(spacing: 10) {
-            WeekdayStrip(highlighted: Set(week.workoutWeekdays))
-            Text("\(week.workoutsPerWeek) workouts a week", bundle: .module)
-                .font(.headline)
-            Text("sessionMinutesPerWorkout \(week.sessionMinutes)", bundle: .module)
-                .foregroundStyle(.secondary)
-            if let meals = week.mealsPerDay {
-                Text("\(meals) meals a day", bundle: .module)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("if168", bundle: .module)
+            if areas.workouts {
+                WeekdayStrip(highlighted: Set(week.workoutWeekdays))
+                Text("\(week.workoutsPerWeek) workouts a week", bundle: .module)
+                    .font(.headline)
+                Text("sessionMinutesPerWorkout \(week.sessionMinutes)", bundle: .module)
                     .foregroundStyle(.secondary)
             }
-            Text("\(sleepHours) hours of sleep a night", bundle: .module)
-                .foregroundStyle(.secondary)
+            if areas.meals {
+                if let meals = week.mealsPerDay {
+                    Text("\(meals) meals a day", bundle: .module)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("if168", bundle: .module)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if areas.sleep {
+                Text("\(sleepHours) hours of sleep a night", bundle: .module)
+                    .foregroundStyle(.secondary)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(.vertical, 8)
@@ -637,10 +674,28 @@ struct WeekdayStrip: View {
 /// What a reminder looks like, so "allow" is an informed yes (O-6).
 struct ExampleReminderCard: View {
     let minutes: Int
+    /// The area the sample is about: the first one the person tracks (L14).
+    var kind: EventType = .workout
+
+    private var icon: String {
+        switch kind {
+        case .workout: "figure.strengthtraining.traditional"
+        case .meal: "fork.knife"
+        case .sleep: "moon.zzz.fill"
+        }
+    }
+
+    private var sample: Text {
+        switch kind {
+        case .workout: Text("exampleWorkoutReminder \(minutes)", bundle: .module)
+        case .meal: Text("exampleMealReminder", bundle: .module)
+        case .sleep: Text("exampleSleepReminder", bundle: .module)
+        }
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "figure.strengthtraining.traditional")
+            Image(systemName: icon)
                 .font(.title3)
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
@@ -648,7 +703,7 @@ struct ExampleReminderCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("wellnessX", bundle: .module)
                     .font(.footnote.bold())
-                Text("exampleWorkoutReminder \(minutes)", bundle: .module)
+                sample
                     .font(.footnote)
                     .multilineTextAlignment(.leading)
             }
