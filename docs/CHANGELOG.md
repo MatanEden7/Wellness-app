@@ -4,6 +4,14 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Release crash fix, Tzameret foods
+
+- **Crash fix** (BR-3): the release app no longer crashes at launch or at the end of
+  onboarding (an id lookup that only broke in optimised builds).
+- **Tzameret foods** (L5): 4,153 Ministry of Health foods in the catalog, 3,865 with
+  household measures (slice, cup, spoon); Hebrew-spelling-tolerant search; credit
+  "מאגר צמרת, משרד הבריאות" in the food screens, Settings → About and the privacy page.
+
 ## 2026-12-13 — Recipe builder
 
 - **Your own recipes** (L11): build a dish from foods with amounts, set servings (and

@@ -53,7 +53,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | L3 | App Store Connect: privacy label, age rating, regulatory status, non-trader (Israel only), store texts from `docs/STORE_LISTING.md` | P0 | S | **me** |
 | L4 | Screenshots (6.9", Hebrew) from the screenshot tour | P0 | S | |
 | Q1–Q4 | **Barcode scanning** — see Epic Q below. Biggest gap against Hebrew calorie apps | P1 | M | **[DONE 2026-12-12]** |
-| L5 | Grow the Israeli food catalog from **Tzameret** (Ministry of Health national nutrition database, `data.gov.il` dataset `nutrition-database`): 4,500+ foods, ~1,400 Israeli recipes, household measures, 74 nutrients. **Free, open licence, no application** (checked 2026-12-13); credit "מאגר צמרת, משרד הבריאות" in the app. Import a curated set (common foods + recipes) into the catalog | P0 | M | **me** (download the 4 CSVs — the portal blocks scripts) + Claude |
+| L5 | Grow the Israeli food catalog from **Tzameret** (Ministry of Health national nutrition database, `data.gov.il` dataset `nutrition-database`): 4,500+ foods, ~1,400 Israeli recipes, household measures, 74 nutrients. **Free, open licence, no application** (checked 2026-12-13); credit "מאגר צמרת, משרד הבריאות" in the app. Import a curated set (common foods + recipes) into the catalog | P0 | M | **DONE** 2026-12-13: 4,153 foods, 3,865 with household measures |
 | L6 | Feedback button in Settings (pre-filled email or form) | P1 | S | **[DONE 2026-12-12]** |
 | L7 | TestFlight beta, 20–50 people, 1–2 weeks; Release build tested on the iOS 18 phone | P0 | M | **me** |
 | L8 | Review notes for App Review (no login, Apple Health, data on device, Hebrew) | P1 | S | **[DONE 2026-12-13]** ready to paste in `docs/STORE_LISTING.md` (name-search line pending L10) |
