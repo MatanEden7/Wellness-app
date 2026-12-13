@@ -1,0 +1,14 @@
+# Tzameret — Israeli national nutrition database
+
+Source: Ministry of Health, "מאגר התזונה הלאומי הישראלי" on data.gov.il
+(dataset `nutrition-database`), open licence for reuse with credit to the source.
+Credit in the app: "מאגר צמרת, משרד הבריאות".
+
+| File | Content | Here |
+|---|---|---|
+| `moh_mitzrachim.csv` | 4,624 foods and recipes, 85 columns, per 100 g | yes (downloaded 2026-12-13) |
+| `moh_matkonim_11.7.2022.csv` | recipe ingredients and amounts | not yet |
+| `moh_yehidot_mida.csv` | units of measure | not yet |
+| `moh_yehidot_mida_lemitzrachim.csv` | weight per unit per food (household measures) | not yet |
+
+Raw input for the catalog import (`tools/` script → `WellnessCatalog` resources); the app never reads these files.
