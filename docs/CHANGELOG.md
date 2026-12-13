@@ -4,6 +4,18 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-13 — Food search online, rating prompt, share cards
+
+- **Search more products online** (L10): when our list has fewer than 3 matches, one tap
+  searches Open Food Facts by name (Israeli products first); only the search text is
+  sent; the result opens in the food editor for review.
+- **Rating prompt** (L9): Apple's review sheet after a new personal best, the week's
+  training goal, or the 7th logged day — never in the first 3 days, onboarding or a
+  workout; at most once per version and 3 times a year.
+- **Share cards** (L12): last 7 days from Analytics (calories and weight off unless
+  turned on) and a new personal best from the finished workout; an image, no link.
+- Store texts: option A chosen, review notes ready (L8, L13).
+
 ## 2026-12-13 — Hebrew from the first launch
 
 - A new user with an iPhone set to English now sees the app in Hebrew from the very

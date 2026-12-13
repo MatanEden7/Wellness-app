@@ -57,12 +57,12 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | L6 | Feedback button in Settings (pre-filled email or form) | P1 | S | **[DONE 2026-12-12]** |
 | L7 | TestFlight beta, 20–50 people, 1–2 weeks; Release build tested on the iOS 18 phone | P0 | M | **me** |
 | L8 | Review notes for App Review (no login, Apple Health, data on device, Hebrew) | P1 | S | **[DONE 2026-12-13]** ready to paste in `docs/STORE_LISTING.md` (name-search line pending L10) |
-| L9 | **Rating prompt**: Apple's `requestReview` after a good moment (finished workout, goal met, 7th logged day); never on first sessions, at most Apple's limit | P0 | S | |
-| L10 | **Food search by name in Open Food Facts** when the local list has no match (Israeli products); only the search text is sent; results go through the food editor | P0 | M | |
+| L9 | **Rating prompt**: Apple's `requestReview` after a good moment (finished workout, goal met, 7th logged day); never on first sessions, at most Apple's limit | P0 | S | **[DONE 2026-12-13]** |
+| L10 | **Food search by name in Open Food Facts** when the local list has no match (Israeli products); only the search text is sent; results go through the food editor | P0 | M | **[DONE 2026-12-13]** (search.openfoodfacts.org; only the search text is sent) |
 | L11 | **Recipe builder**: combine foods into a dish with total servings; per-serving nutrition; log by serving | P0 | M | |
-| L12 | **Share card**: weekly summary / new personal best as an image (ShareLink), app name on it, no personal data beyond what the user chooses | P1 | S | |
+| L12 | **Share card**: weekly summary / new personal best as an image (ShareLink), app name on it, no personal data beyond what the user chooses | P1 | S | **[DONE 2026-12-13]** |
 | L13 | **Store keywords** (Hebrew ASO) and the listing text; review notes (L8) | P0 | S | **[DONE 2026-12-13]** Option A chosen: "WellnessX: ספירת קלוריות" / "תוכנית אימונים, ברקוד, שינה" — check the name is free in App Store Connect (L1) |
-| L14 | **"What to show" preferences** (FEATURE_BRIEFS §22): Settings switches to hide Meals / Workouts / Sleep / weight / schedule / insights / water / vitamins; hidden = quiet, data kept; optional onboarding "what to track" | P1 | M | **me** (onboarding option) + Claude |
+| L14 | **"What to show" preferences** (FEATURE_BRIEFS §22): Settings switches to hide Meals / Workouts / Sleep / weight / schedule / insights / water / vitamins; hidden = quiet, data kept; onboarding "what to track" question (**option 2 chosen 2026-12-13**) | P1 | M | |
 
 ## Phase 2 — Launch v1.0 (free, Israel)
 
