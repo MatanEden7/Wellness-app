@@ -394,3 +394,75 @@ struct HomeScreenFastButtonTests {
         #expect(WidgetActionQueue.apply([start], to: s, at: now).fasting?.active == active)
     }
 }
+
+@Suite("Home Screen widgets: per-widget settings (Pro)")
+struct HomeScreenSettingsTests {
+    private let both = HomeWidgetOptions(showsRemaining: true, hidesTrend: true)
+    private let on: (ProFeature) -> Bool = { _ in true }
+
+    @Test("settings apply only with Pro Custom Home, as in the app")
+    func gated() {
+        let k = HomeScreenWidgetKind.calories
+        #expect(k.effectiveOptions(both, unlocked: ["customHome"], subscriptionEnabled: true, flagOn: on) == both)
+        #expect(k.effectiveOptions(both, unlocked: ["fasting"], subscriptionEnabled: true, flagOn: on) == .standard)
+        #expect(k.effectiveOptions(both, unlocked: nil, subscriptionEnabled: false, flagOn: on) == both)
+        #expect(k.effectiveOptions(both, unlocked: allPro, subscriptionEnabled: false, flagOn: { _ in false }) == .standard)
+    }
+
+    @Test("settings a kind doesn't support are dropped")
+    func perKind() {
+        #expect(HomeScreenWidgetKind.sleep.effectiveOptions(both, unlocked: nil, subscriptionEnabled: false, flagOn: on)
+                == HomeWidgetOptions(showsRemaining: false, hidesTrend: true))
+        #expect(HomeScreenWidgetKind.streak.effectiveOptions(both, unlocked: nil, subscriptionEnabled: false, flagOn: on)
+                == .standard)
+        #expect(Set(HomeScreenWidgetKind.allCases.filter(\.hasSettings))
+                == [.calories, .protein, .carbs, .fat, .water, .todayWorkouts, .sleep, .weight])
+    }
+
+    @Test("show what's left turns the reading into the remainder; locked it doesn't")
+    func remaining() {
+        let unlocked = HomeScreenWidgetKind.calories.content(
+            snapshot: full(), at: now, unlocked: nil, subscriptionEnabled: false, flagOn: on, options: both)
+        #expect(unlocked.reading?.value == 800)
+        #expect(unlocked.reading?.caption == .remainingToday)
+        let locked = HomeScreenWidgetKind.calories.content(
+            snapshot: full(), at: now, unlocked: [], subscriptionEnabled: true, flagOn: on, options: both)
+        #expect(locked.reading?.value == 1200)
+    }
+}
+
+@Suite("Home Screen widgets: footprint")
+struct HomeScreenFootprintTests {
+    @Test("the weight trend keeps one point per day, however often someone weighs in")
+    func onePointPerDay() {
+        let weights = (0..<90).map { i in
+            Fixture.bodyWeight(id: "\(i)", recordedAt: at(2026, 9, 1, 6).addingTimeInterval(Double(i) * 8 * 3600),
+                               kg: 80 - Double(i) * 0.01)
+        }
+        let trend = WidgetSnapshotBuilder.weightTrend(weights, now: now) ?? []
+        #expect(trend.count <= WidgetSnapshotBuilder.weightTrendDays + 1)
+        #expect(Set(trend.map { LocalDate($0.date) }).count == trend.count)
+        #expect(trend.map(\.date) == trend.map(\.date).sorted())
+    }
+
+    @Test("a timeline's snapshots come from one read, each resolved for its moment")
+    func timelineRead() {
+        let d = TestDefaults.make()
+        WidgetSnapshotStore.save(full(), defaults: d)
+        WidgetActionQueue(defaults: d).append(.addWater(at: now))
+        let dates = [now, at(2026, 10, 1, 0)]
+        let resolved = WidgetSnapshotStore.loadResolved(at: dates, defaults: d)
+        #expect(resolved.map { $0?.waterGlasses } == dates.map { WidgetSnapshotStore.loadResolved(at: $0, defaults: d)?.waterGlasses })
+        #expect(resolved[0]?.waterGlasses == 4 && resolved[1]?.waterGlasses == 0)
+    }
+
+    @Test("a full snapshot stays a few kilobytes")
+    func small() throws {
+        var s = full()
+        s.weightTrend = (0..<31).map { WidgetWeightPoint(date: now.addingTimeInterval(Double($0) * 86_400), kg: 80) }
+        s.nextEvents = (0..<WidgetSnapshotBuilder.maxEvents).map {
+            WidgetEvent(id: "e\($0)|2026-09-30", title: String(repeating: "x", count: 40), type: "meal", scheduledAt: now)
+        }
+        #expect(try JSONEncoder().encode(s).count < 8_000)
+    }
+}

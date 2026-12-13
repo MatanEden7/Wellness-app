@@ -77,50 +77,144 @@ struct HomeKindEntry: TimelineEntry {
     let kind: HomeScreenWidgetKind
     let content: HomeScreenWidgetContent
 
-    static func at(_ date: Date, kind: HomeScreenWidgetKind, family: HomeWidgetFamily) -> HomeKindEntry {
-        let snapshot = WidgetSnapshotStore.loadResolved(at: date)
-        return HomeKindEntry(
-            date: date, kind: kind,
-            content: kind.content(snapshot: snapshot, family: family, at: date, unlocked: WidgetProState.load()))
+    static func at(_ date: Date, kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
+                   options: HomeWidgetOptions = .standard) -> HomeKindEntry {
+        timeline(at: [date], kind: kind, family: family, options: options)[0]
+    }
+
+    /// Entries for `dates`, from one read of the snapshot, the taps and the Pro state —
+    /// the extension's memory budget is small.
+    static func timeline(at dates: [Date], kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
+                         options: HomeWidgetOptions) -> [HomeKindEntry] {
+        let unlocked = WidgetProState.load()
+        return zip(dates, WidgetSnapshotStore.loadResolved(at: dates)).map { date, snapshot in
+            HomeKindEntry(date: date, kind: kind, content: kind.content(
+                snapshot: snapshot, family: family, at: date, unlocked: unlocked, options: options))
+        }
+    }
+
+    /// Now, midnight, the moment a running fast reaches its goal and the moment the next
+    /// workout starts — a handful of entries. A running fast's clock is drawn live
+    /// (`Text(.timer)`), so it needs no entry per minute.
+    static func timeline(kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
+                         options: HomeWidgetOptions) -> Timeline<HomeKindEntry> {
+        let now = Date.now
+        var dates = WidgetSnapshotStore.timelineDates(from: now)
+        if let snapshot = WidgetSnapshotStore.loadResolved(at: [now])[0] {
+            if kind == .fastTimer, let end = snapshot.fasting?.active?.targetEnd, end > now { dates.append(end) }
+            if kind == .nextWorkout, let start = snapshot.nextWorkouts?.first?.scheduledAt, start > now {
+                dates.append(start.addingTimeInterval(1))
+            }
+        }
+        let entries = timeline(at: Set(dates).sorted(), kind: kind, family: family, options: options)
+        return Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60)))
+    }
+
+    static func placeholder(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
+        HomeKindEntry(date: .now, kind: kind, content: .previewContent(kind))
+    }
+
+    /// The gallery shows sample numbers before the app has written any.
+    static func gallery(_ kind: HomeScreenWidgetKind, family: HomeWidgetFamily, isPreview: Bool,
+                        options: HomeWidgetOptions) -> HomeKindEntry {
+        let entry = at(.now, kind: kind, family: family, options: options)
+        return isPreview && entry.content == .noSnapshot ? placeholder(kind) : entry
     }
 }
 
 struct HomeKindProvider: TimelineProvider {
     let kind: HomeScreenWidgetKind
 
-    func placeholder(in context: Context) -> HomeKindEntry {
-        HomeKindEntry(date: .now, kind: kind, content: .previewContent(kind))
-    }
+    func placeholder(in context: Context) -> HomeKindEntry { .placeholder(kind) }
 
     func getSnapshot(in context: Context, completion: @escaping (HomeKindEntry) -> Void) {
-        // The gallery shows sample numbers before the app has written any.
-        let entry = HomeKindEntry.at(.now, kind: kind, family: HomeWidgetFamily(context.family))
-        if context.isPreview, entry.content == .noSnapshot {
-            completion(placeholder(in: context))
-        } else {
-            completion(entry)
-        }
+        completion(.gallery(kind, family: HomeWidgetFamily(context.family), isPreview: context.isPreview,
+                            options: .standard))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<HomeKindEntry>) -> Void) {
-        let now = Date.now
-        let family = HomeWidgetFamily(context.family)
-        var dates = WidgetSnapshotStore.timelineDates(from: now)
-        if let snapshot = WidgetSnapshotStore.loadResolved(at: now) {
-            // A running fast: the elapsed time steps every 10 minutes for 3 hours, and
-            // once more when it reaches its goal.
-            if kind == .fastTimer, let active = snapshot.fasting?.active {
-                dates += (1...18).map { now.addingTimeInterval(Double($0) * 600) }
-                if active.targetEnd > now { dates.append(active.targetEnd) }
-            }
-            // The next workout starting changes what shows.
-            if let start = snapshot.nextWorkouts?.first?.scheduledAt, start > now {
-                dates.append(start.addingTimeInterval(1))
-            }
-        }
-        let entries = Set(dates).sorted().map { HomeKindEntry.at($0, kind: kind, family: family) }
-        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60))))
+        completion(HomeKindEntry.timeline(kind: kind, family: HomeWidgetFamily(context.family), options: .standard))
     }
+}
+
+// MARK: - Per-widget settings (Pro Custom Home)
+
+/// The edit menu of a widget that has settings in the app (§25): "show what's left",
+/// "hide the trend". Applied only while Pro Custom Home is unlocked
+/// (`HomeScreenWidgetKind.effectiveOptions`), as the app ignores them without it.
+protocol HomeWidgetSettingsIntent: WidgetConfigurationIntent {
+    var options: HomeWidgetOptions { get }
+}
+
+/// Goal widgets (calories, macros, water): both settings.
+struct HomeGoalWidgetSettings: HomeWidgetSettingsIntent {
+    static let title: LocalizedStringResource = "Widget settings"
+    static let description = IntentDescription("Part of Pro: show what's left to your goal, or hide the trend line.")
+
+    @Parameter(title: "Show what's left", default: false)
+    var showsRemaining: Bool
+
+    @Parameter(title: "Hide the trend", default: false)
+    var hidesTrend: Bool
+
+    init() {}
+
+    var options: HomeWidgetOptions { HomeWidgetOptions(showsRemaining: showsRemaining, hidesTrend: hidesTrend) }
+}
+
+/// Widgets with a trend line only (workouts, sleep, weight).
+struct HomeTrendWidgetSettings: HomeWidgetSettingsIntent {
+    static let title: LocalizedStringResource = "Widget settings"
+    static let description = IntentDescription("Part of Pro: hide the trend line.")
+
+    @Parameter(title: "Hide the trend", default: false)
+    var hidesTrend: Bool
+
+    init() {}
+
+    var options: HomeWidgetOptions { HomeWidgetOptions(hidesTrend: hidesTrend) }
+}
+
+struct HomeKindSettingsProvider<Intent: HomeWidgetSettingsIntent>: AppIntentTimelineProvider {
+    let kind: HomeScreenWidgetKind
+
+    func placeholder(in context: Context) -> HomeKindEntry { .placeholder(kind) }
+
+    func snapshot(for configuration: Intent, in context: Context) async -> HomeKindEntry {
+        .gallery(kind, family: HomeWidgetFamily(context.family), isPreview: context.isPreview,
+                 options: configuration.options)
+    }
+
+    func timeline(for configuration: Intent, in context: Context) async -> Timeline<HomeKindEntry> {
+        HomeKindEntry.timeline(kind: kind, family: HomeWidgetFamily(context.family), options: configuration.options)
+    }
+}
+
+/// A Home widget kind with settings: the same widget as `HomeKindWidget`, with an edit menu.
+struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent>: Widget {
+    var allFamilies = false
+
+    var body: some WidgetConfiguration {
+        let kind = Tag.kind
+        return AppIntentConfiguration(kind: kind.widgetKind, intent: Intent.self,
+                                      provider: HomeKindSettingsProvider<Intent>(kind: kind)) { entry in
+            HomeKindWidgetView(entry: entry)
+                .widgetURL(kind.deepLink.url)
+                .containerBackground(for: .widget) { HomeWidgetBackground() }
+        }
+        .configurationDisplayName(Text(kind.galleryName))
+        .description(Text(kind.galleryDescription))
+        .supportedFamilies(homeKindFamilies(kind, allFamilies: allFamilies))
+        .contentMarginsDisabled()
+    }
+}
+
+/// The families a kind offers: per `HomeScreenWidgetGate`, or all of them for previews.
+func homeKindFamilies(_ kind: HomeScreenWidgetKind, allFamilies: Bool) -> [WidgetFamily] {
+    let all: [HomeWidgetFamily] = allFamilies
+        ? HomeWidgetFamily.allCases.filter { !$0.isLockScreen || kind.onLockScreen }
+        : HomeScreenWidgetGate.families(kind, unlocked: WidgetProState.load())
+    return all.map(\.widgetFamily)
 }
 
 // MARK: - Widget
@@ -138,16 +232,9 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         }
         .configurationDisplayName(Text(kind.galleryName))
         .description(Text(kind.galleryDescription))
-        .supportedFamilies(families(kind))
+        .supportedFamilies(homeKindFamilies(kind, allFamilies: allFamilies))
         // The shared widget view pads itself like the in-app widget (11–14 pt).
         .contentMarginsDisabled()
-    }
-
-    private func families(_ kind: HomeScreenWidgetKind) -> [WidgetFamily] {
-        let all: [HomeWidgetFamily] = allFamilies
-            ? HomeWidgetFamily.allCases.filter { !$0.isLockScreen || kind.onLockScreen }
-            : HomeScreenWidgetGate.families(kind, unlocked: WidgetProState.load())
-        return all.map(\.widgetFamily)
     }
 }
 
@@ -272,6 +359,8 @@ struct HomeKindSystemView: View {
     var body: some View {
         Group {
             switch entry.content {
+            case .reading(let reading) where kind == .fastTimer && reading.isRunningFast:
+                LiveFastView(reading: reading, width: width, big: big)
             case .reading(let reading):
                 HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
                     accessory(reading)
@@ -332,6 +421,56 @@ struct HomeKindSystemView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(HomeWidgetMetrics.padding(width))
+    }
+}
+
+/// A running fast, ticking live: the in-app fast widget's layout with the clock drawn by
+/// the system (`Text(.timer)`, `ProgressView(timerInterval:)`) instead of a fixed number,
+/// so it moves every second without timeline entries.
+struct LiveFastView: View {
+    let reading: HomeWidgetReading
+    let width: HomeWidgetWidth
+    let big: Bool
+
+    private var accent: Color { HomeScreenWidgetKind.fastTimer.accent }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: HomeScreenWidgetKind.fastTimer.icon)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(accent)
+                    .frame(width: 22, height: 22)
+                    .background(accent.opacity(0.15), in: Circle())
+                    .widgetAccentable()
+                Text(HomeWidgetCopy.title(.fasting))
+                    .font(width == .full ? .subheadline.weight(.semibold) : .caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 0)
+            if let range = fastRange(reading) {
+                Text(range.lowerBound, style: .timer)
+                    .font(.system(big ? .largeTitle : (width == .full ? .title : .title2), design: .rounded).bold())
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .widgetAccentable()
+                ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                    .tint(accent)
+                    .widgetAccentable()
+                if let goal = reading.goal, width == .full {
+                    Text(range.upperBound, style: .time)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .accessibilityLabel(Text("\(Int(goal / 60)) h"))
+                }
+            }
+            ToggleFastButton(running: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(HomeWidgetMetrics.padding(width))
@@ -455,49 +594,35 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
     return start...start.addingTimeInterval(minutes * 60)
 }
 
+/// The shared Lock Screen form (`HomeWidgetAccessoryView`, WellnessWidgetsUI) for a
+/// reading, with the WidgetKit-only touches: accent in tinted mode, hidden values on a
+/// locked phone when the user asks iOS to. A running fast stays live (`.timer`), and a
+/// placed widget's own states (off, Pro, no data yet) are drawn here.
+@MainActor
+private func sharedAccessory(_ entry: HomeKindEntry, _ style: HomeWidgetAccessoryStyle) -> AnyView? {
+    guard let reading = entry.content.reading, !reading.isRunningFast else { return nil }
+    return AnyView(HomeWidgetAccessoryView(kind: entry.kind.homeCard, reading: reading, style: style)
+        .widgetAccentable()
+        .privacySensitive())
+}
+
 struct HomeKindCircular: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        if let reading = entry.content.reading, reading.empty == nil {
-            if reading.isRunningFast, let range = fastRange(reading) {
-                ProgressView(timerInterval: range, countsDown: false) {
-                    Image(systemName: entry.kind.icon)
-                }
-                .progressViewStyle(.circular)
-                .widgetAccentable()
-            } else if entry.kind == .nextWorkout, let date = reading.date {
-                badge {
-                    Text(date, format: .dateTime.hour().minute())
-                        .font(.caption2.bold())
-                }
-            } else if let progress = reading.progress {
-                Gauge(value: progress) {
-                    Image(systemName: entry.kind.icon)
-                } currentValueLabel: {
-                    Text(reading.valueText).minimumScaleFactor(0.5)
-                }
-                .gaugeStyle(.accessoryCircularCapacity)
-                .widgetAccentable()
-            } else {
-                badge { Text(reading.valueText).font(.headline) }
+        if let shared = sharedAccessory(entry, .circular) {
+            shared
+        } else if let reading = entry.content.reading, let range = fastRange(reading) {
+            ProgressView(timerInterval: range, countsDown: false) {
+                Image(systemName: entry.kind.icon)
             }
+            .progressViewStyle(.circular)
+            .widgetAccentable()
         } else {
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: entry.kind.icon).widgetAccentable()
+                Image(systemName: stateIcon(entry.content) ?? entry.kind.icon).widgetAccentable()
             }
-        }
-    }
-
-    private func badge(@ViewBuilder _ value: () -> some View) -> some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            VStack(spacing: 0) {
-                Image(systemName: entry.kind.icon).font(.caption).widgetAccentable()
-                value().minimumScaleFactor(0.5).lineLimit(1)
-            }
-            .padding(4)
         }
     }
 }
@@ -506,37 +631,35 @@ struct HomeKindRectangular: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label {
-                Text(entry.kind.galleryName)
-            } icon: {
-                Image(systemName: entry.kind.icon)
+        if let shared = sharedAccessory(entry, .rectangular) {
+            shared
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                Label {
+                    Text(entry.kind.galleryName)
+                } icon: {
+                    Image(systemName: entry.kind.icon)
+                }
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .widgetAccentable()
+                content
             }
-            .font(.caption.bold())
-            .lineLimit(1)
-            .widgetAccentable()
-            content
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
     private var content: some View {
         switch entry.content {
         case .reading(let reading):
-            if let empty = reading.empty {
-                Text(HomeWidgetCopy.emptyMessage(empty)).font(.caption).lineLimit(2).minimumScaleFactor(0.7)
-            } else if reading.isRunningFast, let range = fastRange(reading) {
-                Text(range.lowerBound, style: .timer).font(.headline).monospacedDigit().lineLimit(1)
+            if let range = fastRange(reading) {
+                Text(range.lowerBound, style: .timer)
+                    .font(.system(.title3, design: .rounded).bold())
+                    .monospacedDigit()
+                    .lineLimit(1)
                 ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-            } else if let text = reading.text {
-                Text(text).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
-                if let date = reading.date {
-                    Text(date, format: .dateTime.weekday(.abbreviated).hour().minute()).font(.caption).lineLimit(1)
-                }
-            } else {
-                Text(reading.valueWithUnit).font(.headline).lineLimit(1).minimumScaleFactor(0.6)
-                if let progress = reading.progress { ProgressView(value: progress) }
+                    .widgetAccentable()
             }
         case .locked:
             Text("Part of Pro").font(.caption).lineLimit(1)
@@ -552,19 +675,27 @@ struct HomeKindInline: View {
     let entry: HomeKindEntry
 
     var body: some View {
-        if let reading = entry.content.reading, reading.empty == nil {
-            if reading.isRunningFast, let start = reading.date {
-                Label { Text(start, style: .timer) } icon: { Image(systemName: entry.kind.icon) }
-            } else if let text = reading.text {
-                Label {
-                    Text(reading.date.map { "\(text) \($0.formatted(date: .omitted, time: .shortened))" } ?? text)
-                } icon: { Image(systemName: entry.kind.icon) }
-            } else {
-                Label { Text(reading.valueWithUnit) } icon: { Image(systemName: entry.kind.icon) }
-            }
+        if let reading = entry.content.reading, entry.kind == .nextWorkout, reading.empty == nil,
+           let text = reading.text, let date = reading.date {
+            // Inline is one short line beside the date: time first, the name cut short.
+            Label {
+                Text("\(date.formatted(date: .omitted, time: .shortened)) \(text.prefix(14))")
+            } icon: { Image(systemName: entry.kind.icon) }
+        } else if let shared = sharedAccessory(entry, .inline) {
+            shared
+        } else if let reading = entry.content.reading, let start = reading.date, reading.isRunningFast {
+            Label { Text(start, style: .timer) } icon: { Image(systemName: entry.kind.icon) }
         } else {
-            Label { Text(entry.kind.galleryName) } icon: { Image(systemName: entry.kind.icon) }
+            Label { Text(entry.kind.galleryName) } icon: { Image(systemName: stateIcon(entry.content) ?? entry.kind.icon) }
         }
+    }
+}
+
+private func stateIcon(_ content: HomeScreenWidgetContent) -> String? {
+    switch content {
+    case .locked: "lock.fill"
+    case .hidden: "eye.slash"
+    default: nil
     }
 }
 
@@ -610,11 +741,11 @@ private func previewEntry(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
 }
 
 #Preview("Calories · small", as: .systemSmall) {
-    HomeKindWidget<CaloriesKind>(allFamilies: true)
+    HomeKindSettingsWidget<CaloriesKind, HomeGoalWidgetSettings>(allFamilies: true)
 } timeline: { previewEntry(.calories) }
 
 #Preview("Water · medium", as: .systemMedium) {
-    HomeKindWidget<WaterKind>(allFamilies: true)
+    HomeKindSettingsWidget<WaterKind, HomeGoalWidgetSettings>(allFamilies: true)
 } timeline: { previewEntry(.water) }
 
 #Preview("Weight trend · large", as: .systemLarge) {
@@ -630,7 +761,7 @@ private func previewEntry(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
 } timeline: { previewEntry(.quickLog) }
 
 #Preview("Protein · circular", as: .accessoryCircular) {
-    HomeKindWidget<ProteinKind>(allFamilies: true)
+    HomeKindSettingsWidget<ProteinKind, HomeGoalWidgetSettings>(allFamilies: true)
 } timeline: { previewEntry(.protein) }
 
 #Preview("Next workout · rectangular", as: .accessoryRectangular) {

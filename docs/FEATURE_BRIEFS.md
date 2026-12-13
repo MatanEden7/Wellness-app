@@ -547,9 +547,11 @@ insights, the real Pro hook).
   always appear at the top while active.
 - Empty Home is not allowed: removing the last widget shows a one-line hint and the "+".
 - RTL: rows fill right-to-left in Hebrew; drag and page swipe follow the reading order.
-- Accessibility: VoiceOver actions "Move up / Move down / Remove / Big" on each widget in
-  edit mode (drag alone is not accessible); Dynamic Type at the largest sizes draws one
-  widget per row.
+- Accessibility: VoiceOver actions "Move up / Move down / Join the row above / Own row /
+  Remove / Big" on each widget in edit mode (drag alone is not accessible); Dynamic Type
+  at the largest sizes draws one widget per row, and the widget grows to show it all.
+- Removing a widget shows "Removed · בטל" for a few seconds. Dragging near the top or
+  bottom of a long Home scrolls it.
 - Motion: rows re-pack live while a widget hovers (spring), jiggle in edit mode (off with
   Reduce Motion); haptics on pick-up and drop, like iOS.
 **Data.** The layout is a small Codable value (format 2: pages → rows → widget kind +
@@ -592,8 +594,14 @@ preview shows that kind. Rules as built:
 - Kind ids (`Home.<id>`) are stable: renaming one blanks placed widgets.
 - The numbers are the in-app widget's own reading from the snapshot (one test checks every
   kind against `HomeWidgetReading.make`); the insight is worded by the app, in its language.
-- Per-widget settings (Pro: show what's left, hide the trend) aren't on the Home Screen yet:
-  that needs an App Intent configuration per kind.
+- Per-widget settings (Pro): widgets that have them in the app get an iOS edit menu —
+  "show what's left" (calories, macros, water) and "hide the trend" (those plus workouts,
+  sleep, weight). Applied only while Pro Custom Home is unlocked, as in the app; without
+  it the menu is there but the widget draws the defaults (iOS can't hide an edit menu per
+  user).
+- A running fast ticks live (system timer), on the Home Screen and the Lock Screen.
+- Lock Screen forms are the shared `HomeWidgetAccessoryView`; values hide on a locked phone
+  when the user asks iOS to (privacy-sensitive).
 
 ## Dropped
 

@@ -19,6 +19,12 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- **Pro widget settings**: an iOS edit menu on widgets that have settings in the app —
+  "show what's left", "hide the trend" — applied with Pro Custom Home.
+- **Live fasting clock** on the Home and Lock Screen; Lock Screen widgets drawn with the
+  shared Home views, values hidden on a locked phone when iOS is set to.
+- Widget taps can no longer be lost when the app picks them up at the same moment (one
+  stored entry per tap); widget timelines read the shared data once.
 - The widget snapshot now carries Apple Health (steps, active energy, heart rate), last
   night's sleep, weight and its 30-day trend, next and today's workouts, today's plan, the
   fast and the top insight (worded by the app); it refreshes on Health, weight and fasting
@@ -47,6 +53,14 @@ see `CLAUDE.md` for the full doc-tracking rules.
   hide the trend). Sizes are no longer Pro.
 - **Data**: layout format 2 in preferences, format 1 layouts migrated automatically;
   backup 1.12.0 (a 1.11.0 file's layout is migrated on restore).
+- **Polish**: every widget is exactly its slot's height and falls back to a shorter
+  form (never clipped, never a taller row) — long Hebrew numbers and units go under
+  the value at ⅓ width; a muted "—" and one line of why on day one; change text in the
+  primary colour (readable yellow-accent widgets in light mode). Edit mode: "Removed ·
+  בטל" undo toast, auto-scroll while dragging near the top or bottom, Reduce Motion
+  (fades instead of springs and jiggle), VoiceOver "Join the row above" and "Own row".
+  Lock Screen forms (`HomeWidgetAccessoryView`: circular, rectangular, inline) for the
+  iOS widgets.
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
 - **Home Screen** (§25, `showsHomeEditor` = off): 15 widgets in the iOS gallery, each with

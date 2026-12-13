@@ -1717,6 +1717,102 @@
           }
         }
       }
+    },
+    "Widget settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות הווידג׳ט"
+          }
+        }
+      }
+    },
+    "Part of Pro: show what's left to your goal, or hide the trend line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of Pro: show what's left to your goal, or hide the trend line."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חלק מ־Pro: הציגו כמה נשאר ליעד, או הסתירו את קו המגמה."
+          }
+        }
+      }
+    },
+    "Part of Pro: hide the trend line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part of Pro: hide the trend line."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חלק מ־Pro: הסתירו את קו המגמה."
+          }
+        }
+      }
+    },
+    "Show what's left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show what's left"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת מה שנשאר"
+          }
+        }
+      }
+    },
+    "Hide the trend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the trend"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסתרת המגמה"
+          }
+        }
+      }
+    },
+    "%lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld h"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld שע׳"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -30855,6 +30855,78 @@
           }
         }
       }
+    },
+    "homeJoinRowAbove": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the row above"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צירוף לשורה שמעל"
+          }
+        }
+      }
+    },
+    "homeOwnRow": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Own row"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שורה נפרדת"
+          }
+        }
+      }
+    },
+    "homeRemovedWidget %@": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ removed"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@” הוסר"
+          }
+        }
+      }
+    },
+    "homeUndo": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בטל"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

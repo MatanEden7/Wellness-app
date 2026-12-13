@@ -84,7 +84,7 @@ public enum WidgetSnapshotBuilder {
             sleepGoalHours: input.sleepGoalHours,
             weightKg: latestWeight?.kg,
             weightRecordedAt: latestWeight?.recordedAt,
-            weightTrend: weightTrend(input.weights, now: now),
+            weightTrend: weightTrend(input.weights, now: now, calendar: calendar),
             nextWorkouts: Array(nextEvents(workoutsOnly(input.upcoming), now: now, calendar: calendar)
                 .prefix(maxNextWorkouts)),
             todayWorkoutsDone: input.sessions.filter {
@@ -121,11 +121,17 @@ public enum WidgetSnapshotBuilder {
         return ended.max { $0.1 < $1.1 }.map { (minutes: $0.0, endedAt: $0.1) }
     }
 
-    /// Weigh-ins from the last `weightTrendDays` days, oldest first; nil when none.
-    public static func weightTrend(_ weights: [BodyWeightEntry], now: Date) -> [WidgetWeightPoint]? {
+    /// Weigh-ins from the last `weightTrendDays` days, oldest first, the day's last one
+    /// per day (so the snapshot stays small however often someone weighs in); nil when none.
+    public static func weightTrend(
+        _ weights: [BodyWeightEntry], now: Date, calendar: Calendar = .wellnessGregorian
+    ) -> [WidgetWeightPoint]? {
         let cutoff = now.addingTimeInterval(-Double(weightTrendDays) * 86_400)
-        let points = weights.filter { $0.recordedAt >= cutoff && $0.recordedAt <= now }
-            .sorted { $0.recordedAt < $1.recordedAt }
+        let latestPerDay = Dictionary(
+            weights.filter { $0.recordedAt >= cutoff && $0.recordedAt <= now }
+                .map { (LocalDate($0.recordedAt, calendar: calendar), $0) },
+            uniquingKeysWith: { $0.recordedAt >= $1.recordedAt ? $0 : $1 })
+        let points = latestPerDay.values.sorted { $0.recordedAt < $1.recordedAt }
             .map { WidgetWeightPoint(date: $0.recordedAt, kg: $0.kg) }
         return points.isEmpty ? nil : points
     }

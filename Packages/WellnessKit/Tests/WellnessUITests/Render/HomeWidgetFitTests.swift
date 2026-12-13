@@ -1,0 +1,156 @@
+#if canImport(AppKit)
+import AppKit
+import Foundation
+import SwiftUI
+import Testing
+import WellnessModels
+import WellnessServices
+import WellnessTestSupport
+@testable import WellnessWidgetsUI
+
+/// Every Home widget (F6 §25), in every width, filled (the widest numbers), on day one
+/// and empty, in Hebrew right-to-left and English, light and dark: it draws and keeps
+/// exactly its slot's height (each layout falls back to a shorter form instead of
+/// growing or clipping), and at accessibility text sizes it grows rather than cut.
+@Suite("Home widget fit", .serialized)
+@MainActor
+struct HomeWidgetFitTests {
+
+    enum State: String, CaseIterable, Sendable { case filled, firstDay, empty }
+
+    struct Case: Sendable, CustomTestStringConvertible {
+        let kind: HomeCardKind
+        let state: State
+        let language: RenderLanguage
+        let dark: Bool
+        var testDescription: String {
+            "\(kind.rawValue) · \(state.rawValue) · \(language.testDescription)\(dark ? " · dark" : "")"
+        }
+
+        static var all: [Case] {
+            HomeCardKind.allCases.filter { !$0.isCombined }.flatMap { kind in
+                State.allCases.flatMap { state in
+                    RenderLanguage.allCases.flatMap { language in
+                        [false, true].map { Case(kind: kind, state: state, language: language, dark: $0) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The width of a Home row on a 390pt iPhone, less the screen's 16pt margins.
+    static let rowWidth: CGFloat = 390 - 32
+
+    static func width(_ w: HomeWidgetWidth) -> CGFloat {
+        let n = CGFloat(w.rawValue)
+        return (rowWidth - (n - 1) * HomeWidgetMetrics.rowSpacing) / n
+    }
+
+    @Test("Every widget fits its height at every width", arguments: Case.all)
+    func fits(_ c: Case) {
+        let reading = HomeWidgetReading.make(c.kind, Self.inputs(c.state))
+        for (width, big) in [(HomeWidgetWidth.third, false), (.half, false), (.full, false), (.full, true)] {
+            let view = HomeWidgetView(kind: c.kind, reading: reading, width: width, big: big)
+                .frame(width: Self.width(width))
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.locale, c.language.locale)
+                .environment(\.layoutDirection, c.language.layoutDirection)
+                .environment(\.colorScheme, c.dark ? .dark : .light)
+            let (size, colors) = Self.host(view)
+            let expected = big ? HomeWidgetMetrics.bigHeight : HomeWidgetMetrics.regularHeight
+            #expect(abs(size.height - expected) < 0.5,
+                    "\(width) \(big ? "big" : "") is \(size.height)pt tall, not \(expected)pt")
+            #expect(colors > 1, "\(width) \(big ? "big" : "") drew nothing")
+            let (grown, _) = Self.host(view.dynamicTypeSize(.accessibility2))
+            #expect(grown.height >= expected - 0.5, "\(width) shrank at accessibility sizes")
+        }
+    }
+
+    @Test("Every widget's Lock Screen forms draw, filled and empty", arguments: HomeCardKind.allCases.filter { !$0.isCombined })
+    func accessory(_ kind: HomeCardKind) {
+        for state in State.allCases {
+            let reading = HomeWidgetReading.make(kind, Self.inputs(state))
+            for (style, size) in [(HomeWidgetAccessoryStyle.circular, CGSize(width: 72, height: 72)),
+                                  (.rectangular, CGSize(width: 172, height: 76)), (.inline, CGSize(width: 260, height: 20))] {
+                let view = HomeWidgetAccessoryView(kind: kind, reading: reading, style: style)
+                    .frame(width: size.width, height: size.height)
+                    .environment(\.locale, Locale(identifier: "he"))
+                    .environment(\.layoutDirection, .rightToLeft)
+                let (_, colors) = Self.host(view)
+                #expect(colors > 1, "\(style) \(state) drew nothing")
+            }
+            #expect(!HomeWidgetAccessoryView(kind: kind, reading: reading, style: .inline).inlineText.isEmpty)
+        }
+    }
+
+    @Test("Empty number widgets keep their dash; text widgets only say why")
+    func emptyDash() {
+        #expect(HomeWidgetView<EmptyView>.showsDash(.calories))
+        #expect(HomeWidgetView<EmptyView>.showsDash(.steps))
+        #expect(!HomeWidgetView<EmptyView>.showsDash(.insights))
+        #expect(!HomeWidgetView<EmptyView>.showsDash(.nextWorkout))
+    }
+
+    // MARK: - Inputs
+
+    private static let now = Date(timeIntervalSince1970: 1_781_870_400)
+
+    /// `filled`: large numbers (the widest Hebrew a widget meets); `firstDay`: a
+    /// profile and goals, nothing logged; `empty`: no profile at all.
+    static func inputs(_ state: State) -> HomeWidgetInputs {
+        switch state {
+        case .empty:
+            return HomeWidgetInputs(now: now)
+        case .firstDay:
+            return HomeWidgetInputs(
+                now: now, hasProfile: true, kcalGoal: 2100, proteinGoal: 130, carbsGoal: 230, fatGoal: 65,
+                waterGlasses: 0, waterGoal: 8, healthConnected: true)
+        case .filled:
+            return HomeWidgetInputs(
+                now: now, isWeek: true, hasProfile: true, kcal: 14_872, protein: 1_082, carbs: 1_651, fat: 438,
+                kcalGoal: 14_700, proteinGoal: 910, carbsGoal: 1_610, fatGoal: 455,
+                dailyKcal: [1850, 2240, 1990, 2050, 1720, 2130, 2892],
+                dailyProtein: [110, 125, 98, 132, 101, 120, 396],
+                dailyCarbs: [210, 240, 190, 220, 170, 230, 391], dailyFat: [60, 72, 55, 64, 50, 66, 71],
+                waterGlasses: 12, waterGoal: 12, dailyWater: [6, 8, 7, 8, 5, 7, 12],
+                nextWorkout: WidgetEvent(id: "w", title: "רגליים, ישבן וגב תחתון — אימון כוח מלא",
+                                         type: "workout", scheduledAt: now.addingTimeInterval(5 * 3600)),
+                todayDone: 12, todayPlanned: 14,
+                fastStartedAt: now.addingTimeInterval(-(23 * 3600 + 59 * 60)), fastTargetMinutes: 72 * 60,
+                sessions: 14, dailySessions: [2, 2, 2, 2, 2, 2, 2], streak: 365,
+                sleepHours: 10.9, dailySleep: [6.8, 7.2, 7.9, 6.5, 7.1, 8.2, 10.9], sleepGoalHours: 8,
+                lastNightStart: now.addingTimeInterval(-14 * 3600), lastNightEnd: now.addingTimeInterval(-3.1 * 3600),
+                weightKg: 148.8, weightSeries: [152.6, 151.3, 150.4, 150.0, 149.8, 149.6, 148.8],
+                healthConnected: true, steps: 123_456, activeKcal: 2_412, heartRate: 188,
+                insight: "בשבועות שבהם ישנתם יותר משבע שעות בממוצע, אכלתם פחות מתוקים בערב ושקלתם פחות בסוף השבוע")
+        }
+    }
+
+    // MARK: - Hosting
+
+    private static func host(_ view: some View) -> (CGSize, Int) {
+        let host = NSHostingView(rootView: view)
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        var colors = Set<UInt32>()
+        if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            host.cacheDisplay(in: host.bounds, to: rep)
+            if let data = rep.bitmapData {
+                let step = max(rep.bitsPerPixel / 8, 1) * 7
+                var offset = 0
+                while offset + 4 <= rep.bytesPerRow * rep.pixelsHigh, colors.count < 4 {
+                    colors.insert(data.advanced(by: offset).withMemoryRebound(to: UInt32.self, capacity: 1) { $0.pointee })
+                    offset += step
+                }
+            }
+        }
+        window.contentView = nil
+        window.close()
+        return (size, colors.count)
+    }
+}
+#endif
