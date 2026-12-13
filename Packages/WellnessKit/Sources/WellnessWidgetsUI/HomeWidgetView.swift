@@ -22,6 +22,7 @@ public enum HomeWidgetMetrics {
 public struct HomeWidgetView<Accessory: View>: View {
     @Environment(\.homeWidgetPalette) private var palette
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     let kind: HomeCardKind
     let reading: HomeWidgetReading
@@ -45,20 +46,30 @@ public struct HomeWidgetView<Accessory: View>: View {
 
     private var accent: Color { palette.accent(kind.category) }
 
+    /// The height inside the padding.
+    private var innerHeight: CGFloat {
+        (big ? HomeWidgetMetrics.bigHeight : HomeWidgetMetrics.regularHeight) - 2 * HomeWidgetMetrics.padding(width)
+    }
+
+    /// Every widget is exactly its slot's height, so a row never grows and nothing is
+    /// clipped: each layout offers a rich, a compact and a minimal form and the first
+    /// that fits is drawn (iOS text is larger than the Mac's, and Dynamic Type larger
+    /// still). At accessibility text sizes (one widget per row) the widget grows
+    /// instead and shows everything.
     public var body: some View {
+        let grows = typeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 6) {
                 HomeWidgetHeader(kind: kind, accent: accent, compact: width == .third)
-                Spacer(minLength: 0)
                 content
+                    .frame(maxWidth: .infinity, maxHeight: grows ? nil : .infinity, alignment: .bottomLeading)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilitySummary))
             accessory
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .frame(minHeight: (big ? HomeWidgetMetrics.bigHeight : HomeWidgetMetrics.regularHeight)
-               - 2 * HomeWidgetMetrics.padding(width))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(minHeight: innerHeight, maxHeight: grows ? nil : innerHeight, alignment: .topLeading)
         .homeWidgetContainer(width: width)
     }
 
@@ -67,10 +78,7 @@ public struct HomeWidgetView<Accessory: View>: View {
     @ViewBuilder
     private var content: some View {
         if let empty = reading.empty {
-            Text(HomeWidgetCopy.emptyMessage(empty))
-                .font(width == .third ? .caption : .subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            emptyBody(empty)
         } else {
             switch kind {
             case .nextWorkout: eventBody
@@ -84,51 +92,120 @@ public struct HomeWidgetView<Accessory: View>: View {
     @ViewBuilder
     private var valueBody: some View {
         if big {
-            VStack(alignment: .leading, spacing: 8) {
-                valueLine(font: .system(.largeTitle, design: .rounded).bold())
-                goalBlock
-                captionLine
-                if reading.hasTrend {
-                    Spacer(minLength: 4)
-                    HomeWidgetSparkline(values: reading.trend, color: accent).frame(height: 72)
-                }
-            }
-        } else if width == .full {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        valueLine(font: .system(.title, design: .rounded).bold())
-                        captionLine
-                    }
-                    Spacer(minLength: 0)
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 8) {
+                    valueLine(font: .system(.largeTitle, design: .rounded).bold())
+                    goalRow
+                    captionLine
                     if reading.hasTrend {
                         HomeWidgetSparkline(values: reading.trend, color: accent)
-                            .frame(maxWidth: 120, maxHeight: 36)
+                            .frame(minHeight: 40, maxHeight: 96)
                     }
                 }
-                goalBlock
-            }
-        } else if width == .half {
-            VStack(alignment: .leading, spacing: 4) {
-                valueLine(font: .system(.title2, design: .rounded).bold())
-                if reading.progress != nil {
-                    goalBlock
-                } else if reading.hasTrend {
-                    HomeWidgetSparkline(values: reading.trend, color: accent).frame(height: 18)
-                    captionLine
-                } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    valueLine(font: .system(.title, design: .rounded).bold())
+                    goalRow
                     captionLine
                 }
+                compactValue(.title2)
+            }
+        } else if width == .full {
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 4) {
+                    valueWithTrend(.title2)
+                    captionLine
+                    goalRow
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    valueWithTrend(.title3)
+                    if reading.progress != nil { goalRow } else { captionLine }
+                }
+                compactValue(.title3)
+            }
+        } else if width == .half {
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 4) {
+                    valueLine(font: .system(.title2, design: .rounded).bold())
+                    if reading.progress != nil {
+                        goalRow
+                    } else if reading.hasTrend {
+                        HomeWidgetSparkline(values: reading.trend, color: accent).frame(height: 16)
+                        captionLine
+                    } else {
+                        captionLine
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    valueLine(font: .system(.title3, design: .rounded).bold())
+                    if reading.progress != nil { goalRow } else { captionLine }
+                }
+                compactValue(.title3)
             }
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                valueLine(font: .system(.title3, design: .rounded).bold())
-                if reading.progress != nil { progressBar } else { captionLine }
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 4) {
+                    valueLine(font: .system(.title3, design: .rounded).bold())
+                    if reading.progress != nil { progressBar } else { captionLine }
+                }
+                compactValue(.headline)
             }
         }
     }
 
-    /// The value and its unit on one line, or the unit under it when that doesn't fit.
+    /// The value with its trend line at the trailing end (full width).
+    private func valueWithTrend(_ style: Font.TextStyle) -> some View {
+        HStack(alignment: .bottom, spacing: 12) {
+            valueLine(font: .system(style, design: .rounded).bold())
+            Spacer(minLength: 0)
+            if reading.hasTrend {
+                HomeWidgetSparkline(values: reading.trend, color: accent)
+                    .frame(maxWidth: 120, maxHeight: 30)
+            }
+        }
+    }
+
+    /// The last resort: the value alone, scaled down rather than cut.
+    private func compactValue(_ style: Font.TextStyle) -> some View {
+        valueLine(font: .system(style, design: .rounded).bold())
+            .minimumScaleFactor(0.6)
+    }
+
+    /// Nothing to show yet: a muted dash where the number goes (so a first-day Home
+    /// still reads as a row of widgets), then why, in at most two lines.
+    @ViewBuilder
+    private func emptyBody(_ empty: HomeWidgetEmpty) -> some View {
+        let message = Text(HomeWidgetCopy.emptyMessage(empty))
+            .font(width == .third ? .caption2 : (big ? .subheadline : .caption))
+            .foregroundStyle(.secondary)
+            .lineLimit(big ? 4 : 2)
+            .minimumScaleFactor(0.75)
+        if Self.showsDash(kind) {
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "—")
+                        .font(.system(width == .third ? .title3 : .title2, design: .rounded).bold())
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                    message
+                }
+                message
+            }
+        } else {
+            message
+        }
+    }
+
+    /// Widgets whose body is a number get the dash; text widgets only the message.
+    static func showsDash(_ kind: HomeCardKind) -> Bool {
+        switch kind {
+        case .nextWorkout, .insights, .quickLog, .todaySchedule: false
+        default: true
+        }
+    }
+
+    /// The value and its unit on one line, or the unit under it when that doesn't fit,
+    /// or both scaled down a little — the unit never drops, a long Hebrew unit
+    /// ("קק״ל", "צעדים") at ⅓ width goes under the number.
     private func valueLine(font: Font) -> some View {
         let unit = unitText
         return ViewThatFits(in: .horizontal) {
@@ -141,7 +218,10 @@ public struct HomeWidgetView<Accessory: View>: View {
                 valueText.font(font)
                 if let unit { Text(unit).font(.caption2).foregroundStyle(.secondary) }
             }
-            valueText.font(font).minimumScaleFactor(0.6)
+            VStack(alignment: .leading, spacing: 0) {
+                valueText.font(font).minimumScaleFactor(0.55)
+                if let unit { Text(unit).font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.7) }
+            }
         }
         .lineLimit(1)
     }
@@ -154,17 +234,26 @@ public struct HomeWidgetView<Accessory: View>: View {
         HomeWidgetCopy.unit(reading.unit, value: reading.value)
     }
 
-    /// "of 2,000" and the progress bar.
+    /// The progress bar with "of 2,000" beside it, on one line (under it when the
+    /// widget is too narrow).
     @ViewBuilder
-    private var goalBlock: some View {
+    private var goalRow: some View {
         if let goal = reading.goal, reading.progress != nil {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "widgetOfGoal \(formatted(goal))", bundle: .module))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                progressBar
+            let ofGoal = Text(String(localized: "widgetOfGoal \(formatted(goal))", bundle: .module))
+                .font(width == .full && !big ? .caption : .caption2)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    progressBar.frame(minWidth: 40)
+                    ofGoal
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    ofGoal
+                    progressBar
+                }
             }
         } else if kind == .lastNightSleep, big {
             sleepTimes.font(.subheadline).foregroundStyle(.secondary)
@@ -174,6 +263,7 @@ public struct HomeWidgetView<Accessory: View>: View {
     private var progressBar: some View {
         Capsule()
             .fill(accent.opacity(0.2))
+            .frame(minWidth: 0, maxWidth: .infinity)
             .frame(height: big ? 8 : 5)
             .overlay(alignment: .leading) {
                 GeometryReader { geo in
@@ -183,24 +273,31 @@ public struct HomeWidgetView<Accessory: View>: View {
             .accessibilityHidden(true)
     }
 
+    /// The change and what the value means: on one line, or the meaning under the
+    /// change in a narrow widget, never cut mid-word.
     @ViewBuilder
     private var captionLine: some View {
+        let font: Font = width == .third ? .caption2 : .caption
         if let change = reading.change {
-            HStack(spacing: 4) {
-                Text(signed(change) + (unitText.map { " " + $0 } ?? ""))
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(accent)
-                if let caption = reading.caption {
-                    Text(HomeWidgetCopy.caption(caption)).font(.caption).foregroundStyle(.secondary)
-                }
+            let changeText = Text(signed(change) + (unitText.map { " " + $0 } ?? ""))
+                .font(font.weight(.semibold).monospacedDigit())
+                // Primary, not the accent: yellow (fat, insights) is unreadable as text
+                // on a light widget.
+                .foregroundStyle(.primary)
+            let meaning = reading.caption.map {
+                Text(HomeWidgetCopy.caption($0)).font(font).foregroundStyle(.secondary)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) { changeText; meaning }
+                VStack(alignment: .leading, spacing: 0) { changeText; meaning }
+                changeText.minimumScaleFactor(0.7)
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
         } else if let caption = reading.caption {
             Text(HomeWidgetCopy.caption(caption))
-                .font(.caption)
+                .font(font)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(width == .third ? 2 : 1)
                 .minimumScaleFactor(0.8)
         }
     }
@@ -237,8 +334,7 @@ public struct HomeWidgetView<Accessory: View>: View {
         Text(reading.text ?? "")
             .font(width == .third ? .caption : .subheadline)
             .lineLimit(big ? 8 : (width == .third ? 4 : 3))
-            .minimumScaleFactor(0.75)
-            .fixedSize(horizontal: false, vertical: true)
+            .minimumScaleFactor(0.7)
     }
 
     // MARK: Formatting

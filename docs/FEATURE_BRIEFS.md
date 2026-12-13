@@ -547,9 +547,11 @@ insights, the real Pro hook).
   always appear at the top while active.
 - Empty Home is not allowed: removing the last widget shows a one-line hint and the "+".
 - RTL: rows fill right-to-left in Hebrew; drag and page swipe follow the reading order.
-- Accessibility: VoiceOver actions "Move up / Move down / Remove / Big" on each widget in
-  edit mode (drag alone is not accessible); Dynamic Type at the largest sizes draws one
-  widget per row.
+- Accessibility: VoiceOver actions "Move up / Move down / Join the row above / Own row /
+  Remove / Big" on each widget in edit mode (drag alone is not accessible); Dynamic Type
+  at the largest sizes draws one widget per row, and the widget grows to show it all.
+- Removing a widget shows "Removed · בטל" for a few seconds. Dragging near the top or
+  bottom of a long Home scrolls it.
 - Motion: rows re-pack live while a widget hovers (spring), jiggle in edit mode (off with
   Reduce Motion); haptics on pick-up and drop, like iOS.
 **Data.** The layout is a small Codable value (format 2: pages → rows → widget kind +
