@@ -131,6 +131,23 @@ struct HomeVisibilityTests {
         }
     }
 
+    @Test("water and fasting follow the user's own switches: hidden, kept, back in place")
+    func userSwitches() {
+        let off = HomeContext(areas: .allOn, pro: ProFeatures(enabled: [.fasting]), waterBuiltIn: true,
+                              waterShown: false, fastingShown: false)
+        #expect(off.availability(.water) == .hidden)
+        #expect(off.availability(.fasting) == .hidden)
+        #expect(kinds(HomeLayout.standard.resolved(off)[0]) == [.nutrition, .schedule, .quickStats, .health, .insights])
+        #expect(!HomeLayout.standard.gallery(off).contains(.water))
+        #expect(HomeLayout.standard.contains(.water) && HomeLayout.standard.contains(.fasting))
+        let on = HomeContext(areas: .allOn, pro: ProFeatures(enabled: [.fasting]), waterBuiltIn: true,
+                             waterShown: true, fastingShown: true)
+        #expect(kinds(HomeLayout.standard.resolved(on)[0]).prefix(4) == [.nutrition, .schedule, .water, .fasting])
+        // Locked fasting still shows its Pro badge entry: the switch is only read once it is on.
+        let locked = HomeContext(pro: ProFeatures(enabled: [], locked: [.fasting]), fastingShown: false)
+        #expect(locked.availability(.fasting) == .locked(.fasting))
+    }
+
     @Test("the stat row hides only when all three of its areas are off")
     func quickStats() {
         let ctx = HomeContext(areas: AreaChoices(hidden: [.workouts, .bodyWeight]), pro: .init(enabled: []))

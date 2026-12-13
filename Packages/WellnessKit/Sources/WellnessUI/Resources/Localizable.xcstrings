@@ -30693,6 +30693,24 @@
           }
         }
       }
+    },
+    "homeCardNothingYet": {
+      "comment": "Home edit mode: a card whose content is empty for now.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to show here yet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין כאן עדיין מה להציג"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
