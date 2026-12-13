@@ -24,6 +24,7 @@ Hebrew). It replaces the top toolbar's add buttons.
 | Meals | Quick meal · From template — New meal template · New food · New recipe — Meal templates · Recipes · Food catalog |
 | Workouts | Quick workout · New template — Workout templates · Exercise library |
 | Sleep | Log sleep · Start sleep timer (when none is running) |
+| Home (F6, only with `showsHomeEditor` on) | Edit Home · Add card |
 
 The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are navigation, not
 "add".
@@ -51,6 +52,15 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 - Analytics body-measurements card (Pro F5, behind `proMeasurements`): a chart card like
   body weight — centered title, site picker, chart, latest / change stats, two buttons.
   The measurements list and editor are list / form rows.
+
+- Dashboard Custom Home (F6, behind `showsHomeEditor` / Pro `proCustomHome`): every new
+  gallery card (macro rings, next workout, streak, last night, weight trend, steps, quick
+  log) is a centered summary card; the edit bar (Reset · Add card · Done), the page name,
+  the empty-Home hint and its "+" are centered single actions. Small cards sit two to a
+  row, filling in reading order (right to left in Hebrew); the "−" sits on the card's
+  leading corner (top right in Hebrew), the size menu on the trailing one. The gallery
+  sheet is a list (list rows). Home gets the floating "+" only with the editor on: "Edit
+  Home" and "Add card".
 
 ## Not changed (on purpose)
 

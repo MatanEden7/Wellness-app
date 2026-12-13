@@ -51,6 +51,10 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // Pro F5 (ReleaseScope.proFasting / proMeasurements are false in the shipped build)
     case dashboardFasting, fastingCard, fastingScreen, settingsFasting
     case analyticsMeasurements, measurementsList, measurementEditorNew, measurementEditorEdit, analyticsProLocked
+    // Custom Home (F6; ReleaseScope.showsHomeEditor / proCustomHome are false in the shipped
+    // build): every card, small pairs, pages, edit mode, the gallery, empty and Pro-locked Home
+    case homeEditorAllCards, homeEditing, homeEditingSecondPage, homeEmpty, homeEditingProLocked
+    case homeFewAreas, homeGallery
 
     var testDescription: String { rawValue }
 
@@ -275,6 +279,17 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .measurementEditorNew: return AnyView(MeasurementEditorSheet(entry: nil))
         case .measurementEditorEdit: return AnyView(MeasurementEditorSheet(entry: h.measurements.latest))
         case .analyticsProLocked: return AnyView(AnalyticsScreen().environment(\.proFeatures, Self.lockedPro))
+        case .homeEditorAllCards: return AnyView(Self.home(Self.allCardsHome))
+        case .homeEditing: return AnyView(Self.home(Self.allCardsHome, editing: true))
+        case .homeEditingSecondPage: return AnyView(Self.home(Self.allCardsHome, editing: true, page: 1))
+        case .homeEmpty: return AnyView(Self.home(HomeLayout(pages: [HomePage(cards: [])])))
+        case .homeEditingProLocked:
+            return AnyView(Self.home(Self.allCardsHome, editing: true, pro: ProFeatures(enabled: [], locked: [.fasting, .customHome])))
+        case .homeFewAreas:
+            return AnyView(Self.home(Self.allCardsHome, editing: true).environment(\.areaChoices, Self.fewAreas))
+        case .homeGallery:
+            return AnyView(HomeGallerySheet(
+                kinds: HomeCardKind.allCases, locked: { $0 == .fasting ? .fasting : nil }, onAdd: { _ in }))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
@@ -284,6 +299,28 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     }
 
     // MARK: - Fixture data
+
+    /// Every card: today's Home with small pairs on page 1 and the large cards on page 2.
+    private static let allCardsHome: HomeLayout = {
+        var layout = HomeLayout.standard
+        for kind: HomeCardKind in [.streak, .steps, .lastNightSleep, .nextWorkout, .workoutsStat, .sleepStat,
+                                   .weightStat, .quickLog] {
+            layout = layout.adding(kind).resizing(kind, to: .small)
+        }
+        layout = layout.addingPage(named: "אימונים").adding(.macroRings, toPage: 1).resizing(.macroRings, to: .large)
+            .adding(.weightTrend, toPage: 1).resizing(.weightTrend, to: .large)
+        return layout
+    }()
+
+    @MainActor private static func home(
+        _ layout: HomeLayout, editing: Bool = false, page: Int = 0, pro: ProFeatures = .allOn
+    ) -> some View {
+        NavigationStack {
+            DashboardScreen(previewLayout: layout, editing: editing, page: page)
+        }
+        .environment(\.laterFeatures, .allOn)
+        .environment(\.proFeatures, pro)
+    }
 
     /// Meals only: workouts, sleep, weight, schedule and Home insights hidden.
     private static let fewAreas = AreaChoices(hidden: [.workouts, .sleep, .bodyWeight, .schedule, .insights])

@@ -56,6 +56,17 @@ the store shows a recovery screen instead of crashing.
   `ProgressPhotos`, excluded from backup, only ids in the database, never in the backup
   file (format 1.10.0). UI in `Screens/Fasting/` and `Screens/Measurements/`; both injected
   as environment stores by the app (`AppStores.fasting` / `.measurements`).
+- **Custom Home (F6 H1–H4, hidden):** `HomeLayout` (`WellnessServices/HomeLayout.swift`) —
+  pure, unit-tested: pages → cards (`HomeCardKind`, a stable string id, + `HomeCardSize`).
+  `standard` = today's Home order. `resolved(HomeContext)` filters by "What to show"
+  areas and Pro availability without deleting anything, skips unknown ids, falls back to
+  medium / page 1 without `ProFeatures.customHome`; `rows()` pairs small cards for the
+  2-column grid; editing ops (`adding`, `removing`, `moving(toVisibleIndex:)` keeps hidden
+  cards' slots, `moving(by:)` for VoiceOver, pages). Stored as JSON text in
+  `Preferences.homeLayout` (`home_layout`, backup allowlist, format 1.11.0). UI:
+  `DashboardScreen` renders from the layout (forced to `standard` while
+  `LaterFeatures.homeEditor` is off); `Screens/Dashboard/HomeEditor.swift` (edit wrapper,
+  gallery sheet, page dots) and `HomeCards.swift` (the new gallery cards).
 - **Sync metadata and tombstones:** every row is `SyncTracked`. Deletes are soft
   (`syncDeletedAt`). The tombstone filter sits *inside* fetch predicates, before
   `fetchLimit`. `purgeTombstones` runs from the Backup screen.
