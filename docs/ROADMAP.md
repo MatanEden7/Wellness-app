@@ -61,7 +61,7 @@ is food + workouts + sleep + plans in one app, private, deep on iPhone and Watch
 | L10 | **Food search by name in Open Food Facts** when the local list has no match (Israeli products); only the search text is sent; results go through the food editor | P0 | M | |
 | L11 | **Recipe builder**: combine foods into a dish with total servings; per-serving nutrition; log by serving | P0 | M | |
 | L12 | **Share card**: weekly summary / new personal best as an image (ShareLink), app name on it, no personal data beyond what the user chooses | P1 | S | |
-| L13 | **Store keywords** (Hebrew ASO) and the listing text; review notes (L8) | P0 | S | **[DRAFTED 2026-12-13]** in `docs/STORE_LISTING.md` — **me** pick option A/B/C and approve |
+| L13 | **Store keywords** (Hebrew ASO) and the listing text; review notes (L8) | P0 | S | **[DONE 2026-12-13]** Option A chosen: "WellnessX: ספירת קלוריות" / "תוכנית אימונים, ברקוד, שינה" — check the name is free in App Store Connect (L1) |
 
 ## Phase 2 — Launch v1.0 (free, Israel)
 

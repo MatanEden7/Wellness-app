@@ -36,12 +36,12 @@ Takeaways:
 - Not used, on purpose: "AI", "צילום" (no photo logging in v1), "כשר" (no kosher
   feature), "מים" (water is off), "ויטמינים" (Pro, off), any weight-loss promise.
 
-## Name, subtitle and keywords — pick one option (**me**)
+## Name, subtitle and keywords — **Option A chosen (2026-12-13)**
 
 Lengths checked by script (Apple counts characters; limits 30 / 30 / 100). Each
 keyword field repeats no word of its own name/subtitle and has no spaces.
 
-### Option A — recommended: calories in the name, training in the subtitle
+### Option A — **CHOSEN**: calories in the name, training in the subtitle
 
 Calorie counting is the bigger, more crowded search (guess, not measured); the name
 carries the most weight, and the subtitle tells what the others don't have.
