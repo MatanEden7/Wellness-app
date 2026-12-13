@@ -26,6 +26,9 @@ import WellnessModels
 ///   `AdvancedThemeScreen`. The preset themes and the accent colour stay free.
 /// - Vitamins & minerals (`proMicronutrients`): the Settings switch, the Meals
 ///   card and `MicronutrientsScreen`.
+/// - Smart progression (`proSmartProgression`, W-7): after each session the plan's
+///   weights / reps follow what was logged, deload weeks, "your plan adjusted" note
+///   and a per-template history. Off: the "+2.5 kg" hint as before.
 public enum ReleaseScope {
     /// The app runs in Hebrew only — interface and generated content.
     public static let hebrewOnly = true
@@ -48,6 +51,9 @@ public enum ReleaseScope {
 
     /// Pro: Vitamins & minerals (Settings switch, Meals card, `MicronutrientsScreen`).
     public static let proMicronutrients = false
+
+    /// Pro: smart progression — the plan adapts after each session, with deload weeks.
+    public static let proSmartProgression = false
 
     /// iCloud sync of all data (CloudKit private database). Off: needs the paid
     /// Apple Developer account and the iCloud capability — docs/ICLOUD_SYNC.md.
