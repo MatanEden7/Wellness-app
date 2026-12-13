@@ -48,6 +48,9 @@ public final class MealFeatureStore {
     private let templateStore: any MealTemplateStore
     /// Online barcode lookup (Open Food Facts in the app); nil = never online.
     private let onlineLookup: (any OnlineProductLookup)?
+    /// "Search more products online" in the food picker (L10); nil = not offered.
+    /// One instance, so its in-memory cache of recent queries outlives the sheet.
+    public let onlineSearch: OnlineFoodSearch?
     private let now: @Sendable () -> Date
     private var explicitDate: Int?
     private static let log = Logger(subsystem: "com.matan.wellnessx", category: "meals")
@@ -57,12 +60,14 @@ public final class MealFeatureStore {
         foodStore: any FoodStore,
         templateStore: any MealTemplateStore,
         onlineLookup: (any OnlineProductLookup)? = nil,
+        onlineSearch: OnlineFoodSearch? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.foodStore = foodStore
         self.templateStore = templateStore
         self.onlineLookup = onlineLookup
+        self.onlineSearch = onlineSearch
         self.now = now
     }
 
@@ -233,6 +238,20 @@ public final class MealFeatureStore {
         case .notFound: return .notFound(barcode: code)
         case .offline: return .offline(barcode: code)
         }
+    }
+
+    /// A product picked from the online name search (L10): if one of the user's
+    /// foods already has its barcode, that food (no duplicate); otherwise an unsaved
+    /// per-100 g food for the editor, barcode attached when the product has one.
+    public func foodForOnlineProduct(_ product: OnlineFoodProduct) async -> BarcodeLookupResult {
+        if let code = Barcode.normalized(product.barcode) {
+            do {
+                if let own = try await foodStore.food(byBarcode: code) { return .foundLocally(own) }
+            } catch {
+                report(error, "online pick lookup")
+            }
+        }
+        return .foundOnline(product.food(id: UUID().uuidString, now: now()))
     }
 
     // MARK: - Meal Templates
