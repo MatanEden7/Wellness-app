@@ -137,6 +137,10 @@ func routeView(_ route: AppRoute) -> some View {
         MealTemplatesScreen()
     case .mealTemplateEdit(let id):
         MealTemplateEditorScreen(templateId: id)
+    case .recipes:
+        RecipesScreen()
+    case .recipeEdit(let id):
+        RecipeEditorScreen(recipeId: id)
     case .workouts:
         WorkoutsScreen()
     case .workoutExercises:

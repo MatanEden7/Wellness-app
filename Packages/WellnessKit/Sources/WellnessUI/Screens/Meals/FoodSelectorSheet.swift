@@ -11,6 +11,8 @@ struct FoodSelectorSheet: View {
     /// Offer "Quick add" (calories without a food). Off for templates and plans,
     /// whose items must point at a real food.
     var allowsQuickAdd = false
+    /// A food that must not be offered (a recipe's own food while editing it).
+    var excludedFoodId: String?
 
     @State private var searchText = ""
     @State private var selectedCategory: FoodCategory?
@@ -24,6 +26,7 @@ struct FoodSelectorSheet: View {
     @State private var scannedCode: String?
     @State private var lookingUp = false
     @State private var draft: ScannedFoodDraft?
+    @State private var creatingRecipe = false
 
     var body: some View {
         Group {
@@ -40,6 +43,7 @@ struct FoodSelectorSheet: View {
             // Opened from a long-press before Meals loaded the catalog: load it here
             // rather than show an empty list.
             if mealStore.foods.isEmpty { await mealStore.loadFoods() }
+            if mealStore.recipes.isEmpty { await mealStore.loadTemplates() }
             recent = await mealStore.recentFoods()
             #if DEBUG
             if let code = DebugBarcode.fakeScan { await handleScan(code) }
@@ -60,6 +64,11 @@ struct FoodSelectorSheet: View {
                 FoodEditorSheet(draft: draft.food, notice: draft.notice) { saved in
                     open(saved)
                 }
+            }
+        }
+        .sheet(isPresented: $creatingRecipe) {
+            NavigationStack {
+                RecipeEditorScreen(recipeId: nil) { saved in open(saved) }
             }
         }
         .overlay {
@@ -90,6 +99,7 @@ struct FoodSelectorSheet: View {
                         }
                         .accessibilityIdentifier("quickAddButton")
                     }
+                    if offersRecipe { createRecipeRow }
                 }
             }
             Section {
@@ -138,6 +148,11 @@ struct FoodSelectorSheet: View {
                     .tint(.primary)
                 }
             }
+
+            // Searching for a home-cooked dish that isn't there: build it (L11).
+            if !searchText.isEmpty && offersRecipe {
+                Section { createRecipeRow }
+            }
         }
         .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
         .toolbar {
@@ -150,6 +165,17 @@ struct FoodSelectorSheet: View {
                 .accessibilityIdentifier("scanBarcodeButton")
             }
         }
+    }
+
+    /// "Create recipe" is offered when logging, not while picking a recipe's own
+    /// ingredients (no recipe inside its own editor).
+    private var offersRecipe: Bool { excludedFoodId == nil }
+
+    private var createRecipeRow: some View {
+        Button { creatingRecipe = true } label: {
+            Label(String(localized: "createRecipe", bundle: .module), systemImage: "frying.pan")
+        }
+        .accessibilityIdentifier("createRecipeRow")
     }
 
     /// Own food → its amount screen (one tap adds it). Found online → the editor
@@ -217,6 +243,17 @@ struct FoodSelectorSheet: View {
                             .controlSize(.small)
                     }
                 }
+                // A weighed recipe is logged in grams; one tap fills one serving.
+                if let grams = servingGrams(for: food) {
+                    Button {
+                        amount = grams.rounded()
+                    } label: {
+                        Text("recipeOneServing", bundle: .module)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("recipeOneServing")
+                }
             } header: {
                 Text("amount", bundle: .module)
             }
@@ -264,6 +301,7 @@ struct FoodSelectorSheet: View {
 
     private var filteredFoods: [FoodItem] {
         var result = mealStore.foods
+        if let excludedFoodId { result = result.filter { $0.id != excludedFoodId } }
         if let cat = selectedCategory {
             result = result.filter { $0.category == cat }
         }
@@ -274,8 +312,15 @@ struct FoodSelectorSheet: View {
         return result
     }
 
+    /// Grams in one serving of a weighed recipe; nil for anything else.
+    private func servingGrams(for food: FoodItem) -> Double? {
+        guard Recipe.isRecipeId(food.id), let recipe = mealStore.recipe(byId: food.id) else { return nil }
+        return FoodNutritionMath.recipeServingGrams(recipe)
+    }
+
     private func defaultAmount(for food: FoodItem) -> Double {
-        switch food.servingKind {
+        if let grams = servingGrams(for: food) { return grams.rounded() }
+        return switch food.servingKind {
         case .per100g: 100
         case .perGram: 100
         case .perMl:   250

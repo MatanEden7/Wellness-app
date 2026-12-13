@@ -10,7 +10,9 @@ public enum BackupError: Error, Equatable, Sendable {
 }
 
 public struct BackupService: Sendable {
-    public static let currentVersion = "1.8.0"
+    /// 1.9.0 (L11): recipes — a food plus a meal template with `origin == "recipe"`
+    /// holding the ingredients. No new keys, so every older backup still imports.
+    public static let currentVersion = "1.9.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore
