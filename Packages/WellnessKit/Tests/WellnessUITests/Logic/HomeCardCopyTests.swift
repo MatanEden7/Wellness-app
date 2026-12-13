@@ -42,7 +42,7 @@ struct HomeCardCopyTests {
                .latest, .inARow, .doneToday, .elapsed, .nextUp, .change30Days].map(HomeWidgetCopy.captionKey)
             + [HomeWidgetEmpty.noProfile, .noData, .connectHealth, .nothingPlanned, .notFasting, .noWeighIns]
                 .map(HomeWidgetCopy.emptyKey)
-            + ["widgetOfGoal %@"]
+            + ["widgetOfGoal %@", "widgetLeft %@", "widgetGoalReached"]
     }
 
     @Test("every widget title, unit, caption and message is in the widget catalog in English and Hebrew")

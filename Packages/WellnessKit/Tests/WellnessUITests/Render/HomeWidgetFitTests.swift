@@ -83,6 +83,23 @@ struct HomeWidgetFitTests {
         }
     }
 
+    @Test("Inside WidgetKit a widget fills the system's size (small, medium, large)", arguments: HomeCardKind.allCases.filter { !$0.isCombined })
+    func widgetKitHost(_ kind: HomeCardKind) {
+        let reading = HomeWidgetReading.make(kind, Self.inputs(.filled))
+        for (width, big, size) in [(HomeWidgetWidth.half, false, CGSize(width: 170, height: 170)),
+                                   (.full, false, CGSize(width: 364, height: 170)),
+                                   (.full, true, CGSize(width: 364, height: 382))] {
+            let view = HomeWidgetView(kind: kind, reading: reading, width: width, big: big)
+                .environment(\.homeWidgetIsWidgetKitHost, true)
+                .frame(width: size.width, height: size.height)
+                .environment(\.locale, Locale(identifier: "he"))
+                .environment(\.layoutDirection, .rightToLeft)
+            let (hosted, colors) = Self.host(view)
+            #expect(hosted == size)
+            #expect(colors > 1, "\(width) drew nothing")
+        }
+    }
+
     @Test("Empty number widgets keep their dash; text widgets only say why")
     func emptyDash() {
         #expect(HomeWidgetView<EmptyView>.showsDash(.calories))

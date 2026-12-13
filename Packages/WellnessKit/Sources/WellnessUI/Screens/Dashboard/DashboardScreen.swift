@@ -174,7 +174,9 @@ public struct DashboardScreen: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if editing { editTopBar }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // An overlay, not a safe-area inset (the inset didn't reach the paged scroll
+        // views): each page adds its own bottom margin to clear it.
+        .overlay(alignment: .bottom) {
             if editorOn { bottomControls }
         }
         .overlay(alignment: .bottom) {
@@ -312,6 +314,7 @@ public struct DashboardScreen: View {
                 isEnabled: editorOn && !editing
             )
         }
+        .contentMargins(.bottom, bottomClearance, for: .scrollContent)
         .scrollPosition(Binding(
             get: { pageScroll[page.index] ?? ScrollPosition(edge: .top) },
             set: { pageScroll[page.index] = $0 }))
@@ -850,6 +853,13 @@ public struct DashboardScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
+    }
+
+    /// Room under the last row for the floating + (56pt and its 8pt margin) and the
+    /// page dots, so the last widget scrolls clear of them.
+    private var bottomClearance: CGFloat {
+        guard editorOn else { return 0 }
+        return (editing ? 0 : 72) + (pages.count > 1 ? 28 : 0)
     }
 
     /// The page dots, and the floating + with "Edit Home" and "Add widget".

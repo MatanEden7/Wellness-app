@@ -65,6 +65,14 @@ see `CLAUDE.md` for the full doc-tracking rules.
   (fades instead of springs and jiggle), VoiceOver "Join the row above" and "Own row".
   Lock Screen forms (`HomeWidgetAccessoryView`: circular, rectangular, inline) for the
   iOS widgets.
+- **Simulator review fixes**: ⅓-width goal widgets (protein, carbs, fat…) show the
+  value, the bar with "מתוך X" and "נותרו X" / "היעד הושג" — no empty gap; the last
+  row scrolls clear of the floating "+" and page dots; the insight steps down its type
+  size instead of scaling (no text past the edge).
+- **For the iOS widgets** (`homeWidgetIsWidgetKitHost`): fills the system's size, a
+  running fast counts live, `widgetAccentable` parts and no accent-on-accent fills in
+  tinted / accented Home Screens; Lock Screen forms with a live fast and
+  `AccessoryWidgetBackground`.
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
 - **Home Screen** (§25, `showsHomeEditor` = off): 15 widgets in the iOS gallery, each with
