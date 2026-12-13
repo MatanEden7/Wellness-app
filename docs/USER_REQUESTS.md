@@ -19,6 +19,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 11 | (auto) Merged widgets cycle into review (live fast timer, widget settings, Lock Screen views, safe taps); fast tests pass. Next install waits for the nutrition card (#10) | DONE |
 | 10 | Bring the old combined nutrition view back (calories + macro bars) as the default, and keep it as a gallery option next to the single widgets. Keep the regular bars option. Assign it only when no other agent is working on that area | IN PROGRESS (custom-home agent, owner of the area) |
 | 9 | (auto) 80df461 installed on the iPhone and simulator, all features on: Apple widgets now use the in-app look (19 widgets) | DONE |
 | 8 | (auto) 94c4963 installed on the iPhone and simulator, all features on: new rows + single widgets + Apple widgets. Sim check found 3 layout issues, sent to custom-home | DONE |
