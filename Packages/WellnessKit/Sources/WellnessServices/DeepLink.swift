@@ -12,6 +12,9 @@ public enum WellnessDeepLink: Equatable, Sendable {
     case sleep
     case calendar
     case analytics
+    /// The weigh-in sheet (Analytics → body weight), from the widget's "Weigh in"
+    /// button (§25 H6).
+    case weighIn
 
     public static let scheme = "wellness"
 
@@ -25,6 +28,7 @@ public enum WellnessDeepLink: Equatable, Sendable {
         case .sleep: URL(string: "wellness://tab/sleep")!
         case .calendar: URL(string: "wellness://calendar")!
         case .analytics: URL(string: "wellness://analytics")!
+        case .weighIn: URL(string: "wellness://weight/new")!
         }
     }
 
@@ -40,6 +44,7 @@ public enum WellnessDeepLink: Equatable, Sendable {
         case ("meals", "new"): self = .newMeal
         case ("calendar", nil): self = .calendar
         case ("analytics", nil): self = .analytics
+        case ("weight", "new"): self = .weighIn
         default: return nil
         }
     }

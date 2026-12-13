@@ -141,13 +141,14 @@ public struct WidgetDayStatus: Codable, Sendable {
 }
 
 public enum WidgetSnapshotStore: Sendable {
-    private static let suiteName = "group.com.matan.wellnessx123"
+    /// The app group the app and the widget extension share.
+    public static let suiteName = "group.com.matan.wellnessx123"
     private static let key = "widget_snapshot"
 
     /// The app-group defaults the widgets share with the app. Every function takes
     /// `defaults` so tests can point it at an isolated suite; nil (the default for
     /// callers that pass nothing) is the app group.
-    private static func shared(_ defaults: UserDefaults?) -> UserDefaults? {
+    static func shared(_ defaults: UserDefaults?) -> UserDefaults? {
         defaults ?? UserDefaults(suiteName: suiteName)
     }
 
@@ -158,9 +159,11 @@ public enum WidgetSnapshotStore: Sendable {
     }
 
     /// The saved snapshot as the widgets should show it at `date` (yesterday's
-    /// intake zeroed, past events dropped, an old week hidden, WID-4).
+    /// intake zeroed, past events dropped, an old week hidden, WID-4), with any
+    /// widget-button taps the app has not picked up yet laid on top (§25 H6).
     public static func loadResolved(at date: Date = .now, defaults: UserDefaults? = nil) -> WidgetSnapshot? {
-        load(defaults: defaults)?.resolved(at: date)
+        guard let resolved = load(defaults: defaults)?.resolved(at: date) else { return nil }
+        return WidgetActionQueue(defaults: defaults).apply(to: resolved, at: date)
     }
 
     /// The moments a widget timeline needs its own entry: now, and the next

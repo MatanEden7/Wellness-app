@@ -19,6 +19,9 @@ struct WellnessWidgetBundle: WidgetBundle {
         LockScreenCalorieWidget()
         LockScreenNextEventWidget()
         LockScreenStreakWidget()
+        // Pro (§25 H5): no families — so not in the gallery — while off or locked.
+        TodayCustomWidget()
+        MyStatsWidget()
         WorkoutLiveActivity()
         SleepLiveActivity()
     }

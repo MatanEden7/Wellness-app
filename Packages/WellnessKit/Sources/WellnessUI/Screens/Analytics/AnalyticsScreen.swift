@@ -14,6 +14,8 @@ public struct AnalyticsScreen: View {
     @Environment(\.proFeatures) private var proFeatures
     /// Only the sections of shown areas (L14); insights stay, limited to them.
     @Environment(\.areaChoices) private var areas
+    /// Optional: previews and tests host the screen without a router.
+    @Environment(AppRouter.self) private var router: AppRouter?
     @State private var allTimeLoaded = false
     @State private var selectedRange: AnalyticsRange = .week
     @State private var showWeightSheet = false
@@ -86,6 +88,12 @@ public struct AnalyticsScreen: View {
         .task(id: areas) {
             await workoutStore.loadExercises()
             await loadInsights()
+        }
+        // The widget's "Weigh in" button (§25 H6).
+        .onChange(of: router?.weighInRequested ?? false, initial: true) { _, requested in
+            guard requested else { return }
+            router?.weighInRequested = false
+            if areas.bodyWeight { showWeightSheet = true }
         }
         .sheet(isPresented: $showWeightSheet) {
             BodyWeightSheet { Task { await loadRange() } }

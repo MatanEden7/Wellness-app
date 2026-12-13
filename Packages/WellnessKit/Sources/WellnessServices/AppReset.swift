@@ -24,5 +24,7 @@ public enum AppReset {
             defaults.removeObject(forKey: key)
         }
         WidgetSnapshotStore.clear(defaults: widgetDefaults)
+        // Widget-button taps not yet picked up would bring old data back (§25 H6).
+        WidgetActionQueue(defaults: widgetDefaults).clear()
     }
 }

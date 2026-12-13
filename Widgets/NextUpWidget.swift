@@ -4,28 +4,33 @@ import WellnessServices
 
 struct NextUpProvider: TimelineProvider {
     func placeholder(in context: Context) -> NextUpEntry {
-        NextUpEntry(date: .now, events: [])
+        NextUpEntry(date: .now, events: [], markDoneEventId: nil)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NextUpEntry) -> Void) {
-        completion(NextUpEntry(date: .now, events: Self.events(at: .now)))
+        completion(Self.entry(at: .now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextUpEntry>) -> Void) {
-        let entry = NextUpEntry(date: .now, events: Self.events(at: .now))
+        let entry = Self.entry(at: .now)
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
 
-    /// Only events that haven't started yet (WID-4).
-    static func events(at date: Date) -> [WidgetEvent] {
-        WidgetSnapshotStore.loadResolved(at: date)?.nextEvents ?? []
+    /// Only events that haven't started yet (WID-4), and the one "Mark done" can
+    /// tick off (§25 H6; nil while `ReleaseScope.showsHomeEditor` is off).
+    static func entry(at date: Date) -> NextUpEntry {
+        let snapshot = WidgetSnapshotStore.loadResolved(at: date)
+        return NextUpEntry(
+            date: date, events: snapshot?.nextEvents ?? [],
+            markDoneEventId: WidgetQuickActions.resolve(snapshot: snapshot, at: date).markDoneEventId)
     }
 }
 
 struct NextUpEntry: TimelineEntry {
     let date: Date
     let events: [WidgetEvent]
+    let markDoneEventId: String?
 }
 
 struct NextUpWidget: Widget {
@@ -68,6 +73,9 @@ struct NextUpWidgetView: View {
                         Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                        if event.id == entry.markDoneEventId {
+                            MarkDoneButton(eventKey: event.id, title: event.title)
+                        }
                     }
                 }
             }
