@@ -3,7 +3,7 @@ import SwiftData
 
 public enum WellnessContainer {
     /// Every persisted model (current schema). Add new models here; `schema` and
-    /// `WellnessSchemaV3` read this list. CloudKit rules apply: optional or
+    /// `WellnessSchemaV4` read this list. CloudKit rules apply: optional or
     /// defaulted attributes, no `.unique`, no relationships.
     static let modelTypes: [any PersistentModel.Type] = [
         SDFoodItem.self, SDMeal.self, SDMealItem.self,
@@ -12,6 +12,7 @@ public enum WellnessContainer {
         SDWorkoutSession.self, SDSetEntry.self,
         SDSleepEntry.self, SDBodyWeightEntry.self,
         SDScheduledEvent.self, SDEventOccurrence.self, SDUserProfile.self,
+        SDWaterDay.self,
     ]
 
     public static let schema = Schema(modelTypes)
@@ -64,21 +65,37 @@ enum WellnessSchemaV2: VersionedSchema {
     }
 }
 
-/// 3.0.0, the current models: optional `SDFoodItem.barcode` (barcode scanning) and
-/// `SDMealItem.quickName` (quick add). Both optional, so CloudKit-safe.
+/// 3.0.0: optional `SDFoodItem.barcode` (barcode scanning) and
+/// `SDMealItem.quickName` (quick add). Both optional, so CloudKit-safe. Frozen in
+/// SchemaV3Models.swift.
 enum WellnessSchemaV3: VersionedSchema {
     static let versionIdentifier = Schema.Version(3, 0, 0)
+    static var models: [any PersistentModel.Type] {
+        [SDFoodItem.self, SDMeal.self, SDMealItem.self,
+         SDMealTemplate.self, SDMealTemplateItem.self,
+         SDExercise.self, SDWorkoutTemplate.self, SDTemplateExercise.self,
+         SDWorkoutSession.self, SDSetEntry.self,
+         SDSleepEntry.self, SDBodyWeightEntry.self,
+         SDScheduledEvent.self, SDEventOccurrence.self, SDUserProfile.self]
+    }
+}
+
+/// 4.0.0, the current models: a new `SDWaterDay` table (water tracking, W3).
+/// Every attribute defaulted, no unique constraint, so CloudKit-safe.
+enum WellnessSchemaV4: VersionedSchema {
+    static let versionIdentifier = Schema.Version(4, 0, 0)
     static var models: [any PersistentModel.Type] { WellnessContainer.modelTypes }
 }
 
 enum WellnessMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [WellnessSchemaV1.self, WellnessSchemaV2.self, WellnessSchemaV3.self]
+        [WellnessSchemaV1.self, WellnessSchemaV2.self, WellnessSchemaV3.self, WellnessSchemaV4.self]
     }
     /// Every stage is lightweight: dropping a constraint, adding defaults (V1→V2)
-    /// and adding optional attributes (V2→V3) rewrite no data.
+    /// adding optional attributes (V2→V3) and adding a table (V3→V4) rewrite no data.
     static var stages: [MigrationStage] {
         [.lightweight(fromVersion: WellnessSchemaV1.self, toVersion: WellnessSchemaV2.self),
-         .lightweight(fromVersion: WellnessSchemaV2.self, toVersion: WellnessSchemaV3.self)]
+         .lightweight(fromVersion: WellnessSchemaV2.self, toVersion: WellnessSchemaV3.self),
+         .lightweight(fromVersion: WellnessSchemaV3.self, toVersion: WellnessSchemaV4.self)]
     }
 }

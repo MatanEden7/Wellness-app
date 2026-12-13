@@ -16,6 +16,18 @@ enum BarcodeNotice: Equatable {
     case offline
     /// One of the user's foods already has this barcode.
     case alreadySaved(String)
+    /// Values read from a label photo (Q5): how many of the four.
+    case labelRead(Int)
+    /// A label photo where no value could be read.
+    case labelNotRead
+
+    /// The barcode lookup came back empty: the label photo is offered here.
+    var offersLabelPhoto: Bool {
+        switch self {
+        case .notFound, .offline, .labelRead, .labelNotRead: true
+        case .foundOnline, .alreadySaved: false
+        }
+    }
 
     var text: Text {
         switch self {
@@ -23,6 +35,8 @@ enum BarcodeNotice: Equatable {
         case .notFound: Text("barcodeNotFound", bundle: .module)
         case .offline: Text("barcodeOffline", bundle: .module)
         case .alreadySaved(let name): Text("barcodeAlreadySaved \(name)", bundle: .module)
+        case .labelRead(let count): Text("labelRead \(count)", bundle: .module)
+        case .labelNotRead: Text("labelNotRead", bundle: .module)
         }
     }
 
@@ -32,6 +46,8 @@ enum BarcodeNotice: Equatable {
         case .notFound: "questionmark.circle"
         case .offline: "wifi.slash"
         case .alreadySaved: "info.circle"
+        case .labelRead: "text.viewfinder"
+        case .labelNotRead: "exclamationmark.triangle"
         }
     }
 }

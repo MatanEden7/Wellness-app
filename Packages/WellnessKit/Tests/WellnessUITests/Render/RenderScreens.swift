@@ -31,6 +31,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case settingsPro, appearancePro, advancedThemePro, mealsPro
     // Notification settings with Shabbat mode on (its time pickers showing)
     case notificationsShabbat
+    // Free features built ahead (ReleaseScope water / label flags are false in the shipped build)
+    case dashboardWater, waterCard, settingsWater
+    case foodEditorLabelOffer, foodEditorLabelRead, foodEditorLabelNotRead
 
     var testDescription: String { rawValue }
 
@@ -142,6 +145,12 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .appearancePro: return AnyView(AppearanceSettingsScreen().environment(\.proFeatures, .allOn))
         case .advancedThemePro: return AnyView(AdvancedThemeScreen().environment(\.proFeatures, .allOn))
         case .mealsPro: return AnyView(MealsScreen().environment(\.proFeatures, .allOn))
+        case .dashboardWater: return AnyView(DashboardScreen().environment(\.laterFeatures, .allOn))
+        case .waterCard: return AnyView(WaterCard(enabledOverride: true).environment(\.laterFeatures, .allOn))
+        case .settingsWater: return AnyView(SettingsScreen().environment(\.laterFeatures, .allOn))
+        case .foodEditorLabelOffer: return AnyView(Self.labelEditor(.notFound))
+        case .foodEditorLabelRead: return AnyView(Self.labelEditor(.labelRead(3)))
+        case .foodEditorLabelNotRead: return AnyView(Self.labelEditor(.labelNotRead))
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
@@ -151,6 +160,14 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     }
 
     // MARK: - Fixture data
+
+    @MainActor private static func labelEditor(_ notice: BarcodeNotice) -> some View {
+        var food = Fixture.food(id: "label", name: "", unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
+        food.barcode = "7290000066318"
+        return FoodEditorSheet(draft: food, notice: notice)
+            .environment(\.laterFeatures, .allOn)
+            .environment(\.labelTextReader, DebugLabel.Reader())
+    }
 
     @MainActor private static func progress(_ phase: SetupProgress.Phase) -> SetupProgress {
         let p = SetupProgress()

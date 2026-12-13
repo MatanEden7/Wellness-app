@@ -10,7 +10,7 @@ public enum BackupError: Error, Equatable, Sendable {
 }
 
 public struct BackupService: Sendable {
-    public static let currentVersion = "1.7.0"
+    public static let currentVersion = "1.8.0"
     public static let supportedMajorVersion = 1
 
     private let food: any FoodStore
@@ -25,6 +25,7 @@ public struct BackupService: Sendable {
     private let profile: any UserProfileStore
     private let occurrence: (any EventOccurrenceStore)?
     private let prefs: Preferences?
+    private let water: (any WaterStore)?
 
     public init(
         food: any FoodStore,
@@ -38,13 +39,15 @@ public struct BackupService: Sendable {
         event: any ScheduledEventStore,
         profile: any UserProfileStore,
         occurrence: (any EventOccurrenceStore)? = nil,
-        prefs: Preferences? = nil
+        prefs: Preferences? = nil,
+        water: (any WaterStore)? = nil
     ) {
         self.food = food; self.meal = meal; self.mealTemplate = mealTemplate
         self.exercise = exercise; self.workoutTemplate = workoutTemplate
         self.workoutSession = workoutSession; self.sleep = sleep
         self.bodyWeight = bodyWeight; self.event = event
         self.profile = profile; self.occurrence = occurrence; self.prefs = prefs
+        self.water = water
     }
 
     // MARK: - Export
@@ -65,6 +68,7 @@ public struct BackupService: Sendable {
         let events = try await event.allScheduledEvents()
         let occurrences = try await occurrence?.allEventOccurrences() ?? []
         let userProfile = try await profile.profile()
+        let waterDays = try await water?.allWaterDays() ?? []
 
         var data: [String: Any] = [
             "foods": foods.map { encode($0) },
@@ -82,6 +86,8 @@ public struct BackupService: Sendable {
             "scheduledEvents": events.map { encode($0) },
             // Per-day completions/skips of recurring events (v1.5+).
             "eventOccurrences": occurrences.sorted { $0.id < $1.id }.map { encode($0) },
+            // Glasses of water per day (v1.8+, W3).
+            "waterDays": waterDays.sorted { $0.date < $1.date }.map { encode($0) },
         ]
 
         if let p = userProfile {
@@ -176,6 +182,7 @@ public struct BackupService: Sendable {
         }
         let hasOccurrenceList = data["eventOccurrences"] != nil
         let occurrences = readArray(data, "eventOccurrences", decodeEventOccurrence)
+        let waterDays = readArray(data, "waterDays", decodeWaterDay)
 
         // --- write ---
         for f in foods { try await food.insertFood(f) }
@@ -213,6 +220,12 @@ public struct BackupService: Sendable {
             for o in occurrences { try await occurrence.upsertEventOccurrence(o) }
         }
 
+        // Water: one record per day, so restoring a day replaces it; days the
+        // backup doesn't have are left alone, like every other log.
+        if let water {
+            for w in waterDays { try await water.saveWaterDay(w) }
+        }
+
         if let p = decodedProfile { try await profile.saveProfile(p) }
 
         if let prefs, let prefDict = data["preferences"] as? [String: Any] {
@@ -238,6 +251,7 @@ public struct BackupService: Sendable {
         public var scheduledEvents: Int
         public var eventOccurrences: Int
         public var hasProfile: Bool
+        public var waterDays: Int = 0
     }
 
     public func rowCounts() async throws -> RowCounts {
@@ -270,7 +284,8 @@ public struct BackupService: Sendable {
             bodyWeightEntries: try await bodyWeight.allBodyWeightEntries().count,
             scheduledEvents: try await event.allScheduledEvents().count,
             eventOccurrences: try await occurrence?.allEventOccurrences().count ?? 0,
-            hasProfile: try await profile.profile() != nil
+            hasProfile: try await profile.profile() != nil,
+            waterDays: try await water?.allWaterDays().count ?? 0
         )
     }
 }
@@ -419,6 +434,14 @@ private func encode(_ b: BodyWeightEntry) -> [String: Any] {
     var d: [String: Any] = ["id": b.id, "recordedAt": isoString(b.recordedAt), "kg": b.kg]
     if let n = b.note { d["note"] = n }
     return d
+}
+
+private func encode(_ w: WaterDay) -> [String: Any] {
+    [
+        "year": w.date.year, "month": w.date.month, "day": w.date.day,
+        "glasses": w.glasses, "glassMl": w.glassMl,
+        "updatedAt": isoString(w.updatedAt),
+    ]
 }
 
 private func encode(_ e: ScheduledEvent) -> [String: Any] {
@@ -642,5 +665,16 @@ private func decodeEventOccurrence(_ d: [String: Any]) -> EventOccurrence? {
         eventId: eventId, date: LocalDate(year: y, month: m, day: day),
         status: (d["status"] as? String).flatMap(OccurrenceStatus.init(rawValue:)) ?? .completed,
         linkedLogId: d["linkedLogId"] as? String
+    )
+}
+
+private func decodeWaterDay(_ d: [String: Any]) -> WaterDay? {
+    guard let y = d["year"] as? Int, let m = d["month"] as? Int, let day = d["day"] as? Int,
+          let glasses = d["glasses"] as? Int
+    else { return nil }
+    return WaterDay(
+        date: LocalDate(year: y, month: m, day: day), glasses: glasses,
+        glassMl: d["glassMl"] as? Int ?? WaterDay.defaultGlassMl,
+        updatedAt: date(d, "updatedAt") ?? .distantPast
     )
 }

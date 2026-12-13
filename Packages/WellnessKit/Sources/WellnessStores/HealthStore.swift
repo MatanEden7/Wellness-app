@@ -134,6 +134,27 @@ public final class HealthFeatureStore {
         await write("sleep") { try await source.saveSleep(start: entry.startedAt, end: end) }
     }
 
+    /// One glass of water (W3).
+    public func record(waterMl ml: Int, at date: Date) async {
+        guard isEnabled, let source, ml > 0 else { return }
+        await write("water") { try await source.saveWater(ml: Double(ml), at: date) }
+    }
+
+    /// A −1 glass: takes back the newest water this app wrote that day.
+    public func removeLatestWater(on day: LocalDate) async {
+        guard isEnabled, let source else { return }
+        let start = day.startOfDay()
+        let end = day.adding(days: 1).startOfDay()
+        await write("water removal") { try await source.removeLatestWater(from: start, to: end) }
+    }
+
+    /// Asks again for permission so a newly added type (dietary water) joins the
+    /// sheet; Health shows it only for types not asked before. No-op when off.
+    public func requestNewTypes() async {
+        guard isEnabled, let source else { return }
+        await write("authorization") { try await source.requestAuthorization() }
+    }
+
     // MARK: -
 
     private func read<T>(_ what: String, _ op: () async throws -> T) async -> T? {

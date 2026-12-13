@@ -1,4 +1,6 @@
 import SwiftUI
+import CoreGraphics
+import WellnessDomain
 import WellnessModels
 import WellnessStores
 import WellnessServices
@@ -6,6 +8,8 @@ import WellnessServices
 struct FoodEditorSheet: View {
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.laterFeatures) private var laterFeatures
+    @Environment(\.labelTextReader) private var labelReader
 
     let existingFood: FoodItem?
     /// A new food prefilled from a scan (Q4); saved as new.
@@ -29,6 +33,12 @@ struct FoodEditorSheet: View {
     @State private var lookingUp = false
     @State private var isSaving = false
     @State private var saveFailed = false
+    @State private var capturingLabel = false
+    @State private var capturedLabel: CGImage?
+    @State private var readingLabel = false
+    @State private var labelPer100ml = false
+    /// Tests and the tour: read this label picture as soon as the editor opens.
+    private var autoReadLabel: CGImage?
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var valuesAreValid: Bool {
@@ -44,11 +54,19 @@ struct FoodEditorSheet: View {
     }
 
     /// A new food from a scan: fields from `draft`, `notice` explains where they came from.
-    init(draft: FoodItem, notice: BarcodeNotice?, onSaved: ((FoodItem) -> Void)? = nil) {
+    init(draft: FoodItem, notice: BarcodeNotice?, onSaved: ((FoodItem) -> Void)? = nil,
+         autoReadLabel: CGImage? = nil) {
         self.existingFood = nil
         self.draft = draft
         self.onSaved = onSaved
+        self.autoReadLabel = autoReadLabel
         _notice = State(initialValue: notice)
+    }
+
+    /// "Photograph the nutrition label" (Q5): built in, a new food, after a barcode
+    /// lookup that found nothing (or no answer), and something can read text.
+    private var offersLabelPhoto: Bool {
+        laterFeatures.labelScan && isNew && labelReader != nil && (notice?.offersLabelPhoto ?? false)
     }
 
     var body: some View {
@@ -59,6 +77,26 @@ struct FoodEditorSheet: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("barcodeNotice")
+                }
+            }
+            if offersLabelPhoto {
+                Section {
+                    Button { startLabelPhoto() } label: {
+                        HStack {
+                            Label { Text("labelScanButton", bundle: .module) } icon: { Image(systemName: "camera.viewfinder") }
+                            if readingLabel {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(readingLabel)
+                    .accessibilityIdentifier("labelScanButton")
+                } footer: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if labelPer100ml { Text("labelPer100ml", bundle: .module) }
+                        Text("labelScanFooter", bundle: .module)
+                    }
                 }
             }
             Section {
@@ -162,6 +200,17 @@ struct FoodEditorSheet: View {
                 BarcodeScannerSheet { scannedCode = $0 }
             }
         }
+        .sheet(isPresented: $capturingLabel, onDismiss: {
+            if let image = capturedLabel {
+                capturedLabel = nil
+                Task { await readLabel(image) }
+            }
+        }) {
+            LabelCaptureSheet { capturedLabel = $0 }
+        }
+        .task {
+            if let autoReadLabel { await readLabel(autoReadLabel) }
+        }
         .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
             Button { } label: { Text("ok", bundle: .module) }
         } message: {
@@ -208,6 +257,38 @@ struct FoodEditorSheet: View {
         case .offline:
             notice = .offline
         }
+    }
+
+    private func startLabelPhoto() {
+        #if DEBUG
+        // No camera in the simulator: `--fake-label` reads a drawn sample label.
+        if DebugLabel.isOn, let sample = DebugLabel.sampleImage() {
+            Task { await readLabel(sample) }
+            return
+        }
+        #endif
+        capturingLabel = true
+    }
+
+    /// Reads the label on the device and fills the values it found (per 100 g);
+    /// values it didn't find are left as they are for the user to type.
+    private func readLabel(_ image: CGImage) async {
+        guard let labelReader, !readingLabel else { return }
+        readingLabel = true
+        defer { readingLabel = false }
+        let lines = (try? await labelReader.lines(in: image)) ?? []
+        let reading = NutritionLabelParser.parse(lines: lines)
+        guard !reading.isEmpty else {
+            notice = .labelNotRead
+            return
+        }
+        unit = .per100g
+        if let v = reading.kcal { kcalPerUnit = v }
+        if let v = reading.protein { proteinPerUnit = v }
+        if let v = reading.carbs { carbsPerUnit = v }
+        if let v = reading.fat { fatPerUnit = v }
+        labelPer100ml = reading.isPer100ml
+        notice = .labelRead(reading.foundCount)
     }
 
     private func allergenLabel(_ tag: FoodTag) -> String {

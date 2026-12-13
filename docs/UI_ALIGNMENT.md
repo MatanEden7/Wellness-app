@@ -40,6 +40,9 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Sleep | "Start sleep timer" button |
 
 - Dashboard "Today's activity" (Apple Health) and the connect card: centered cards.
+- Dashboard water card (W3, behind `ReleaseScope.showsWaterTracking`): centered card —
+  title, −1 / count / +1, ml total. Its Settings section is form rows (not centered).
+- Food editor "Photograph the nutrition label" (Q5, behind `showsLabelScan`): a form row.
 
 ## Not changed (on purpose)
 

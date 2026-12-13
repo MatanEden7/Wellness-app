@@ -52,8 +52,10 @@ database, not readable by the developer).
 - Never add `@Attribute(.unique)`; give every new attribute a default or make it optional.
 - Keep references by id (no `@Relationship`); if one is ever needed it must be optional
   with an inverse.
-- A non-additive model change needs schema 3.0.0: freeze 2.0.0 the way
-  `SchemaV1Models.swift` froze 1.0.0, and add a stage.
+- Every model change needs a new schema version (current: 4.0.0): freeze the previous
+  one the way `SchemaV3Models.swift` froze 3.0.0, and add a stage. Day-keyed tables
+  (`SDWaterDay`) use a fixed id per day so two devices update one row; `deduplicate()`
+  merges the copies sync brings in.
 - `CloudKitSchemaTests` fails on any of the above.
 
 ## Not covered by iCloud

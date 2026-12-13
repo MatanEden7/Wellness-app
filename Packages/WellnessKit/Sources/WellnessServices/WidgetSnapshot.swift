@@ -13,6 +13,10 @@ public struct WidgetSnapshot: Codable, Sendable {
     public var nextEvents: [WidgetEvent]
     public var weekAdherence: [WidgetDayStatus]
     public var updatedAt: Date
+    /// Glasses of water today (W3); nil when water tracking is off, so the widget
+    /// hides the line. Optional, so snapshots saved before it still decode.
+    public var waterGlasses: Int?
+    public var waterGoal: Int?
 
     public init(
         todayKcal: Double = 0,
@@ -25,7 +29,9 @@ public struct WidgetSnapshot: Codable, Sendable {
         lastWorkoutDate: Date? = nil,
         nextEvents: [WidgetEvent] = [],
         weekAdherence: [WidgetDayStatus] = [],
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        waterGlasses: Int? = nil,
+        waterGoal: Int? = nil
     ) {
         self.todayKcal = todayKcal
         self.kcalGoal = kcalGoal
@@ -38,6 +44,16 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.nextEvents = nextEvents
         self.weekAdherence = weekAdherence
         self.updatedAt = updatedAt
+        self.waterGlasses = waterGlasses
+        self.waterGoal = waterGoal
+    }
+
+    /// Shown only while water tracking is on.
+    public var showsWater: Bool { waterGlasses != nil && (waterGoal ?? 0) > 0 }
+
+    public var waterProgress: Double {
+        guard let g = waterGlasses, let goal = waterGoal, goal > 0 else { return 0 }
+        return min(Double(g) / Double(goal), 1.0)
     }
 
     public var kcalProgress: Double {
@@ -68,6 +84,7 @@ public struct WidgetSnapshot: Codable, Sendable {
             copy.todayProtein = 0
             copy.todayCarbs = 0
             copy.todayFat = 0
+            if copy.waterGlasses != nil { copy.waterGlasses = 0 }
         }
         copy.nextEvents = nextEvents.filter { $0.scheduledAt >= now }.sorted { $0.scheduledAt < $1.scheduledAt }
         let thisWeek = WidgetSnapshotBuilder.weekStart(of: LocalDate(now, calendar: calendar), calendar: calendar)

@@ -23,6 +23,7 @@ public struct StoreSet: Sendable {
     public let events: any ScheduledEventStore
     public let occurrences: any EventOccurrenceStore
     public let profile: any UserProfileStore
+    public let water: any WaterStore
 }
 
 extension StoreBackend {
@@ -35,7 +36,7 @@ extension StoreBackend {
             return StoreSet(
                 foods: data, meals: data, mealTemplates: data, exercises: data,
                 workoutTemplates: data, sessions: data, sleep: data, bodyWeight: data,
-                events: data, occurrences: data, profile: data)
+                events: data, occurrences: data, profile: data, water: data)
         case .inMemory:
             return StoreSet(
                 foods: InMemoryFoodStore(), meals: InMemoryMealStore(),
@@ -43,7 +44,8 @@ extension StoreBackend {
                 workoutTemplates: InMemoryWorkoutTemplateStore(),
                 sessions: InMemoryWorkoutSessionStore(), sleep: InMemorySleepStore(),
                 bodyWeight: InMemoryBodyWeightStore(), events: InMemoryScheduledEventStore(),
-                occurrences: InMemoryEventOccurrenceStore(), profile: InMemoryUserProfileStore())
+                occurrences: InMemoryEventOccurrenceStore(), profile: InMemoryUserProfileStore(),
+                water: InMemoryWaterStore())
         }
     }
 }

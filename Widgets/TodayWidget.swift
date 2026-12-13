@@ -66,6 +66,18 @@ struct TodayWidgetView: View {
                     MacroChip(label: "C", grams: Int(snapshot.todayCarbs), color: .orange)
                     MacroChip(label: "F", grams: Int(snapshot.todayFat), color: .yellow)
                 }
+                if snapshot.showsWater {
+                    HStack(spacing: 4) {
+                        Image(systemName: "drop.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.cyan)
+                        Text("Water \(snapshot.waterGlasses ?? 0)/\(snapshot.waterGoal ?? 0)")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                        ProgressView(value: snapshot.waterProgress)
+                            .tint(.cyan)
+                    }
+                }
             }
         } else {
             Text("Open the app to start tracking")

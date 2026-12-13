@@ -49,6 +49,9 @@ public struct SettingsScreen: View {
             }
             }
 
+            // Water tracking (W3): hidden while ReleaseScope.showsWaterTracking is off.
+            WaterSettingsSection()
+
             Section {
                 NavigationLink(value: AppRoute.settingsAppearance) {
                     Label(String(localized: "appearance", bundle: .module), systemImage: "paintbrush")

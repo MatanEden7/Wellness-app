@@ -25576,6 +25576,329 @@
         }
       }
     },
+    "water": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מים"
+          }
+        }
+      }
+    },
+    "waterGlassesOfGoal %lld %lld": {
+      "comment": "Dashboard water card: glasses drunk today of the daily goal.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld glasses"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מתוך %lld כוסות"
+          }
+        }
+      }
+    },
+    "waterTotalMl %lld": {
+      "comment": "An amount of water in millilitres.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ml"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מ״ל"
+          }
+        }
+      }
+    },
+    "waterAddGlass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a glass"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסיפו כוס"
+          }
+        }
+      }
+    },
+    "waterRemoveGlass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove a glass"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסירו כוס"
+          }
+        }
+      }
+    },
+    "waterGoalReached": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal reached for today"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגעתם ליעד של היום"
+          }
+        }
+      }
+    },
+    "waterTracking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water tracking"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעקב שתיית מים"
+          }
+        }
+      }
+    },
+    "waterTrackingFooter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a water card on the dashboard and in the Today widget."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוסיף כרטיס מים למסך הבית ולווידג׳ט ״היום״."
+          }
+        }
+      }
+    },
+    "waterGlassSize": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glass size"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גודל כוס"
+          }
+        }
+      }
+    },
+    "waterDailyGoal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily goal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יעד יומי"
+          }
+        }
+      }
+    },
+    "waterGoalGlasses %lld": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld glass"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld glasses"
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "כוס אחת"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld כוסות"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "waterWriteToHealth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write water to Apple Health"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רישום המים ב-Apple Health"
+          }
+        }
+      }
+    },
+    "labelScanButton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photograph the nutrition label"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צלמו את טבלת הערכים התזונתיים"
+          }
+        }
+      }
+    },
+    "labelScanFooter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The label is read on your phone and nothing is sent. Check the values before saving."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התווית נקראת בטלפון ושום דבר לא נשלח. בדקו את הערכים לפני השמירה."
+          }
+        }
+      }
+    },
+    "labelPer100ml": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The label gives values per 100 ml; they are saved per 100 g."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערכים בתווית הם ל-100 מ״ל, והם נשמרים ל-100 גרם."
+          }
+        }
+      }
+    },
+    "labelRead %lld": {
+      "comment": "After reading a nutrition-label photo: how many of calories, protein, carbs and fat were read.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Read %lld of 4 values from the label. Check it before saving."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Read %lld of 4 values from the label. Check them before saving."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "נקרא ערך אחד מתוך 4 מהתווית. בדקו אותו לפני השמירה."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "נקראו %lld מתוך 4 ערכים מהתווית. בדקו אותם לפני השמירה."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "labelNotRead": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the values. Try again in good light, facing the label, or type them in."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא הצלחנו לקרוא את הערכים. נסו שוב באור טוב ומול התווית, או הקלידו אותם."
+          }
+        }
+      }
+    },
     "insightSleepPerformance": {
       "extractionState": "manual",
       "localizations": {

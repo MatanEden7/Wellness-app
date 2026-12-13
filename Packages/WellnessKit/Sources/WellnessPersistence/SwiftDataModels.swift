@@ -526,6 +526,40 @@ import WellnessModels
     }
 }
 
+// MARK: - Water (schema 4.0.0)
+
+/// One day of water (W3). `uid` is `WaterDay.key(date)`, so a day is one row.
+@Model final class SDWaterDay: SyncTracked {
+    var uid: String = ""
+
+    // Sync envelope — see SyncMetadata.swift.
+    var syncUpdatedAt: Date = Date.distantPast
+    var syncDeletedAt: Date?
+    var syncServerSeq: Int?
+    var syncOriginValue: String = SyncOrigin.selfAuthored.rawValue
+    var syncOwnerId: String?
+    /// `LocalDate.intValue` (yyyymmdd).
+    var dateValue: Int = 0
+    var glasses: Int = 0
+    var glassMl: Int = 250
+    var updatedAt: Date = Date.distantPast
+
+    init(_ m: WaterDay) {
+        uid = m.id; dateValue = m.date.intValue
+        glasses = m.glasses; glassMl = m.glassMl; updatedAt = m.updatedAt
+    }
+
+    var asModel: WaterDay? {
+        guard let date = LocalDate(intValue: dateValue) else { return nil }
+        return WaterDay(date: date, glasses: glasses, glassMl: glassMl, updatedAt: updatedAt)
+    }
+
+    func apply(_ m: WaterDay) {
+        uid = m.id; dateValue = m.date.intValue
+        glasses = m.glasses; glassMl = m.glassMl; updatedAt = m.updatedAt
+    }
+}
+
 // MARK: - Calendar
 
 @Model final class SDScheduledEvent: SyncTracked {

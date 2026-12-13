@@ -128,7 +128,7 @@ final class AppEnvironment {
         self.regenerator = Self.makeRegenerator(stores: stores)
         self.widgetWriter = WidgetSnapshotWriter(
             profile: stores.profile, meals: stores.meals, workouts: stores.workouts,
-            sleep: stores.sleep, calendar: stores.calendar)
+            sleep: stores.sleep, calendar: stores.calendar, water: stores.water)
         self.liveActivities = LiveActivityCoordinator(
             workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared)
         #if DEBUG
@@ -229,6 +229,7 @@ struct AppContentView: View {
                 .environment(stores.analytics)
                 .environment(stores.health)
                 .environment(stores.bodyWeight)
+                .environment(stores.water)
                 .environment(environment.router)
                 .environment(\.contentRegenerator, environment.regenerator)
                 #if DEBUG
@@ -249,6 +250,7 @@ struct AppContentView: View {
                 .environment(stores.analytics)
                 .environment(stores.health)
                 .environment(stores.bodyWeight)
+                .environment(stores.water)
                 .environment(environment.router)
         }
         #endif
@@ -417,6 +419,8 @@ struct AppStores {
     let analytics: AnalyticsFeatureStore
     let health: HealthFeatureStore
     let bodyWeight: BodyWeightFeatureStore
+    /// Water tracking (W3); its views stay hidden while `ReleaseScope.showsWaterTracking` is off.
+    let water: WaterFeatureStore
     /// The single store instance behind every feature store.
     let dataStore: SwiftDataStore
 
@@ -466,6 +470,7 @@ struct AppStores {
             analyticsStore.importedWeighIns = h.weighIns
         }
         sleep.onNightLogged = { entry in Task { await health.record(sleep: entry) } }
+        water = WaterFeatureStore(store: store, health: health)
 
         // A finished session started from a planned workout completes that day's
         // occurrence, so the calendar and dashboard stop showing it as planned (WO-5).

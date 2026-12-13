@@ -18,14 +18,19 @@ public enum WidgetSnapshotBuilder {
         /// logic: skipped omitted, per-day completion applied), today onward.
         public var upcoming: [LocalDate: [ScheduledEvent]]
         public var targets: EffectiveTargets
+        /// Water days (W3) and the goal; a nil goal means water tracking is off.
+        public var water: [WaterDay]
+        public var waterGoal: Int?
 
         public init(
             meals: [Meal] = [], sessions: [WorkoutSession] = [], sleep: [SleepEntry] = [],
             upcoming: [LocalDate: [ScheduledEvent]] = [:],
-            targets: EffectiveTargets
+            targets: EffectiveTargets,
+            water: [WaterDay] = [], waterGoal: Int? = nil
         ) {
             self.meals = meals; self.sessions = sessions; self.sleep = sleep
             self.upcoming = upcoming; self.targets = targets
+            self.water = water; self.waterGoal = waterGoal
         }
     }
 
@@ -44,7 +49,10 @@ public enum WidgetSnapshotBuilder {
             lastWorkoutDate: input.sessions.compactMap(\.endedAt).max(),
             nextEvents: nextEvents(input.upcoming, now: now, calendar: calendar),
             weekAdherence: weekAdherence(input, today: today, calendar: calendar),
-            updatedAt: now
+            updatedAt: now,
+            waterGlasses: input.waterGoal == nil
+                ? nil : input.water.first { $0.date == today }?.glasses ?? 0,
+            waterGoal: input.waterGoal
         )
     }
 

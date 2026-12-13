@@ -26,11 +26,17 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
         HKObjectType.workoutType(),
     ]
 
-    private static let writeTypes: Set<HKSampleType> = [
+    private static let baseWriteTypes: Set<HKSampleType> = [
         HKQuantityType(.bodyMass),
         HKCategoryType(.sleepAnalysis),
         HKObjectType.workoutType(),
     ]
+
+    /// Dietary water joins the permission sheet only once water tracking ships (W3).
+    private static var writeTypes: Set<HKSampleType> {
+        ReleaseScope.showsWaterTracking
+            ? baseWriteTypes.union([HKQuantityType(.dietaryWater)]) : baseWriteTypes
+    }
 
     public func requestAuthorization() async throws {
         try await store.requestAuthorization(toShare: Self.writeTypes, read: Self.readTypes)
@@ -142,6 +148,22 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
             value: HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
             start: start, end: end)
         try await store.save(sample)
+    }
+
+    public func saveWater(ml: Double, at date: Date) async throws {
+        let sample = HKQuantitySample(
+            type: HKQuantityType(.dietaryWater),
+            quantity: HKQuantity(unit: .literUnit(with: .milli), doubleValue: ml),
+            start: date, end: date)
+        try await store.save(sample)
+    }
+
+    public func removeLatestWater(from start: Date, to end: Date) async throws {
+        let me = HKSource.default().bundleIdentifier
+        guard let latest = try await samples(HKQuantityType(.dietaryWater), start, end)
+            .first(where: { $0.sourceRevision.source.bundleIdentifier == me })
+        else { return }
+        try await store.delete(latest)
     }
 
     // MARK: - Helpers

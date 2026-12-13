@@ -19,6 +19,8 @@ public final class WidgetSnapshotWriter {
     private let sleep: SleepFeatureStore
     private let calendarStore: CalendarFeatureStore
     private let preferences: Preferences
+    private let water: WaterFeatureStore?
+    private let laterFeatures: LaterFeatures
     private let now: @Sendable () -> Date
     private let save: @MainActor (WidgetSnapshot) -> Void
     private let reload: @MainActor () -> Void
@@ -33,6 +35,8 @@ public final class WidgetSnapshotWriter {
         sleep: SleepFeatureStore,
         calendar: CalendarFeatureStore,
         preferences: Preferences = Preferences(),
+        water: WaterFeatureStore? = nil,
+        laterFeatures: LaterFeatures = .current,
         now: @escaping @Sendable () -> Date = { Date() },
         debounce: Duration = .seconds(1),
         save: @escaping @MainActor (WidgetSnapshot) -> Void = { WidgetSnapshotStore.save($0) },
@@ -44,6 +48,7 @@ public final class WidgetSnapshotWriter {
     ) {
         self.profile = profile; self.meals = meals; self.workouts = workouts
         self.sleep = sleep; self.calendarStore = calendar; self.preferences = preferences
+        self.water = water; self.laterFeatures = laterFeatures
         self.now = now; self.debounce = debounce; self.save = save; self.reload = reload
     }
 
@@ -61,6 +66,7 @@ public final class WidgetSnapshotWriter {
                 _ = self.sleep.recentEntries
                 _ = self.calendarStore.events
                 _ = self.calendarStore.occurrenceRecords
+                _ = self.water?.today
             },
             handler: { [weak self] in self?.scheduleRefresh() }
         )
@@ -100,9 +106,18 @@ public final class WidgetSnapshotWriter {
             upcoming[day] = calendarStore.eventsForDate(day.startOfDay(calendar: cal))
         }
 
+        var waterDays: [WaterDay] = []
+        var waterGoal: Int?
+        if let water, laterFeatures.showsWater(enabledByUser: preferences.waterTrackingEnabled) {
+            await water.load()
+            waterDays = water.today.map { [$0] } ?? []
+            waterGoal = preferences.waterGoalGlasses
+        }
+
         let input = WidgetSnapshotBuilder.Input(
             meals: await weekMeals, sessions: await history, sleep: await nights,
-            upcoming: upcoming, targets: preferences.effectiveTargets(for: userProfile))
+            upcoming: upcoming, targets: preferences.effectiveTargets(for: userProfile),
+            water: waterDays, waterGoal: waterGoal)
         save(WidgetSnapshotBuilder.build(input, now: at, calendar: cal))
         reload()
     }
