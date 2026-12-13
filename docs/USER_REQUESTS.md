@@ -6,6 +6,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ## Standing rules
 - Deploy every phone/simulator install and ipa with **all features on** (all `pro…`/`shows…` flags true except `proSubscription`), unless told otherwise. Flags are reverted after the build and never committed on.
 - Log every user instruction here right away.
+- Check the sub-agents every 10 minutes: their progress, and whether they need help.
 - Before assigning work to a sub-agent, make sure no other agent is working on the same area or files. Give it to the agent that owns the area, or wait until that agent is free.
 - Big features (Custom Home F6) go on a separate review branch (`custom-home-review`). The user checks it before it is merged into the working branch.
 - Agents work in finish credits mode and validate their own work. The coordinator reviews and merges.
@@ -19,6 +20,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 12 | Check the agents every 10 min for progress and to see if they need help | ONGOING (10-min cron, session-only) |
 | 11 | (auto) Merged widgets cycle into review (live fast timer, widget settings, Lock Screen views, safe taps); fast tests pass. Next install waits for the nutrition card (#10) | DONE |
 | 10 | Bring the old combined nutrition view back (calories + macro bars) as the default, and keep it as a gallery option next to the single widgets. Keep the regular bars option. Assign it only when no other agent is working on that area | IN PROGRESS (custom-home agent, owner of the area) |
 | 9 | (auto) 80df461 installed on the iPhone and simulator, all features on: Apple widgets now use the in-app look (19 widgets) | DONE |
