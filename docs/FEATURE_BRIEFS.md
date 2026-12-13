@@ -494,6 +494,70 @@ photos to move to a new phone will lose them: **decide (me)** whether to offer a
 explicit, separate "export photos" later. Body-image sensitivity: changes are shown
 neutrally, never judged.
 
+### 25. Custom Home — build your own pages and widgets — Free core + **Pro** extras (planned 2026-12-13)
+
+**Problem.** Home is one fixed list of cards. "What to show" (§22) can hide whole areas,
+but nobody can say "calories first, then water, no schedule card". The iPhone has taught
+people to arrange their own screen: long-press, drag, add from a gallery. A fixed
+dashboard feels dated next to that, and the biggest competitor charges for a
+customisable dashboard (MyFitnessPal Premium "Custom Dashboard" — check the current
+offer before quoting it in marketing).
+**What it is.** Home works like the iPhone home screen, and the app's iOS widgets can be
+configured the way built-in ones can.
+
+| Part | What | Tier | FF |
+|---|---|---|---|
+| H1 Edit mode | Long-press Home (or "Edit Home" in the floating +) → cards wiggle; drag to reorder; "−" removes; "+" opens a card gallery; "Done"; "Reset to default" | **Free** | `showsHomeEditor` |
+| H2 Card gallery | Every Home card plus new small ones: macro rings, next workout, streak, last night's sleep, weight trend sparkline, steps (Apple Health), water, fasting, quick-log buttons (meal / water / weight) | **Free** (Pro cards appear only when their feature is on) | `showsHomeEditor` |
+| H3 Sizes | Cards in small (half width, 2-column grid), medium (full width) or large (full width with more detail), where a card supports it | **Pro** | `proCustomHome` |
+| H4 Pages | Up to 3 Home pages, swipe between them, page dots; first page = "Today"; rename pages ("Training", "Food") | **Pro** | `proCustomHome` |
+| H5 Widgets you configure | The iOS widgets get an edit menu (AppIntent configuration): pick which numbers the Today widget shows; a new "My stats" widget (small/medium/large) where the user picks up to 4 stats | **Pro** (configuration) — the existing widgets stay free, unchanged | `proCustomHome` |
+| H6 Interactive widget buttons | "+1 glass", "Weigh in", "Mark done" buttons right on the widget (iOS 17 interactive widgets) | **Free** | `showsHomeEditor` |
+
+**Why this split.** Arranging your own Home is now basic iPhone behaviour, so charging for
+it would feel like a nag and hurt reviews — the free core is a retention and rating
+feature. Sizes, extra pages and configurable widgets are "power user" extras: visible,
+easy to explain on the paywall ("Build your own Home"), and they never hold back data or
+an existing feature — matching the rule "charge only for new features". Interactive widget
+buttons stay free because each tap is a log, which is what keeps people (and data in
+insights, the real Pro hook).
+**Rules.**
+- Default layout = today's Home, in today's order, so nothing changes for anyone who never
+  edits. "Reset to default" always available, with a confirmation.
+- Cards of an area turned off in "What to show" (§22) disappear from Home and the gallery;
+  the layout remembers them and they come back in place when the area is on again.
+- Pro locked: sizes fall back to medium, pages 2–3 are kept but hidden (never deleted);
+  Pro cards show the existing Pro badge entry, not an empty box. Unlocking restores
+  everything as it was.
+- Live cards (workout in progress, sleep in progress) are not part of the layout — they
+  always appear at the top while active.
+- Empty Home is not allowed: removing the last card shows a one-line hint and the "+".
+- RTL: grid fills right-to-left in Hebrew; drag and page swipe follow the reading order.
+- Accessibility: VoiceOver actions "Move up / Move down / Remove" on each card in edit
+  mode (drag alone is not accessible); Dynamic Type at the largest sizes collapses small
+  cards to full width.
+- Haptics on pick-up and drop, like iOS.
+**Data.** The layout is a small Codable value (pages → cards → kind + size) kept in
+preferences — no SwiftData schema change (V5 stays). Included in the backup (format
+bump). Widget configuration lives in the widget's own AppIntent configuration (iOS keeps
+it). Card kinds have stable string ids so new app versions can add cards without breaking
+old layouts; unknown ids are skipped.
+**Business effect.** Free core: more reasons to open Home daily, better App Store
+reviews ("I made it mine"), a store screenshot that shows off. Pro extras: one more
+concrete line on the paywall, aimed at the most engaged users who are also the likeliest
+payers. Widgets with buttons put logging one tap away from the iPhone home screen — the
+cheapest retention lever there is.
+**Metric.** Share of users who open edit mode within 14 days; day-30 retention of editors
+vs non-editors (interviews / opt-in stats M3 until measurable); widget installs (WidgetKit
+can't report this without stats — interviews); paywall conversion where the entry point is
+the sizes/pages lock.
+**Risk.** Complexity and bugs in drag-and-drop (RTL especially) — mitigated by a
+pure, tested layout model and VoiceOver move actions as a fallback. Users breaking their
+Home — "Reset to default". Pre-launch scope creep — everything is behind flags, both
+`false` until you decide (H1/H2/H6 could ship in v1.0 or v1.1; H3–H5 with Pro).
+**Needs.** No network, no schema change, no new permissions. Hebrew strings with plural
+address; RTL render tests; WidgetKit AppIntents (iOS 17+, already the minimum).
+
 ## Dropped
 
 **AI photo logging** — decided 2026-12-12: photo calorie estimates are not accurate
