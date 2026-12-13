@@ -8,6 +8,7 @@ import WellnessServices
 import WellnessStores
 import WellnessTestSupport
 @testable import WellnessUI
+import WellnessWidgetsUI
 
 /// The screens and sheets that are not `AppRoute`s: the shell, the setup overlay and every
 /// sheet. Each is constructed the way its presenter does, with
@@ -52,9 +53,10 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case dashboardFasting, fastingCard, fastingScreen, settingsFasting
     case analyticsMeasurements, measurementsList, measurementEditorNew, measurementEditorEdit, analyticsProLocked
     // Custom Home (F6; ReleaseScope.showsHomeEditor / proCustomHome are false in the shipped
-    // build): every card, small pairs, pages, edit mode, the gallery, empty and Pro-locked Home
+    // build): every widget in rows of one to three and big, pages, edit mode, the gallery,
+    // empty and Pro-locked Home, and every widget in each of its four layouts
     case homeEditorAllCards, homeEditing, homeEditingSecondPage, homeEmpty, homeEditingProLocked
-    case homeFewAreas, homeGallery
+    case homeFewAreas, homeGallery, homeWidgetLayouts
 
     var testDescription: String { rawValue }
 
@@ -282,14 +284,39 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .homeEditorAllCards: return AnyView(Self.home(Self.allCardsHome))
         case .homeEditing: return AnyView(Self.home(Self.allCardsHome, editing: true))
         case .homeEditingSecondPage: return AnyView(Self.home(Self.allCardsHome, editing: true, page: 1))
-        case .homeEmpty: return AnyView(Self.home(HomeLayout(pages: [HomePage(cards: [])])))
+        case .homeEmpty: return AnyView(Self.home(HomeLayout(pages: [HomePage(rows: [])])))
         case .homeEditingProLocked:
             return AnyView(Self.home(Self.allCardsHome, editing: true, pro: ProFeatures(enabled: [], locked: [.fasting, .customHome])))
         case .homeFewAreas:
             return AnyView(Self.home(Self.allCardsHome, editing: true).environment(\.areaChoices, Self.fewAreas))
         case .homeGallery:
             return AnyView(HomeGallerySheet(
-                kinds: HomeCardKind.allCases, locked: { $0 == .fasting ? .fasting : nil }, onAdd: { _ in }))
+                kinds: HomeCardKind.allCases.filter { !$0.isCombined }, locked: { $0 == .fasting ? .fasting : nil },
+                onAdd: { _ in }) { kind in
+                    HomeWidgetView(kind: kind, reading: HomeWidgetReading.make(kind, Self.widgetInputs), width: .half)
+                })
+        case .homeWidgetLayouts:
+            return AnyView(ScrollView {
+                VStack(spacing: 12) {
+                    ForEach(HomeCardKind.allCases.filter { !$0.isCombined }, id: \.self) { kind in
+                        let reading = HomeWidgetReading.make(kind, Self.widgetInputs)
+                        HStack(alignment: .top, spacing: 12) {
+                            HomeWidgetView(kind: kind, reading: reading, width: .third)
+                            HomeWidgetView(kind: kind, reading: reading, width: .third)
+                            HomeWidgetView(kind: kind, reading: .empty(.noData), width: .third)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .top, spacing: 12) {
+                            HomeWidgetView(kind: kind, reading: reading, width: .half)
+                            HomeWidgetView(kind: kind, reading: reading, width: .half)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        HomeWidgetView(kind: kind, reading: reading, width: .full)
+                        HomeWidgetView(kind: kind, reading: reading, width: .full, big: true)
+                    }
+                }
+                .padding()
+            })
         case .notificationsShabbat:
             let store = NotificationPreferencesStore(defaults: TestDefaults.make())
             store.save(NotificationPrefs(quietHoursEnabled: true, shabbatModeEnabled: true))
@@ -300,16 +327,38 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
 
     // MARK: - Fixture data
 
-    /// Every card: today's Home with small pairs on page 1 and the large cards on page 2.
-    private static let allCardsHome: HomeLayout = {
-        var layout = HomeLayout.standard
-        for kind: HomeCardKind in [.streak, .steps, .lastNightSleep, .nextWorkout, .workoutsStat, .sleepStat,
-                                   .weightStat, .quickLog] {
-            layout = layout.adding(kind).resizing(kind, to: .small)
-        }
-        layout = layout.addingPage(named: "אימונים").adding(.macroRings, toPage: 1).resizing(.macroRings, to: .large)
-            .adding(.weightTrend, toPage: 1).resizing(.weightTrend, to: .large)
-        return layout
+    /// Every widget: the default Home, then rows of two and three, and big widgets on
+    /// page 2.
+    private static let allCardsHome = HomeLayout(pages: [
+        HomePage(rows: HomeLayout.standard.pages[0].rows + [
+            HomeRow(kinds: [.streak, .nextWorkout]),
+            HomeRow(kinds: [.quickLog]),
+        ]),
+        HomePage(name: "אימונים", rows: [
+            HomeRow([HomeCard(.weightTrend, big: true)]),
+            HomeRow([HomeCard(.lastNightSleep, big: true)]),
+        ]),
+    ])
+
+    /// Numbers for every widget (a fixed moment, no wall clock).
+    private static let widgetInputs: HomeWidgetInputs = {
+        let now = Date(timeIntervalSince1970: 1_781_870_400)
+        return HomeWidgetInputs(
+            now: now, hasProfile: true, kcal: 1240, protein: 82, carbs: 151, fat: 38,
+            kcalGoal: 2100, proteinGoal: 130, carbsGoal: 230, fatGoal: 65,
+            dailyKcal: [1850, 2240, 1990, 2050, 1720, 2130, 1240], dailyProtein: [110, 125, 98, 132, 101, 120, 82],
+            dailyCarbs: [210, 240, 190, 220, 170, 230, 151], dailyFat: [60, 72, 55, 64, 50, 66, 38],
+            waterGlasses: 5, waterGoal: 8, dailyWater: [6, 8, 7, 8, 5, 7, 5],
+            nextWorkout: WidgetEvent(id: "w|2026-06-19", title: "רגליים וגב", type: "workout",
+                                     scheduledAt: now.addingTimeInterval(5 * 3600)),
+            todayDone: 2, todayPlanned: 1,
+            fastStartedAt: now.addingTimeInterval(-(13 * 3600 + 42 * 60)), fastTargetMinutes: 16 * 60,
+            sessions: 1, dailySessions: [1, 0, 1, 1, 0, 1, 1], streak: 4,
+            sleepHours: 7.4, dailySleep: [6.8, 7.2, 7.9, 6.5, 7.1, 8.2, 7.4], sleepGoalHours: 8,
+            lastNightStart: now.addingTimeInterval(-14 * 3600), lastNightEnd: now.addingTimeInterval(-6.5 * 3600),
+            weightKg: 78.4, weightSeries: [79.6, 79.3, 79.4, 79.0, 78.8, 78.6, 78.4],
+            healthConnected: true, steps: 6342, activeKcal: 412, heartRate: 64,
+            insight: "ישנתם בממוצע 40 דקות יותר בשבוע שעבר")
     }()
 
     @MainActor private static func home(

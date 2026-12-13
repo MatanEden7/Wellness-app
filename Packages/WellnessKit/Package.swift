@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "WellnessCatalog", targets: ["WellnessCatalog"]),
         .library(name: "WellnessStores", targets: ["WellnessStores"]),
         .library(name: "WellnessUI", targets: ["WellnessUI"]),
+        .library(name: "WellnessWidgetsUI", targets: ["WellnessWidgetsUI"]),
         .library(name: "WellnessSync", targets: ["WellnessSync"]),
     ],
     targets: [
@@ -65,10 +66,19 @@ let package = Package(
         ),
 
 
+        // Home widget views (Custom Home, F6 §25): one metric per widget in ⅓ / ½ /
+        // full / big layouts, drawn from plain readings (`HomeWidgetReading`), never
+        // from stores. Shared by the app's Home and the WidgetKit extension.
+        .target(
+            name: "WellnessWidgetsUI",
+            dependencies: ["WellnessModels", "WellnessServices"],
+            resources: [.process("Resources")]
+        ),
+
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
         .target(
             name: "WellnessUI",
-            dependencies: ["WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessStores", "WellnessServices"],
+            dependencies: ["WellnessModels", "WellnessDomain", "WellnessCatalog", "WellnessStores", "WellnessServices", "WellnessWidgetsUI"],
             resources: [.process("Resources")]
         ),
 
@@ -110,7 +120,7 @@ let package = Package(
         .testTarget(
             name: "WellnessUITests",
             dependencies: [
-                "WellnessUI", "WellnessModels", "WellnessStores", "WellnessServices",
+                "WellnessUI", "WellnessWidgetsUI", "WellnessModels", "WellnessStores", "WellnessServices",
                 "WellnessPersistence", "WellnessTestSupport",
             ]
         ),

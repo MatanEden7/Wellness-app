@@ -1,71 +1,19 @@
-import Charts
 import SwiftUI
 import WellnessDomain
 import WellnessModels
 import WellnessServices
 import WellnessStores
+import WellnessWidgetsUI
 
 // The gallery cards of Custom Home (F6 H2, `docs/FEATURE_BRIEFS.md` §25). Each is a
 // small summary card that reads an existing store; centered like every Home summary
 // card (docs/UI_ALIGNMENT.md). `size` is the size it is drawn at (small = half width).
 
-/// A card's title and icon, for the gallery, VoiceOver and the cards themselves.
+/// A widget's title and icon, for the gallery, VoiceOver and the cards themselves
+/// (the shared widget catalog, `WellnessWidgetsUI`).
 enum HomeCardCopy {
-    static func titleKey(_ kind: HomeCardKind) -> String {
-        switch kind {
-        case .nutrition: "todaysNutrition"
-        case .schedule: "todaysSchedule"
-        case .water: "water"
-        case .fasting: "fastingTitle"
-        case .quickStats: "homeCardQuickStats"
-        case .health: "healthActivityTitle"
-        case .insights: "homeCardInsights"
-        case .workoutsStat: "homeCardWorkouts"
-        case .sleepStat: "homeCardSleepAverage"
-        case .weightStat: "homeCardWeight"
-        case .macroRings: "homeCardMacroRings"
-        case .nextWorkout: "homeCardNextWorkout"
-        case .streak: "homeCardStreak"
-        case .lastNightSleep: "homeCardLastNight"
-        case .weightTrend: "homeCardWeightTrend"
-        case .steps: "healthSteps"
-        case .quickLog: "homeCardQuickLog"
-        }
-    }
-
-    static func title(_ kind: HomeCardKind) -> String {
-        String(localized: String.LocalizationValue(titleKey(kind)), bundle: .module)
-    }
-
-    static func icon(_ kind: HomeCardKind) -> String {
-        switch kind {
-        case .nutrition: "fork.knife"
-        case .schedule: "calendar"
-        case .water: "drop.fill"
-        case .fasting: "timer"
-        case .quickStats: "square.grid.3x1.below.line.grid.1x2"
-        case .health: "heart.fill"
-        case .insights: "lightbulb"
-        case .workoutsStat: "dumbbell"
-        case .sleepStat: "moon.zzz"
-        case .weightStat: "scalemass"
-        case .macroRings: "circle.circle"
-        case .nextWorkout: "figure.strengthtraining.traditional"
-        case .streak: "flame.fill"
-        case .lastNightSleep: "bed.double.fill"
-        case .weightTrend: "chart.line.uptrend.xyaxis"
-        case .steps: "figure.walk"
-        case .quickLog: "plus.circle"
-        }
-    }
-
-    static func sizeKey(_ size: HomeCardSize) -> String {
-        switch size {
-        case .small: "homeSizeSmall"
-        case .medium: "homeSizeMedium"
-        case .large: "homeSizeLarge"
-        }
-    }
+    static func title(_ kind: HomeCardKind) -> String { HomeWidgetCopy.title(kind) }
+    static func icon(_ kind: HomeCardKind) -> String { HomeWidgetCopy.icon(kind) }
 }
 
 extension View {
@@ -158,267 +106,62 @@ struct MacroRingsCard: View {
     }
 }
 
-// MARK: - Next workout
-
-struct NextWorkoutCard: View {
-    @Environment(\.wellnessTheme) private var theme
-    @Environment(CalendarFeatureStore.self) private var calendarStore
-    let size: HomeCardSize
-
-    /// The next planned workout in the coming week, from the calendar.
-    private var next: WidgetEvent? {
-        let cal = Calendar.wellnessGregorian
-        let now = Date()
-        var upcoming: [LocalDate: [ScheduledEvent]] = [:]
-        for offset in 0..<8 {
-            guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)) else { continue }
-            let workouts = calendarStore.eventsForDate(day).filter { $0.type == .workout }
-            if !workouts.isEmpty { upcoming[LocalDate(day, calendar: cal)] = workouts }
-        }
-        return WidgetSnapshotBuilder.nextEvents(upcoming, now: now, calendar: cal).first
-    }
-
-    var body: some View {
-        VStack(spacing: 6) {
-            HomeCardTitle(kind: .nextWorkout, color: theme.workout)
-            if let next {
-                Text(next.title)
-                    .font(size == .small ? .subheadline.bold() : .title3.bold())
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                Text(next.scheduledAt, format: .dateTime.weekday(.wide).hour().minute())
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("homeNoWorkoutPlanned", bundle: .module)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .homeCardStyle(theme)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - Streak
-
-struct StreakCard: View {
-    @Environment(\.wellnessTheme) private var theme
-    @Environment(WorkoutFeatureStore.self) private var workoutStore
-    let size: HomeCardSize
-    @State private var streak = 0
-
-    var body: some View {
-        VStack(spacing: 4) {
-            HomeCardTitle(kind: .streak, color: .orange)
-            Text("homeStreakDays \(streak)", bundle: .module)
-                .font(.title2.bold().monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text("homeStreakInARow", bundle: .module)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .homeCardStyle(theme)
-        .accessibilityElement(children: .combine)
-        .task {
-            let cal = Calendar.wellnessGregorian
-            let now = Date()
-            let todayStart = cal.startOfDay(for: now)
-            guard let start = cal.date(byAdding: .day, value: -120, to: todayStart),
-                  let end = cal.date(byAdding: .day, value: 1, to: todayStart) else { return }
-            let sessions = await workoutStore.sessionsInRange(start: start, end: end)
-            streak = WidgetSnapshotBuilder.workoutStreak(
-                sessions: sessions, today: LocalDate(now, calendar: cal), calendar: cal)
-        }
-    }
-}
-
-// MARK: - Last night's sleep
-
-struct LastNightSleepCard: View {
-    @Environment(\.wellnessTheme) private var theme
-    @Environment(SleepFeatureStore.self) private var sleepStore
-    let size: HomeCardSize
-    @State private var hours: Double?
-
-    var body: some View {
-        VStack(spacing: 4) {
-            HomeCardTitle(kind: .lastNightSleep, color: theme.sleep)
-            Text(hours.map { String(format: "%.1f", $0) } ?? "—")
-                .font(.title.bold().monospacedDigit())
-            Text("homeSleepOfGoal \(String(format: "%.1f", Preferences().sleepGoalHours))", bundle: .module)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .homeCardStyle(theme)
-        .accessibilityElement(children: .combine)
-        .task {
-            // The latest finished night that ended in the last 36 hours.
-            let now = Date()
-            let nights = await sleepStore.entriesInRange(start: now.addingTimeInterval(-48 * 3600), end: now)
-            hours = nights.filter { ($0.endedAt ?? .distantPast) >= now.addingTimeInterval(-36 * 3600) }
-                .max { ($0.endedAt ?? .distantPast) < ($1.endedAt ?? .distantPast) }?
-                .durationInHours
-        }
-    }
-}
-
-// MARK: - Weight trend
-
-struct WeightTrendCard: View {
-    @Environment(\.wellnessTheme) private var theme
-    @Environment(BodyWeightFeatureStore.self) private var weightStore: BodyWeightFeatureStore?
-    let size: HomeCardSize
-    var onLogWeight: () -> Void = {}
-
-    /// The last 30 days of weigh-ins, oldest first.
-    private var points: [BodyWeightEntry] {
-        let cutoff = Date().addingTimeInterval(-30 * 86_400)
-        return (weightStore?.entries ?? []).filter { $0.recordedAt >= cutoff }.sorted { $0.recordedAt < $1.recordedAt }
-    }
-
-    private var dateLabel: String { String(localized: "date", bundle: .module) }
-    private var kgLabel: String { String(localized: "kg", bundle: .module) }
-
-    var body: some View {
-        let points = self.points
-        Button(action: onLogWeight) {
-            VStack(spacing: 6) {
-                HomeCardTitle(kind: .weightTrend, color: theme.weight)
-                if points.count >= 2, let first = points.first, let last = points.last {
-                    Chart(points) { entry in
-                        LineMark(x: .value(dateLabel, entry.recordedAt), y: .value(kgLabel, entry.kg))
-                            .interpolationMethod(.catmullRom)
-                            .foregroundStyle(theme.weight)
-                        if size == .large {
-                            PointMark(x: .value(dateLabel, entry.recordedAt), y: .value(kgLabel, entry.kg))
-                                .foregroundStyle(theme.weight)
-                                .symbolSize(18)
-                        }
-                    }
-                    .chartXAxis(size == .large ? .automatic : .hidden)
-                    .chartYAxis(size == .large ? .automatic : .hidden)
-                    .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: size == .large ? 140 : 44)
-                    .accessibilityHidden(true)
-                    HStack(spacing: 4) {
-                        Text(formatWeight(last.kg)).font(.headline.monospacedDigit())
-                        Text("kg", bundle: .module).font(.caption).foregroundStyle(.secondary)
-                    }
-                    if size != .small {
-                        Text("homeWeightChange \(signedWeight(last.kg - first.kg))", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text("homeNoWeighIns", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-            }
-            .homeCardStyle(theme)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(Text("analyticsLogWeight", bundle: .module))
-        .task { if let weightStore, weightStore.entries.isEmpty { await weightStore.load() } }
-    }
-
-    private func signedWeight(_ delta: Double) -> String {
-        (delta > 0 ? "+" : "") + formatWeight(delta)
-    }
-}
-
-// MARK: - Steps
-
-struct StepsCard: View {
-    @Environment(\.wellnessTheme) private var theme
-    @Environment(HealthFeatureStore.self) private var health
-    let size: HomeCardSize
-
-    var body: some View {
-        VStack(spacing: 4) {
-            HomeCardTitle(kind: .steps, color: .green)
-            if health.isEnabled {
-                Text(health.today.steps.map { $0.formatted() } ?? "—")
-                    .font(.title.bold().monospacedDigit())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Text("homeStepsToday", bundle: .module)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                NavigationLink(value: AppRoute.settingsHealth) {
-                    Text("healthConnect", bundle: .module)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                }
-            }
-        }
-        .homeCardStyle(theme)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Quick log
 
-/// One-tap logging: a meal, a glass of water, a weigh-in — only the ones whose area
-/// or feature is on.
-struct QuickLogCard: View {
+/// One-tap logging buttons, the quick-log widget's content: a meal, a glass of water,
+/// a weigh-in — only the ones whose area or feature is on. `compact` (a third of a
+/// row): icons only, each still named for VoiceOver.
+struct QuickLogButtons: View {
     @Environment(\.wellnessTheme) private var theme
     @Environment(\.areaChoices) private var areas
     @Environment(\.laterFeatures) private var laterFeatures
     @Environment(WaterFeatureStore.self) private var waterStore: WaterFeatureStore?
     @AppStorage(Preferences.waterTrackingEnabledKey) private var waterEnabled = false
+    var compact = false
     var onLogWeight: () -> Void = {}
 
     var body: some View {
-        VStack(spacing: 10) {
-            HomeCardTitle(kind: .quickLog, color: theme.accent)
-            HStack(spacing: 10) {
-                if areas.meals {
-                    NavigationLink(value: AppRoute.mealEdit(id: nil)) {
-                        tile("homeLogMeal", "fork.knife", theme.accent)
-                    }
-                    .accessibilityIdentifier("home.quickLog.meal")
+        HStack(spacing: compact ? 6 : 10) {
+            if areas.meals {
+                NavigationLink(value: AppRoute.mealEdit(id: nil)) {
+                    tile("homeLogMeal", "fork.knife", theme.accent)
                 }
-                if laterFeatures.showsWater(enabledByUser: waterEnabled), let waterStore {
-                    Button {
-                        Task { await waterStore.addGlass() }
-                    } label: {
-                        tile("homeLogWater", "drop.fill", .cyan)
-                    }
-                    .disabled(!waterStore.canAdd)
-                    .accessibilityIdentifier("home.quickLog.water")
-                }
-                if areas.bodyWeight {
-                    Button(action: onLogWeight) {
-                        tile("homeLogWeight", "scalemass", theme.weight)
-                    }
-                    .accessibilityIdentifier("home.quickLog.weight")
-                }
+                .accessibilityIdentifier("home.quickLog.meal")
             }
-            .buttonStyle(.plain)
+            if laterFeatures.showsWater(enabledByUser: waterEnabled), let waterStore {
+                Button {
+                    Task { await waterStore.addGlass() }
+                } label: {
+                    tile("homeLogWater", "drop.fill", .cyan)
+                }
+                .disabled(!waterStore.canAdd)
+                .accessibilityIdentifier("home.quickLog.water")
+            }
+            if areas.bodyWeight {
+                Button(action: onLogWeight) {
+                    tile("homeLogWeight", "scalemass", theme.weight)
+                }
+                .accessibilityIdentifier("home.quickLog.weight")
+            }
         }
-        .homeCardStyle(theme)
+        .buttonStyle(.plain)
     }
 
     private func tile(_ key: String, _ icon: String, _ color: Color) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: icon).font(.title3).foregroundStyle(color)
-            Text(String(localized: String.LocalizationValue(key), bundle: .module))
-                .font(.caption)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+        let title = String(localized: String.LocalizationValue(key), bundle: .module)
+        return VStack(spacing: 4) {
+            Image(systemName: icon).font(compact ? .body : .title3).foregroundStyle(color)
+            if !compact {
+                Text(title).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        .frame(maxWidth: .infinity, minHeight: 36)
+        .padding(.vertical, compact ? 4 : 8)
+        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -464,18 +207,21 @@ struct EmptyHomeCardPlaceholder: View {
 
 // MARK: - A locked Pro card
 
-/// A Pro card while the user has no Pro: its usual title with the Pro badge; tapping
-/// opens the paywall. Never an empty box.
+/// A Pro widget while the user has no Pro: its title with the Pro badge, in the
+/// widget container; tapping opens the paywall. Never an empty box.
 struct LockedHomeCard: View {
-    @Environment(\.wellnessTheme) private var theme
     let kind: HomeCardKind
     let feature: ProFeature
+    var width: HomeWidgetWidth = .full
 
     var body: some View {
         ProLockedEntry(feature: feature) {
             Label(HomeCardCopy.title(kind), systemImage: HomeCardCopy.icon(kind))
-                .font(.headline)
+                .font(width == .third ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
+                .lineLimit(2)
         }
-        .homeCardStyle(theme)
+        .frame(maxHeight: .infinity)
+        .frame(minHeight: HomeWidgetMetrics.regularHeight - 2 * HomeWidgetMetrics.padding(width))
+        .homeWidgetContainer(width: width)
     }
 }

@@ -113,17 +113,17 @@ public enum HomeScreenWidgetGate {
 }
 
 /// A number with its unit, as a widget shows it.
-public enum HomeWidgetUnit: String, Sendable, Equatable {
+public enum HomeScreenWidgetUnit: String, Sendable, Equatable {
     case kcal, grams, glasses, steps, hours, kg, days, workouts
 }
 
 /// One metric ready to draw.
-public struct HomeWidgetMetric: Equatable, Sendable {
+public struct HomeScreenWidgetMetric: Equatable, Sendable {
     public var value: Double
     public var goal: Double?
-    public var unit: HomeWidgetUnit
+    public var unit: HomeScreenWidgetUnit
 
-    public init(value: Double, goal: Double? = nil, unit: HomeWidgetUnit) {
+    public init(value: Double, goal: Double? = nil, unit: HomeScreenWidgetUnit) {
         self.value = value
         self.goal = goal
         self.unit = unit
@@ -143,7 +143,7 @@ public struct HomeWidgetMetric: Equatable, Sendable {
 /// so the views and the Lock Screen variants switch on it.
 public enum HomeWidgetContent: Equatable, Sendable {
     /// A number toward (or without) a goal.
-    case metric(HomeWidgetMetric)
+    case metric(HomeScreenWidgetMetric)
     /// The weight trend: points oldest first, and the change over them.
     case trend(points: [WidgetWeightPoint], changeKg: Double)
     /// The next planned workout.
@@ -203,26 +203,26 @@ public extension HomeScreenWidgetKind {
 
         switch self {
         case .calories:
-            return .metric(HomeWidgetMetric(value: s.todayKcal, goal: positive(s.kcalGoal), unit: .kcal))
+            return .metric(HomeScreenWidgetMetric(value: s.todayKcal, goal: positive(s.kcalGoal), unit: .kcal))
         case .protein:
-            return .metric(HomeWidgetMetric(value: s.todayProtein, goal: positive(s.proteinGoal), unit: .grams))
+            return .metric(HomeScreenWidgetMetric(value: s.todayProtein, goal: positive(s.proteinGoal), unit: .grams))
         case .carbs:
-            return .metric(HomeWidgetMetric(value: s.todayCarbs, unit: .grams))
+            return .metric(HomeScreenWidgetMetric(value: s.todayCarbs, unit: .grams))
         case .fat:
-            return .metric(HomeWidgetMetric(value: s.todayFat, unit: .grams))
+            return .metric(HomeScreenWidgetMetric(value: s.todayFat, unit: .grams))
         case .water:
             guard s.showsWater, let glasses = s.waterGlasses else { return .hidden }
-            return .metric(HomeWidgetMetric(value: Double(glasses), goal: s.waterGoal.map(Double.init), unit: .glasses))
+            return .metric(HomeScreenWidgetMetric(value: Double(glasses), goal: s.waterGoal.map(Double.init), unit: .glasses))
         case .steps:
             guard let steps = s.steps else { return .empty }
-            return .metric(HomeWidgetMetric(value: Double(steps), unit: .steps))
+            return .metric(HomeScreenWidgetMetric(value: Double(steps), unit: .steps))
         case .sleep, .lastNight:
             guard let minutes = s.lastNightMinutes else { return .empty }
-            return .metric(HomeWidgetMetric(
+            return .metric(HomeScreenWidgetMetric(
                 value: Double(minutes) / 60, goal: s.sleepGoalHours.flatMap(positive), unit: .hours))
         case .weight:
             guard let kg = s.weightKg else { return .empty }
-            return .metric(HomeWidgetMetric(value: kg, unit: .kg))
+            return .metric(HomeScreenWidgetMetric(value: kg, unit: .kg))
         case .weightTrend:
             guard let points = s.weightTrend, points.count >= 2, let first = points.first, let last = points.last
             else { return .empty }
@@ -233,10 +233,10 @@ public extension HomeScreenWidgetKind {
         case .todayWorkouts:
             let done = s.todayWorkoutsDone ?? 0
             let planned = s.todayWorkoutsPlanned ?? 0
-            return .metric(HomeWidgetMetric(
+            return .metric(HomeScreenWidgetMetric(
                 value: Double(done), goal: planned > 0 ? Double(max(planned, done)) : nil, unit: .workouts))
         case .streak:
-            return .metric(HomeWidgetMetric(value: Double(s.workoutStreak), unit: .days))
+            return .metric(HomeScreenWidgetMetric(value: Double(s.workoutStreak), unit: .days))
         case .fastTimer:
             guard let fasting = s.fasting else { return .hidden }
             if let active = fasting.active { return .fastRunning(active) }

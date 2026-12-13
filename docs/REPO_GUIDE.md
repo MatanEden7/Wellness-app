@@ -24,6 +24,7 @@ point downward only:
 | Stores | `WellnessStores` | `@MainActor @Observable` feature stores (meals, workouts, sleep, body weight, calendar, analytics, profile) |
 | Sync | `WellnessSync` | Sync envelope, merge resolver, dependency order, outbox, cursor, server-stamped clock (transport not built yet) |
 | UI | `WellnessUI` | SwiftUI screens, app shell and router, String Catalog (en + he) |
+| Home widgets | `WellnessWidgetsUI` | SwiftUI views of the Custom Home widgets from plain readings, own String Catalog; shared by Home and the WidgetKit extension |
 
 ### Targets
 
@@ -57,16 +58,28 @@ the store shows a recovery screen instead of crashing.
   file (format 1.10.0). UI in `Screens/Fasting/` and `Screens/Measurements/`; both injected
   as environment stores by the app (`AppStores.fasting` / `.measurements`).
 - **Custom Home (F6 H1–H4, hidden):** `HomeLayout` (`WellnessServices/HomeLayout.swift`) —
-  pure, unit-tested: pages → cards (`HomeCardKind`, a stable string id, + `HomeCardSize`).
-  `standard` = today's Home order. `resolved(HomeContext)` filters by "What to show"
-  areas and Pro availability without deleting anything, skips unknown ids, falls back to
-  medium / page 1 without `ProFeatures.customHome`; `rows()` pairs small cards for the
-  2-column grid; editing ops (`adding`, `removing`, `moving(toVisibleIndex:)` keeps hidden
-  cards' slots, `moving(by:)` for VoiceOver, pages). Stored as JSON text in
-  `Preferences.homeLayout` (`home_layout`, backup allowlist, format 1.11.0). UI:
-  `DashboardScreen` renders from the layout (forced to `standard` while
-  `LaterFeatures.homeEditor` is off); `Screens/Dashboard/HomeEditor.swift` (edit wrapper,
-  gallery sheet, page dots) and `HomeCards.swift` (the new gallery cards).
+  pure, unit-tested: format 2 = pages → rows (`HomeRow`, 1–3 widgets) → `HomeCard` (a
+  `HomeCardKind` stable string id, `big`, `HomeWidgetOptions`). `standard` = today's Home
+  split into single widgets; `classic` = today's combined cards (drawn while
+  `LaterFeatures.homeEditor` is off). `resolved(HomeContext)` filters by "What to show"
+  areas, the water / fasting switches, Pro and the parked combined cards
+  (`ReleaseScope.showsCombinedHomeCards`) without deleting anything, skips unknown ids,
+  caps a drawn row at three and keeps a big widget alone; `ResolvedHomePage.rows(hiding:
+  maxPerRow:)` lets the view drop empty Health/insight widgets and go one per row at
+  accessibility sizes. Row packing: `placing(_:on: .card / .newRow)` (join a row with
+  room, a full row → new row below, a big target turns regular), `settingBig`,
+  `moving(by:)` for VoiceOver, pages. Format 1 (cards with sizes) is migrated in
+  `init(from:)`. Stored as JSON text in `Preferences.homeLayout` (`home_layout`, backup
+  allowlist, format 1.12.0). What each widget shows: `HomeWidgetReading.make(kind,
+  HomeWidgetInputs, options)` (`WellnessServices/HomeWidgets.swift`, also
+  `HomeWidgetSeries` for the 7-day trend lines and `HomeWidgetInputs(snapshot:)` for the
+  WidgetKit extension). Drawing: the `WellnessWidgetsUI` module (`HomeWidgetView` in ⅓ /
+  ½ / full / big, `HomeWidgetCopy` with its own catalog, `\.homeWidgetPalette`), shared
+  with the iOS widgets. App side: `DashboardScreen` builds the inputs from the stores and
+  lays out rows; `Screens/Dashboard/HomeEditor.swift` (jiggle + "−" + long-press menu,
+  drop delegates that re-pack rows live, row gaps, settings sheet, gallery with live
+  previews, page dots) and `HomeCards.swift` (copy, quick-log buttons, locked / parked
+  card helpers).
 - **Sync metadata and tombstones:** every row is `SyncTracked`. Deletes are soft
   (`syncDeletedAt`). The tombstone filter sits *inside* fetch predicates, before
   `fetchLimit`. `purgeTombstones` runs from the Backup screen.

@@ -1,109 +1,91 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import WellnessServices
+import WellnessWidgetsUI
 
-// Custom Home edit mode (F6 H1, `docs/FEATURE_BRIEFS.md` §25): the wiggling card with
-// its "−", the size menu (Pro), drag and drop, VoiceOver actions, the card gallery and
-// the page dots. The layout rules live in `HomeLayout` (WellnessServices).
+// Custom Home edit mode (F6, `docs/FEATURE_BRIEFS.md` §25): the jiggling widget with
+// its small "−", the long-press menu (big / regular, remove, settings, move to page),
+// drag and drop into rows, VoiceOver actions, the widget gallery and the page dots.
+// The layout rules live in `HomeLayout` (WellnessServices).
 
-/// One card in edit mode. The card itself stops taking taps; "−" removes it, the
-/// size menu (Pro) resizes it, drag moves it, and VoiceOver gets Move up / Move down /
-/// Remove (drag alone is not accessible).
+/// One widget in edit mode. The widget itself stops taking taps; "−" removes it, a
+/// long press opens its menu, drag moves it (rows re-pack live while it hovers), and
+/// VoiceOver gets Move up / Move down / Remove / Big (drag alone is not accessible).
 struct HomeEditableCard<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let card: ResolvedHomeCard
-    /// Sizes the user may pick (empty without Pro, or when the card has only one).
-    let sizes: [HomeCardSize]
+    /// Big / regular is offered (single widgets that aren't locked).
+    let canBeBig: Bool
+    /// The widget's settings (Pro); nil = no settings entry.
+    let onSettings: (() -> Void)?
     let canMoveUp: Bool
     let canMoveDown: Bool
+    /// Being dragged: drawn faded in its live spot.
+    let isDragged: Bool
     let onRemove: () -> Void
     let onMove: (Int) -> Void
-    let onResize: (HomeCardSize) -> Void
-    /// Other pages this card can move to (Pro pages): index and title.
+    let onSetBig: (Bool) -> Void
+    /// Other pages this widget can move to (Pro pages): index and title.
     var pageTargets: [(index: Int, title: String)] = []
     var onMoveToPage: (Int) -> Void = { _ in }
     let onPickUp: () -> Void
-    /// A card id was dropped on this card: it takes this card's place.
-    let onDrop: (String) -> Bool
+    /// Something is dragged over this widget / dropped on it.
+    let onHover: () -> Void
+    let onDrop: () -> Void
     @ViewBuilder let content: () -> Content
 
     @State private var wiggle = false
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: HomeWidgetMetrics.cornerRadius, style: .continuous)
+    }
+
     var body: some View {
         content()
             .allowsHitTesting(false)
-            // The card stops taking taps; this layer takes the drag and the drop instead.
+            // The widget stops taking taps; this layer takes the long press, the drag
+            // and the drop instead.
             .overlay {
-                Color.clear
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
+                shape.fill(Color.clear)
+                    .contentShape(.dragPreview, shape)
+                    .contentShape(shape)
+                    .contextMenu { menu }
                     .onDrag {
                         onPickUp()
                         return NSItemProvider(object: card.id as NSString)
                     }
-                    .onDrop(of: [.plainText, .utf8PlainText, .text], isTargeted: nil) { providers in
-                        guard let provider = providers.first else { return false }
-                        _ = provider.loadObject(ofClass: NSString.self) { item, _ in
-                            guard let id = (item as? NSString).map(String.init) else { return }
-                            Task { @MainActor in _ = onDrop(id) }
-                        }
-                        return true
-                    }
+                    .onDrop(of: [.plainText, .utf8PlainText, .text],
+                            delegate: HomeDropDelegate(onHover: onHover, onDrop: onDrop))
             }
-            .padding(.top, 6)
+            .opacity(isDragged ? 0.35 : 1)
             .overlay(alignment: .topLeading) {
                 Button(role: .destructive, action: onRemove) {
-                    Image(systemName: "minus.circle.fill")
-                        .font(.title2)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .red)
+                    Image(systemName: "minus")
+                        .font(.caption.weight(.heavy))
+                        .foregroundStyle(.primary)
+                        .frame(width: 22, height: 22)
+                        .background(.regularMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(Color.primary.opacity(0.08)))
+                        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                 }
                 .buttonStyle(.plain)
-                .offset(y: -4)
+                .padding(4)
+                .offset(y: -8)
+                .accessibilityLabel(Text("homeRemoveCard", bundle: .module))
                 .accessibilityIdentifier("home.remove.\(card.id)")
             }
-            .overlay(alignment: .topTrailing) {
-                if sizes.count > 1 || !pageTargets.isEmpty {
-                    Menu {
-                        ForEach(sizes.count > 1 ? sizes : [], id: \.self) { size in
-                            Button {
-                                onResize(size)
-                            } label: {
-                                if size == card.size {
-                                    Label(HomeSizeCopy.title(size), systemImage: "checkmark")
-                                } else {
-                                    Text(HomeSizeCopy.title(size))
-                                }
-                            }
-                        }
-                        if !pageTargets.isEmpty {
-                            Divider()
-                            ForEach(pageTargets, id: \.index) { target in
-                                Button {
-                                    onMoveToPage(target.index)
-                                } label: {
-                                    Label(String(localized: "homeMoveToPage \(target.title)", bundle: .module),
-                                          systemImage: "arrow.right.doc.on.clipboard")
-                                }
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle.fill")
-                            .font(.title2)
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, .gray)
-                    }
-                    .buttonStyle(.plain)
-                    .offset(y: -4)
-                    .accessibilityIdentifier("home.cardMenu.\(card.id)")
-                }
-            }
-            .rotationEffect(.degrees(wiggle ? 0.9 : -0.9))
+            .rotationEffect(.degrees(wiggle ? 0.7 : -0.7))
             .onAppear {
                 guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.14).repeatForever(autoreverses: true)) { wiggle = true }
+                // Widgets start their jiggle a little apart, like the iPhone home screen.
+                let delay = Double(card.id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 7) * 0.02
+                withAnimation(.easeInOut(duration: 0.13).repeatForever(autoreverses: true).delay(delay)) {
+                    wiggle = true
+                }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(HomeCardCopy.title(card.kind)))
+            .accessibilityValue(card.big ? Text("homeWidgetBig", bundle: .module) : Text("homeWidgetRegular", bundle: .module))
             .accessibilityHint(Text("homeEditCardHint", bundle: .module))
             .accessibilityIdentifier("home.card.\(card.id)")
             .accessibilityActions {
@@ -114,8 +96,13 @@ struct HomeEditableCard<Content: View>: View {
                     Button(String(localized: "homeMoveDown", bundle: .module)) { onMove(1) }
                 }
                 Button(String(localized: "homeRemoveCard", bundle: .module), action: onRemove)
-                ForEach(sizes.filter { $0 != card.size }, id: \.self) { size in
-                    Button(HomeSizeCopy.title(size)) { onResize(size) }
+                if canBeBig {
+                    Button(String(localized: card.big ? "homeWidgetRegular" : "homeWidgetBig", bundle: .module)) {
+                        onSetBig(!card.big)
+                    }
+                }
+                if let onSettings {
+                    Button(String(localized: "homeWidgetSettings", bundle: .module), action: onSettings)
                 }
                 ForEach(pageTargets, id: \.index) { target in
                     Button(String(localized: "homeMoveToPage \(target.title)", bundle: .module)) {
@@ -124,50 +111,174 @@ struct HomeEditableCard<Content: View>: View {
                 }
             }
     }
-}
 
-enum HomeSizeCopy {
-    static func title(_ size: HomeCardSize) -> String {
-        String(localized: String.LocalizationValue(HomeCardCopy.sizeKey(size)), bundle: .module)
+    @ViewBuilder
+    private var menu: some View {
+        if canBeBig {
+            Picker(selection: Binding(get: { card.big }, set: onSetBig)) {
+                Label(String(localized: "homeWidgetRegular", bundle: .module), systemImage: "rectangle.split.2x1")
+                    .tag(false)
+                Label(String(localized: "homeWidgetBig", bundle: .module), systemImage: "rectangle")
+                    .tag(true)
+            } label: {
+                Text("homeWidgetSize", bundle: .module)
+            }
+            .pickerStyle(.inline)
+            .accessibilityIdentifier("home.size.\(card.id)")
+        }
+        if let onSettings {
+            Button(action: onSettings) {
+                Label(String(localized: "homeWidgetSettings", bundle: .module), systemImage: "slider.horizontal.3")
+            }
+            .accessibilityIdentifier("home.settings.\(card.id)")
+        }
+        ForEach(pageTargets, id: \.index) { target in
+            Button {
+                onMoveToPage(target.index)
+            } label: {
+                Label(String(localized: "homeMoveToPage \(target.title)", bundle: .module),
+                      systemImage: "arrow.right.doc.on.clipboard")
+            }
+        }
+        Divider()
+        Button(role: .destructive, action: onRemove) {
+            Label(String(localized: "homeRemoveCard", bundle: .module), systemImage: "minus.circle")
+        }
     }
 }
 
-/// The "+" gallery: every card that can be added to this page. Pro cards the user
-/// can't open yet show their Pro badge and open the paywall.
-struct HomeGallerySheet: View {
+/// Hover and drop for a widget: hovering re-packs the rows at once (the live preview
+/// of the new widths), dropping keeps it.
+struct HomeDropDelegate: DropDelegate {
+    let onHover: () -> Void
+    let onDrop: () -> Void
+    var onExit: () -> Void = {}
+
+    func dropEntered(info: DropInfo) { onHover() }
+    func dropExited(info: DropInfo) { onExit() }
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+    func performDrop(info: DropInfo) -> Bool {
+        onDrop()
+        return true
+    }
+}
+
+/// The thin space between rows while editing: hovering a widget over it opens a new
+/// row there.
+struct HomeRowGap: View {
+    let isTargeted: Bool
+    let onHover: () -> Void
+    let onDrop: () -> Void
+    let onExit: () -> Void
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: HomeWidgetMetrics.cornerRadius, style: .continuous)
+            .fill(Color.accentColor.opacity(isTargeted ? 0.15 : 0))
+            .frame(height: isTargeted ? 48 : 14)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onDrop(of: [.plainText, .utf8PlainText, .text],
+                    delegate: HomeDropDelegate(onHover: onHover, onDrop: onDrop, onExit: onExit))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A widget's settings (Pro, `ProFeatures.customHome`).
+struct HomeWidgetSettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let kind: HomeCardKind
+    @State var options: HomeWidgetOptions
+    let onChange: (HomeWidgetOptions) -> Void
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if kind.supportsRemaining {
+                    Toggle(isOn: Binding(get: { options.showsRemaining },
+                                         set: { options.showsRemaining = $0; onChange(options) })) {
+                        Text("homeWidgetShowsRemaining", bundle: .module)
+                    }
+                    .accessibilityIdentifier("home.settings.remaining")
+                }
+                if kind.supportsTrend {
+                    Toggle(isOn: Binding(get: { !options.hidesTrend },
+                                         set: { options.hidesTrend = !$0; onChange(options) })) {
+                        Text("homeWidgetShowsTrend", bundle: .module)
+                    }
+                    .accessibilityIdentifier("home.settings.trend")
+                }
+            }
+            .navigationTitle(Text(HomeCardCopy.title(kind)))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "homeDone", bundle: .module)) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+}
+
+/// The "+" gallery: every widget that can be added to this page, drawn as it will
+/// look (half width), two to a row. Tap adds it; Pro widgets the user can't open yet
+/// show their Pro badge and open the paywall.
+struct HomeGallerySheet<Preview: View>: View {
     @Environment(\.dismiss) private var dismiss
     let kinds: [HomeCardKind]
     let locked: (HomeCardKind) -> ProFeature?
     let onAdd: (HomeCardKind) -> Void
+    @ViewBuilder let preview: (HomeCardKind) -> Preview
+
+    private let columns = [GridItem(.flexible(), spacing: 12, alignment: .top),
+                           GridItem(.flexible(), spacing: 12, alignment: .top)]
 
     var body: some View {
         NavigationStack {
-            List {
+            ScrollView {
                 if kinds.isEmpty {
                     Text("homeGalleryEmpty", bundle: .module)
                         .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 40)
                 }
-                ForEach(kinds, id: \.self) { kind in
-                    if let feature = locked(kind) {
-                        ProLockedEntry(feature: feature) { label(kind) }
-                    } else {
-                        Button {
-                            onAdd(kind)
-                            dismiss()
-                        } label: {
-                            HStack {
-                                label(kind)
-                                Spacer()
-                                Image(systemName: "plus.circle.fill").foregroundStyle(.green)
+                LazyVGrid(columns: columns, spacing: 16) {
+                    ForEach(kinds, id: \.self) { kind in
+                        if let feature = locked(kind) {
+                            ProLockedEntry(feature: feature) {
+                                Label(HomeCardCopy.title(kind), systemImage: HomeCardCopy.icon(kind))
+                                    .font(.subheadline)
                             }
-                            .contentShape(Rectangle())
+                            .frame(minHeight: HomeWidgetMetrics.regularHeight - 28)
+                            .homeWidgetContainer(width: .half)
+                        } else {
+                            Button {
+                                onAdd(kind)
+                                dismiss()
+                            } label: {
+                                preview(kind)
+                                    .allowsHitTesting(false)
+                                    .overlay(alignment: .topTrailing) {
+                                        Image(systemName: "plus.circle.fill")
+                                            .font(.title3)
+                                            .symbolRenderingMode(.palette)
+                                            .foregroundStyle(.white, .green)
+                                            .padding(6)
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(HomeCardCopy.title(kind)))
+                            .accessibilityHint(Text("homeGalleryAddHint", bundle: .module))
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("home.gallery.\(kind.rawValue)")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("home.gallery.\(kind.rawValue)")
                     }
                 }
+                .padding()
             }
             .navigationTitle(Text("homeGalleryTitle", bundle: .module))
             #if os(iOS)
@@ -179,10 +290,6 @@ struct HomeGallerySheet: View {
                 }
             }
         }
-    }
-
-    private func label(_ kind: HomeCardKind) -> some View {
-        Label(HomeCardCopy.title(kind), systemImage: HomeCardCopy.icon(kind))
     }
 }
 

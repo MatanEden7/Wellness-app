@@ -30711,6 +30711,150 @@
           }
         }
       }
+    },
+    "homeAddWidget": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add widget"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת וידג׳ט"
+          }
+        }
+      }
+    },
+    "homeWidgetBig": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Big"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גדול"
+          }
+        }
+      }
+    },
+    "homeWidgetRegular": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רגיל"
+          }
+        }
+      }
+    },
+    "homeWidgetSize": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גודל"
+          }
+        }
+      }
+    },
+    "homeWidgetSettings": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget settings"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרות הווידג׳ט"
+          }
+        }
+      }
+    },
+    "homeWidgetShowsRemaining": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show what's left to the goal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת מה שנותר עד היעד"
+          }
+        }
+      }
+    },
+    "homeWidgetShowsTrend": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the trend line"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הצגת קו המגמה"
+          }
+        }
+      }
+    },
+    "homeGalleryAddHint": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds this widget to Home"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוסיף את הווידג׳ט לבית"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -237,7 +237,7 @@ extension HomeScreenWidgetKind {
 
 /// A metric's number with its unit, localized ("1,240 kcal", "7.5 h", "3 of 8").
 struct MetricText: View {
-    let metric: HomeWidgetMetric
+    let metric: HomeScreenWidgetMetric
     var compact = false
 
     var body: some View {
@@ -266,7 +266,7 @@ struct MetricText: View {
 
 /// The bare number, for rings and the Lock Screen circle.
 struct MetricNumber: View {
-    let metric: HomeWidgetMetric
+    let metric: HomeScreenWidgetMetric
 
     var body: some View {
         switch metric.unit {
@@ -280,7 +280,7 @@ struct MetricNumber: View {
 
 /// "320 left" / "Goal reached" under a metric with a goal.
 struct MetricGoalLine: View {
-    let metric: HomeWidgetMetric
+    let metric: HomeScreenWidgetMetric
 
     var body: some View {
         if let remaining = metric.remaining, let goal = metric.goal {
@@ -363,7 +363,7 @@ struct HomeKindSystemView: View {
 
     // A number toward its goal: a ring in small, a bar beside the numbers otherwise.
     @ViewBuilder
-    private func metricView(_ metric: HomeWidgetMetric) -> some View {
+    private func metricView(_ metric: HomeScreenWidgetMetric) -> some View {
         if family == .small, let progress = metric.progress {
             VStack(alignment: .leading, spacing: 4) {
                 ZStack {

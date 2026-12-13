@@ -170,31 +170,31 @@ struct HomeScreenContentTests {
 
     @Test("numbers with goals")
     func metricsWithGoals() {
-        #expect(content(.calories) == .metric(HomeWidgetMetric(value: 1200, goal: 2000, unit: .kcal)))
-        #expect(content(.protein) == .metric(HomeWidgetMetric(value: 90, goal: 150, unit: .grams)))
-        #expect(content(.water) == .metric(HomeWidgetMetric(value: 3, goal: 8, unit: .glasses)))
-        #expect(content(.sleep) == .metric(HomeWidgetMetric(value: 7.5, goal: 8, unit: .hours)))
+        #expect(content(.calories) == .metric(HomeScreenWidgetMetric(value: 1200, goal: 2000, unit: .kcal)))
+        #expect(content(.protein) == .metric(HomeScreenWidgetMetric(value: 90, goal: 150, unit: .grams)))
+        #expect(content(.water) == .metric(HomeScreenWidgetMetric(value: 3, goal: 8, unit: .glasses)))
+        #expect(content(.sleep) == .metric(HomeScreenWidgetMetric(value: 7.5, goal: 8, unit: .hours)))
         #expect(content(.lastNight) == content(.sleep))
-        #expect(content(.todayWorkouts) == .metric(HomeWidgetMetric(value: 1, goal: 2, unit: .workouts)))
+        #expect(content(.todayWorkouts) == .metric(HomeScreenWidgetMetric(value: 1, goal: 2, unit: .workouts)))
     }
 
     @Test("numbers without goals")
     func metricsWithoutGoals() {
-        #expect(content(.carbs) == .metric(HomeWidgetMetric(value: 140, unit: .grams)))
-        #expect(content(.fat) == .metric(HomeWidgetMetric(value: 50, unit: .grams)))
-        #expect(content(.steps) == .metric(HomeWidgetMetric(value: 6500, unit: .steps)))
-        #expect(content(.weight) == .metric(HomeWidgetMetric(value: 74.5, unit: .kg)))
-        #expect(content(.streak) == .metric(HomeWidgetMetric(value: 4, unit: .days)))
+        #expect(content(.carbs) == .metric(HomeScreenWidgetMetric(value: 140, unit: .grams)))
+        #expect(content(.fat) == .metric(HomeScreenWidgetMetric(value: 50, unit: .grams)))
+        #expect(content(.steps) == .metric(HomeScreenWidgetMetric(value: 6500, unit: .steps)))
+        #expect(content(.weight) == .metric(HomeScreenWidgetMetric(value: 74.5, unit: .kg)))
+        #expect(content(.streak) == .metric(HomeScreenWidgetMetric(value: 4, unit: .days)))
     }
 
     @Test("a zero goal reads as no goal; progress is capped at 1")
     func goals() {
         var s = full()
         s.kcalGoal = 0
-        #expect(content(.calories, s) == .metric(HomeWidgetMetric(value: 1200, unit: .kcal)))
-        let over = HomeWidgetMetric(value: 2500, goal: 2000, unit: .kcal)
+        #expect(content(.calories, s) == .metric(HomeScreenWidgetMetric(value: 1200, unit: .kcal)))
+        let over = HomeScreenWidgetMetric(value: 2500, goal: 2000, unit: .kcal)
         #expect(over.progress == 1 && over.remaining == 0)
-        #expect(HomeWidgetMetric(value: 500, goal: 2000, unit: .kcal).remaining == 1500)
+        #expect(HomeScreenWidgetMetric(value: 500, goal: 2000, unit: .kcal).remaining == 1500)
     }
 
     @Test("trend, next workout, fasting and quick log")

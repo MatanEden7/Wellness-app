@@ -1,126 +1,205 @@
 import Foundation
 
 // Custom Home (F6, `docs/FEATURE_BRIEFS.md` §25): the user's own arrangement of
-// Home cards. Pure values: every "what shows where" question the Dashboard asks is
+// Home widgets. Pure values: every "what shows where" question the Dashboard asks is
 // answered here, so it is unit-tested in one place. Stored as JSON in preferences
 // (`Preferences.homeLayout`), never in SwiftData (the schema stays V5).
+//
+// Format 2 (this one): pages → rows → widgets. A row holds 1–3 widgets that share
+// its width (1 = full, 2 = halves, 3 = thirds); a big widget sits alone in its row at
+// double height. Format 1 (pages → cards with small/medium/large) is read and moved
+// to format 2 on the fly (`HomeLayout.migrated(v1:)`).
 
-/// A card's width on Home. Small = half width, two to a row; medium = full width;
-/// large = full width with more detail. Sizes other than a card's natural one are
-/// Pro (`ProFeatures.customHome`); without it every card shows medium.
+/// A card size of format 1. Read only to migrate old layouts.
 public enum HomeCardSize: String, Codable, CaseIterable, Sendable, Hashable {
     case small, medium, large
 }
 
-/// Every card Home can show. The raw value is the stable id written to the stored
+/// Every widget Home can show. The raw value is the stable id written to the stored
 /// layout: never rename one. A newer app may add cases; an older app reading that
 /// layout skips ids it doesn't know (`HomeLayout.resolved`) and keeps them stored.
 public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
-    // Today's Home, in today's order (`HomeLayout.standard`).
-    /// Today's (or this week's) calories and macros, with the target suggestion.
+    // One metric each (format 2).
+    case calories, protein, carbs, fat
+    case water
+    /// Today's plan: done of planned.
+    case todaySchedule
+    case nextWorkout
+    /// The fast timer (Pro F5).
+    case fasting
+    /// Sessions in the shown range.
+    case workoutsStat = "stat.workouts"
+    case streak
+    /// Last night's hours (day) or the week's average (week).
+    case sleepStat = "stat.sleep"
+    /// Last night: hours, bedtime and wake-up.
+    case lastNightSleep
+    case weightStat = "stat.weight"
+    case weightTrend
+    case steps, activeEnergy, heartRate
+    case insights
+    /// One-tap logging buttons.
+    case quickLog
+
+    // Combined cards of format 1, parked behind `ReleaseScope.showsCombinedHomeCards`.
+    /// Calories and macros with the target suggestion.
     case nutrition
     /// Today's schedule: done and planned counts.
     case schedule
-    /// Water glasses (W3).
-    case water
-    /// Intermittent fasting timer (Pro F5).
-    case fasting
-    /// The row of three stats: sessions, sleep, body weight.
+    /// Sessions, sleep and body weight in one row.
     case quickStats
     /// Apple Health activity, or the offer to connect.
     case health
-    /// The insights card.
-    case insights
-
-    // Gallery cards (H2).
-    case workoutsStat = "stat.workouts"
-    case sleepStat = "stat.sleep"
-    case weightStat = "stat.weight"
+    /// Four macro rings.
     case macroRings
-    case nextWorkout
-    case streak
-    case lastNightSleep
-    case weightTrend
-    case steps
-    case quickLog
 
-    /// The sizes this card can take. The first is its natural size, used when a card
-    /// is added from the gallery.
-    public var supportedSizes: [HomeCardSize] {
+    /// A card that bundles several metrics (format 1). Parked: not offered, not drawn,
+    /// unless `ReleaseScope.showsCombinedHomeCards`.
+    public var isCombined: Bool {
         switch self {
-        case .nutrition, .schedule, .water, .fasting, .quickStats, .health, .insights, .quickLog:
-            [.medium]
-        case .workoutsStat, .sleepStat, .weightStat, .streak, .steps, .lastNightSleep, .nextWorkout:
-            [.small, .medium]
-        case .macroRings, .weightTrend:
-            [.medium, .small, .large]
+        case .nutrition, .schedule, .quickStats, .health, .macroRings: true
+        default: false
         }
     }
 
-    public var naturalSize: HomeCardSize { supportedSizes[0] }
+    /// The single widgets a combined card is split into (format-1 migration), in
+    /// rows. Single widgets split into themselves.
+    public var splitRows: [[HomeCardKind]] {
+        switch self {
+        case .nutrition, .macroRings: [[.calories], [.protein, .carbs, .fat]]
+        case .schedule: [[.todaySchedule]]
+        case .quickStats: [[.workoutsStat, .sleepStat, .weightStat]]
+        case .health: [[.steps, .activeEnergy, .heartRate]]
+        default: [[self]]
+        }
+    }
 
-    /// The "What to show" areas (§22) this card is about; hidden when any is off.
-    /// Cards about no single area (Health, quick log) have none.
+    /// The "What to show" areas (§22) this widget is about; hidden when any is off.
+    /// Widgets about no single area (Health, quick log) have none.
     public var areas: Set<AppArea> {
         switch self {
-        case .nutrition, .macroRings: [.meals]
-        case .schedule: [.schedule]
+        case .nutrition, .macroRings, .calories, .protein, .carbs, .fat: [.meals]
+        case .schedule, .todaySchedule: [.schedule]
         case .workoutsStat, .streak, .nextWorkout: [.workouts]
         case .sleepStat, .lastNightSleep: [.sleep]
         case .weightStat, .weightTrend: [.bodyWeight]
         case .insights: [.insights]
-        case .water, .fasting, .quickStats, .health, .steps, .quickLog: []
+        case .water, .fasting, .quickStats, .health, .steps, .activeEnergy, .heartRate, .quickLog: []
+        }
+    }
+
+    /// The tint family of its icon and accent.
+    public var category: HomeWidgetCategory {
+        switch self {
+        case .calories, .nutrition, .macroRings: .calories
+        case .protein: .protein
+        case .carbs: .carbs
+        case .fat: .fat
+        case .water: .water
+        case .todaySchedule, .schedule: .schedule
+        case .nextWorkout, .workoutsStat, .streak, .quickStats: .workouts
+        case .fasting: .fasting
+        case .sleepStat, .lastNightSleep: .sleep
+        case .weightStat, .weightTrend: .weight
+        case .steps, .activeEnergy, .health: .activity
+        case .heartRate: .heart
+        case .insights: .insights
+        case .quickLog: .general
+        }
+    }
+
+    /// Goal widgets: "show what's left" is a setting (Pro).
+    public var supportsRemaining: Bool {
+        switch self {
+        case .calories, .protein, .carbs, .fat, .water: true
+        default: false
+        }
+    }
+
+    /// Widgets that draw a small trend line: "hide the trend" is a setting (Pro).
+    public var supportsTrend: Bool {
+        switch self {
+        case .calories, .protein, .carbs, .fat, .water, .workoutsStat, .sleepStat, .weightStat: true
+        default: false
+        }
+    }
+
+    /// Whether the widget has settings at all (Pro).
+    public var hasSettings: Bool { supportsRemaining || supportsTrend }
+
+    /// Widgets that leave Home (outside edit mode) while they have nothing to show,
+    /// as today's Health and insights cards do. Edit mode still shows them, with their
+    /// message, so they can be moved or removed.
+    public var hidesWhenEmpty: Bool {
+        switch self {
+        case .steps, .activeEnergy, .heartRate, .insights: true
+        default: false
         }
     }
 }
 
-/// One card placed on a page. A kind appears at most once in a whole layout, so the
-/// kind is the card's identity.
+/// One widget placed on a page. A kind appears at most once in a whole layout, so the
+/// kind is the widget's identity.
 public struct HomeCard: Codable, Hashable, Sendable, Identifiable {
     /// The `HomeCardKind` raw value, kept as text so ids from a newer app survive.
     public var kindId: String
-    /// The stored size: kept even while Pro is locked, used again once it is back.
-    public var size: HomeCardSize
+    /// Alone in its row at double height (free).
+    public var big: Bool
+    /// The widget's settings (Pro); kept while Pro is locked, used again once back.
+    public var options: HomeWidgetOptions
 
     public var id: String { kindId }
     public var kind: HomeCardKind? { HomeCardKind(rawValue: kindId) }
 
-    public init(_ kind: HomeCardKind, size: HomeCardSize? = nil) {
-        self.kindId = kind.rawValue
-        self.size = size ?? kind.naturalSize
+    public init(_ kind: HomeCardKind, big: Bool = false, options: HomeWidgetOptions = .standard) {
+        self.init(kindId: kind.rawValue, big: big, options: options)
     }
 
-    public init(kindId: String, size: HomeCardSize) {
+    public init(kindId: String, big: Bool = false, options: HomeWidgetOptions = .standard) {
         self.kindId = kindId
-        self.size = size
+        self.big = big
+        self.options = options
     }
 
-    private enum CodingKeys: String, CodingKey { case kind, size }
+    private enum CodingKeys: String, CodingKey { case kind, big, options }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kindId = try c.decode(String.self, forKey: .kind)
-        // A size this app doesn't know reads as medium rather than losing the card.
-        size = (try? c.decode(String.self, forKey: .size)).flatMap(HomeCardSize.init(rawValue:)) ?? .medium
+        big = (try? c.decode(Bool.self, forKey: .big)) ?? false
+        options = (try? c.decode(HomeWidgetOptions.self, forKey: .options)) ?? .standard
     }
 
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(kindId, forKey: .kind)
-        try c.encode(size.rawValue, forKey: .size)
+        if big { try c.encode(true, forKey: .big) }
+        if options != .standard { try c.encode(options, forKey: .options) }
     }
+}
+
+/// One stored row: 1–3 widgets that show (hidden ones keep their place and don't
+/// count), or one big widget.
+public struct HomeRow: Codable, Hashable, Sendable {
+    public var cards: [HomeCard]
+    public init(_ cards: [HomeCard]) { self.cards = cards }
+    public init(kinds: [HomeCardKind]) { self.cards = kinds.map { HomeCard($0) } }
+
+    private enum CodingKeys: String, CodingKey { case cards }
 }
 
 /// One Home page. The first is "Today"; pages 2–3 are Pro (H4).
 public struct HomePage: Codable, Hashable, Sendable {
     /// The user's name for the page; nil = the default ("Today", "Page 2", …).
     public var name: String?
-    public var cards: [HomeCard]
+    public var rows: [HomeRow]
 
-    public init(name: String? = nil, cards: [HomeCard]) {
+    public init(name: String? = nil, rows: [HomeRow]) {
         self.name = name
-        self.cards = cards
+        self.rows = rows
     }
+
+    public var cards: [HomeCard] { rows.flatMap(\.cards) }
 
     /// A stored name trimmed to the length the UI allows; blank = nil.
     public static func cleanName(_ raw: String?) -> String? {
@@ -130,7 +209,7 @@ public struct HomePage: Codable, Hashable, Sendable {
     }
 }
 
-/// What decides whether a card can show right now: the "What to show" areas, the
+/// What decides whether a widget can show right now: the "What to show" areas, the
 /// Pro features, and the free features built ahead.
 public struct HomeContext: Equatable, Sendable {
     public var areas: AreaChoices
@@ -142,27 +221,32 @@ public struct HomeContext: Equatable, Sendable {
     /// The user's fasting switch under "What to show" (`Preferences.fastingShown`); read
     /// only while fasting is available.
     public var fastingShown: Bool
+    /// The parked combined cards (`ReleaseScope.showsCombinedHomeCards`).
+    public var combinedCards: Bool
 
     public init(
         areas: AreaChoices = .allOn, pro: ProFeatures = .current, waterBuiltIn: Bool = false,
-        waterShown: Bool = true, fastingShown: Bool = true
+        waterShown: Bool = true, fastingShown: Bool = true,
+        combinedCards: Bool = ReleaseScope.showsCombinedHomeCards
     ) {
         self.areas = areas
         self.pro = pro
         self.waterBuiltIn = waterBuiltIn
         self.waterShown = waterShown
         self.fastingShown = fastingShown
+        self.combinedCards = combinedCards
     }
 
-    /// Whether a card of `kind` may appear on Home and in the gallery.
+    /// Whether a widget of `kind` may appear on Home and in the gallery.
     public func availability(_ kind: HomeCardKind) -> HomeCardAvailability {
+        if kind.isCombined && !combinedCards { return .hidden }
         guard kind.areas.allSatisfy(areas.shows) else { return .hidden }
         switch kind {
         case .quickStats:
             return areas.workouts || areas.sleep || areas.bodyWeight ? .available : .hidden
         case .water:
-            // Off under "What to show": the card leaves Home (kept in the layout), so it
-            // never draws as an empty slot.
+            // Off under "What to show": the widget leaves Home (kept in the layout), so
+            // it never draws as an empty slot.
             return waterBuiltIn && waterShown ? .available : .hidden
         case .fasting:
             if pro.fasting { return fastingShown ? .available : .hidden }
@@ -172,51 +256,55 @@ public struct HomeContext: Equatable, Sendable {
         }
     }
 
-    /// Sizes and pages (H3/H4) are on.
+    /// Extra pages and per-widget settings (Pro, H4). Rows, widths and big are free.
     public var customHome: Bool { pro.customHome }
 }
 
 public enum HomeCardAvailability: Equatable, Sendable {
     case available
-    /// Its Pro feature is on but the user has no Pro: the card shows its Pro badge entry.
+    /// Its Pro feature is on but the user has no Pro: the widget shows its Pro badge.
     case locked(ProFeature)
     /// Its area or feature is off: not on Home, not in the gallery; kept in the layout.
     case hidden
 }
 
-/// A card ready to draw: its kind, the size to draw it at, and whether it is locked.
+/// The width a widget gets from how many share its row.
+public enum HomeWidgetWidth: Int, Sendable, Hashable, CaseIterable {
+    case full = 1, half = 2, third = 3
+}
+
+/// A widget ready to draw.
 public struct ResolvedHomeCard: Hashable, Sendable, Identifiable {
     public var kind: HomeCardKind
-    public var size: HomeCardSize
+    public var big: Bool
     public var locked: ProFeature?
+    /// The settings in force (standard while Pro is off).
+    public var options: HomeWidgetOptions
     public var id: String { kind.rawValue }
 
-    public init(kind: HomeCardKind, size: HomeCardSize, locked: ProFeature? = nil) {
+    public init(kind: HomeCardKind, big: Bool = false, locked: ProFeature? = nil,
+                options: HomeWidgetOptions = .standard) {
         self.kind = kind
-        self.size = size
+        self.big = big
         self.locked = locked
+        self.options = options
     }
 }
 
-/// One row of the Home grid: a full-width card, or one or two small cards side by side.
-/// The views lay a pair out in reading order, so it fills right to left in Hebrew.
-public enum HomeRow: Hashable, Sendable, Identifiable {
-    case full(ResolvedHomeCard)
-    case pair(ResolvedHomeCard, ResolvedHomeCard?)
+/// A row as Home draws it.
+public struct ResolvedHomeRow: Hashable, Sendable, Identifiable {
+    /// The stored row it comes from (drop targets point there).
+    public var storedIndex: Int
+    public var cards: [ResolvedHomeCard]
 
-    public var id: String {
-        switch self {
-        case .full(let c): c.id
-        case .pair(let a, let b): a.id + "+" + (b?.id ?? "")
-        }
+    public init(storedIndex: Int, cards: [ResolvedHomeCard]) {
+        self.storedIndex = storedIndex
+        self.cards = cards
     }
 
-    public var cards: [ResolvedHomeCard] {
-        switch self {
-        case .full(let c): [c]
-        case .pair(let a, let b): [a] + (b.map { [$0] } ?? [])
-        }
-    }
+    public var id: String { cards.map(\.id).joined(separator: "+") }
+    public var big: Bool { cards.count == 1 && cards[0].big }
+    public var width: HomeWidgetWidth { HomeWidgetWidth(rawValue: min(max(cards.count, 1), 3)) ?? .full }
 }
 
 /// A page as Home draws it.
@@ -224,39 +312,49 @@ public struct ResolvedHomePage: Hashable, Sendable {
     /// The page's index in the stored layout.
     public var index: Int
     public var name: String?
-    public var cards: [ResolvedHomeCard]
+    public var rows: [ResolvedHomeRow]
 
-    public var isEmpty: Bool { cards.isEmpty }
+    public init(index: Int, name: String?, rows: [ResolvedHomeRow]) {
+        self.index = index
+        self.name = name
+        self.rows = rows
+    }
 
-    /// The grid rows: small cards pair up in order, everything else takes a full row.
-    /// `collapseSmall` (the largest Dynamic Type sizes) draws small cards full width.
-    public func rows(collapseSmall: Bool = false) -> [HomeRow] {
-        var rows: [HomeRow] = []
-        var pending: ResolvedHomeCard?
-        for card in cards {
-            if card.size == .small && !collapseSmall {
-                if let first = pending {
-                    rows.append(.pair(first, card))
-                    pending = nil
-                } else {
-                    pending = card
-                }
-            } else {
-                if let first = pending { rows.append(.pair(first, nil)); pending = nil }
-                rows.append(.full(card))
+    public var cards: [ResolvedHomeCard] { rows.flatMap(\.cards) }
+    public var isEmpty: Bool { rows.isEmpty }
+
+    /// The rows Home draws: `hiding` left out (the rest of their row grows to fill
+    /// it), and at most `maxPerRow` side by side (the largest Dynamic Type sizes draw
+    /// one per row).
+    public func rows(hiding: Set<HomeCardKind> = [], maxPerRow: Int = 3) -> [ResolvedHomeRow] {
+        let perRow = max(1, min(maxPerRow, 3))
+        return rows.flatMap { row -> [ResolvedHomeRow] in
+            let kept = row.cards.filter { !hiding.contains($0.kind) }
+            return stride(from: 0, to: kept.count, by: perRow).map {
+                ResolvedHomeRow(storedIndex: row.storedIndex, cards: Array(kept[$0..<min($0 + perRow, kept.count)]))
             }
         }
-        if let first = pending { rows.append(.pair(first, nil)) }
-        return rows
     }
 }
 
-/// The user's Home: pages of cards. `standard` is today's fixed Home.
+/// Where a dragged widget lands.
+public enum HomeDropTarget: Hashable, Sendable {
+    /// On another widget: it joins that widget's row there (the row's widths shrink);
+    /// a full row sends it to a new row below; a big widget turns regular.
+    case card(HomeCardKind)
+    /// Between rows: a new row of its own before stored row `row` of `page`
+    /// (`row` = the page's row count: after the last).
+    case newRow(page: Int, row: Int)
+}
+
+/// The user's Home: pages of rows of widgets. `standard` is the default Home.
 public struct HomeLayout: Codable, Equatable, Sendable {
     public static let maxPages = 3
     public static let maxPageNameLength = 24
-    /// The stored format; bump with a migration if the shape ever changes.
-    public static let formatVersion = 1
+    /// Widgets side by side in one row.
+    public static let maxPerRow = 3
+    /// The stored format. 1 = cards with sizes (migrated on read); 2 = rows.
+    public static let formatVersion = 2
 
     public private(set) var pages: [HomePage]
 
@@ -265,10 +363,24 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         sanitize()
     }
 
-    /// Today's Home in today's order: nothing changes for anyone who never edits.
-    public static let standard = HomeLayout(pages: [HomePage(cards: [
-        HomeCard(.nutrition), HomeCard(.schedule), HomeCard(.water), HomeCard(.fasting),
-        HomeCard(.quickStats), HomeCard(.health), HomeCard(.insights),
+    /// The default Home: today's Home, one metric per widget, in today's order.
+    public static let standard = HomeLayout(pages: [HomePage(rows: [
+        HomeRow(kinds: [.calories]),
+        HomeRow(kinds: [.protein, .carbs, .fat]),
+        HomeRow(kinds: [.todaySchedule]),
+        HomeRow(kinds: [.water]),
+        HomeRow(kinds: [.fasting]),
+        HomeRow(kinds: [.workoutsStat, .sleepStat, .weightStat]),
+        HomeRow(kinds: [.steps, .activeEnergy, .heartRate]),
+        HomeRow(kinds: [.insights]),
+    ])])
+
+    /// Today's Home exactly as it was before Custom Home (the combined cards), drawn
+    /// while `ReleaseScope.showsCombinedHomeCards` is on and the editor is off.
+    public static let classic = HomeLayout(pages: [HomePage(rows: [
+        HomeRow(kinds: [.nutrition]), HomeRow(kinds: [.schedule]), HomeRow(kinds: [.water]),
+        HomeRow(kinds: [.fasting]), HomeRow(kinds: [.quickStats]), HomeRow(kinds: [.health]),
+        HomeRow(kinds: [.insights]),
     ])])
 
     public var isStandard: Bool { self == .standard }
@@ -277,9 +389,24 @@ public struct HomeLayout: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey { case version, pages }
 
+    private struct V1Card: Decodable {
+        var kind: String
+        var size: String?
+    }
+
+    private struct V1Page: Decodable {
+        var name: String?
+        var cards: [V1Card]
+    }
+
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        pages = try c.decode([HomePage].self, forKey: .pages)
+        let version = (try? c.decode(Int.self, forKey: .version)) ?? 1
+        if version >= 2 {
+            pages = try c.decode([HomePage].self, forKey: .pages)
+        } else {
+            pages = Self.migrated(v1: try c.decode([V1Page].self, forKey: .pages))
+        }
         sanitize()
     }
 
@@ -287,6 +414,39 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(Self.formatVersion, forKey: .version)
         try c.encode(pages, forKey: .pages)
+    }
+
+    /// Format 1 → 2: combined cards split into their single widgets; consecutive
+    /// small cards share a row (as they did); a large card becomes big; everything
+    /// else gets its own row. Unknown ids keep a row of their own.
+    private static func migrated(v1 pages: [V1Page]) -> [HomePage] {
+        pages.map { page in
+            var rows: [HomeRow] = []
+            var pending: [HomeCard] = []
+            func flush() {
+                if !pending.isEmpty { rows.append(HomeRow(pending)); pending = [] }
+            }
+            for card in page.cards {
+                let size = card.size.flatMap(HomeCardSize.init(rawValue:)) ?? .medium
+                guard let kind = HomeCardKind(rawValue: card.kind) else {
+                    flush()
+                    rows.append(HomeRow([HomeCard(kindId: card.kind)]))
+                    continue
+                }
+                if kind.isCombined {
+                    flush()
+                    rows += kind.splitRows.map(HomeRow.init(kinds:))
+                } else if size == .small {
+                    pending.append(HomeCard(kind))
+                    if pending.count == 2 { flush() }
+                } else {
+                    flush()
+                    rows.append(HomeRow([HomeCard(kind, big: size == .large)]))
+                }
+            }
+            flush()
+            return HomePage(name: page.name, rows: rows)
+        }
     }
 
     /// The layout as stored text.
@@ -297,7 +457,8 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// The stored text read back; missing, empty or damaged text = `standard`.
+    /// The stored text read back (format 1 moved to 2); missing, empty or damaged
+    /// text = `standard`.
     public static func decoded(_ text: String?) -> HomeLayout {
         guard let text, !text.isEmpty, let data = text.data(using: .utf8),
               let layout = try? JSONDecoder().decode(HomeLayout.self, from: data)
@@ -305,26 +466,56 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         return layout
     }
 
-    /// At least one page, at most `maxPages`, each kind once (the first one wins),
-    /// names trimmed. A hand-edited or damaged layout can't break Home.
+    /// At least one page, at most `maxPages`, each kind once (the first one wins), no
+    /// empty rows, a big widget alone in its row, names trimmed. A hand-edited or
+    /// damaged layout can't break Home.
     private mutating func sanitize() {
         var seen = Set<String>()
         pages = Array(pages.prefix(Self.maxPages)).map { page in
-            HomePage(name: HomePage.cleanName(page.name),
-                     cards: page.cards.filter { seen.insert($0.kindId).inserted })
+            var rows: [HomeRow] = []
+            for row in page.rows {
+                var pending: [HomeCard] = []
+                for card in row.cards where seen.insert(card.kindId).inserted {
+                    if card.big {
+                        if !pending.isEmpty { rows.append(HomeRow(pending)); pending = [] }
+                        rows.append(HomeRow([card]))
+                    } else {
+                        pending.append(card)
+                    }
+                }
+                if !pending.isEmpty { rows.append(HomeRow(pending)) }
+            }
+            return HomePage(name: HomePage.cleanName(page.name), rows: rows)
         }
-        if pages.isEmpty { pages = [HomePage(cards: [])] }
+        if pages.isEmpty { pages = [HomePage(rows: [])] }
     }
 
     // MARK: What shows
 
     /// The pages Home shows: only the first without Pro (the others are kept, hidden).
-    /// Each page has the cards that can show, at the size they show at.
+    /// Each row has the widgets that can show (at most three; a big one alone).
     public func resolved(_ context: HomeContext) -> [ResolvedHomePage] {
         let count = context.customHome ? pages.count : 1
         return (0..<count).map { index in
-            ResolvedHomePage(index: index, name: pages[index].name,
-                             cards: pages[index].cards.compactMap { resolve($0, context) })
+            var rows: [ResolvedHomeRow] = []
+            for (r, row) in pages[index].rows.enumerated() {
+                var pending: [ResolvedHomeCard] = []
+                func flush() {
+                    if !pending.isEmpty { rows.append(ResolvedHomeRow(storedIndex: r, cards: pending)); pending = [] }
+                }
+                for card in row.cards {
+                    guard let resolved = resolve(card, context) else { continue }
+                    if resolved.big {
+                        flush()
+                        rows.append(ResolvedHomeRow(storedIndex: r, cards: [resolved]))
+                    } else {
+                        pending.append(resolved)
+                        if pending.count == Self.maxPerRow { flush() }
+                    }
+                }
+                flush()
+            }
+            return ResolvedHomePage(index: index, name: pages[index].name, rows: rows)
         }
     }
 
@@ -332,19 +523,21 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         guard let kind = card.kind else { return nil }       // unknown id: skipped, kept stored
         switch context.availability(kind) {
         case .hidden: return nil
-        case .locked(let feature): return ResolvedHomeCard(kind: kind, size: .medium, locked: feature)
+        case .locked(let feature): return ResolvedHomeCard(kind: kind, big: false, locked: feature)
         case .available:
-            let size = context.customHome && kind.supportedSizes.contains(card.size) ? card.size : .medium
-            return ResolvedHomeCard(kind: kind, size: size)
+            return ResolvedHomeCard(kind: kind, big: card.big,
+                                    options: context.customHome ? card.options : .standard)
         }
     }
 
-    /// Whether Home would show no card at all on any visible page.
+    private func shows(_ card: HomeCard, _ context: HomeContext) -> Bool { resolve(card, context) != nil }
+
+    /// Whether Home would show no widget at all on any visible page.
     public func isEmpty(_ context: HomeContext) -> Bool {
         resolved(context).allSatisfy(\.isEmpty)
     }
 
-    /// The cards that can be added: available or locked, and not already on a page
+    /// The widgets that can be added: available or locked, and not already on a page
     /// Home shows. A kind sitting on a hidden page (Pro off) can be added; adding
     /// moves it.
     public func gallery(_ context: HomeContext) -> [HomeCardKind] {
@@ -355,78 +548,140 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         }
     }
 
-    public func contains(_ kind: HomeCardKind) -> Bool {
-        pages.contains { $0.cards.contains { $0.kindId == kind.rawValue } }
+    public func contains(_ kind: HomeCardKind) -> Bool { locate(kind) != nil }
+
+    public func card(_ kind: HomeCardKind) -> HomeCard? {
+        locate(kind).map { pages[$0.page].rows[$0.row].cards[$0.index] }
     }
 
     // MARK: Editing
 
-    /// Adds `kind` at the end of `page` at its natural size. Already elsewhere: moved.
-    public func adding(_ kind: HomeCardKind, toPage page: Int = 0) -> HomeLayout {
+    /// Adds `kind` in a new row at the end of `page`. Already elsewhere: moved there.
+    public func adding(_ kind: HomeCardKind, toPage page: Int = 0, big: Bool = false) -> HomeLayout {
         guard pages.indices.contains(page) else { return self }
         var copy = removing(kind)
-        copy.pages[page].cards.append(HomeCard(kind))
+        copy.pages[page].rows.append(HomeRow([HomeCard(kind, big: big)]))
         return copy
     }
 
-    /// Takes `kind` off Home (it goes back to the gallery).
+    /// Takes `kind` off Home (it goes back to the gallery); the rest of its row grows.
     public func removing(_ kind: HomeCardKind) -> HomeLayout {
+        guard let at = locate(kind) else { return self }
         var copy = self
-        for i in copy.pages.indices {
-            copy.pages[i].cards.removeAll { $0.kindId == kind.rawValue }
-        }
+        copy.remove(at)
         return copy
     }
 
-    /// Sets `kind`'s stored size if the card supports it.
-    public func resizing(_ kind: HomeCardKind, to size: HomeCardSize) -> HomeLayout {
-        guard kind.supportedSizes.contains(size) else { return self }
+    /// Big: alone in its own row at double height. The widgets before it stay in a
+    /// row above, the ones after it go to a row below. Regular: back to a normal
+    /// one-widget row (it doesn't rejoin others).
+    public func settingBig(_ kind: HomeCardKind, _ big: Bool) -> HomeLayout {
+        guard let at = locate(kind) else { return self }
         var copy = self
-        for p in copy.pages.indices {
-            if let c = copy.pages[p].cards.firstIndex(where: { $0.kindId == kind.rawValue }) {
-                copy.pages[p].cards[c].size = size
+        var card = copy.pages[at.page].rows[at.row].cards[at.index]
+        guard card.big != big else { return self }
+        card.big = big
+        let row = copy.pages[at.page].rows[at.row].cards
+        let before = Array(row[..<at.index]), after = Array(row[(at.index + 1)...])
+        let replacement = [before, [card], after].filter { !$0.isEmpty }.map(HomeRow.init)
+        copy.pages[at.page].rows.replaceSubrange(at.row...at.row, with: replacement)
+        return copy
+    }
+
+    /// Stores `kind`'s settings (Pro).
+    public func settingOptions(_ kind: HomeCardKind, _ options: HomeWidgetOptions) -> HomeLayout {
+        guard let at = locate(kind) else { return self }
+        var copy = self
+        copy.pages[at.page].rows[at.row].cards[at.index].options = options
+        return copy
+    }
+
+    /// Drag and drop: `kind` lands on `target`.
+    /// - on a widget in its own row: takes that widget's place (the two swap order);
+    /// - on a widget in another row with room (fewer than three showing): joins it
+    ///   there, and the row's widths shrink; a big widget there turns regular;
+    /// - on a full row: a new row of its own just below;
+    /// - between rows: a new row of its own there.
+    /// Dropped next to others, a big widget turns regular.
+    public func placing(_ kind: HomeCardKind, on target: HomeDropTarget, _ context: HomeContext) -> HomeLayout {
+        guard let from = locate(kind) else { return self }
+        switch target {
+        case .newRow(let page, let row):
+            return inNewRow(kind, from: from, page: page, row: row)
+        case .card(let other):
+            guard other != kind, let to = locate(other) else { return self }
+            if to.page == from.page && to.row == from.row {
+                var copy = self
+                var cards = copy.pages[to.page].rows[to.row].cards
+                let card = cards.remove(at: from.index)
+                cards.insert(card, at: to.index)
+                copy.pages[to.page].rows[to.row].cards = cards
+                return copy
             }
+            let showing = pages[to.page].rows[to.row].cards.filter { shows($0, context) }.count
+            guard showing < Self.maxPerRow else {
+                return inNewRow(kind, from: from, page: to.page, row: to.row + 1)
+            }
+            var copy = self
+            var card = pages[from.page].rows[from.row].cards[from.index]
+            card.big = false
+            for i in copy.pages[to.page].rows[to.row].cards.indices {
+                copy.pages[to.page].rows[to.row].cards[i].big = false
+            }
+            copy.pages[to.page].rows[to.row].cards.insert(card, at: to.index)
+            copy.remove(from)     // another row: `from` is unchanged by the insert
+            return copy
         }
-        return copy
     }
 
-    /// Moves `kind` to position `index` among the cards that show on its page, the
-    /// way drag-and-drop sees them. Hidden cards keep their slots, so they come back
-    /// in place when their area is on again.
-    public func moving(_ kind: HomeCardKind, toVisibleIndex index: Int, _ context: HomeContext) -> HomeLayout {
-        guard let page = pageIndex(of: kind) else { return self }
-        let slots = visibleSlots(page: page, context)
-        guard let from = slots.firstIndex(where: { pages[page].cards[$0].kindId == kind.rawValue }) else { return self }
-        var order = slots.map { pages[page].cards[$0] }
-        let card = order.remove(at: from)
-        order.insert(card, at: min(max(index, 0), order.count))
-        var copy = self
-        for (slot, card) in zip(slots, order) { copy.pages[page].cards[slot] = card }
-        return copy
-    }
-
-    /// One step up (-1) or down (+1) among the cards that show: VoiceOver's Move up /
-    /// Move down, and the fallback for drag.
+    /// One step earlier (-1) or later (+1) among the widgets that show, in reading
+    /// order: VoiceOver's Move up / Move down, the accessible stand-in for drag. Within
+    /// a row it swaps with its neighbour; at a row's edge it joins the next row over
+    /// if there is room, or gets a row of its own beyond it.
     public func moving(_ kind: HomeCardKind, by offset: Int, _ context: HomeContext) -> HomeLayout {
-        guard let page = pageIndex(of: kind),
-              let at = visibleKinds(page: page, context).firstIndex(of: kind) else { return self }
-        return moving(kind, toVisibleIndex: at + offset, context)
+        guard offset != 0, let page = locate(kind)?.page,
+              let visible = resolved(context).first(where: { $0.index == page }) else { return self }
+        let rows = visible.rows
+        guard let r = rows.firstIndex(where: { $0.cards.contains { $0.kind == kind } }),
+              let p = rows[r].cards.firstIndex(where: { $0.kind == kind }) else { return self }
+        let row = rows[r]
+        let neighbour = p + (offset < 0 ? -1 : 1)
+        if row.cards.indices.contains(neighbour) {
+            return placing(kind, on: .card(row.cards[neighbour].kind), context)
+        }
+        let next = r + (offset < 0 ? -1 : 1)
+        guard rows.indices.contains(next) else {
+            // First / last row: only a shared row can split it off.
+            guard row.cards.count > 1 else { return self }
+            return placing(kind, on: .newRow(page: page, row: row.storedIndex + (offset < 0 ? 0 : 1)), context)
+        }
+        let other = rows[next]
+        let isBig = card(kind)?.big ?? false
+        if other.cards.count < Self.maxPerRow, !other.big, !isBig, let edge = offset < 0 ? other.cards.last : other.cards.first {
+            // Join at the near edge: after the last widget going up, before the first going down.
+            var moved = placing(kind, on: .card(edge.kind), context)
+            if offset < 0, let at = moved.locate(kind) {
+                var cards = moved.pages[at.page].rows[at.row].cards
+                let card = cards.remove(at: at.index)
+                let edgeIndex = cards.firstIndex { $0.kindId == edge.kind.rawValue } ?? cards.count - 1
+                cards.insert(card, at: edgeIndex + 1)
+                moved.pages[at.page].rows[at.row].cards = cards
+            }
+            return moved
+        }
+        let stored = offset < 0 ? other.storedIndex : other.storedIndex + 1
+        return placing(kind, on: .newRow(page: page, row: stored), context)
     }
 
-    /// Whether `kind` can move one step by `offset` among the cards that show.
+    /// Whether `moving(kind, by: offset)` would change anything.
     public func canMove(_ kind: HomeCardKind, by offset: Int, _ context: HomeContext) -> Bool {
-        guard let page = pageIndex(of: kind) else { return false }
-        let kinds = visibleKinds(page: page, context)
-        guard let at = kinds.firstIndex(of: kind) else { return false }
-        return kinds.indices.contains(at + offset)
+        moving(kind, by: offset, context) != self
     }
 
-    /// Moves `kind` to the end of `page` (Pro pages).
+    /// Moves `kind` to a new row at the end of `page` (Pro pages).
     public func moving(_ kind: HomeCardKind, toPage page: Int) -> HomeLayout {
-        guard pages.indices.contains(page), let card = card(kind) else { return self }
-        var copy = removing(kind)
-        copy.pages[page].cards.append(card)
-        return copy
+        guard pages.indices.contains(page), let from = locate(kind), from.page != page else { return self }
+        return inNewRow(kind, from: from, page: page, row: pages[page].rows.count)
     }
 
     // MARK: Pages (Pro, H4)
@@ -436,7 +691,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
     public func addingPage(named name: String? = nil) -> HomeLayout {
         guard canAddPage else { return self }
         var copy = self
-        copy.pages.append(HomePage(name: HomePage.cleanName(name), cards: []))
+        copy.pages.append(HomePage(name: HomePage.cleanName(name), rows: []))
         return copy
     }
 
@@ -448,7 +703,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         return copy
     }
 
-    /// Deletes `page` (never the first); its cards go back to the gallery.
+    /// Deletes `page` (never the first); its widgets go back to the gallery.
     public func removingPage(_ page: Int) -> HomeLayout {
         guard page > 0, pages.indices.contains(page) else { return self }
         var copy = self
@@ -458,28 +713,46 @@ public struct HomeLayout: Codable, Equatable, Sendable {
 
     // MARK: Helpers
 
-    private func pageIndex(of kind: HomeCardKind) -> Int? {
-        pages.firstIndex { $0.cards.contains { $0.kindId == kind.rawValue } }
+    private struct Location: Equatable { var page: Int; var row: Int; var index: Int }
+
+    private func locate(_ kind: HomeCardKind) -> Location? {
+        for (p, page) in pages.enumerated() {
+            for (r, row) in page.rows.enumerated() {
+                if let i = row.cards.firstIndex(where: { $0.kindId == kind.rawValue }) {
+                    return Location(page: p, row: r, index: i)
+                }
+            }
+        }
+        return nil
     }
 
-    private func card(_ kind: HomeCardKind) -> HomeCard? {
-        pages.lazy.flatMap(\.cards).first { $0.kindId == kind.rawValue }
+    /// Removes the widget at `at`, and its row if that leaves it empty.
+    private mutating func remove(_ at: Location) {
+        pages[at.page].rows[at.row].cards.remove(at: at.index)
+        if pages[at.page].rows[at.row].cards.isEmpty { pages[at.page].rows.remove(at: at.row) }
     }
 
-    /// Indexes into `page`'s cards of the cards that show.
-    private func visibleSlots(page: Int, _ context: HomeContext) -> [Int] {
-        pages[page].cards.indices.filter { resolve(pages[page].cards[$0], context) != nil }
-    }
-
-    private func visibleKinds(page: Int, _ context: HomeContext) -> [HomeCardKind] {
-        visibleSlots(page: page, context).compactMap { pages[page].cards[$0].kind }
+    /// `from`'s widget in a row of its own before stored row `row` of `page`.
+    private func inNewRow(_ kind: HomeCardKind, from: Location, page: Int, row: Int) -> HomeLayout {
+        guard pages.indices.contains(page) else { return self }
+        let target = min(max(row, 0), pages[page].rows.count)
+        // Already alone right there: nothing to do (keeps hovering over a gap calm).
+        if from.page == page, pages[page].rows[from.row].cards.count == 1,
+           from.row == target || from.row == target - 1 { return self }
+        var copy = self
+        let card = pages[from.page].rows[from.row].cards[from.index]
+        copy.pages[page].rows.insert(HomeRow([card]), at: target)
+        var old = from
+        if old.page == page && old.row >= target { old.row += 1 }
+        copy.remove(old)
+        return copy
     }
 }
 
 // MARK: - Storage
 
 public extension Preferences {
-    /// The stored Home layout (JSON text); missing = today's Home.
+    /// The stored Home layout (JSON text); missing = the default Home.
     static let homeLayoutKey = "home_layout"
 
     var homeLayout: HomeLayout {

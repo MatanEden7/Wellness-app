@@ -507,40 +507,57 @@ configured the way built-in ones can.
 
 | Part | What | Tier | FF |
 |---|---|---|---|
-| H1 Edit mode | Long-press Home (or "Edit Home" in the floating +) → cards wiggle; drag to reorder; "−" removes; "+" opens a card gallery; "Done"; "Reset to default" | **Free** | `showsHomeEditor` |
-| H2 Card gallery | Every Home card plus new small ones: macro rings, next workout, streak, last night's sleep, weight trend sparkline, steps (Apple Health), water, fasting, quick-log buttons (meal / water / weight) | **Free** (Pro cards appear only when their feature is on) | `showsHomeEditor` |
-| H3 Sizes | Cards in small (half width, 2-column grid), medium (full width) or large (full width with more detail), where a card supports it | **Pro** | `proCustomHome` |
-| H4 Pages | Up to 3 Home pages, swipe between them, page dots; first page = "Today"; rename pages ("Training", "Food") | **Pro** | `proCustomHome` |
+| H1 Edit mode | Long-press Home (or "Edit Home" in the floating +) → widgets jiggle; a small "−" removes; long-press a widget for its menu (Big / Regular, settings, move to page, remove); drag into rows; a minimal top bar with "+" (add widget, add page, reset) and "Done" | **Free** | `showsHomeEditor` |
+| H2 Widget gallery | One widget per metric, no bundles: calories, protein, carbs, fat, water, today's plan, next workout, fast timer, workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart rate, insights, quick log. The gallery draws each one as it will look. The old combined cards are parked (`showsCombinedHomeCards`) | **Free** (Pro widgets appear only when their feature is on) | `showsHomeEditor` |
+| H3 Rows and big widgets | Home is a list of rows of 1–3 widgets; widths split by count (full / halves / thirds). Dropping a widget into a row of two shrinks them and adds the third; dragging one out lets the rest grow; a full row sends the fourth to a new row below; dropping between rows makes a new row. "Big" puts a widget alone in its row at double height, like an iOS Large widget | **Free** | `showsHomeEditor` |
+| H4 Pages and widget settings | Up to 3 Home pages, swipe between them, page dots; first page = "Today"; rename pages ("Training", "Food"). Per-widget settings: show what's left to the goal, hide the trend line | **Pro** | `proCustomHome` |
 | H5 Widgets you configure | The iOS widgets get an edit menu (AppIntent configuration): pick which numbers the Today widget shows; a new "My stats" widget (small/medium/large) where the user picks up to 4 stats | **Pro** (configuration) — the existing widgets stay free, unchanged | `proCustomHome` |
 | H6 Interactive widget buttons | "+1 glass", "Weigh in", "Mark done" buttons right on the widget (iOS 17 interactive widgets) | **Free** | `showsHomeEditor` |
 | H7 Home widgets on the iPhone | Every Home widget (calories, protein, carbs, fat, water, steps, sleep, weight, weight trend, next workout, today's workouts, streak, last night, fasting timer, quick log) as its own iOS Home Screen widget, small / medium / large; the key ones (calories ring, protein, water, steps, fasting timer, next workout, streak) on the Lock Screen too. Buttons where they fit: +1 glass, start / stop fast, quick log | **Free** small / medium and Lock Screen; **Pro** large (follows H3); fasting timer follows `proFasting` | `showsHomeEditor` (+ `proCustomHome`, `proFasting`) |
 
 **Why this split.** Arranging your own Home is now basic iPhone behaviour, so charging for
-it would feel like a nag and hurt reviews — the free core is a retention and rating
-feature. Sizes, extra pages and configurable widgets are "power user" extras: visible,
+it would feel like a nag and hurt reviews — the free core (any widget, rows, widths, big,
+the main page) is a retention and rating feature. Extra pages, per-widget settings and
+configurable iOS widgets are "power user" extras: visible,
 easy to explain on the paywall ("Build your own Home"), and they never hold back data or
 an existing feature — matching the rule "charge only for new features". Interactive widget
 buttons stay free because each tap is a log, which is what keeps people (and data in
 insights, the real Pro hook).
 **Rules.**
-- Default layout = today's Home, in today's order, so nothing changes for anyone who never
-  edits. "Reset to default" always available, with a confirmation.
-- Cards of an area turned off in "What to show" (§22) disappear from Home and the gallery;
-  the layout remembers them and they come back in place when the area is on again.
-- Pro locked: sizes fall back to medium, pages 2–3 are kept but hidden (never deleted);
-  Pro cards show the existing Pro badge entry, not an empty box. Unlocking restores
-  everything as it was.
+- Default layout = today's Home split into single widgets, in today's order (calories;
+  protein · carbs · fat; today's plan; water; fasting; workouts · sleep · weight; steps ·
+  active energy · heart rate; insights). With the editor off, Home draws today's combined
+  cards exactly as before. "Reset to default" sits in the "+" menu, with a confirmation.
+- Every widget has four clean layouts from the same reading: ⅓ width, ½ width, full width
+  and big. Each shows its result properly — the value with its unit, the goal and
+  progress, what the number means, and a tiny trend where there is one — leading-aligned
+  like iOS widgets, 20 pt rounded containers, an icon and accent per category. Text that
+  can't fit at a large size falls back to a shorter form, never a cut-off word.
+- No empty boxes: a widget with nothing to show says why in one line ("Nothing logged
+  yet", "Not fasting right now", "Connect Apple Health…"). Health and insight widgets
+  step aside outside edit mode while they have nothing (their row's others grow), as
+  today's cards did.
+- Widgets of an area turned off in "What to show" (§22), or of water / fasting switched
+  off, disappear from Home and the gallery; the layout remembers them and they come back
+  in place. Hidden widgets don't take room in a row.
+- Pro locked: pages 2–3 are kept but hidden (never deleted), settings fall back to the
+  defaults; Pro widgets show the existing Pro badge entry, not an empty box. Unlocking
+  restores everything as it was.
 - Live cards (workout in progress, sleep in progress) are not part of the layout — they
   always appear at the top while active.
-- Empty Home is not allowed: removing the last card shows a one-line hint and the "+".
-- RTL: grid fills right-to-left in Hebrew; drag and page swipe follow the reading order.
-- Accessibility: VoiceOver actions "Move up / Move down / Remove" on each card in edit
-  mode (drag alone is not accessible); Dynamic Type at the largest sizes collapses small
-  cards to full width.
-- Haptics on pick-up and drop, like iOS.
-**Data.** The layout is a small Codable value (pages → cards → kind + size) kept in
-preferences — no SwiftData schema change (V5 stays). Included in the backup (format
-bump). Widget configuration lives in the widget's own AppIntent configuration (iOS keeps
+- Empty Home is not allowed: removing the last widget shows a one-line hint and the "+".
+- RTL: rows fill right-to-left in Hebrew; drag and page swipe follow the reading order.
+- Accessibility: VoiceOver actions "Move up / Move down / Remove / Big" on each widget in
+  edit mode (drag alone is not accessible); Dynamic Type at the largest sizes draws one
+  widget per row.
+- Motion: rows re-pack live while a widget hovers (spring), jiggle in edit mode (off with
+  Reduce Motion); haptics on pick-up and drop, like iOS.
+**Data.** The layout is a small Codable value (format 2: pages → rows → widget kind +
+big + settings) kept in preferences — no SwiftData schema change (V5 stays). Format 1
+(pages → cards with sizes) is moved to rows automatically: combined cards split, small
+pairs share a row, large becomes big. Included in the backup (1.12.0; a 1.11.0 file's
+layout is migrated on restore). The widget views live in `WellnessWidgetsUI` and draw
+plain readings, so the iOS widgets reuse them. Widget configuration lives in the widget's own AppIntent configuration (iOS keeps
 it). Card kinds have stable string ids so new app versions can add cards without breaking
 old layouts; unknown ids are skipped.
 **Business effect.** Free core: more reasons to open Home daily, better App Store
