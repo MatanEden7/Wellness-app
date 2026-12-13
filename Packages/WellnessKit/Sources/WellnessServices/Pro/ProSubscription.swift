@@ -1,7 +1,7 @@
 import Foundation
 
 /// The two Pro products. They must match App Store Connect and
-/// `App/Resources/WellnessX.storekit` exactly (one subscription group).
+/// `App/WellnessX.storekit` exactly (one subscription group).
 public enum ProProductID {
     public static let monthly = "wellnessx.pro.monthly"
     public static let yearly = "wellnessx.pro.yearly"
