@@ -18,13 +18,14 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 
 ## For you
 - Proofread the widget texts: `docs/WIDGET_COPY_PROOFREAD.md` on the `custom-home-review` branch, one checkbox per row.
-- Proofread the Home card titles: "מעקב מים", "צום לסירוגין", "התובנות שלכם", plus "כבר בבית", "הוספה לבית", "חיפוש ווידג׳טים", "למחוק את העמוד?", "עמודי בית נוספים".
+- Proofread the Home card titles: "מעקב מים", "צום לסירוגין", "התובנות שלכם", plus "כבר בבית", "הוספה לבית", "חיפוש ווידג׳טים", "למחוק את העמוד?", "עמודי בית נוספים", "עמודים נוספים והגדרות ווידג׳טים", "חזרה לברירת המחדל", and the explanation lines in the widget settings sheet.
 
 ## Log
 
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 22 | (auto) Merged into review: StandBy widgets, "היום במבט אחד", controls build setting, theme-surface contrast, widget settings sheet, cleanup. Coverage gate found broken on both branches; custom-home is fixing it | DONE |
 | 21 | (auto) Resumed after a ~5h pause. Merged into review: VoiceOver phrases, 4.5:1 contrast, large-text-safe edit mode, favourite-meals widget + control. Installing with all features + Control Center controls on. Both agents given next cycles | DONE (installed on both) |
 | 20 | (auto) Merged into review: DST-safe widget days, 6-hour stale-data hint, widget copy proofread list | DONE |
 | 19 | (auto) Merged into review: flags-off parity and backup tests, Watch ship-readiness, VoiceOver phrases, stray cache files removed. Installed on the iPhone and simulator, all features on | DONE |
