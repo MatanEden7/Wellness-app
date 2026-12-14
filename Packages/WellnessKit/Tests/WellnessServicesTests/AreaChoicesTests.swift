@@ -260,4 +260,19 @@ struct AreaFirstPlanTests {
         #expect(AreaChoices(hidden: [.workouts]).plan(events).map(\.id) == ["m", "s"])
         #expect(AreaChoices(hidden: [.meals, .sleep]).plan(events).map(\.id) == ["w"])
     }
+
+    @Test("a monthly-report highlight shows only while its area does; the Home insights card follows Insights")
+    func monthlyHighlightsAndInsightsCard() {
+        let highlights: [(MonthlyHighlight, AppArea)] = [
+            (.moreWorkouts(2), .workouts), (.records(1), .workouts),
+            (.moreCompleteDays(3), .meals), (.moreSleep(0.5), .sleep),
+            (.weightTowardGoal(-1), .bodyWeight), (.weightSteady, .bodyWeight),
+        ]
+        for (highlight, area) in highlights {
+            #expect(AreaChoices.allOn.allows(highlight), "\(highlight)")
+            #expect(AreaChoices(hidden: [area]).allows(highlight) == false, "\(highlight)")
+        }
+        #expect(AreaChoices.allOn.showsHomeInsights)
+        #expect(AreaChoices(hidden: [.insights]).showsHomeInsights == false)
+    }
 }

@@ -143,4 +143,26 @@ struct ContentLanguageServiceTests {
         #expect(!ContentLanguageChange(catalogRows: 0, templates: 1, events: 0).isEmpty)
         #expect(!ContentLanguageChange(catalogRows: 0, templates: 0, events: 1).isEmpty)
     }
+
+    @Test("Tzameret foods switch language in one batch; a renamed one is left alone")
+    func tzameretRelabel() async throws {
+        let s = try StoreBackend.swiftData.makeStores()
+        // Two rows with an English name, so the switch has something to change.
+        let withEnglish = Catalog.tzameretFoods.filter { $0.name != nil && $0.name != $0.nameHe }
+        let food = try #require(withEnglish.first)
+        let renamedSource = try #require(withEnglish.dropFirst().first)
+        try await s.foods.insertFood(food.toFoodItem(language: .hebrew))
+        var renamed = renamedSource.toFoodItem(language: .hebrew)
+        renamed.name = "My own name"
+        try await s.foods.insertFood(renamed)
+
+        let change = try await service(s).switchTo(.english)
+        #expect(change.catalogRows == 1)
+        let foods = try await s.foods.allFoods()
+        #expect(foods.first { $0.id == food.id }?.name == food.displayName(.english))
+        #expect(foods.first { $0.id == renamedSource.id }?.name == "My own name")
+
+        // Already in the target language: nothing to change.
+        #expect(try await service(s).switchTo(.english).catalogRows == 0)
+    }
 }

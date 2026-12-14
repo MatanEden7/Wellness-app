@@ -107,4 +107,21 @@ public final class StoreHarness {
     }
 
     public func flakyProfile() -> ProfileFeatureStore { ProfileFeatureStore(store: flaky) }
+
+    public func flakySleep() -> SleepFeatureStore { SleepFeatureStore(store: flaky, now: clock.read) }
+
+    public func flakyBodyWeight() -> BodyWeightFeatureStore { BodyWeightFeatureStore(store: flaky, now: clock.read) }
+
+    public func flakyWater() -> WaterFeatureStore {
+        WaterFeatureStore(store: flaky, prefs: waterPrefs, health: health, now: clock.read)
+    }
+
+    public func flakyFasting() -> FastingFeatureStore {
+        FastingFeatureStore(store: flaky, prefs: fastingPrefs, notifier: fastingNotifier, now: clock.read)
+    }
+
+    /// Photos in the same folder as `measurements`, so both see the same files.
+    public func flakyMeasurements() -> MeasurementFeatureStore {
+        MeasurementFeatureStore(store: flaky, photos: ProgressPhotoStore(directory: photoDirectory), now: clock.read)
+    }
 }
