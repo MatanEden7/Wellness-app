@@ -22,11 +22,14 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 
 - Review checklists for F6 on the phone: `docs/FEATURE_BRIEFS.md` §25 on `custom-home-review` ("How to review F6" + "How to review the widgets").
 
+- Decide the coverage floors for Persistence (99), Services (95) and Stores (90), or let the agents raise coverage first: `docs/TESTING.md`, "Floors waiting on a decision" (custom-home-review). The gate was broken before and measured nothing; it measures now.
+
 ## Log
 
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 24 | (auto) Merged into review: coverage gate fixed (it measured nothing before), Persistence coverage 54→97%, Watch glance + actions (hidden). Agents raising Stores/Services coverage | DONE |
 | 23 | (auto) Merged into review: widgets ship-readiness (old data no longer blanks widgets, exact widget list with flags off, review checklists in FEATURE_BRIEFS §25). Widgets agent next: the Watch app screen and actions (hidden) | DONE |
 | 22 | (auto) Merged into review: StandBy widgets, "היום במבט אחד", controls build setting, theme-surface contrast, widget settings sheet, cleanup. Coverage gate found broken on both branches; custom-home is fixing it | DONE |
 | 21 | (auto) Resumed after a ~5h pause. Merged into review: VoiceOver phrases, 4.5:1 contrast, large-text-safe edit mode, favourite-meals widget + control. Installing with all features + Control Center controls on. Both agents given next cycles | DONE (installed on both) |
