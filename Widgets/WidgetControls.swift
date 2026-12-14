@@ -62,7 +62,7 @@ struct FastControl: ControlWidget {
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind, provider: FastControlValue()) { running in
-            ControlWidgetToggle(isOn: running, action: SetFastIntent()) {
+            ControlWidgetToggle(isOn: running, action: SetFastActivityIntent()) {
                 Label("Fast", systemImage: "timer")
             } valueLabel: { isOn in
                 Text(isOn ? "Fasting" : "Not fasting")
@@ -81,6 +81,8 @@ struct FastControlValue: ControlValueProvider {
     }
 }
 
+/// Parked: the control now uses `SetFastActivityIntent` (WellnessServices), which also
+/// starts / ends the fasting Live Activity.
 struct SetFastIntent: SetValueIntent {
     static let title: LocalizedStringResource = "Start or stop the fast"
     static let isDiscoverable = false

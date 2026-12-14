@@ -51,4 +51,22 @@ public struct SleepActivityAttributes: ActivityAttributes {
         self.startedAt = startedAt
     }
 }
+/// A running fast (Pro F5, §25): the start is fixed, the goal can be the state.
+public struct FastingActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable, Sendable {
+        public var targetMinutes: Int
+        public var targetEnd: Date
+
+        public init(targetMinutes: Int, targetEnd: Date) {
+            self.targetMinutes = targetMinutes
+            self.targetEnd = targetEnd
+        }
+    }
+
+    public var startedAt: Date
+
+    public init(startedAt: Date) {
+        self.startedAt = startedAt
+    }
+}
 #endif // os(iOS)

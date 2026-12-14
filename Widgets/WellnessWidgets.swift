@@ -53,6 +53,7 @@ struct WellnessWidgetBundle: WidgetBundle {
         FastControl()
         #endif
         WorkoutLiveActivity()
+        FastingLiveActivity()
         SleepLiveActivity()
     }
 }

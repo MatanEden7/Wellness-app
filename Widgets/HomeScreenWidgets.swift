@@ -376,7 +376,8 @@ struct HomeKindSystemView: View {
         Group {
             switch entry.content {
             case .reading(let reading):
-                HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
+                HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big,
+                               accessoryInCorner: inCorner) {
                     accessory(reading)
                     if entry.settingsNeedPro {
                         Label("Settings need Pro", systemImage: "lock.fill")
@@ -408,24 +409,28 @@ struct HomeKindSystemView: View {
         switch kind {
         case .water:
             if family == .small {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(intent: AddWaterGlassIntent()) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(kind.accent)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Add a glass of water"))
+                // An icon in the corner beside the title (shared view's corner slot).
+                Button(intent: AddWaterGlassIntent()) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(kind.accent)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Add a glass of water"))
             } else {
                 AddWaterButton()
             }
         case .fastTimer:
-            ToggleFastButton(running: reading.isRunningFast)
+            ToggleFastButton(running: reading.isRunningFast, compact: inCorner)
         default:
             EmptyView()
         }
+    }
+
+    /// Small water / fast widgets put their button in the corner, so it never takes the
+    /// value's room. Not while the one-line "Settings need Pro" hint has to show.
+    private var inCorner: Bool {
+        family == .small && (kind == .water || kind == .fastTimer) && !entry.settingsNeedPro
     }
 
     private func note(_ text: LocalizedStringKey, icon: String) -> some View {
@@ -505,7 +510,8 @@ struct LiveFastView: View {
 
 // MARK: - Buttons
 
-/// Start / stop fast (§25): queues the tap; the app writes it when next active.
+/// Parked: the button now uses `ToggleFastActivityIntent` (WellnessServices), which also
+/// starts / ends the fasting Live Activity. Start / stop fast (§25): queues the tap.
 struct ToggleFastIntent: AppIntent {
     static let title: LocalizedStringResource = "Start or stop the fast"
     static let isDiscoverable = false
@@ -522,9 +528,25 @@ struct ToggleFastIntent: AppIntent {
 
 struct ToggleFastButton: View {
     let running: Bool
+    /// An icon only, for the corner of a small widget.
+    var compact = false
 
     var body: some View {
-        Button(intent: ToggleFastIntent()) {
+        if compact {
+            Button(intent: ToggleFastActivityIntent()) {
+                Image(systemName: running ? "stop.circle.fill" : "play.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(HomeScreenWidgetKind.fastTimer.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(running ? Text("Stop fast") : Text("Start fast"))
+        } else {
+            full
+        }
+    }
+
+    private var full: some View {
+        Button(intent: ToggleFastActivityIntent()) {
             Label(running ? LocalizedStringKey("Stop fast") : LocalizedStringKey("Start fast"),
                   systemImage: running ? "stop.fill" : "play.fill")
                 .font(.caption.bold())
@@ -583,7 +605,7 @@ struct QuickLogButtons: View {
             Button(intent: AddWaterGlassIntent()) { tileLabel("+1 glass", "drop.fill", .cyan) }
                 .buttonStyle(.plain)
         case .fast:
-            Button(intent: ToggleFastIntent()) { tileLabel("Fast", "timer", HomeScreenWidgetKind.fastTimer.accent) }
+            Button(intent: ToggleFastActivityIntent()) { tileLabel("Fast", "timer", HomeScreenWidgetKind.fastTimer.accent) }
                 .buttonStyle(.plain)
         case .meal:
             Link(destination: WellnessDeepLink.newMeal.url) { tileLabel("Meal", "fork.knife", .green) }

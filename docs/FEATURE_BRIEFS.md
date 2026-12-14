@@ -607,6 +607,12 @@ preview shows that kind. Rules as built:
   (no unlock needed), "Log a meal" (opens the app), "Start or stop fast" (Pro fasting).
   Compiled in with `WELLNESS_CONTROLS` / `WELLNESS_FAST_CONTROL` on the widget target —
   **turn those on with `showsHomeEditor` / `proFasting`** (a test fails if they drift).
+- Fasting Live Activity (Pro F5, `proFasting` + the fasting switch): Lock Screen,
+  Dynamic Island (compact / minimal / expanded) and the Watch Smart Stack — time fasted
+  live, a ring to the goal, the goal's time, "Stop fast". Starts and ends with the fast
+  from the app, the widget button, the control and its own Stop button (Live Activity
+  intents run in the app, no opening needed). Rest timer: already in the workout Live
+  Activity. Watch complications need a Watch app target (none exists) — **me**.
 - "קלוריות ומאקרו" (combined nutrition) Home Screen widget, medium and large, drawn with
   the shared `HomeNutritionWidgetView`; large adds macro goals and the week's trend.
 - Smart Stack: the fast timer rises while a fast runs, next workout an hour before it,
