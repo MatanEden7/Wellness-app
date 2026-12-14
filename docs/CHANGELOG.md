@@ -39,6 +39,9 @@ see `CLAUDE.md` for the full doc-tracking rules.
   cards; the 19 widgets stay under "ווידג׳טים". Untouched earlier defaults (format 1,
   2 and the nutrition-plus-widgets one) read as the original Home; "איפוס" goes back
   to it. A drag let go outside any target no longer leaves the widget faded. "בטלו".
+- The water and fasting widgets' buttons sit as a small round button in the widget's
+  top corner (full buttons under the value only on big widgets), so they never cover
+  "0 כוסות" or the timer; the original water card keeps its own natural height.
 
 - **The nutrition card is back** (user's call): calories with the protein / carbs / fat
   bars, exactly as before, is the default top of Home again and a "Cards" choice in

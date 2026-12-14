@@ -32,14 +32,20 @@ public struct HomeWidgetView<Accessory: View>: View {
     let width: HomeWidgetWidth
     let big: Bool
     let accessory: Accessory
+    let accessoryInCorner: Bool
 
     /// `accessory`: an action the host adds under the content (the app's "+1 glass",
     /// a widget's App Intent button). Kept out of the widget's VoiceOver summary so it
     /// stays its own button.
+    /// `accessoryInCorner`: a small (icon) button goes in the widget's top trailing
+    /// corner beside the title instead of under the content, so it never takes the
+    /// value's room in a regular-height widget (big widgets keep it underneath).
     public init(
         kind: HomeCardKind, reading: HomeWidgetReading, width: HomeWidgetWidth, big: Bool = false,
+        accessoryInCorner: Bool = false,
         @ViewBuilder accessory: () -> Accessory
     ) {
+        self.accessoryInCorner = accessoryInCorner && !big
         self.kind = kind
         self.reading = reading
         self.width = big ? .full : width
@@ -64,14 +70,18 @@ public struct HomeWidgetView<Accessory: View>: View {
         let stack = VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 6) {
                 HomeWidgetHeader(kind: kind, accent: accent, compact: width == .third)
+                    .padding(.trailing, accessoryInCorner ? 34 : 0)
                 content
                     .frame(maxWidth: .infinity, maxHeight: grows ? nil : .infinity, alignment: .bottomLeading)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilitySummary))
-            accessory
+            if !accessoryInCorner { accessory }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        .overlay(alignment: .topTrailing) {
+            if accessoryInCorner { accessory }
+        }
         if inWidgetKit {
             // The system sizes the widget; no slot height, no padding of our own.
             stack.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -459,7 +469,7 @@ public struct HomeWidgetView<Accessory: View>: View {
 
 public extension HomeWidgetView where Accessory == EmptyView {
     init(kind: HomeCardKind, reading: HomeWidgetReading, width: HomeWidgetWidth, big: Bool = false) {
-        self.init(kind: kind, reading: reading, width: width, big: big) { EmptyView() }
+        self.init(kind: kind, reading: reading, width: width, big: big, accessoryInCorner: false) { EmptyView() }
     }
 }
 

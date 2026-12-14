@@ -571,14 +571,16 @@ public struct DashboardScreen: View {
         case .fasting:
             // The timer moves on by itself.
             TimelineView(.periodic(from: .now, by: 60)) { context in
-                HomeWidgetView(kind: card.kind, reading: reading(card, now: context.date), width: shownWidth, big: card.big) {
-                    if interactive { fastingButton(compact: shownWidth == .third) }
+                HomeWidgetView(kind: card.kind, reading: reading(card, now: context.date), width: shownWidth, big: card.big,
+                               accessoryInCorner: true) {
+                    if interactive { fastingButton(compact: !card.big) }
                 }
             }
             .task { await fastingStore?.load() }
         case .water:
-            HomeWidgetView(kind: card.kind, reading: reading(card), width: shownWidth, big: card.big) {
-                if interactive { waterButton(compact: shownWidth == .third) }
+            HomeWidgetView(kind: card.kind, reading: reading(card), width: shownWidth, big: card.big,
+                           accessoryInCorner: true) {
+                if interactive { waterButton(compact: !card.big) }
             }
             .task { if let waterStore, waterStore.today == nil { await waterStore.load() } }
         case .quickLog:
@@ -621,10 +623,10 @@ public struct DashboardScreen: View {
             Label(String(localized: "homeLogWater", bundle: .module), systemImage: "plus")
                 .labelStyle(AdaptiveLabelStyle(iconOnly: compact))
                 .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 30)
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 22 : 30)
         }
         .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
+        .buttonBorderShape(compact ? .circle : .capsule)
         .tint(.cyan)
         .disabled(!(waterStore?.canAdd ?? false))
         .accessibilityIdentifier("home.water.add")
@@ -649,10 +651,10 @@ public struct DashboardScreen: View {
                 }
                 .labelStyle(AdaptiveLabelStyle(iconOnly: compact))
                 .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 30)
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 22 : 30)
             }
             .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
+            .buttonBorderShape(compact ? .circle : .capsule)
             .tint(.orange)
             .accessibilityIdentifier(fastingStore.active != nil ? "fasting.stop" : "fasting.start")
         }
