@@ -40,6 +40,21 @@ xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
 | No `.timeSensitive` notifications unless the Time Sensitive entitlement is added | |
 | Bundle ID and signing team (`R6NSBVKVXV`) final | **me** |
 
+### Widget controls (when `ReleaseScope.showsWidgetControls` goes `true`)
+
+Controls can't be hidden at run time (a widget bundle takes `if` only for `#available`),
+so one build setting on the widget extension compiles them in:
+
+1. Set `ReleaseScope.showsWidgetControls = true` (needs `showsHomeEditor` on too).
+2. Set `WELLNESS_WIDGET_CONTROLS = YES` on the `WellnessWidgetsExtension` target (Debug and
+   Release). It turns on the conditions in `WELLNESS_CONTROL_CONDITIONS_YES`:
+   `WELLNESS_CONTROLS` (water, log a meal, favourite meal) and `WELLNESS_FAST_CONTROL`.
+3. While `proFasting` is off, remove `WELLNESS_FAST_CONTROL` from
+   `WELLNESS_CONTROL_CONDITIONS_YES`. The `conditionsInStep` test fails if 1–3 disagree.
+
+For a one-off build (the all-features deploy), leave the project alone and pass the
+setting on the command line: `xcodebuild … WELLNESS_WIDGET_CONTROLS=YES`.
+
 ### Apple Watch app (when `ReleaseScope.showsWatchApp` goes `true`) — **me**
 
 The Watch app (`WellnessWatch`) and its complications (`WellnessWatchWidgets`) are

@@ -120,6 +120,8 @@ public final class WidgetActionInbox {
             meal.loggedAt = action.at
             meal.items = meal.items.map { var item = $0; item.mealId = id; return item }
             guard !meal.items.isEmpty else { written.insert(action.id); continue }
+            meals.templateLinks?.record(mealId: id, templateId: template.id, day: meal.date,
+                                        today: meal.date)
             do {
                 try await meals.addMeal(meal)
                 written.insert(action.id)

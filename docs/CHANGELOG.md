@@ -19,6 +19,10 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- **StandBy**: small Home widgets show one big number on the nightstand (red at night);
+  new "Today at a glance" widget (calories, water, fast, next workout).
+- Widget controls switch on with one setting (`WELLNESS_WIDGET_CONTROLS`, FF
+  `showsWidgetControls`); favourite meals count renamed meals by the template they came from.
 - **Favourite meals** widget and control: log a favourite meal in one tap from the Home
   Screen or Control Center; calories update at once (hidden until the Home editor ships).
 - Widgets say "פתחו את האפליקציה לעדכון" when the app hasn't refreshed them for 6 hours.

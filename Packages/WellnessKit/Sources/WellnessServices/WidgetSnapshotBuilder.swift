@@ -40,6 +40,8 @@ public enum WidgetSnapshotBuilder {
         /// For the favourite-meals widget: the user's meal templates and the foods behind them.
         public var templates: [MealTemplate]
         public var foods: [String: FoodItem]
+        /// Meal id → the template it was logged from (`MealTemplateLinks`).
+        public var templateLinks: [String: String]
 
         public init(
             meals: [Meal] = [], sessions: [WorkoutSession] = [], sleep: [SleepEntry] = [],
@@ -50,7 +52,8 @@ public enum WidgetSnapshotBuilder {
             fastingActive: FastingSession? = nil, fastingNextTargetMinutes: Int? = nil,
             healthConnected: Bool = false, activeEnergyKcal: Double? = nil, heartRate: Double? = nil,
             insight: String? = nil,
-            templates: [MealTemplate] = [], foods: [String: FoodItem] = [:]
+            templates: [MealTemplate] = [], foods: [String: FoodItem] = [:],
+            templateLinks: [String: String] = [:]
         ) {
             self.meals = meals; self.sessions = sessions; self.sleep = sleep
             self.upcoming = upcoming; self.targets = targets
@@ -59,7 +62,7 @@ public enum WidgetSnapshotBuilder {
             self.fastingActive = fastingActive; self.fastingNextTargetMinutes = fastingNextTargetMinutes
             self.healthConnected = healthConnected; self.activeEnergyKcal = activeEnergyKcal
             self.heartRate = heartRate; self.insight = insight
-            self.templates = templates; self.foods = foods
+            self.templates = templates; self.foods = foods; self.templateLinks = templateLinks
         }
     }
 
@@ -109,7 +112,8 @@ public enum WidgetSnapshotBuilder {
             todayEventsDone: (input.upcoming[today] ?? []).filter { $0.status == .completed }.count,
             todayEventsTotal: (input.upcoming[today] ?? []).count,
             insight: input.insight,
-            favoriteMeals: favoriteMeals(input.templates, meals: input.meals, foods: input.foods)
+            favoriteMeals: favoriteMeals(input.templates, meals: input.meals, foods: input.foods,
+                                         links: input.templateLinks)
         )
     }
 
@@ -117,21 +121,31 @@ public enum WidgetSnapshotBuilder {
     public static let maxFavoriteMeals = 4
 
     /// Favourite templates first, then the ones logged most this week, then the newest;
-    /// only templates with food behind them. A meal logged from a template carries its
-    /// name, so "most logged" counts meals named like the template (both stored names,
-    /// in the same language).
-    public static func favoriteMeals(_ templates: [MealTemplate], meals: [Meal], foods: [String: FoodItem])
-        -> [WidgetFavoriteMeal] {
-        let counts = Dictionary(grouping: meals, by: \.name).mapValues(\.count)
+    /// only templates with food behind them. A meal counts for the template `links`
+    /// records it came from (`MealTemplateLinks`); a meal logged before links existed
+    /// counts for the templates named like it (both stored names, same language).
+    public static func favoriteMeals(
+        _ templates: [MealTemplate], meals: [Meal], foods: [String: FoodItem],
+        links: [String: String] = [:]
+    ) -> [WidgetFavoriteMeal] {
+        let templateIds = Set(templates.map(\.id))
+        var counts: [String: Int] = [:]
+        for meal in meals {
+            if let id = links[meal.id], templateIds.contains(id) {
+                counts[id, default: 0] += 1
+            } else if links[meal.id] == nil {
+                for t in templates where t.name == meal.name { counts[t.id, default: 0] += 1 }
+            }
+        }
         let ranked = templates.filter { $0.origin != .recipe }.sorted {
             if $0.isFavorite != $1.isFavorite { return $0.isFavorite }
-            let a = counts[$0.name] ?? 0, b = counts[$1.name] ?? 0
+            let a = counts[$0.id] ?? 0, b = counts[$1.id] ?? 0
             if a != b { return a > b }
             return $0.updatedAt > $1.updatedAt
         }
         var result: [WidgetFavoriteMeal] = []
         for template in ranked {
-            guard template.isFavorite || counts[template.name] != nil else { continue }
+            guard template.isFavorite || counts[template.id] != nil else { continue }
             let macros = template.items.compactMap { item in
                 foods[item.foodId].map { FoodNutritionMath.computeMacros($0, storedQuantity: item.amount) }
             }

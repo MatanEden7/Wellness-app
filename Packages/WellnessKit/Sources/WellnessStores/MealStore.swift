@@ -67,6 +67,10 @@ public final class MealFeatureStore {
     private var explicitDate: Int?
     private static let log = Logger(subsystem: "com.matan.wellnessx", category: "meals")
 
+    /// Where a meal logged from a template is linked to it, for the favourite-meals
+    /// widget's "most logged" (§25); nil = not recorded (tests, previews).
+    public var templateLinks: MealTemplateLinks?
+
     public init(
         store: any MealStore,
         foodStore: any FoodStore,
@@ -408,6 +412,8 @@ public final class MealFeatureStore {
                 carbs: macros.carbs, fat: macros.fat
             )
         }
+        templateLinks?.record(mealId: mealId, templateId: template.id,
+                              day: selectedDate, today: Self.dateInt(from: now()))
         return Meal(
             id: mealId, date: selectedDate, name: template.name,
             loggedAt: now(), sourceEventId: sourceEventId, items: items

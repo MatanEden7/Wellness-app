@@ -372,6 +372,8 @@ struct HomeKindWidgetView: View {
 struct HomeKindSystemView: View {
     let entry: HomeKindEntry
     let family: HomeWidgetFamily
+    /// False in StandBy (the background removed): a small reading turns into one big numeral.
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
     private var kind: HomeScreenWidgetKind { entry.kind }
     private var width: HomeWidgetWidth { family == .small ? .half : .full }
@@ -380,6 +382,8 @@ struct HomeKindSystemView: View {
     var body: some View {
         Group {
             switch entry.content {
+            case .reading(let reading) where standBy(reading):
+                StandByReadingView(kind: kind, reading: reading, stale: entry.stale)
             case .reading(let reading):
                 HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big,
                                accessoryInCorner: inCorner) {
@@ -434,6 +438,13 @@ struct HomeKindSystemView: View {
         default:
             EmptyView()
         }
+    }
+
+    /// StandBy: small, no background, a number to show (an empty reading keeps the
+    /// card's own "no data yet" layout). Buttons stay off: StandBy is for glancing.
+    private func standBy(_ reading: HomeWidgetReading) -> Bool {
+        family == .small && !showsBackground && reading.empty == nil
+            && (reading.value != nil || reading.isRunningFast)
     }
 
     /// Small water / fast widgets put their button in the corner, so it never takes the

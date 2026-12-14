@@ -302,14 +302,15 @@ public extension HomeScreenWidgetKind {
 
 // MARK: - Controls (Control Center, Lock Screen, Action button)
 
-/// Which iOS 18 controls the build offers. Controls can't be hidden at run time
-/// (`WidgetBundleBuilder` takes no `if`), so the extension includes them with
-/// compilation conditions set on its target; a test keeps those in step with these.
+/// Which iOS 18 controls the build offers. A widget bundle can't drop a control at run
+/// time, so the extension compiles them in with one build setting,
+/// `WELLNESS_WIDGET_CONTROLS = YES` (docs/RELEASE.md); a test keeps its project default
+/// in step with these.
 public enum WidgetControlsGate {
-    /// "+1 glass of water" and "Log a meal": `WELLNESS_CONTROLS`.
-    public static let controls = ReleaseScope.showsHomeEditor
-    /// "Start / stop fast" also follows Pro fasting: `WELLNESS_FAST_CONTROL`.
-    public static let fastControl = ReleaseScope.showsHomeEditor && ReleaseScope.proFasting
+    /// "+1 glass of water", "Log a meal", "Log a favourite meal".
+    public static let controls = ReleaseScope.showsWidgetControls && ReleaseScope.showsHomeEditor
+    /// "Start / stop fast" also follows Pro fasting.
+    public static let fastControl = controls && ReleaseScope.proFasting
 }
 
 // MARK: - VoiceOver
@@ -392,5 +393,39 @@ public extension HomeScreenWidgetKind {
         case .nutrition(let n): return n.empty == nil
         default: return false
         }
+    }
+}
+
+// MARK: - StandBy "Today" summary
+
+/// What the "Today" StandBy widget shows (§25): calories, water, the fast and the next
+/// workout, each only while its area is shown (and the fast while fasting is unlocked).
+/// Rows keep a fixed order so a glance at the nightstand always finds them in place.
+public struct StandBySummary: Equatable, Sendable {
+    public struct Calories: Equatable, Sendable { public var kcal: Int; public var goal: Int }
+    public struct Water: Equatable, Sendable { public var glasses: Int; public var goal: Int }
+    public struct Fast: Equatable, Sendable { public var startedAt: Date; public var targetEnd: Date }
+    public struct Workout: Equatable, Sendable { public var title: String; public var at: Date }
+
+    public var calories: Calories?
+    public var water: Water?
+    /// nil = no fast running (or fasting off / locked).
+    public var fast: Fast?
+    /// Today's next planned workout still ahead; nil = none left today.
+    public var workout: Workout?
+
+    public var isEmpty: Bool { calories == nil && water == nil && fast == nil && workout == nil }
+
+    public init(snapshot s: WidgetSnapshot, at now: Date, fastingUnlocked: Bool,
+                calendar: Calendar = .wellnessGregorian) {
+        calories = s.shows(.meals)
+            ? Calories(kcal: Int(s.todayKcal.rounded()), goal: Int(s.kcalGoal.rounded())) : nil
+        water = s.showsWater ? s.waterGlasses.map { Water(glasses: $0, goal: s.waterGoal ?? 0) } : nil
+        fast = fastingUnlocked ? s.fasting?.active.map { Fast(startedAt: $0.startedAt, targetEnd: $0.targetEnd) } : nil
+        workout = s.shows(.workouts)
+            ? (s.nextWorkouts ?? []).first {
+                $0.scheduledAt > now && calendar.isDate($0.scheduledAt, inSameDayAs: now)
+            }.map { Workout(title: $0.title, at: $0.scheduledAt) }
+            : nil
     }
 }

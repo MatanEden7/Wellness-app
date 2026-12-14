@@ -330,8 +330,13 @@ screen off-screen in both languages (`Render/`).
     `FavoriteMealEntity`, control). Snapshot `favoriteMeals` from
     `WidgetSnapshotBuilder.favoriteMeals`; taps = `WidgetAction.logMeal` (optimistic totals in
     `WidgetActionQueue.apply`); logged by `WidgetActionInbox` via `mealFromTemplate`.
-  - *Controls*: `Widgets/WidgetControls.swift` (water, meal, fast), gated by compilation
-    conditions mirrored in `WidgetControlsGate`. Smart Stack rules:
+  - *StandBy*: `Widgets/StandByWidgets.swift` — `StandByReadingView` (small Home widgets
+    without their background) and the "Today at a glance" widget (`StandBySummary`).
+  - *Template links*: `MealTemplateLinks` (WellnessServices, App Group) — meal id →
+    template id, written by `MealFeatureStore.mealFromTemplate` and the inbox.
+  - *Controls*: `Widgets/WidgetControls.swift` (water, meal, fast) and the favourite-meal
+    control, compiled in by `WELLNESS_WIDGET_CONTROLS = YES` (one setting), mirrored in
+    `WidgetControlsGate` / `ReleaseScope.showsWidgetControls`. Smart Stack rules:
     `HomeScreenWidgetKind.relevance` / `relevanceDates`.
   - *Tap queue*: one App Group defaults key per tap (`widget_action.<id>`), so the
     extension appending and the app removing never rewrite each other's list. Start / stop fast is a queued
