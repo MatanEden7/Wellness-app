@@ -168,6 +168,9 @@ struct WatchGlanceView: View {
             } else {
                 Text(detailText).font(.body).lineLimit(2).minimumScaleFactor(0.7)
                 if let progress { ProgressView(value: progress).tint(kind.tint) }
+                if stale {
+                    Text("Open the app to update").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -190,6 +193,12 @@ struct WatchGlanceView: View {
     }
 
     // MARK: Values
+
+    /// Calories and water the iPhone hasn't refreshed for 6 hours.
+    private var stale: Bool {
+        guard let g = glance, kind == .calories || kind == .water else { return false }
+        return g.isStale(at: .now)
+    }
 
     private var fastRange: ClosedRange<Date>? {
         guard let start = glance?.fastStartedAt, let end = glance?.fastTargetEnd else { return nil }

@@ -755,3 +755,114 @@ struct WatchAppGateTests {
         #expect(!project.contains("WellnessWatch.app in Embed"))
     }
 }
+
+/// 2026 in Israel: clocks go forward Fri 27 March 02:00 → 03:00 (a 23-hour day) and back
+/// Sun 25 October 02:00 → 01:00 (a 25-hour day).
+@Suite("Widgets across midnight and DST (Asia/Jerusalem)")
+struct WidgetMidnightDSTTests {
+    private let tz = TimeZone(identifier: "Asia/Jerusalem")!
+    private var cal: Calendar { var c = Calendar.wellnessGregorian; c.timeZone = tz; return c }
+    private func j(_ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date { at(2026, m, d, h, min, zone: tz) }
+
+    /// The evenings before each DST change, and the change days themselves.
+    private var evenings: [(m: Int, d: Int)] { [(3, 26), (3, 27), (10, 24), (10, 25)] }
+
+    private func evening(_ m: Int, _ d: Int) -> WidgetSnapshot {
+        var s = full()
+        s.updatedAt = j(m, d, 23, 30)
+        s.waterGlasses = 5; s.waterGoal = 8
+        s.lastWorkoutDate = j(m, d, 20)
+        s.workoutStreak = 4
+        return s
+    }
+
+    @Test("calories and water reset exactly at local midnight; goals stay")
+    func midnightReset() {
+        for (m, d) in evenings {
+            let s = evening(m, d)
+            let midnight = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: j(m, d, 12)))!
+            #expect(WidgetSnapshotStore.timelineDates(from: s.updatedAt, calendar: cal) == [s.updatedAt, midnight],
+                    "\(m)/\(d)")
+            let before = s.resolved(at: midnight.addingTimeInterval(-1), calendar: cal)
+            #expect(before.todayKcal == 1200 && before.waterGlasses == 5, "\(m)/\(d)")
+            let after = s.resolved(at: midnight, calendar: cal)
+            #expect(after.todayKcal == 0 && after.waterGlasses == 0, "\(m)/\(d)")
+            #expect(after.kcalGoal == s.kcalGoal && after.waterGoal == 8, "\(m)/\(d)")
+        }
+    }
+
+    @Test("a DST day is 23 or 25 hours long, and the timeline's next entry is still its midnight")
+    func dstDayLength() {
+        let spring = WidgetSnapshotStore.timelineDates(from: j(3, 27, 0, 30), calendar: cal)
+        #expect(spring[1] == j(3, 28, 0) && spring[1].timeIntervalSince(j(3, 27, 0)) == 23 * 3600)
+        let autumn = WidgetSnapshotStore.timelineDates(from: j(10, 25, 0, 30), calendar: cal)
+        #expect(autumn[1] == j(10, 26, 0) && autumn[1].timeIntervalSince(j(10, 25, 0)) == 25 * 3600)
+    }
+
+    @Test("the streak lives through the next day and ends at the midnight after")
+    func streakRolls() {
+        for (m, d) in evenings {
+            let s = evening(m, d)
+            let nextDay = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: j(m, d, 12)))!
+            let dayAfter = cal.date(byAdding: .day, value: 2, to: cal.startOfDay(for: j(m, d, 12)))!
+            #expect(s.resolved(at: nextDay.addingTimeInterval(22 * 3600), calendar: cal).workoutStreak == 4, "\(m)/\(d)")
+            #expect(s.resolved(at: dayAfter.addingTimeInterval(-1), calendar: cal).workoutStreak == 4, "\(m)/\(d)")
+            #expect(s.resolved(at: dayAfter, calendar: cal).workoutStreak == 0, "\(m)/\(d)")
+        }
+    }
+
+    @Test("the water afternoon is 13:00–21:00 on the clock, DST days included")
+    func waterWindow() {
+        for (m, d) in [(3, 27), (10, 25), (6, 15)] {
+            #expect(HomeScreenWidgetKind.water.relevanceDates(snapshot: full(), from: j(m, d, 9), calendar: cal)
+                    == [j(m, d, 13), j(m, d, 21)], "\(m)/\(d)")
+        }
+    }
+
+    @Test("the Watch resets at its midnight too")
+    func watch() {
+        let g = WatchGlance(kcal: 900, kcalGoal: 2000, water: 4, waterGoal: 8, updatedAt: j(10, 24, 22))
+        #expect(g.timelineDates(from: j(10, 24, 22), calendar: cal).contains(j(10, 25, 0)))
+        #expect(g.resolved(at: j(10, 25, 0, 30), calendar: cal).kcal == 0)
+        #expect(g.resolved(at: j(10, 24, 23, 59), calendar: cal).kcal == 900)
+    }
+}
+
+@Suite("Stale snapshot")
+struct StaleSnapshotTests {
+    private let on: (ProFeature) -> Bool = { _ in true }
+
+    private func stale(_ kind: HomeScreenWidgetKind, written: Date, at time: Date) -> Bool {
+        var s = full(fasting: WidgetFasting(active: .init(startedAt: written, targetMinutes: 960), nextTargetMinutes: 960))
+        s.updatedAt = written
+        let resolved = s.resolved(at: time)
+        let content = kind.content(snapshot: resolved, family: .medium, at: time, unlocked: nil,
+                                   subscriptionEnabled: false, flagOn: on)
+        return kind.isStale(content, snapshot: resolved, at: time)
+    }
+
+    @Test("today's numbers say so after 6 hours without the app")
+    func sixHours() {
+        let written = at(2026, 9, 30, 8)
+        #expect(!stale(.calories, written: written, at: at(2026, 9, 30, 13, 59)))
+        #expect(stale(.calories, written: written, at: at(2026, 9, 30, 14)))
+        #expect(stale(.water, written: written, at: at(2026, 9, 30, 20)))
+        #expect(stale(.nutrition, written: written, at: at(2026, 9, 30, 20)))
+        #expect(full().staleAt == now.addingTimeInterval(6 * 3600))
+    }
+
+    @Test("clocks and plans stay right on their own: no hint")
+    func liveKinds() {
+        let written = at(2026, 9, 30, 8)
+        for kind in [HomeScreenWidgetKind.fastTimer, .nextWorkout, .todaySchedule, .streak, .quickLog] {
+            #expect(!stale(kind, written: written, at: at(2026, 9, 30, 20)), "\(kind)")
+        }
+    }
+
+    @Test("the Watch uses the same 6 hours and gets an entry when it turns")
+    func watch() {
+        let g = WatchGlance(kcal: 900, kcalGoal: 2000, updatedAt: at(2026, 9, 30, 8))
+        #expect(!g.isStale(at: at(2026, 9, 30, 13)) && g.isStale(at: at(2026, 9, 30, 14)))
+        #expect(g.timelineDates(from: at(2026, 9, 30, 9), calendar: .wellnessGregorian).contains(at(2026, 9, 30, 14)))
+    }
+}

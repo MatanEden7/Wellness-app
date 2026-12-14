@@ -2053,6 +2053,22 @@
           }
         }
       }
+    },
+    "Open the app to update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the app to update"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתחו את האפליקציה לעדכון"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

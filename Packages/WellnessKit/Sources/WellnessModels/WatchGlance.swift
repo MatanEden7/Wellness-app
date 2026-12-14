@@ -29,6 +29,11 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         self.updatedAt = updatedAt
     }
 
+    /// The same 6 hours as the iPhone widgets (`WidgetSnapshot.staleAfter`).
+    public static let staleAfter: TimeInterval = 6 * 3600
+
+    public func isStale(at now: Date) -> Bool { now.timeIntervalSince(updatedAt) >= Self.staleAfter }
+
     public var kcalProgress: Double { kcalGoal > 0 ? min(Double(kcal) / Double(kcalGoal), 1) : 0 }
 
     public var waterProgress: Double? {
@@ -60,6 +65,8 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         if let midnight = calendar.nextDate(after: now, matching: DateComponents(hour: 0, minute: 0),
                                             matchingPolicy: .nextTime) { dates.append(midnight) }
         if let at = nextWorkoutAt, at > now { dates.append(at) }
+        let stale = updatedAt.addingTimeInterval(Self.staleAfter)
+        if stale > now { dates.append(stale) }
         return Array(Set(dates)).sorted()
     }
 
