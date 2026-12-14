@@ -361,6 +361,9 @@ original card list, pixel for pixel (`HomeOriginalMatchTests`).
     `FavoriteMealEntity`, control). Snapshot `favoriteMeals` from
     `WidgetSnapshotBuilder.favoriteMeals`; taps = `WidgetAction.logMeal` (optimistic totals in
     `WidgetActionQueue.apply`); logged by `WidgetActionInbox` via `mealFromTemplate`.
+  - *Gallery*: `WidgetGallery` (WellnessServices) — every widget kind and its sizes at the
+    build's flags; every widget's `supportedFamilies` reads it (`galleryFamilies`), a test
+    pins the flags-off set (pre-F6) and scans `Widgets/` for widgets that skip it.
   - *StandBy*: `Widgets/StandByWidgets.swift` — `StandByReadingView` (small Home widgets
     without their background) and the "Today at a glance" widget (`StandBySummary`).
   - *Template links*: `MealTemplateLinks` (WellnessServices, App Group) — meal id →

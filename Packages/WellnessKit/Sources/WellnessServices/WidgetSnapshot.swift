@@ -338,3 +338,59 @@ public enum WidgetSnapshotStore: Sendable {
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
     }
 }
+
+// MARK: - Decoding older / damaged snapshots
+
+extension WidgetSnapshot {
+    /// Every field read on its own: a field missing (a snapshot written by an older app,
+    /// read by the updated extension before the app runs) or unreadable takes its
+    /// default instead of losing the whole snapshot. A missing `updatedAt` reads as long
+    /// ago, so the widgets mark the numbers stale.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        todayKcal = (try? c.decodeIfPresent(Double.self, forKey: .todayKcal)) ?? 0
+        kcalGoal = (try? c.decodeIfPresent(Double.self, forKey: .kcalGoal)) ?? 0
+        todayProtein = (try? c.decodeIfPresent(Double.self, forKey: .todayProtein)) ?? 0
+        proteinGoal = (try? c.decodeIfPresent(Double.self, forKey: .proteinGoal)) ?? 0
+        todayCarbs = (try? c.decodeIfPresent(Double.self, forKey: .todayCarbs)) ?? 0
+        todayFat = (try? c.decodeIfPresent(Double.self, forKey: .todayFat)) ?? 0
+        workoutStreak = (try? c.decodeIfPresent(Int.self, forKey: .workoutStreak)) ?? 0
+        lastWorkoutDate = (try? c.decodeIfPresent(Date.self, forKey: .lastWorkoutDate)) ?? nil
+        nextEvents = (try? c.decodeIfPresent([WidgetEvent].self, forKey: .nextEvents)) ?? []
+        weekAdherence = (try? c.decodeIfPresent([WidgetDayStatus].self, forKey: .weekAdherence)) ?? []
+        updatedAt = (try? c.decodeIfPresent(Date.self, forKey: .updatedAt)) ?? .distantPast
+        waterGlasses = (try? c.decodeIfPresent(Int.self, forKey: .waterGlasses)) ?? nil
+        waterGoal = (try? c.decodeIfPresent(Int.self, forKey: .waterGoal)) ?? nil
+        hiddenAreas = (try? c.decodeIfPresent([String].self, forKey: .hiddenAreas)) ?? nil
+        steps = (try? c.decodeIfPresent(Int.self, forKey: .steps)) ?? nil
+        lastNightMinutes = (try? c.decodeIfPresent(Int.self, forKey: .lastNightMinutes)) ?? nil
+        lastNightEndedAt = (try? c.decodeIfPresent(Date.self, forKey: .lastNightEndedAt)) ?? nil
+        sleepGoalHours = (try? c.decodeIfPresent(Double.self, forKey: .sleepGoalHours)) ?? nil
+        weightKg = (try? c.decodeIfPresent(Double.self, forKey: .weightKg)) ?? nil
+        weightRecordedAt = (try? c.decodeIfPresent(Date.self, forKey: .weightRecordedAt)) ?? nil
+        weightTrend = (try? c.decodeIfPresent([WidgetWeightPoint].self, forKey: .weightTrend)) ?? nil
+        nextWorkouts = (try? c.decodeIfPresent([WidgetEvent].self, forKey: .nextWorkouts)) ?? nil
+        todayWorkoutsDone = (try? c.decodeIfPresent(Int.self, forKey: .todayWorkoutsDone)) ?? nil
+        todayWorkoutsPlanned = (try? c.decodeIfPresent(Int.self, forKey: .todayWorkoutsPlanned)) ?? nil
+        fasting = (try? c.decodeIfPresent(WidgetFasting.self, forKey: .fasting)) ?? nil
+        healthConnected = (try? c.decodeIfPresent(Bool.self, forKey: .healthConnected)) ?? nil
+        activeEnergyKcal = (try? c.decodeIfPresent(Double.self, forKey: .activeEnergyKcal)) ?? nil
+        heartRate = (try? c.decodeIfPresent(Double.self, forKey: .heartRate)) ?? nil
+        todayEventsDone = (try? c.decodeIfPresent(Int.self, forKey: .todayEventsDone)) ?? nil
+        todayEventsTotal = (try? c.decodeIfPresent(Int.self, forKey: .todayEventsTotal)) ?? nil
+        insight = (try? c.decodeIfPresent(String.self, forKey: .insight)) ?? nil
+        favoriteMeals = (try? c.decodeIfPresent([WidgetFavoriteMeal].self, forKey: .favoriteMeals)) ?? nil
+    }
+}
+
+extension WidgetFavoriteMeal {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        kcal = (try? c.decodeIfPresent(Double.self, forKey: .kcal)) ?? 0
+        protein = (try? c.decodeIfPresent(Double.self, forKey: .protein)) ?? 0
+        carbs = (try? c.decodeIfPresent(Double.self, forKey: .carbs)) ?? 0
+        fat = (try? c.decodeIfPresent(Double.self, forKey: .fat)) ?? 0
+    }
+}

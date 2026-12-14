@@ -104,7 +104,7 @@ struct TodayStandByWidget: Widget {
         }
         .configurationDisplayName("Today at a glance")
         .description("Calories, water, your fast and the next workout — made for StandBy.")
-        .supportedFamilies(allFamilies || HomeScreenWidgetGate.enabled() ? [.systemSmall, .systemMedium] : [])
+        .supportedFamilies(allFamilies ? [.systemSmall, .systemMedium] : galleryFamilies(Self.kind))
     }
 }
 

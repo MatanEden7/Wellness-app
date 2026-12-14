@@ -21,7 +21,8 @@ import WellnessServices
 
 private let customHomeFamilies: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge]
 
-/// Families a Custom Home widget offers now: none while the feature is off or locked.
+/// Parked: the families now come from `WidgetGallery` (`galleryFamilies`). Families a
+/// Custom Home widget offers now: none while the feature is off or locked.
 private func customHomeSupportedFamilies(_ families: [WidgetFamily]) -> [WidgetFamily] {
     WidgetFeatureGate.customHome() ? families : []
 }
@@ -65,7 +66,7 @@ struct TodayCustomProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: TodayNumbersIntent, in context: Context) async -> Timeline<TodayCustomEntry> {
         let entries = WidgetSnapshotStore.timelineDates().map { entry(at: $0, configuration) }
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
+        let next = Date.now.addingTimeInterval(15 * 60)
         return Timeline(entries: entries, policy: .after(next))
     }
 
@@ -87,7 +88,7 @@ struct TodayCustomWidget: Widget {
         }
         .configurationDisplayName("Today, your way")
         .description("Today's nutrition — you choose the numbers.")
-        .supportedFamilies(customHomeSupportedFamilies([.systemSmall, .systemMedium]))
+        .supportedFamilies(galleryFamilies(kind))
     }
 }
 
@@ -153,7 +154,7 @@ struct MyStatsProvider: AppIntentTimelineProvider {
 
     func timeline(for configuration: MyStatsIntent, in context: Context) async -> Timeline<MyStatsEntry> {
         let entries = WidgetSnapshotStore.timelineDates().map { entry(at: $0, configuration) }
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
+        let next = Date.now.addingTimeInterval(15 * 60)
         return Timeline(entries: entries, policy: .after(next))
     }
 
@@ -177,7 +178,7 @@ struct MyStatsWidget: Widget {
         }
         .configurationDisplayName("My stats")
         .description("Up to 4 stats you choose.")
-        .supportedFamilies(customHomeSupportedFamilies(customHomeFamilies))
+        .supportedFamilies(galleryFamilies(kind))
     }
 }
 

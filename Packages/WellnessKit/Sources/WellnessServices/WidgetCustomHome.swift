@@ -155,16 +155,22 @@ public struct WidgetActionQueue {
     /// nil = the app group; tests pass their own suite.
     public init(defaults: UserDefaults? = nil) { self.defaults = defaults }
 
-    /// Every pending tap, oldest first.
+    /// Every pending tap, oldest first. An entry that can't be read (damaged, or a kind
+    /// this build doesn't know) is dropped here: it could never be written, and would
+    /// otherwise sit in the App Group for good.
     public func pending() -> [WidgetAction] {
         guard let d = WidgetSnapshotStore.shared(defaults) else { return [] }
         let decoder = JSONDecoder()
         var actions = legacy(d, decoder)
+        var unreadable: [String] = []
         for (key, value) in d.dictionaryRepresentation() where key.hasPrefix(Self.keyPrefix) {
             if let data = value as? Data, let action = try? decoder.decode(WidgetAction.self, from: data) {
                 actions.append(action)
+            } else {
+                unreadable.append(key)
             }
         }
+        for key in unreadable { d.removeObject(forKey: key) }
         return actions.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
     }
 

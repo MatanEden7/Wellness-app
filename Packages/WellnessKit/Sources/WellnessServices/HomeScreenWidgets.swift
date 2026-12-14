@@ -429,3 +429,78 @@ public struct StandBySummary: Equatable, Sendable {
             : nil
     }
 }
+
+// MARK: - The widget gallery
+
+/// Every widget the extension holds, by kind, and the sizes it offers in the iOS gallery
+/// (none = not in the gallery). Each widget's `supportedFamilies` reads this, so one test
+/// pins what a build exposes: with every flag at its default, only the widgets that
+/// shipped before F6 (`preF6`). Live Activities and controls aren't gallery widgets.
+public enum WidgetGallery {
+    /// The widgets of the first release (before Custom Home, F6), with their sizes.
+    public static let preF6: [String: [HomeWidgetFamily]] = [
+        "TodayWidget": [.small, .medium],
+        "NextUpWidget": [.medium],
+        "WeekWidget": [.large],
+        "StreakWidget": [.small],
+        "LockScreenCalorie": [.circular],
+        "LockScreenNextEvent": [.rectangular],
+        "LockScreenStreak": [.inline],
+    ]
+    /// Custom Home Pro (H5) widgets.
+    public static let customHomeKinds: [String: [HomeWidgetFamily]] = [
+        "TodayCustomWidget": [.small, .medium],
+        "MyStatsWidget": [.small, .medium, .large],
+    ]
+    /// Free widgets that come with the Home editor.
+    public static let homeEditorKinds: [String: [HomeWidgetFamily]] = [
+        "Home.favoriteMeals": [.medium, .large],
+        "Home.todayStandBy": [.small, .medium],
+    ]
+    /// Pre-F6 Lock Screen widgets that a Home kind replaces once the editor is on.
+    static let replacedByHomeKinds: Set<String> = ["LockScreenCalorie", "LockScreenStreak"]
+
+    /// Every widget kind in the extension.
+    public static var allKinds: Set<String> {
+        Set(preF6.keys).union(customHomeKinds.keys).union(homeEditorKinds.keys)
+            .union(HomeScreenWidgetKind.allCases.map(\.widgetKind))
+    }
+
+    /// The sizes `kind` offers. `customHome`: the Custom Home Pro widgets are available
+    /// (`WidgetFeatureGate.customHome`); `unlocked` etc. as in `HomeScreenWidgetGate`.
+    public static func families(
+        _ kind: String, homeEditor: Bool = HomeScreenWidgetGate.enabled(), customHome: Bool,
+        unlocked: Set<String>?, subscriptionEnabled: Bool = ReleaseScope.proSubscription,
+        flagOn: (ProFeature) -> Bool = { $0.isFlagOn }
+    ) -> [HomeWidgetFamily] {
+        if let home = HomeScreenWidgetKind.allCases.first(where: { $0.widgetKind == kind }) {
+            return HomeScreenWidgetGate.families(home, enabled: homeEditor, unlocked: unlocked,
+                                                 subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
+        }
+        if let sizes = preF6[kind] { return homeEditor && replacedByHomeKinds.contains(kind) ? [] : sizes }
+        if let sizes = customHomeKinds[kind] { return customHome ? sizes : [] }
+        if let sizes = homeEditorKinds[kind] { return homeEditor ? sizes : [] }
+        return []
+    }
+
+    /// With the build's flags and the Pro state the app shared (the extension's call).
+    public static func families(_ kind: String, defaults: UserDefaults? = nil) -> [HomeWidgetFamily] {
+        let unlocked = WidgetProState.load(defaults: defaults)
+        return families(kind, customHome: WidgetFeatureGate.customHome(unlocked: unlocked), unlocked: unlocked)
+    }
+
+    /// What the gallery offers: kind → sizes, widgets with no size left out.
+    public static func offered(
+        homeEditor: Bool, customHome: Bool, unlocked: Set<String>?,
+        subscriptionEnabled: Bool = ReleaseScope.proSubscription,
+        flagOn: (ProFeature) -> Bool = { $0.isFlagOn }
+    ) -> [String: [HomeWidgetFamily]] {
+        var result: [String: [HomeWidgetFamily]] = [:]
+        for kind in allKinds {
+            let sizes = families(kind, homeEditor: homeEditor, customHome: customHome, unlocked: unlocked,
+                                 subscriptionEnabled: subscriptionEnabled, flagOn: flagOn)
+            if !sizes.isEmpty { result[kind] = sizes }
+        }
+        return result
+    }
+}

@@ -14,7 +14,7 @@ struct TodayProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
         // One entry now and one at midnight, so "today" rolls to zero on time.
         let entries = WidgetSnapshotStore.timelineDates().map(TodayEntry.at)
-        let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
+        let nextUpdate = Date.now.addingTimeInterval(15 * 60)
         completion(Timeline(entries: entries, policy: .after(nextUpdate)))
     }
 }
@@ -43,7 +43,7 @@ struct TodayWidget: Widget {
         }
         .configurationDisplayName("Today")
         .description("Today's nutrition at a glance.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies(galleryFamilies(kind))
     }
 }
 
