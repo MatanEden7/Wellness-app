@@ -248,10 +248,11 @@ public extension HomeScreenWidgetKind {
             guard let start = snapshot.nextWorkouts?.first(where: { $0.scheduledAt > now })?.scheduledAt else { return [] }
             return [start.addingTimeInterval(-Self.workoutLead)].filter { $0 > now }
         case .water:
-            let day = calendar.startOfDay(for: now)
-            return [calendar.date(byAdding: .hour, value: Self.waterAfternoon.lowerBound, to: day),
-                    calendar.date(byAdding: .hour, value: Self.waterAfternoon.upperBound, to: day)]
-                .compactMap { $0 }.filter { $0 > now }
+            // Wall-clock hours (not "midnight + n hours"), so a DST day's 23 or 25 hours
+            // don't shift the window.
+            return [Self.waterAfternoon.lowerBound, Self.waterAfternoon.upperBound]
+                .compactMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: now) }
+                .filter { $0 > now }
         default:
             return []
         }
@@ -353,6 +354,43 @@ public extension HomeScreenWidgetKind {
             return WidgetSpeech.value(
                 hours ? value / 60 : value, goal: reading.progress == nil ? nil : reading.goal.map { hours ? $0 / 60 : $0 },
                 unit: speechUnit, decimals: hours ? 1 : reading.unit.decimals, locale: locale)
+        }
+    }
+}
+
+// MARK: - Staleness
+
+public extension WidgetSnapshot {
+    /// After this long without the app writing, today's numbers may be behind (Health,
+    /// another device): widgets say so instead of passing them off as current.
+    static let staleAfter: TimeInterval = 6 * 3600
+
+    func isStale(at now: Date) -> Bool { now.timeIntervalSince(updatedAt) >= Self.staleAfter }
+
+    /// When a widget showing this snapshot should start saying it is stale.
+    var staleAt: Date { updatedAt.addingTimeInterval(Self.staleAfter) }
+}
+
+public extension HomeScreenWidgetKind {
+    /// Kinds whose number is "today so far" and can fall behind while the app is closed.
+    /// Clocks and plans (fast, next workout, schedule) stay right on their own.
+    var showsStaleness: Bool {
+        switch self {
+        case .calories, .protein, .carbs, .fat, .water, .nutrition, .steps, .activeEnergy, .heartRate,
+             .todayWorkouts:
+            true
+        default:
+            false
+        }
+    }
+
+    /// True when the placed widget should add the "open the app to update" line.
+    func isStale(_ content: HomeScreenWidgetContent, snapshot: WidgetSnapshot?, at now: Date) -> Bool {
+        guard showsStaleness, let snapshot, snapshot.isStale(at: now) else { return false }
+        switch content {
+        case .reading(let r): return r.empty == nil
+        case .nutrition(let n): return n.empty == nil
+        default: return false
         }
     }
 }

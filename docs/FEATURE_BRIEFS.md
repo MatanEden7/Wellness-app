@@ -623,6 +623,11 @@ preview shows that kind. Rules as built:
   an asleep Watch with a complication on its face is woken within the daily budget
   (≤ every 30 min, 5 kept for fast start/stop). There is no HealthKit background
   delivery in the app, so Health changes reach the Watch with the next refresh/launch.
+- Midnight and DST: widget days are calendar days (`LocalDate`), tested across Israel's
+  2026 DST changes; the water window uses wall-clock hours.
+- Stale data: 6 hours without the app writing → today's-number widgets (and Watch
+  calories / water) add "פתחו את האפליקציה לעדכון"; clocks and plans don't.
+- Hebrew widget copy to proofread: `docs/WIDGET_COPY_PROOFREAD.md` — **me**.
 - VoiceOver: Lock Screen forms, Live Activities and Watch complications read one
   phrase — "1,200 מתוך 2,670 קלוריות", "צום מ־08:00, היעד ב־00:00" (`WidgetSpeech`).
   Home Screen widgets use the shared view's own summary (custom-home).

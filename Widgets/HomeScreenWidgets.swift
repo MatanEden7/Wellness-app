@@ -81,6 +81,8 @@ struct HomeKindEntry: TimelineEntry {
     var relevance: TimelineEntryRelevance? = nil
     /// The edit menu was set without Pro Custom Home: the widget says so in one line.
     var settingsNeedPro = false
+    /// The app hasn't written for 6 hours: "open the app to update" under today's numbers.
+    var stale = false
 
     static func at(_ date: Date, kind: HomeScreenWidgetKind, family: HomeWidgetFamily,
                    options: HomeWidgetOptions = .standard) -> HomeKindEntry {
@@ -99,7 +101,8 @@ struct HomeKindEntry: TimelineEntry {
             return HomeKindEntry(
                 date: date, kind: kind, content: content,
                 relevance: relevance.map { TimelineEntryRelevance(score: $0.score, duration: $0.duration) },
-                settingsNeedPro: needsPro)
+                settingsNeedPro: needsPro,
+                stale: kind.isStale(content, snapshot: snapshot, at: date))
         }
     }
 
@@ -118,6 +121,8 @@ struct HomeKindEntry: TimelineEntry {
             // Smart Stack: an entry where the relevance changes (an hour before a workout,
             // the water afternoon).
             dates += kind.relevanceDates(snapshot: snapshot, from: now)
+            // The moment the numbers turn stale gets its own entry.
+            if kind.showsStaleness, snapshot.staleAt > now { dates.append(snapshot.staleAt) }
         }
         let entries = timeline(at: Set(dates).sorted(), kind: kind, family: family, options: options)
         return Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60)))
@@ -379,6 +384,7 @@ struct HomeKindSystemView: View {
                 HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big,
                                accessoryInCorner: inCorner) {
                     accessory(reading)
+                    if entry.stale { StaleHint() }
                     if entry.settingsNeedPro {
                         Label("Settings need Pro", systemImage: "lock.fill")
                             .font(.caption2)
@@ -388,7 +394,10 @@ struct HomeKindSystemView: View {
                     }
                 }
             case .nutrition(let nutrition):
-                HomeNutritionWidgetView(reading: nutrition, big: big)
+                VStack(alignment: .leading, spacing: 2) {
+                    HomeNutritionWidgetView(reading: nutrition, big: big)
+                    if entry.stale { StaleHint() }
+                }
             case .quickLog(let log):
                 HomeWidgetView(kind: .quickLog, reading: HomeWidgetReading(), width: width, big: big) {
                     QuickLogButtons(log: log, family: family)
@@ -646,6 +655,17 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
 /// reading, with the WidgetKit-only touches: accent in tinted mode, hidden values on a
 /// locked phone when the user asks iOS to. A running fast stays live (`.timer`), and a
 /// placed widget's own states (off, Pro, no data yet) are drawn here.
+/// The subtle line under numbers the app hasn't refreshed for 6 hours.
+struct StaleHint: View {
+    var body: some View {
+        Label("Open the app to update", systemImage: "arrow.clockwise")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+}
+
 /// VoiceOver on the Lock Screen reads one phrase — "1,200 מתוך 2,670 קלוריות", the next
 /// workout and its time, a fast's start and goal (`HomeScreenWidgetKind.spokenLabel`).
 /// Readings with nothing to phrase keep the shared view's own label.
