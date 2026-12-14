@@ -262,28 +262,60 @@ struct HomeUndoToast: View {
 }
 
 /// A widget's settings (Pro, `ProFeatures.customHome`).
-struct HomeWidgetSettingsSheet: View {
+/// A widget's own settings (Pro): live preview on top, each switch with a plain line
+/// saying what it does, and "back to default". Changes apply as they're made.
+struct HomeWidgetSettingsSheet<Preview: View>: View {
     @Environment(\.dismiss) private var dismiss
     let kind: HomeCardKind
     @State var options: HomeWidgetOptions
     let onChange: (HomeWidgetOptions) -> Void
+    /// The widget as it will look with these settings.
+    @ViewBuilder let preview: (HomeWidgetOptions) -> Preview
+
+    private func set(_ new: HomeWidgetOptions) {
+        withAnimation(.easeInOut(duration: 0.2)) { options = new }
+        onChange(new)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    preview(options)
+                        .allowsHitTesting(false)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .accessibilityIdentifier("home.settings.preview")
+                } header: {
+                    Text("homeWidgetPreview", bundle: .module)
+                }
                 if kind.supportsRemaining {
-                    Toggle(isOn: Binding(get: { options.showsRemaining },
-                                         set: { options.showsRemaining = $0; onChange(options) })) {
-                        Text("homeWidgetShowsRemaining", bundle: .module)
+                    Section {
+                        Toggle(isOn: Binding(get: { options.showsRemaining },
+                                             set: { var o = options; o.showsRemaining = $0; set(o) })) {
+                            Text("homeWidgetShowsRemaining", bundle: .module)
+                        }
+                        .accessibilityIdentifier("home.settings.remaining")
+                    } footer: {
+                        Text("homeWidgetShowsRemainingFooter", bundle: .module)
                     }
-                    .accessibilityIdentifier("home.settings.remaining")
                 }
                 if kind.supportsTrend {
-                    Toggle(isOn: Binding(get: { !options.hidesTrend },
-                                         set: { options.hidesTrend = !$0; onChange(options) })) {
-                        Text("homeWidgetShowsTrend", bundle: .module)
+                    Section {
+                        Toggle(isOn: Binding(get: { !options.hidesTrend },
+                                             set: { var o = options; o.hidesTrend = !$0; set(o) })) {
+                            Text("homeWidgetShowsTrend", bundle: .module)
+                        }
+                        .accessibilityIdentifier("home.settings.trend")
+                    } footer: {
+                        Text("homeWidgetShowsTrendFooter", bundle: .module)
                     }
-                    .accessibilityIdentifier("home.settings.trend")
+                }
+                Section {
+                    Button(String(localized: "homeWidgetResetSettings", bundle: .module)) { set(.standard) }
+                        .disabled(options == .standard)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("home.settings.reset")
                 }
             }
             .navigationTitle(Text(HomeCardCopy.title(kind)))
@@ -296,7 +328,7 @@ struct HomeWidgetSettingsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }
 

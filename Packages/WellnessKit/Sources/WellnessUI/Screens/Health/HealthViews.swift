@@ -1,4 +1,5 @@
 import SwiftUI
+import WellnessWidgetsUI
 import WellnessModels
 import WellnessStores
 import WellnessServices
@@ -89,6 +90,8 @@ struct HealthActivityCard: View {
             }
             .frame(maxWidth: .infinity)
             .padding()
+            .themeSurfaceText(theme.surfaceHex)
+
             .background(theme.surface)
             .clipShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -141,6 +144,8 @@ struct HealthConnectCard: View {
             }
             .padding()
             .frame(maxWidth: .infinity)
+            .themeSurfaceText(theme.surfaceHex)
+
             .background(theme.surface(or: .regularMaterial), in: RoundedRectangle(cornerRadius: 16))
         }
     }

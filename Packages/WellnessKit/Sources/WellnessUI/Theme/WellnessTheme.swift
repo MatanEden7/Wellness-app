@@ -1,5 +1,6 @@
 import SwiftUI
 import WellnessModels
+import WellnessWidgetsUI
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -21,6 +22,13 @@ struct WellnessTheme {
     /// Card background; `fallback` is what that particular card used before theming.
     func surface<S: ShapeStyle>(or fallback: S) -> AnyShapeStyle {
         color(.surface).map { AnyShapeStyle($0) } ?? AnyShapeStyle(fallback)
+    }
+
+    /// The theme's own surface as hex, light and dark; nil = the system's (Classic).
+    /// Cards and widgets on it pick their text colours from it (`themeSurfaceText`).
+    var surfaceHex: ThemeSurfaceHex? {
+        let light = palette.light[.surface], dark = palette.dark[.surface]
+        return light == nil && dark == nil ? nil : ThemeSurfaceHex(light: light, dark: dark)
     }
 
     var nutrition: Color { color(.nutrition) ?? .orange }

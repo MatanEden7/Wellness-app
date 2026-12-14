@@ -570,6 +570,7 @@ struct HomeWidgetContainer: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .themeSurfaceText(palette.surfaceHex)
             .padding(HomeWidgetMetrics.padding(width))
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background(palette.background,

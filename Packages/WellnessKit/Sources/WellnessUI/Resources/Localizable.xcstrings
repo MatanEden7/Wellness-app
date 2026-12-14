@@ -29764,414 +29764,6 @@
         }
       }
     },
-    "homeCardQuickStats": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessions, sleep and weight"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אימונים, שינה ומשקל"
-          }
-        }
-      }
-    },
-    "homeCardInsights": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Insights"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "תובנות"
-          }
-        }
-      }
-    },
-    "homeCardWorkouts": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workouts"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אימונים"
-          }
-        }
-      }
-    },
-    "homeCardSleepAverage": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sleep hours"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שעות שינה"
-          }
-        }
-      }
-    },
-    "homeCardWeight": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body weight"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "משקל גוף"
-          }
-        }
-      }
-    },
-    "homeCardMacroRings": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Macro rings"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "טבעות מאקרו"
-          }
-        }
-      }
-    },
-    "homeCardNextWorkout": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next workout"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "האימון הבא"
-          }
-        }
-      }
-    },
-    "homeCardStreak": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workout streak"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רצף אימונים"
-          }
-        }
-      }
-    },
-    "homeCardLastNight": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last night"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הלילה האחרון"
-          }
-        }
-      }
-    },
-    "homeCardWeightTrend": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weight trend"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מגמת משקל"
-          }
-        }
-      }
-    },
-    "homeCardQuickLog": {
-      "comment": "Custom Home (F6): card title in the gallery and on Home.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quick log"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רישום מהיר"
-          }
-        }
-      }
-    },
-    "homeSizeSmall": {
-      "comment": "Custom Home (F6, Pro): card size.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Small"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קטן"
-          }
-        }
-      }
-    },
-    "homeSizeMedium": {
-      "comment": "Custom Home (F6, Pro): card size.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Medium"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בינוני"
-          }
-        }
-      }
-    },
-    "homeSizeLarge": {
-      "comment": "Custom Home (F6, Pro): card size.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Large"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "גדול"
-          }
-        }
-      }
-    },
-    "homeValueOfTarget %lld %lld": {
-      "comment": "Macro rings card: eaten / target.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld מתוך %2$lld"
-          }
-        }
-      }
-    },
-    "homeNoWorkoutPlanned": {
-      "comment": "Next workout card: nothing in the calendar.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No workout planned this week"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אין אימון מתוכנן השבוע"
-          }
-        }
-      }
-    },
-    "homeStreakDays %lld": {
-      "comment": "Streak card: the number of days in a row with a workout.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days"
-                }
-              }
-            }
-          }
-        },
-        "he": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "יום אחד"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "יומיים"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld ימים"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "homeSleepOfGoal %@": {
-      "comment": "Last night card: under the hours slept; the argument is the goal in hours.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hours (goal %@)"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "שעות (יעד %@)"
-          }
-        }
-      }
-    },
-    "homeWeightChange %@": {
-      "comment": "Weight trend card: change over the last 30 days.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kg in 30 days"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ק\"ג ב־30 יום"
-          }
-        }
-      }
-    },
-    "homeNoWeighIns": {
-      "comment": "Weight trend card: not enough weigh-ins.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log your weight twice to see the trend"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רשמו משקל פעמיים כדי לראות מגמה"
-          }
-        }
-      }
-    },
-    "homeStepsToday": {
-      "comment": "Steps card: under the number.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "steps today"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "צעדים היום"
-          }
-        }
-      }
-    },
     "homeLogMeal": {
       "comment": "Quick log card button.",
       "extractionState": "manual",
@@ -30442,24 +30034,6 @@
         }
       }
     },
-    "homeAddCard": {
-      "comment": "Home edit mode and floating + button.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add card"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוספת כרטיס"
-          }
-        }
-      }
-    },
     "homeDone": {
       "comment": "Home edit mode: leave edit mode.",
       "extractionState": "manual",
@@ -30503,13 +30077,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Card sizes and more pages"
+            "value": "More pages and widget settings"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "גדלי כרטיסים ועמודים נוספים"
+            "value": "עמודים נוספים והגדרות ווידג׳טים"
           }
         }
       }
@@ -30654,24 +30228,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "בנו לכם בית משלכם: גדלי כרטיסים ועד 3 עמודים"
-          }
-        }
-      }
-    },
-    "homeStreakInARow": {
-      "comment": "Streak card: under the number of days.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in a row with a workout"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ברצף עם אימון"
           }
         }
       }
@@ -31068,6 +30624,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "חיפוש ווידג׳טים"
+          }
+        }
+      }
+    },
+    "homeWidgetPreview": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תצוגה מקדימה"
+          }
+        }
+      }
+    },
+    "homeWidgetShowsRemainingFooter": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instead of how much you've had, the widget shows how much is left until your goal."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במקום כמה כבר צרכתם, הווידג׳ט יראה כמה נשאר עד היעד."
+          }
+        }
+      }
+    },
+    "homeWidgetShowsTrendFooter": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small line under the number showing how it has changed over the last few days."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קו קטן מתחת למספר שמראה איך הוא השתנה בימים האחרונים."
+          }
+        }
+      }
+    },
+    "homeWidgetResetSettings": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to default"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרה לברירת המחדל"
           }
         }
       }

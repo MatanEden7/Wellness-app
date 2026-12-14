@@ -108,6 +108,31 @@ public enum ThemeReadability {
         case accentOnBackground(Double)
     }
 
+    /// Text colours for a card or widget drawn on `surface` (a theme's own surface,
+    /// which can be any colour the user picks): black or white, whichever reads better,
+    /// and a softer second colour — the first blended toward the surface no further
+    /// than keeps it at `minimumTextContrast`. Both reach 4.5:1 on every surface (the
+    /// better of black and white always reaches it).
+    public static func text(onSurface surface: String) -> (primary: String, secondary: String)? {
+        guard let bg = ThemeHex.rgb(surface), let surfaceHex = ThemeHex.normalized(surface) else { return nil }
+        let black = ThemeHex.contrast("000000", surfaceHex) ?? 0
+        let white = ThemeHex.contrast("FFFFFF", surfaceHex) ?? 0
+        let primary = black >= white ? "000000" : "FFFFFF"
+        let p: Double = primary == "FFFFFF" ? 1 : 0
+        // From 60% (the system's second level) up, until it reads at 4.5:1.
+        var secondary = primary
+        for step in stride(from: 0.6, through: 1.0, by: 0.02) {
+            let hex = ThemeHex.hex(r: step * p + (1 - step) * bg.r,
+                                   g: step * p + (1 - step) * bg.g,
+                                   b: step * p + (1 - step) * bg.b)
+            if let c = ThemeHex.contrast(hex, surfaceHex), c >= minimumTextContrast {
+                secondary = hex
+                break
+            }
+        }
+        return (primary, secondary)
+    }
+
     public static func issues(in colors: ThemeColors, dark: Bool) -> [Issue] {
         let label = dark ? "FFFFFF" : "000000"
         var found: [Issue] = []

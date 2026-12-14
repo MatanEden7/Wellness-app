@@ -1,4 +1,5 @@
 import SwiftUI
+import WellnessWidgetsUI
 import WellnessDomain
 import WellnessModels
 import WellnessServices
@@ -156,6 +157,8 @@ struct FastingCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity)
+        .themeSurfaceText(theme.surfaceHex)
+
         .background(theme.surface(or: .regularMaterial), in: RoundedRectangle(cornerRadius: 16))
         .accessibilityIdentifier("dashboard.fasting")
     }

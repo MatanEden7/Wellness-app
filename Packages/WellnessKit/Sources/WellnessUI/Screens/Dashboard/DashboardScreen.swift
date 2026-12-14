@@ -228,9 +228,13 @@ public struct DashboardScreen: View {
             .environment(\.homeWidgetPalette, widgetPalette)
         }
         .sheet(item: Binding(get: { settingsKind.map(HomeSettingsTarget.init) }, set: { settingsKind = $0?.kind })) { target in
-            HomeWidgetSettingsSheet(kind: target.kind, options: layout.card(target.kind)?.options ?? .standard) { options in
-                change(layout.settingOptions(target.kind, options))
-            }
+            HomeWidgetSettingsSheet(kind: target.kind, options: layout.card(target.kind)?.options ?? .standard,
+                                    onChange: { options in change(layout.settingOptions(target.kind, options)) },
+                                    preview: { options in
+                                        widgetBody(ResolvedHomeCard(kind: target.kind, options: options),
+                                                   width: .full, interactive: false)
+                                    })
+            .environment(\.homeWidgetPalette, widgetPalette)
         }
         .confirmationDialog(Text("homeResetTitle", bundle: .module), isPresented: $confirmsReset, titleVisibility: .visible) {
             Button(String(localized: "homeResetConfirm", bundle: .module), role: .destructive) {
@@ -278,7 +282,7 @@ public struct DashboardScreen: View {
         HomeWidgetPalette(background: theme.surface, accents: [
             .calories: .green, .protein: theme.protein, .carbs: theme.carbs, .fat: theme.fat,
             .workouts: theme.workout, .sleep: theme.sleep, .weight: theme.weight, .general: theme.accent,
-        ])
+        ], surfaceHex: theme.surfaceHex)
     }
 
     // MARK: Pages
@@ -753,7 +757,7 @@ public struct DashboardScreen: View {
         classicContent(card)
         if card.big, card.kind == .nutrition, let profile = profileStore.profile {
             MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
-                           targets: rangeTargets(profile: profile), size: .medium)
+                           targets: rangeTargets(profile: profile))
         }
     }
 
@@ -790,7 +794,7 @@ public struct DashboardScreen: View {
         case .macroRings:
             if let profile = profileStore.profile {
                 MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
-                               targets: rangeTargets(profile: profile), size: .medium)
+                               targets: rangeTargets(profile: profile))
             }
         case .workoutsStat:
             workoutsStat
@@ -1062,6 +1066,8 @@ public struct DashboardScreen: View {
             )
         }
         .padding()
+        .themeSurfaceText(theme.surfaceHex)
+
         .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
@@ -1086,6 +1092,8 @@ public struct DashboardScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
+        .themeSurfaceText(theme.surfaceHex)
+
         .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
@@ -1170,6 +1178,8 @@ public struct DashboardScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
+        .themeSurfaceText(theme.surfaceHex)
+
         .background(theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }

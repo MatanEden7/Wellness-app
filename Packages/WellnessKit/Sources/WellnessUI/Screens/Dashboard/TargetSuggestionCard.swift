@@ -1,4 +1,5 @@
 import SwiftUI
+import WellnessWidgetsUI
 import WellnessModels
 import WellnessDomain
 import WellnessServices
@@ -53,6 +54,8 @@ struct TargetSuggestionCard: View {
             }
             .padding()
             .frame(maxWidth: .infinity)
+            .themeSurfaceText(theme.surfaceHex)
+
             .background(theme.surface(or: .regularMaterial), in: RoundedRectangle(cornerRadius: 16))
         }
     }

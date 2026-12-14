@@ -21,6 +21,8 @@ extension View {
     func homeCardStyle(_ theme: WellnessTheme) -> some View {
         frame(maxWidth: .infinity)
             .padding()
+            .themeSurfaceText(theme.surfaceHex)
+
             .background(theme.surface)
             .clipShape(RoundedRectangle(cornerRadius: 12))
     }
@@ -46,7 +48,6 @@ struct MacroRingsCard: View {
     @Environment(\.wellnessTheme) private var theme
     let shown: DisplayedMacros
     let targets: EffectiveTargets
-    let size: HomeCardSize
 
     private struct Ring: Identifiable {
         let id: String
@@ -73,18 +74,14 @@ struct MacroRingsCard: View {
     var body: some View {
         VStack(spacing: 10) {
             HomeCardTitle(kind: .macroRings, color: .green)
-            if size == .small {
-                ring(rings[0], diameter: 64, showsValue: true)
-            } else {
-                HStack(spacing: 8) {
-                    ForEach(rings) { ring($0, diameter: size == .large ? 64 : 44, showsValue: size == .large) }
-                }
+            HStack(spacing: 8) {
+                ForEach(rings) { ring($0) }
             }
         }
         .homeCardStyle(theme)
     }
 
-    private func ring(_ r: Ring, diameter: CGFloat, showsValue: Bool) -> some View {
+    private func ring(_ r: Ring) -> some View {
         VStack(spacing: 4) {
             ZStack {
                 Circle().stroke(r.color.opacity(0.2), lineWidth: 6)
@@ -94,12 +91,8 @@ struct MacroRingsCard: View {
                 Text(r.progress, format: .percent.precision(.fractionLength(0)))
                     .font(.caption2.monospacedDigit())
             }
-            .frame(width: diameter, height: diameter)
+            .frame(width: 44, height: 44)
             Text(r.label).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
-            if showsValue {
-                Text("homeValueOfTarget \(r.value) \(Int(r.target.rounded()))", bundle: .module)
-                    .font(.caption2.monospacedDigit())
-            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

@@ -49,6 +49,16 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **Pro themes stay readable**: cards and Home widgets on a theme's own surface take
+  their text colours from it — black or white by luminance, and a second level blended
+  only as far as 4.5:1 allows (`ThemeReadability.text(onSurface:)`, set as the
+  primary / secondary / tertiary styles). Tested on every preset and 500 colours.
+  Classic unchanged. **Widget settings (Pro)**: live preview on top, a plain line under
+  each switch, "חזרה לברירת המחדל". **Cleanup**: the macro-rings card's never-used
+  small / large sizes and 23 strings left from format 1 removed (the migration readers
+  stay); the Pro entry now says "עמודים נוספים והגדרות ווידג׳טים" (sizes are free).
+  REPO_GUIDE: "Custom Home architecture".
+
 - **Widgets read and look right for everyone**: VoiceOver reads each Home widget as its
   title, then value, goal and unit in one phrase — "1,200 מתוך 2,670 קלוריות" — the
   same phrase as the iOS Home Screen, Lock Screen and Watch widgets (`HomeWidgetSpeech`,
