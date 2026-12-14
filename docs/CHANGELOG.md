@@ -19,6 +19,8 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- **Apple Watch complications** (not shipped yet): calories, water, fast timer and next
+  workout from the iPhone over WatchConnectivity; new Watch app and widget targets.
 - **Fasting Live Activity** (Pro): live time fasted, ring to the goal, end time and
   Stop on the Lock Screen, Dynamic Island and Watch; follows the widget, control and app.
 - **Calories & macros** Home Screen widget (medium, large), the combined nutrition card.

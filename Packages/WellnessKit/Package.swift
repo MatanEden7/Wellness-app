@@ -5,7 +5,8 @@ import PackageDescription
 let package = Package(
     name: "WellnessKit",
     defaultLocalization: "en",
-    platforms: [.iOS(.v18), .macOS(.v15)],
+    // watchOS: only WellnessModels is linked there (the Watch complications, §25).
+    platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v11)],
     products: [
         .library(name: "WellnessModels", targets: ["WellnessModels"]),
         .library(name: "WellnessDomain", targets: ["WellnessDomain"]),

@@ -322,6 +322,10 @@ screen off-screen in both languages (`Render/`).
     + pending taps via `LiveActivityPlanner.fastingSummary`). Fast taps use the Live
     Activity intents in `WellnessServices/AppIntents/FastingActivityIntents.swift`
     (run in the app's process); view in `Widgets/FastingLiveActivity.swift`.
+  - *Watch*: `WellnessWatch/` (app: receives `WatchGlance`, saves to its App Group) and
+    `WellnessWatchWidgets/` (complications). They link only `WellnessModels` (the package
+    now lists watchOS). iPhone side: `App/WatchGlanceSender.swift`, fed from the widget
+    writer's `save`; mapping `WatchGlance(snapshot:now:)` in WellnessServices.
   - *Controls*: `Widgets/WidgetControls.swift` (water, meal, fast), gated by compilation
     conditions mirrored in `WidgetControlsGate`. Smart Stack rules:
     `HomeScreenWidgetKind.relevance` / `relevanceDates`.

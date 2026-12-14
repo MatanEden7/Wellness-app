@@ -612,7 +612,14 @@ preview shows that kind. Rules as built:
   live, a ring to the goal, the goal's time, "Stop fast". Starts and ends with the fast
   from the app, the widget button, the control and its own Stop button (Live Activity
   intents run in the app, no opening needed). Rest timer: already in the workout Live
-  Activity. Watch complications need a Watch app target (none exists) — **me**.
+  Activity (exercise, set x/y, rest countdown — Lock Screen, Dynamic Island, Watch).
+- Apple Watch complications (built 2026-12-14, **not shipped yet**): calories ring, water,
+  fast timer, next workout — circular / rectangular / inline / corner. New targets
+  `WellnessWatch` (Watch app) + `WellnessWatchWidgets`, scheme `WellnessWatch`; the iPhone
+  sends `WatchGlance` over WatchConnectivity whenever the widget snapshot is written.
+  The Watch app is **not embedded** in the iPhone app yet: to ship it, add an
+  "Embed Watch Content" phase to WellnessApp, a Watch app icon, and register the bundle
+  ids / App Group on the developer account — **me**.
 - "קלוריות ומאקרו" (combined nutrition) Home Screen widget, medium and large, drawn with
   the shared `HomeNutritionWidgetView`; large adds macro goals and the week's trend.
 - Smart Stack: the fast timer rises while a fast runs, next workout an hour before it,

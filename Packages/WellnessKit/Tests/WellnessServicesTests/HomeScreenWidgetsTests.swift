@@ -611,3 +611,39 @@ struct HomeScreenNutritionTests {
         #expect(content == .hidden)
     }
 }
+
+@Suite("Watch glance")
+struct WatchGlanceTests {
+    private let cal = Calendar.wellnessGregorian
+
+    @Test("built from the widget snapshot: calories, water, fast, next workout")
+    func fromSnapshot() {
+        var s = full(fasting: WidgetFasting(active: .init(startedAt: at(2026, 9, 30, 8), targetMinutes: 960),
+                                            nextTargetMinutes: 960))
+        s.waterGlasses = 3; s.waterGoal = 8
+        let g = WatchGlance(snapshot: s, now: now)
+        #expect(g.kcal == 1200 && g.kcalGoal == 2000)
+        #expect(g.water == 3 && g.waterGoal == 8)
+        #expect(g.fastStartedAt == at(2026, 9, 30, 8) && g.fastTargetEnd == at(2026, 10, 1, 0))
+        #expect(g.nextWorkoutTitle == "Legs" && g.nextWorkoutAt == at(2026, 9, 30, 18))
+        #expect(WatchGlance.decode(g.encoded() ?? Data()) == g)
+    }
+
+    @Test("hidden areas show nothing on the Watch either")
+    func hidden() {
+        let g = WatchGlance(snapshot: full(hidden: [.meals, .workouts]), now: now)
+        #expect(g.kcal == 0 && g.kcalGoal == 0 && g.nextWorkoutTitle == nil)
+    }
+
+    @Test("a new day zeroes the counts; a started workout is no longer next; the fast runs on")
+    func resolved() {
+        let g = WatchGlance(kcal: 900, kcalGoal: 2000, water: 5, waterGoal: 8,
+                            fastStartedAt: at(2026, 9, 30, 20), fastTargetMinutes: 960,
+                            nextWorkoutTitle: "Legs", nextWorkoutAt: at(2026, 9, 30, 18), updatedAt: now)
+        let late = g.resolved(at: at(2026, 9, 30, 19), calendar: cal)
+        #expect(late.kcal == 900 && late.nextWorkoutTitle == nil)
+        let tomorrow = g.resolved(at: at(2026, 10, 1, 7), calendar: cal)
+        #expect(tomorrow.kcal == 0 && tomorrow.water == 0 && tomorrow.fastStartedAt == at(2026, 9, 30, 20))
+        #expect(g.timelineDates(from: now, calendar: cal) == [now, at(2026, 9, 30, 18), at(2026, 10, 1, 0)])
+    }
+}
