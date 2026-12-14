@@ -5,6 +5,8 @@ build/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+# Clang index cache a command-line build can drop inside the project (never source)
+WellnessApp.xcodeproj/-Xcc/
 
 # SPM
 Packages/WellnessKit/.build/
