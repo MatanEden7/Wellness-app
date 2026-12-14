@@ -182,7 +182,7 @@ struct HomeCardFacts: Equatable {
         switch kind {
         case .nutrition, .macroRings: !hasProfile
         case .health: !healthHasData && !healthConnectOffered
-        case .insights: !insightsShown
+        case .insightsCard: !insightsShown
         default: false
         }
     }

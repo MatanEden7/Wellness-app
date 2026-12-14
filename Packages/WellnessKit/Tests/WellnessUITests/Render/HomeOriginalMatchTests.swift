@@ -1,0 +1,44 @@
+#if canImport(AppKit)
+import AppKit
+import SwiftUI
+import Testing
+import WellnessServices
+@testable import WellnessUI
+
+/// Custom Home (F6 §25): the user's rule is that someone who never opens edit mode sees
+/// exactly the original Home. So the default layout drawn with the editor on must be
+/// pixel for pixel the Home drawn with the editor off (today's Home), in both
+/// languages and with and without data — above the floating "+", which only the
+/// editor adds, and apart from the Mac's scroll indicator at the right edge (its length
+/// follows the content height, which the editor extends to clear the "+"; iOS hides it
+/// while not scrolling).
+@Suite("Custom Home — default is the original Home", .serialized)
+@MainActor
+struct HomeOriginalMatchTests {
+
+    /// The floating "+" (56pt, 8pt margin) and its shadow sit at the bottom: compared
+    /// above it.
+    static let comparedHeight = Int(RenderHarness.size.height) - 100
+
+    @Test("the default Home with the editor on draws exactly like the original Home",
+          arguments: RenderLanguage.allCases, RenderDatasetKind.allCases)
+    func matches(_ language: RenderLanguage, _ dataset: RenderDatasetKind) async throws {
+        let h = try await RenderDataset.harness(dataset, language: language)
+        var features = LaterFeatures.allOn
+        features.homeEditor = false
+        let original = await RenderHarness.render(
+            DashboardScreen().environment(\.laterFeatures, features), in: h, language: language, capturesPixels: true)
+        let editor = await RenderHarness.render(
+            DashboardScreen(previewLayout: .standard).environment(\.laterFeatures, .allOn),
+            in: h, language: language, capturesPixels: true)
+        #expect(original.isDrawn && editor.isDrawn)
+        let scale = max(original.pixelRows.count / Int(RenderHarness.size.height), 1)
+        let rows = min(Self.comparedHeight * scale, original.pixelRows.count, editor.pixelRows.count)
+        #expect(rows > 0)
+        let bytesPerPoint = original.pixelRows.first.map { $0.count / Int(RenderHarness.size.width) } ?? 4
+        let compared = max((Int(RenderHarness.size.width) - 20) * bytesPerPoint, 0)
+        let differing = (0..<rows).filter { original.pixelRows[$0].prefix(compared) != editor.pixelRows[$0].prefix(compared) }
+        #expect(differing.isEmpty, "\(differing.count) of \(rows) pixel rows differ, first at \(differing.first ?? -1)")
+    }
+}
+#endif
