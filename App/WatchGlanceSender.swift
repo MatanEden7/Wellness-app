@@ -64,6 +64,10 @@ final class WatchGlanceSender: NSObject, WCSessionDelegate {
                              error: Error?) {
         guard state == .activated else { return }
         Task { @MainActor in
+            // Once per launch the context goes whatever "last sent" says: after an iPhone
+            // restore that record comes back from the backup while the Watch holds an
+            // older glance (or none), and a match would keep the new one from going.
+            self.defaults.removeObject(forKey: Self.lastSentKey)
             if let glance = self.pending {
                 self.pending = nil
                 self.deliver(glance, now: .now)

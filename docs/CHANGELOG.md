@@ -19,6 +19,10 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- Watch link hardening (hidden): taps wait for the session, are refused without the
+  iPhone app, survive the iPhone dropping out mid-send; late older glances are ignored;
+  the first glance after an iPhone restore always goes. Snapshot writer tests now cover
+  its store watching and the App Group path (writer gains an injectable `defaults`).
 - **Apple Watch app** (hidden, `showsWatchApp`): Digital Crown pages — calories ring with
   favourite meals, water, fast, next workout, "last updated" — and actions (+1 glass,
   start / stop fast, log a favourite meal) sent to the iPhone; instant on the Watch,

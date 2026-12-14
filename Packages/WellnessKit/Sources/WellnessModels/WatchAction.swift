@@ -112,3 +112,32 @@ public extension WatchGlance {
         return g
     }
 }
+
+/// How the Watch sends a tap (§25 Watch), from the session's state at that moment.
+public enum WatchSendRoute: Equatable, Sendable {
+    /// No iPhone app to write it: the tap isn't made (nothing would ever confirm it).
+    case refuse
+    /// Kept on the Watch; sent once the session is up (`WatchLink.resendPending`).
+    case keep
+    /// A message (wakes the iPhone app); if it fails — the iPhone went out of reach
+    /// mid-send — the same tap goes as user info, and the iPhone writes its id once.
+    case message
+    /// Queued user info, delivered when the iPhone is back.
+    case userInfo
+
+    public static func route(activated: Bool, companionInstalled: Bool, reachable: Bool) -> WatchSendRoute {
+        guard activated else { return .keep }
+        guard companionInstalled else { return .refuse }
+        return reachable ? .message : .userInfo
+    }
+}
+
+public extension WatchGlance {
+    /// Whether a glance just received replaces `current`: only one built at the same time
+    /// or later. A complication wake-up queued earlier can arrive after a newer
+    /// application context; it mustn't put older numbers back.
+    func replaces(_ current: WatchGlance?) -> Bool {
+        guard let current else { return true }
+        return self != current && updatedAt >= current.updatedAt
+    }
+}
