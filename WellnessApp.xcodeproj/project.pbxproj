@@ -48,6 +48,14 @@
 		6B617A1BDEBF463BA870A40D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F8AAF65C328B44B88CEAA78A /* PrivacyInfo.xcprivacy */; };
 		EB211186ADE04EE6A3373778 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */; };
 		AB067874D36B4E218890E227 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A16F08BC02F447F7B65C88A6 /* Localizable.xcstrings */; };
+		X1000000000000000000000A /* WatchGlanceSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = X2000000000000000000000A /* WatchGlanceSender.swift */; };
+		X10000000000000000000001 /* WellnessWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000001 /* WellnessWatchApp.swift */; };
+		X10000000000000000000002 /* WatchWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000002 /* WatchWidgets.swift */; };
+		X10000000000000000000003 /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000001 /* WellnessModels */; };
+		X10000000000000000000004 /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = X50000000000000000000002 /* WellnessModels */; };
+		X10000000000000000000005 /* WellnessWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = X30000000000000000000002 /* WellnessWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		X10000000000000000000006 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000006 /* Localizable.xcstrings */; };
+		X10000000000000000000007 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000007 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +73,13 @@
 			remoteGlobalIDString = WE0000000000000000000001;
 			remoteInfo = WellnessWidgetsExtension;
 		};
+		X40000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EA7E78B643A7D415F3417B06 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = XE0000000000000000000002;
+			remoteInfo = WellnessWatchWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -77,6 +92,17 @@
 				W1000000000000000000000B /* WellnessWidgetsExtension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		XC0000000000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				X10000000000000000000005 /* WellnessWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -120,6 +146,16 @@
 		D98416B1D4694993B05A6DC1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		459385E2AE0540139B96B3D5 /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
 		A16F08BC02F447F7B65C88A6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		X2000000000000000000000A /* WatchGlanceSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchGlanceSender.swift; sourceTree = "<group>"; };
+		X20000000000000000000001 /* WellnessWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WellnessWatchApp.swift; sourceTree = "<group>"; };
+		X20000000000000000000003 /* WellnessWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WellnessWatch.entitlements; sourceTree = "<group>"; };
+		X20000000000000000000002 /* WatchWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWidgets.swift; sourceTree = "<group>"; };
+		X20000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		X20000000000000000000005 /* WellnessWatchWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WellnessWatchWidgets.entitlements; sourceTree = "<group>"; };
+		X30000000000000000000001 /* WellnessWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WellnessWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		X30000000000000000000002 /* WellnessWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WellnessWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		X20000000000000000000006 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		X20000000000000000000007 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -151,6 +187,22 @@
 				W10000000000000000000009 /* WellnessModels in Frameworks */,
 				W1000000000000000000000A /* WellnessServices in Frameworks */,
 				W10000000000000000000023 /* WellnessWidgetsUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		XF0000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				X10000000000000000000003 /* WellnessModels in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		XF0000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				X10000000000000000000004 /* WellnessModels in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -200,6 +252,7 @@
 		831820DF4F8B33254A505C6E /* App */ = {
 			isa = PBXGroup;
 			children = (
+				X2000000000000000000000A /* WatchGlanceSender.swift */,
 				AD20000000000000000000001 /* AppDelegate.swift */,
 				65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */,
 				DF949B90F5416A31CB355557 /* AppShortcuts.swift */,
@@ -246,6 +299,8 @@
 			children = (
 				6A8A2E95F81F4C93797AD346 /* WellnessApp.app */,
 				W30000000000000000000001 /* WellnessWidgetsExtension.appex */,
+				X30000000000000000000001 /* WellnessWatch.app */,
+				X30000000000000000000002 /* WellnessWatchWidgets.appex */,
 				43AA15AE5C5BF99B5D696094 /* WellnessAppUITests.xctest */,
 			);
 			name = Products;
@@ -259,8 +314,31 @@
 				74123ED0E5C1A70BD09EA011 /* Packages */,
 				4D79AE29D6C7C289C423F36E /* Features */,
 				D14231226D55678B6EB11B53 /* Widgets */,
+				XG0000000000000000000001 /* WellnessWatch */,
+				XG0000000000000000000002 /* WellnessWatchWidgets */,
 				1374DA0167FC114BADEEAD4C /* UITests */,
 			);
+			sourceTree = "<group>";
+		};
+		XG0000000000000000000001 /* WellnessWatch */ = {
+			isa = PBXGroup;
+			children = (
+				X20000000000000000000001 /* WellnessWatchApp.swift */,
+				X20000000000000000000003 /* WellnessWatch.entitlements */,
+				X20000000000000000000006 /* Localizable.xcstrings */,
+			);
+			path = WellnessWatch;
+			sourceTree = "<group>";
+		};
+		XG0000000000000000000002 /* WellnessWatchWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				X20000000000000000000002 /* WatchWidgets.swift */,
+				X20000000000000000000004 /* Info.plist */,
+				X20000000000000000000005 /* WellnessWatchWidgets.entitlements */,
+				X20000000000000000000007 /* Localizable.xcstrings */,
+			);
+			path = WellnessWatchWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -336,6 +414,48 @@
 			productReference = W30000000000000000000001 /* WellnessWidgetsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		XE0000000000000000000001 /* WellnessWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = XL0000000000000000000001 /* Build configuration list for PBXNativeTarget "WellnessWatch" */;
+			buildPhases = (
+				XS0000000000000000000001 /* Sources */,
+				XF0000000000000000000001 /* Frameworks */,
+				XR0000000000000000000001 /* Resources */,
+				XC0000000000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				XD0000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = WellnessWatch;
+			packageProductDependencies = (
+				X50000000000000000000001 /* WellnessModels */,
+			);
+			productName = WellnessWatch;
+			productReference = X30000000000000000000001 /* WellnessWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		XE0000000000000000000002 /* WellnessWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = XL0000000000000000000002 /* Build configuration list for PBXNativeTarget "WellnessWatchWidgets" */;
+			buildPhases = (
+				XS0000000000000000000002 /* Sources */,
+				XF0000000000000000000002 /* Frameworks */,
+				XR0000000000000000000002 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WellnessWatchWidgets;
+			packageProductDependencies = (
+				X50000000000000000000002 /* WellnessModels */,
+			);
+			productName = WellnessWatchWidgets;
+			productReference = X30000000000000000000002 /* WellnessWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -367,6 +487,8 @@
 				A2E83BBD5D00DE8DD929F2DD /* WellnessApp */,
 				WE0000000000000000000001 /* WellnessWidgetsExtension */,
 				478B11CFB2FC7F661A4741CC /* WellnessAppUITests */,
+				XE0000000000000000000001 /* WellnessWatch */,
+				XE0000000000000000000002 /* WellnessWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -395,6 +517,22 @@
 			files = (
 				AB067874D36B4E218890E227 /* Localizable.xcstrings in Resources */,
 				EB211186ADE04EE6A3373778 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		XR0000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				X10000000000000000000006 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		XR0000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				X10000000000000000000007 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -448,6 +586,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				X1000000000000000000000A /* WatchGlanceSender.swift in Sources */,
 				3339DBB6A4B62DE0F4D22679 /* AppRouter.swift in Sources */,
 				193C75736ECB1624DB65B7D1 /* RootView.swift in Sources */,
 				SC10000000000000000000001 /* SetupCoordinator.swift in Sources */,
@@ -490,6 +629,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		XS0000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				X10000000000000000000001 /* WellnessWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		XS0000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				X10000000000000000000002 /* WatchWidgets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -503,6 +658,11 @@
 			isa = PBXTargetDependency;
 			target = WE0000000000000000000001 /* WellnessWidgetsExtension */;
 			targetProxy = W40000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		XD0000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = XE0000000000000000000002 /* WellnessWatchWidgets */;
+			targetProxy = X40000000000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -755,6 +915,114 @@
 			};
 			name = Release;
 		};
+		XB0000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WellnessWatch/WellnessWatch.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wellness";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.matan.wellnessx123;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.watchkitapp;
+				SKIP_INSTALL = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R6NSBVKVXV;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		XB0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WellnessWatch/WellnessWatch.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wellness";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.matan.wellnessx123;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.watchkitapp;
+				SKIP_INSTALL = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R6NSBVKVXV;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		XB0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WellnessWatchWidgets/WellnessWatchWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WellnessWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wellness";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.watchkitapp.widgets;
+				SKIP_INSTALL = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R6NSBVKVXV;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		XB0000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = WellnessWatchWidgets/WellnessWatchWidgets.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WellnessWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wellness";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.matan.wellnessx123.watchkitapp.widgets;
+				SKIP_INSTALL = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R6NSBVKVXV;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -794,6 +1062,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		XL0000000000000000000001 /* Build configuration list for PBXNativeTarget "WellnessWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				XB0000000000000000000001 /* Debug */,
+				XB0000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		XL0000000000000000000002 /* Build configuration list for PBXNativeTarget "WellnessWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				XB0000000000000000000003 /* Debug */,
+				XB0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -804,6 +1090,16 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		X50000000000000000000001 /* WellnessModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessModels;
+		};
+		X50000000000000000000002 /* WellnessModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessModels;
+		};
 		06985C74A568740B780A2B8E /* WellnessUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;

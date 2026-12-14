@@ -138,7 +138,13 @@ final class AppEnvironment {
             health: stores.health, bodyWeight: stores.bodyWeight, fasting: stores.fasting,
             insightText: { [analytics = stores.analytics, workouts = stores.workouts] in
                 widgetTopInsight(analytics: analytics, workouts: workouts)
+            },
+            // The Watch complications get the same numbers (§25 Watch).
+            save: { snapshot in
+                WidgetSnapshotStore.save(snapshot)
+                WatchGlanceSender.shared.send(snapshot)
             })
+        WatchGlanceSender.shared.activate()
         self.widgetInbox = WidgetActionInbox(
             water: stores.water, calendar: stores.calendar, fasting: stores.fasting)
         self.liveActivities = LiveActivityCoordinator(
