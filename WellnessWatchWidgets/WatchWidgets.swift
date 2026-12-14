@@ -62,14 +62,14 @@ struct GlanceProvider: TimelineProvider {
     func placeholder(in context: Context) -> GlanceEntry { GlanceEntry(date: .now, glance: .sample) }
 
     func getSnapshot(in context: Context, completion: @escaping (GlanceEntry) -> Void) {
-        let stored = WatchGlance.load()
+        let stored = WatchGlance.loadShown(at: .now, calendar: .current)
         completion(GlanceEntry(date: .now, glance: (stored ?? (context.isPreview ? .sample : nil))?
             .resolved(at: .now, calendar: .current)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
         let now = Date.now
-        let stored = WatchGlance.load()
+        let stored = WatchGlance.loadShown(at: .now, calendar: .current)
         let dates = stored?.timelineDates(from: now, calendar: .current) ?? [now]
         let entries = dates.map { GlanceEntry(date: $0, glance: stored?.resolved(at: $0, calendar: .current)) }
         completion(Timeline(entries: entries, policy: .never))   // the Watch app reloads on new data

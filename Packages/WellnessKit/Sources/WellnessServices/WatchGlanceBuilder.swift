@@ -5,7 +5,8 @@ public extension WatchGlance {
     /// The Watch's glance from the widget snapshot as it reads at `now` (pending widget
     /// taps included): the same numbers as the iPhone widgets. A hidden area shows
     /// nothing on the Watch either.
-    init(snapshot: WidgetSnapshot, now: Date) {
+    init(snapshot: WidgetSnapshot, now: Date, applied: [String] = [],
+         language: String? = ReleaseScope.fixedLanguage?.rawValue) {
         let s = snapshot.resolved(at: now)
         let meals = s.shows(.meals)
         let next = s.shows(.workouts) ? s.nextWorkouts?.first { $0.scheduledAt > now } : nil
@@ -18,7 +19,15 @@ public extension WatchGlance {
             fastTargetMinutes: s.fasting?.active?.targetMinutes,
             nextWorkoutTitle: next?.title,
             nextWorkoutAt: next?.scheduledAt,
-            updatedAt: now)
+            updatedAt: now,
+            fastNextTargetMinutes: s.fasting?.nextTargetMinutes,
+            favorites: meals
+                ? (s.favoriteMeals ?? []).prefix(WatchGlance.maxFavorites).map {
+                    WatchGlance.Favorite(id: $0.id, name: $0.name, kcal: Int($0.kcal.rounded()))
+                }
+                : nil,
+            applied: applied.isEmpty ? nil : applied,
+            language: language)
     }
 }
 

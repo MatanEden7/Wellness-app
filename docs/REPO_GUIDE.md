@@ -357,6 +357,11 @@ original card list, pixel for pixel (`HomeOriginalMatchTests`).
     `WellnessWatchWidgets/` (complications). They link only `WellnessModels` (the package
     now lists watchOS). iPhone side: `App/WatchGlanceSender.swift`, fed from the widget
     writer's `save`; mapping `WatchGlance(snapshot:now:)` in WellnessServices.
+    Watch taps: `WatchAction` / `WatchActionQueue` (WellnessModels, the Watch's queue and
+    optimistic `applying`), sent by `WatchLink` (Watch app) on the glance's session;
+    on the iPhone `WatchGlanceSender` receives them → `WatchActionReceiver.enqueue` (widget
+    tap queue, same id) → `WidgetActionInbox.drain`; `WidgetActionLedger` (written ids,
+    fed by `WidgetActionQueue.remove`) refuses replays and rides in the glance (`applied`).
   - *Favourite meals*: `Widgets/FavoriteMealsWidget.swift` (widget, `LogFavoriteMealIntent`,
     `FavoriteMealEntity`, control). Snapshot `favoriteMeals` from
     `WidgetSnapshotBuilder.favoriteMeals`; taps = `WidgetAction.logMeal` (optimistic totals in
