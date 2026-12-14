@@ -16,11 +16,16 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 - Never commit or merge into `main`: the user merges to main personally. Commits on the finish-credits/review branches are fine. Review branch → working branch only with the user's OK.
 - Finish credits mode = never stop, and keep the sub-agents running (resume them after usage limits).
 
+## For you
+- Proofread the widget texts: `docs/WIDGET_COPY_PROOFREAD.md` on the `custom-home-review` branch, one checkbox per row.
+- Proofread the Home card titles: "מעקב מים", "צום לסירוגין", "התובנות שלכם", plus "כבר בבית", "הוספה לבית", "חיפוש ווידג׳טים", "למחוק את העמוד?", "עמודי בית נוספים".
+
 ## Log
 
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 20 | (auto) Merged into review: DST-safe widget days, 6-hour stale-data hint, widget copy proofread list | DONE |
 | 19 | (auto) Merged into review: flags-off parity and backup tests, Watch ship-readiness, VoiceOver phrases, stray cache files removed. Installed on the iPhone and simulator, all features on | DONE |
 | 18 | (auto) Merged into review: Home self-review fixes (scroll perf, layout reset bug), gallery search and badges, page delete, Watch complications (not shipped). Installed on the iPhone and simulator, all features on | DONE |
 | 17 | (auto) Merged into review: fasting Live Activity (Lock Screen + Dynamic Island), corner buttons on small widgets; fast tests pass. Install waits for custom-home's current cycle | DONE |
