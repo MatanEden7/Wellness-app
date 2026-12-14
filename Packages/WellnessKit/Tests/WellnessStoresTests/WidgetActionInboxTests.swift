@@ -159,3 +159,66 @@ struct WidgetActionInboxTests {
         #expect(queue.pending().count == 1)
     }
 }
+
+@Suite("WidgetActionInbox: favourite meals")
+@MainActor
+struct FavoriteMealInboxTests {
+    private func setUp() async throws -> StoreHarness {
+        let h = try StoreHarness()
+        try await h.data.insertFood(Fixture.food(id: "oats", name: "Oats", unit: "100g", kcal: 380, protein: 13, carbs: 60, fat: 7))
+        try await h.meals.insertMealTemplate(Fixture.mealTemplate(
+            id: "breakfast", name: "Breakfast", isFavorite: true,
+            items: [Fixture.mealTemplateItem(id: "i1", templateId: "breakfast", foodId: "oats", amount: 1)]))
+        return h
+    }
+
+    private func tap(_ h: StoreHarness, at time: Date) -> WidgetAction {
+        WidgetAction(kind: .logMeal(templateId: "breakfast", kcal: 380, protein: 13, carbs: 60, fat: 7),
+                     day: LocalDate(time), at: time)
+    }
+
+    @Test("a tap becomes a real meal from the template, at the tap's day and time")
+    func logs() async throws {
+        let h = try await setUp()
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        let tapped = h.clock.now.addingTimeInterval(-600)
+        let action = tap(h, at: tapped)
+        queue.append(action)
+        let inbox = WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar, meals: h.meals)
+        #expect(await inbox.drain() == 1)
+        let meal = try #require(await h.meals.meal(byId: WidgetActionInbox.mealId(for: action)))
+        #expect(meal.name == "Breakfast" && meal.loggedAt == tapped && meal.date == LocalDate(tapped).intValue)
+        #expect(meal.items.count == 1 && meal.items.allSatisfy { $0.mealId == meal.id })
+        #expect(abs(meal.totalKcal - 380) < 0.5)
+        #expect(queue.pending().isEmpty)
+    }
+
+    @Test("replaying the queue never logs the meal twice")
+    func idempotent() async throws {
+        let h = try await setUp()
+        let action = tap(h, at: h.clock.now)
+        let first = WidgetActionQueue(defaults: TestDefaults.make())
+        first.append(action)
+        #expect(await WidgetActionInbox(queue: first, water: h.water, calendar: h.calendar, meals: h.meals).drain() == 1)
+        // The same tap again, as after a crash between saving the meal and clearing the queue.
+        let replay = WidgetActionQueue(defaults: TestDefaults.make())
+        replay.append(action)
+        #expect(await WidgetActionInbox(queue: replay, water: h.water, calendar: h.calendar, meals: h.meals).drain() == 1)
+        await h.meals.load()
+        #expect(h.meals.todayMeals.filter { $0.name == "Breakfast" }.count == 1)
+        #expect(replay.pending().isEmpty)
+    }
+
+    @Test("a template deleted since the tap is dropped; without a meal store the tap waits")
+    func goneOrWaiting() async throws {
+        let h = try await setUp()
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        queue.append(tap(h, at: h.clock.now))
+        #expect(await WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar).drain() == 0)
+        #expect(queue.pending().count == 1)
+        try await h.meals.deleteMealTemplate(id: "breakfast")
+        #expect(await WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar, meals: h.meals).drain() == 1)
+        await h.meals.load()
+        #expect(h.meals.todayMeals.isEmpty)
+    }
+}

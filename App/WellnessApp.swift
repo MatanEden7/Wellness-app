@@ -146,7 +146,7 @@ final class AppEnvironment {
             })
         WatchGlanceSender.shared.activate()
         self.widgetInbox = WidgetActionInbox(
-            water: stores.water, calendar: stores.calendar, fasting: stores.fasting)
+            water: stores.water, calendar: stores.calendar, fasting: stores.fasting, meals: stores.meals)
         self.liveActivities = LiveActivityCoordinator(
             workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared,
             fasting: stores.fasting,

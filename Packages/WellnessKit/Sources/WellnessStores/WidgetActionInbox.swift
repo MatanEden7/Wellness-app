@@ -13,6 +13,7 @@ public final class WidgetActionInbox {
     private let water: WaterFeatureStore
     private let calendar: CalendarFeatureStore
     private let fasting: FastingFeatureStore?
+    private let meals: MealFeatureStore?
     private let calendarSystem: Calendar
 
     public init(
@@ -20,8 +21,10 @@ public final class WidgetActionInbox {
         water: WaterFeatureStore,
         calendar: CalendarFeatureStore,
         fasting: FastingFeatureStore? = nil,
+        meals: MealFeatureStore? = nil,
         calendarSystem: Calendar = .wellnessGregorian
     ) {
+        self.meals = meals
         self.queue = queue
         self.water = water
         self.calendar = calendar
@@ -82,7 +85,48 @@ public final class WidgetActionInbox {
             }
         }
 
+        if let meals {
+            written.formUnion(await logMeals(actions, into: meals))
+        }
+
         queue.remove(ids: written)
         return written.count
+    }
+
+    /// Favourite meals tapped on a widget or a control (§25), logged through the same
+    /// path as "use template" in the app (`mealFromTemplate`), dated the day and time of
+    /// the tap. The meal's id comes from the tap's, so a replayed queue (a crash between
+    /// saving and clearing) finds it already logged instead of logging it twice. A
+    /// template deleted since is dropped; a failed save stays queued.
+    static func mealId(for action: WidgetAction) -> String { "widget-meal-\(action.id)" }
+
+    private func logMeals(_ actions: [WidgetAction], into meals: MealFeatureStore) async -> Set<String> {
+        let taps = actions.filter { if case .logMeal = $0.kind { true } else { false } }
+        guard !taps.isEmpty else { return [] }
+        if meals.mealTemplates.isEmpty { await meals.loadTemplates() }
+        if meals.foods.isEmpty { await meals.loadFoods() }
+        var written = Set<String>()
+        for action in taps {
+            guard case .logMeal(let templateId, _, _, _, _) = action.kind else { continue }
+            let id = Self.mealId(for: action)
+            if await meals.meal(byId: id) != nil { written.insert(action.id); continue }
+            guard let template = meals.mealTemplates.first(where: { $0.id == templateId }) else {
+                written.insert(action.id)          // gone: nothing to log
+                continue
+            }
+            var meal = meals.mealFromTemplate(template)
+            meal.id = id
+            meal.date = action.day.intValue
+            meal.loggedAt = action.at
+            meal.items = meal.items.map { var item = $0; item.mealId = id; return item }
+            guard !meal.items.isEmpty else { written.insert(action.id); continue }
+            do {
+                try await meals.addMeal(meal)
+                written.insert(action.id)
+            } catch {
+                // Left in the queue; tried again on the next activation.
+            }
+        }
+        return written
     }
 }

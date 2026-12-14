@@ -53,6 +53,9 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
     public var todayEventsTotal: Int?
     /// The top insight in the app's words (the app's language); nil = none yet.
     public var insight: String?
+    /// Favourite meals (§25): favourite templates first, then the most logged; nil while
+    /// meals are hidden.
+    public var favoriteMeals: [WidgetFavoriteMeal]?
 
     public init(
         todayKcal: Double = 0,
@@ -85,7 +88,8 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         heartRate: Double? = nil,
         todayEventsDone: Int? = nil,
         todayEventsTotal: Int? = nil,
-        insight: String? = nil
+        insight: String? = nil,
+        favoriteMeals: [WidgetFavoriteMeal]? = nil
     ) {
         self.todayKcal = todayKcal
         self.kcalGoal = kcalGoal
@@ -118,6 +122,7 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         self.todayEventsDone = todayEventsDone
         self.todayEventsTotal = todayEventsTotal
         self.insight = insight
+        self.favoriteMeals = favoriteMeals
     }
 
     /// Whether the widgets show `area`'s lines (L14).
@@ -187,6 +192,23 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
             if !alive { copy.workoutStreak = 0 }
         }
         return copy
+    }
+}
+
+/// A meal template the favourite-meals widget logs in one tap (§25): its numbers are
+/// what the template comes to now, so the widget can add them at once.
+public struct WidgetFavoriteMeal: Codable, Hashable, Sendable, Identifiable {
+    /// The `MealTemplate` id.
+    public var id: String
+    public var name: String
+    public var kcal: Double
+    public var protein: Double
+    public var carbs: Double
+    public var fat: Double
+
+    public init(id: String, name: String, kcal: Double, protein: Double = 0, carbs: Double = 0, fat: Double = 0) {
+        self.id = id; self.name = name; self.kcal = kcal
+        self.protein = protein; self.carbs = carbs; self.fat = fat
     }
 }
 

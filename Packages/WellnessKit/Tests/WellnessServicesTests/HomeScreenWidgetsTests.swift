@@ -866,3 +866,76 @@ struct StaleSnapshotTests {
         #expect(g.timelineDates(from: at(2026, 9, 30, 9), calendar: .wellnessGregorian).contains(at(2026, 9, 30, 14)))
     }
 }
+
+@Suite("Favourite meals")
+struct FavoriteMealsTests {
+    private let foods = ["oats": Fixture.food(id: "oats", unit: "100g", kcal: 380, protein: 13, carbs: 60, fat: 7)]
+
+    private func template(_ id: String, _ name: String, favorite: Bool = false, updated: Date = now,
+                          origin: TemplateOrigin = .user, food: String = "oats") -> MealTemplate {
+        Fixture.mealTemplate(id: id, name: name, origin: origin, isFavorite: favorite, updatedAt: updated,
+                             items: [Fixture.mealTemplateItem(id: "\(id)-i", templateId: id, foodId: food, amount: 1)])
+    }
+
+    @Test("favourites first, then the most logged; recipes, never-used and food-less templates left out; at most 4")
+    func ranking() {
+        let templates = [
+            template("a", "Toast"), template("b", "Oats bowl", favorite: true), template("c", "Salad"),
+            template("d", "Shake", favorite: true, origin: .recipe), template("e", "Ghost", favorite: true, food: "none"),
+            template("f", "Never"), template("g", "Wrap"), template("h", "Soup"), template("i", "Pasta"),
+        ]
+        let meals = ["Salad", "Salad", "Toast", "Wrap", "Soup", "Pasta"].enumerated().map {
+            Fixture.meal(id: "m\($0.offset)", name: $0.element)
+        }
+        let picked = WidgetSnapshotBuilder.favoriteMeals(templates, meals: meals, foods: foods)
+        #expect(picked.map(\.id).prefix(2) == ["b", "c"])
+        #expect(picked.count == WidgetSnapshotBuilder.maxFavoriteMeals)
+        #expect(!picked.contains { ["d", "e", "f"].contains($0.id) })
+        #expect(picked[0] == WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380, protein: 13, carbs: 60, fat: 7))
+    }
+
+    @Test("the snapshot carries them through encode / decode; hidden meals drop them")
+    func snapshot() throws {
+        var s = full()
+        s.favoriteMeals = [WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380, protein: 13, carbs: 60, fat: 7)]
+        let back = try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(s))
+        #expect(back.favoriteMeals == s.favoriteMeals)
+        // Older snapshots (no field) still decode.
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(full())) as! [String: Any]
+        old.removeValue(forKey: "favoriteMeals")
+        #expect(try JSONDecoder().decode(WidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: old))
+            .favoriteMeals == nil)
+        #expect(AreaChoices(hidden: [.meals]).apply(to: s).favoriteMeals == nil)
+    }
+
+    @Test("a tap adds the meal to today's totals at once, only on a snapshot written before it")
+    func optimistic() {
+        let d = TestDefaults.make()
+        var s = full()                                   // 1200 kcal, written at `now`
+        s.favoriteMeals = [WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380, protein: 13, carbs: 60, fat: 7)]
+        WidgetSnapshotStore.save(s, defaults: d)
+        #expect(WidgetIntentHandler.logFavoriteMeal(id: "b", defaults: d, at: now + 60, enabled: true))
+        let shown = WidgetSnapshotStore.loadResolved(at: now + 120, defaults: d)
+        #expect(shown?.todayKcal == 1580 && shown?.todayProtein == 103)
+        // The app logged it and wrote a newer snapshot (1580): not counted again.
+        var written = s; written.todayKcal = 1580; written.updatedAt = now + 300
+        let actions = WidgetActionQueue(defaults: d).pending()
+        #expect(WidgetActionQueue.apply(actions, to: written, at: now + 400).todayKcal == 1580)
+        // Yesterday's tap doesn't count today.
+        #expect(WidgetActionQueue.apply(actions, to: s, at: at(2026, 10, 1, 9)).todayKcal == 1200)
+    }
+
+    @Test("not logged: feature off, meals hidden, or no longer a favourite")
+    func refused() {
+        let d = TestDefaults.make()
+        var s = full(hidden: [.meals])
+        s.favoriteMeals = [WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380)]
+        WidgetSnapshotStore.save(s, defaults: d)
+        #expect(!WidgetIntentHandler.logFavoriteMeal(id: "b", defaults: d, at: now, enabled: true))
+        s.hiddenAreas = nil
+        WidgetSnapshotStore.save(s, defaults: d)
+        #expect(!WidgetIntentHandler.logFavoriteMeal(id: "b", defaults: d, at: now, enabled: false))
+        #expect(!WidgetIntentHandler.logFavoriteMeal(id: "zzz", defaults: d, at: now, enabled: true))
+        #expect(WidgetActionQueue(defaults: d).pending().isEmpty)
+    }
+}

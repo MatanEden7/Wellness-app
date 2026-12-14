@@ -1,5 +1,6 @@
 import Foundation
 import WellnessModels
+import WellnessDomain
 
 /// Builds the `WidgetSnapshot` from plain values (WID-1). Pure: every query takes
 /// `now`, nothing reads the clock or a store, so the numbers are unit-testable.
@@ -36,6 +37,9 @@ public enum WidgetSnapshotBuilder {
         public var heartRate: Double?
         /// The top insight, already in words.
         public var insight: String?
+        /// For the favourite-meals widget: the user's meal templates and the foods behind them.
+        public var templates: [MealTemplate]
+        public var foods: [String: FoodItem]
 
         public init(
             meals: [Meal] = [], sessions: [WorkoutSession] = [], sleep: [SleepEntry] = [],
@@ -45,7 +49,8 @@ public enum WidgetSnapshotBuilder {
             steps: Int? = nil, weights: [BodyWeightEntry] = [], sleepGoalHours: Double? = nil,
             fastingActive: FastingSession? = nil, fastingNextTargetMinutes: Int? = nil,
             healthConnected: Bool = false, activeEnergyKcal: Double? = nil, heartRate: Double? = nil,
-            insight: String? = nil
+            insight: String? = nil,
+            templates: [MealTemplate] = [], foods: [String: FoodItem] = [:]
         ) {
             self.meals = meals; self.sessions = sessions; self.sleep = sleep
             self.upcoming = upcoming; self.targets = targets
@@ -54,6 +59,7 @@ public enum WidgetSnapshotBuilder {
             self.fastingActive = fastingActive; self.fastingNextTargetMinutes = fastingNextTargetMinutes
             self.healthConnected = healthConnected; self.activeEnergyKcal = activeEnergyKcal
             self.heartRate = heartRate; self.insight = insight
+            self.templates = templates; self.foods = foods
         }
     }
 
@@ -102,8 +108,43 @@ public enum WidgetSnapshotBuilder {
             heartRate: input.healthConnected ? input.heartRate : nil,
             todayEventsDone: (input.upcoming[today] ?? []).filter { $0.status == .completed }.count,
             todayEventsTotal: (input.upcoming[today] ?? []).count,
-            insight: input.insight
+            insight: input.insight,
+            favoriteMeals: favoriteMeals(input.templates, meals: input.meals, foods: input.foods)
         )
+    }
+
+    /// How many meals the favourite-meals widget carries (large shows 4, medium 3).
+    public static let maxFavoriteMeals = 4
+
+    /// Favourite templates first, then the ones logged most this week, then the newest;
+    /// only templates with food behind them. A meal logged from a template carries its
+    /// name, so "most logged" counts meals named like the template (both stored names,
+    /// in the same language).
+    public static func favoriteMeals(_ templates: [MealTemplate], meals: [Meal], foods: [String: FoodItem])
+        -> [WidgetFavoriteMeal] {
+        let counts = Dictionary(grouping: meals, by: \.name).mapValues(\.count)
+        let ranked = templates.filter { $0.origin != .recipe }.sorted {
+            if $0.isFavorite != $1.isFavorite { return $0.isFavorite }
+            let a = counts[$0.name] ?? 0, b = counts[$1.name] ?? 0
+            if a != b { return a > b }
+            return $0.updatedAt > $1.updatedAt
+        }
+        var result: [WidgetFavoriteMeal] = []
+        for template in ranked {
+            guard template.isFavorite || counts[template.name] != nil else { continue }
+            let macros = template.items.compactMap { item in
+                foods[item.foodId].map { FoodNutritionMath.computeMacros($0, storedQuantity: item.amount) }
+            }
+            guard !macros.isEmpty else { continue }
+            result.append(WidgetFavoriteMeal(
+                id: template.id, name: template.name,
+                kcal: macros.reduce(0) { $0 + $1.kcal }.rounded(),
+                protein: macros.reduce(0) { $0 + $1.protein }.rounded(),
+                carbs: macros.reduce(0) { $0 + $1.carbs }.rounded(),
+                fat: macros.reduce(0) { $0 + $1.fat }.rounded()))
+            if result.count == maxFavoriteMeals { break }
+        }
+        return result
     }
 
     /// How many upcoming workouts the "next workout" widget carries (it shows the

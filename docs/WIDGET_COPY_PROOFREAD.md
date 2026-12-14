@@ -26,8 +26,16 @@ Every Hebrew string a user sees in the iOS widget gallery, Control Center, the w
 | `insights` | תובנות (6) | התובנה המובילה שלכם מהשבועות האחרונים. (38) | ☐ |
 | `quickLog` | רישום מהיר (10) | רשמו מים, ארוחה, משקל או צום בהקשה אחת. (39) | ☐ |
 | `nutrition` | קלוריות ומאקרו (14) | הקלוריות של היום עם חלבון, פחמימות ושומן — ובגודל הגדול גם מגמת השבוע. (70) | ☐ |
+| `favoriteMeals` | ארוחות מועדפות (14) | רשמו ארוחה מועדפת בהקשה אחת. (28) | ☐ |
+| (empty state) | | סמנו תבנית ארוחה כמועדפת באפליקציה (34) | ☐ |
 
 ## Control Center / Action button
+
+| English | Hebrew (chars) | OK |
+|---|---|---|
+| Log a favourite meal | רישום ארוחה מועדפת (18) | ☐ |
+| Logs the meal you pick, without opening the app. | רושם את הארוחה שבחרתם, בלי לפתוח את האפליקציה. (46) | ☐ |
+| Favourite meal (picker) | ארוחה מועדפת (12) | ☐ |
 
 | English | Hebrew (chars) | OK |
 |---|---|---|
