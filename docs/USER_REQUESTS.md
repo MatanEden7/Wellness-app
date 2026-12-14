@@ -21,6 +21,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 19 | (auto) Merged into review: flags-off parity and backup tests, Watch ship-readiness, VoiceOver phrases, stray cache files removed. Installed on the iPhone and simulator, all features on | DONE |
 | 18 | (auto) Merged into review: Home self-review fixes (scroll perf, layout reset bug), gallery search and badges, page delete, Watch complications (not shipped). Installed on the iPhone and simulator, all features on | DONE |
 | 17 | (auto) Merged into review: fasting Live Activity (Lock Screen + Dynamic Island), corner buttons on small widgets; fast tests pass. Install waits for custom-home's current cycle | DONE |
 | 16 | (auto) Merged widgets into review: Control Center controls, Smart Stack, "Calories & macros" Home Screen widget; fast tests pass. Widgets agent next: fasting Live Activity, rest timer, Watch widgets | DONE |
