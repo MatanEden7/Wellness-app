@@ -41,6 +41,8 @@ struct HomeEditableCard<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     @State private var wiggle = false
+    /// The tile's height, for a jiggle that stays small on tall cards.
+    @State private var height: CGFloat = 0
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: HomeWidgetMetrics.cornerRadius, style: .continuous)
@@ -68,21 +70,26 @@ struct HomeEditableCard<Content: View>: View {
             .opacity(isDragged ? 0.35 : 1)
             .overlay(alignment: .topLeading) {
                 Button(role: .destructive, action: onRemove) {
+                    // A fixed size: the badge never grows over the content with the text.
                     Image(systemName: "minus")
-                        .font(.caption.weight(.heavy))
+                        .font(.system(size: 11, weight: .heavy))
                         .foregroundStyle(.primary)
-                        .frame(width: 22, height: 22)
+                        .frame(width: HomeWidgetMetrics.removeBadgeSize, height: HomeWidgetMetrics.removeBadgeSize)
                         .background(.regularMaterial, in: Circle())
                         .overlay(Circle().strokeBorder(Color.primary.opacity(0.08)))
                         .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                 }
                 .buttonStyle(.plain)
-                .padding(4)
-                .offset(y: -8)
+                // Centered on the corner (negative padding follows the reading
+                // direction: the right corner in Hebrew).
+                .padding(.leading, -HomeWidgetMetrics.removeBadgeReach)
+                .padding(.top, -HomeWidgetMetrics.removeBadgeReach)
                 .accessibilityLabel(Text("homeRemoveCard", bundle: .module))
                 .accessibilityIdentifier("home.remove.\(card.id)")
             }
-            .rotationEffect(.degrees(wiggle ? 0.7 : -0.7))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            // Reduce Motion: no jiggle, and no tilt either.
+            .rotationEffect(.degrees(reduceMotion ? 0 : (wiggle ? 1 : -1) * HomeWidgetMetrics.jiggleDegrees(height: height)))
             .onAppear {
                 guard !reduceMotion else { return }
                 // Widgets start their jiggle a little apart, like the iPhone home screen.

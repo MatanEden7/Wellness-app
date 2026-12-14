@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import WellnessServices
 
 // Names, icons, colours and words of the Home widgets (F6 §25), in this module's own
@@ -167,6 +168,39 @@ public struct HomeWidgetPalette {
     }
 
     public static var standard: HomeWidgetPalette { HomeWidgetPalette(background: .fill.tertiary) }
+}
+
+/// The widgets' second text colour (units, "of 2,000", captions, empty reasons). The
+/// system's `.secondary` is 60% grey over the widget's own grey fill: about 3.2:1 in
+/// light mode, short of the 4.5:1 text needs. These solid greys reach it in both modes
+/// over the standard widget fill (`HomeWidgetContrastTests`). Tinted and accented
+/// WidgetKit rendering keep the system's own vibrant secondary.
+public enum HomeWidgetTextColor {
+    public struct RGB: Equatable, Sendable {
+        public let red: Double, green: Double, blue: Double
+        public var color: Color { Color(red: red / 255, green: green / 255, blue: blue / 255) }
+    }
+    public static let secondaryLight = RGB(red: 88, green: 88, blue: 94)
+    public static let secondaryDark = RGB(red: 174, green: 174, blue: 180)
+}
+
+/// `.foregroundStyle` with the widgets' second text colour (see `HomeWidgetTextColor`).
+struct HomeWidgetSecondaryText: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
+    func body(content: Content) -> some View {
+        if renderingMode == .fullColor {
+            content.foregroundStyle(scheme == .dark ? HomeWidgetTextColor.secondaryDark.color
+                                                    : HomeWidgetTextColor.secondaryLight.color)
+        } else {
+            content.foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension View {
+    func homeWidgetSecondaryText() -> some View { modifier(HomeWidgetSecondaryText()) }
 }
 
 extension EnvironmentValues {

@@ -40,5 +40,21 @@ struct HomeOriginalMatchTests {
         let differing = (0..<rows).filter { original.pixelRows[$0].prefix(compared) != editor.pixelRows[$0].prefix(compared) }
         #expect(differing.isEmpty, "\(differing.count) of \(rows) pixel rows differ, first at \(differing.first ?? -1)")
     }
+
+    /// Edit mode over the original cards at the accessibility text sizes: it lays out
+    /// and draws (the badge and jiggle geometry is checked in `HomeWidgetFitTests`; the
+    /// Mac host doesn't scale fonts, so glyph growth itself needs a device).
+    @Test("edit mode on the original Home draws at accessibility sizes",
+          arguments: [DynamicTypeSize.accessibility1, .accessibility3, .accessibility5])
+    func editModeAX(_ size: DynamicTypeSize) async throws {
+        let h = try await RenderDataset.harness(.populated, language: .hebrew)
+        let outcome = await RenderHarness.render(
+            DashboardScreen(previewLayout: .standard, editing: true)
+                .environment(\.laterFeatures, .allOn)
+                .environment(\.dynamicTypeSize, size),
+            in: h, language: .hebrew)
+        #expect(outcome.isDrawn)
+        #expect(outcome.hasFiniteLayout)
+    }
 }
 #endif

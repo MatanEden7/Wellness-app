@@ -401,3 +401,14 @@ public struct HomeNutritionReading: Equatable, Sendable {
         a.calories == b.calories && a.protein == b.protein && a.carbs == b.carbs && a.fat == b.fat
     }
 }
+
+public extension HomeCardKind {
+    /// What VoiceOver reads for a widget's value — the phrase the iOS Home Screen, Lock
+    /// Screen and Watch widgets use ("1,200 מתוך 2,670 קלוריות", the next workout and
+    /// its time, a fast's start and goal), so a widget reads the same in the app and on
+    /// the iPhone. nil = nothing a phrase can say (empty, text only, a card).
+    func spokenValue(_ reading: HomeWidgetReading, locale: Locale, timeZone: TimeZone) -> String? {
+        HomeScreenWidgetKind.allCases.first { $0.homeCard == self }?
+            .spokenLabel(reading, locale: locale, timeZone: timeZone)
+    }
+}
