@@ -288,16 +288,14 @@ public struct DashboardScreen: View {
 
     private func pageView(_ page: ResolvedHomePage) -> some View {
         ScrollView {
-            VStack(spacing: editorOn ? HomeWidgetMetrics.rowSpacing : 16) {
+            // 16pt between rows, as Home always had: the default (today's cards) draws
+            // exactly like the original Home.
+            VStack(spacing: 16) {
                 Picker(String(localized: "timeframe", bundle: .module), selection: $timeframeRaw) {
                     Text("timeframeDay", bundle: .module).tag(DashboardTimeframe.day.rawValue)
                     Text("timeframeWeek", bundle: .module).tag(DashboardTimeframe.week.rawValue)
                 }
                 .pickerStyle(.segmented)
-
-                // Live cards are not part of the layout: with the editor on they sit on
-                // top of the first page while active (before it, at the bottom).
-                if editorOn, page.index == pages[0].index { liveBanners }
 
                 if pages.count > 1 || editing { pageHeader(page) }
 
@@ -310,7 +308,9 @@ public struct DashboardScreen: View {
 
                 if editorOn, !editing, page.index == pages[0].index { prompts(page) }
 
-                if !editorOn { liveBanners }
+                // Live cards are not part of the layout: at the bottom of the first page
+                // while active, where Home always had them.
+                if page.index == pages[0].index { liveBanners }
             }
             .padding()
             .simultaneousGesture(
@@ -367,14 +367,21 @@ public struct DashboardScreen: View {
         let appear: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity)
         if editing { rowGap(page: page.index, row: shown.first?.storedIndex ?? 0) }
         ForEach(Array(shown.enumerated()), id: \.element.id) { offset, row in
-            HStack(alignment: .top, spacing: HomeWidgetMetrics.rowSpacing) {
-                ForEach(row.cards) { card in
-                    slot(card, width: row.width, page: page)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(appear)
+            if !editing, row.cards.count == 1, let card = row.cards.first, card.locked == nil, card.kind.isCombined {
+                // One of today's cards outside edit mode: drawn straight into the page,
+                // with nothing around it, so it lays out (and hides itself) exactly as
+                // on the original Home.
+                classicCard(card)
+            } else {
+                HStack(alignment: .top, spacing: HomeWidgetMetrics.rowSpacing) {
+                    ForEach(row.cards) { card in
+                        slot(card, width: row.width, page: page)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .transition(appear)
+                    }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
             if editing {
                 let next = offset + 1 < shown.count ? shown[offset + 1].storedIndex : row.storedIndex + 1
                 rowGap(page: page.index, row: max(next, row.storedIndex + 1))
@@ -475,6 +482,13 @@ public struct DashboardScreen: View {
                     draggedKind = card.kind
                     pickUpTick += 1
                 },
+                onDragEnd: { [kind = card.kind] in
+                    // A drop already cleared it; a cancelled drag hasn't.
+                    guard draggedKind == kind else { return }
+                    draggedKind = nil
+                    targetedGap = nil
+                    autoScroll = 0
+                },
                 onHover: {
                     guard let dragged = draggedKind, dragged != card.kind else { return }
                     targetedGap = nil
@@ -506,14 +520,7 @@ public struct DashboardScreen: View {
             if editing, cardFacts.drawsNothing(card.kind) {
                 EmptyHomeCardPlaceholder(kind: card.kind)
             } else {
-                VStack(spacing: 16) {
-                    classicContent(card)
-                    // Big nutrition: the macro rings under the card.
-                    if card.big, card.kind == .nutrition, let profile = profileStore.profile {
-                        MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
-                                       targets: rangeTargets(profile: profile), size: .medium)
-                    }
-                }
+                VStack(spacing: 16) { classicCard(card) }
             }
         } else {
             widgetBody(card, width: width, interactive: interactive)
@@ -708,8 +715,17 @@ public struct DashboardScreen: View {
                 .sorted { $0.recordedAt < $1.recordedAt }.map(\.kg))
     }
 
-    /// Today's cards as Home has always drawn them (the editor off, or a parked
-    /// combined card).
+    /// One of today's cards, and for big nutrition the macro rings under it.
+    @ViewBuilder
+    private func classicCard(_ card: ResolvedHomeCard) -> some View {
+        classicContent(card)
+        if card.big, card.kind == .nutrition, let profile = profileStore.profile {
+            MacroRingsCard(shown: DisplayedMacros(meals: rangeMeals),
+                           targets: rangeTargets(profile: profile), size: .medium)
+        }
+    }
+
+    /// Today's cards as Home has always drawn them.
     @ViewBuilder
     private func classicContent(_ card: ResolvedHomeCard) -> some View {
         switch card.kind {
@@ -724,10 +740,10 @@ public struct DashboardScreen: View {
             }
         case .schedule:
             todayEventsCard
-        case .water:
+        case .waterCard:
             // Water (W3): hidden unless built in and switched on in Settings.
             WaterCard()
-        case .fasting:
+        case .fastingCard:
             // Intermittent fasting (Pro, F5): hidden unless the feature is on and
             // left on under Settings → What to show.
             FastingCard()
@@ -737,7 +753,7 @@ public struct DashboardScreen: View {
             // Apple Health: today's steps, calories and heart rate, or the offer to connect.
             HealthActivityCard(summary: health.today)
             HealthConnectCard()
-        case .insights:
+        case .insightsCard:
             InsightsSection(insights: analyticsStore.insights, readiness: analyticsStore.insightReadiness)
         case .macroRings:
             if let profile = profileStore.profile {

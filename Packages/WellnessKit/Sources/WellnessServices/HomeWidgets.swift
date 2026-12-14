@@ -326,7 +326,7 @@ public struct HomeWidgetReading: Equatable, Sendable {
             return HomeWidgetReading(text: text)
         case .quickLog:
             return HomeWidgetReading()
-        case .nutrition, .schedule, .quickStats, .health, .macroRings:
+        case .nutrition, .schedule, .quickStats, .health, .macroRings, .waterCard, .fastingCard, .insightsCard:
             return HomeWidgetReading()
         }
     }

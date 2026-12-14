@@ -54,12 +54,18 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
     case health
     /// Four macro rings.
     case macroRings
+    /// Today's water card (glasses with + / −), as Home has always drawn it.
+    case waterCard = "card.water"
+    /// Today's intermittent-fasting card (Pro F5), as Home has always drawn it.
+    case fastingCard = "card.fasting"
+    /// Today's insights section, as Home has always drawn it.
+    case insightsCard = "card.insights"
 
     /// A card that bundles several metrics (today's Home cards): full width, alone in
     /// its row, drawn with its classic view.
     public var isCombined: Bool {
         switch self {
-        case .nutrition, .schedule, .quickStats, .health, .macroRings: true
+        case .nutrition, .schedule, .quickStats, .health, .macroRings, .waterCard, .fastingCard, .insightsCard: true
         default: false
         }
     }
@@ -71,6 +77,9 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
         switch self {
         case .nutrition, .macroRings: [[.calories], [.protein, .carbs, .fat]]
         case .schedule: [[.todaySchedule]]
+        case .waterCard: [[.water]]
+        case .fastingCard: [[.fasting]]
+        case .insightsCard: [[.insights]]
         case .quickStats: [[.workoutsStat, .sleepStat, .weightStat]]
         case .health: [[.steps, .activeEnergy, .heartRate]]
         default: [[self]]
@@ -86,8 +95,8 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
         case .workoutsStat, .streak, .nextWorkout: [.workouts]
         case .sleepStat, .lastNightSleep: [.sleep]
         case .weightStat, .weightTrend: [.bodyWeight]
-        case .insights: [.insights]
-        case .water, .fasting, .quickStats, .health, .steps, .activeEnergy, .heartRate, .quickLog: []
+        case .insights, .insightsCard: [.insights]
+        case .water, .fasting, .waterCard, .fastingCard, .quickStats, .health, .steps, .activeEnergy, .heartRate, .quickLog: []
         }
     }
 
@@ -98,15 +107,15 @@ public enum HomeCardKind: String, CaseIterable, Sendable, Hashable, Codable {
         case .protein: .protein
         case .carbs: .carbs
         case .fat: .fat
-        case .water: .water
+        case .water, .waterCard: .water
         case .todaySchedule, .schedule: .schedule
         case .nextWorkout, .workoutsStat, .streak, .quickStats: .workouts
-        case .fasting: .fasting
+        case .fasting, .fastingCard: .fasting
         case .sleepStat, .lastNightSleep: .sleep
         case .weightStat, .weightTrend: .weight
         case .steps, .activeEnergy, .health: .activity
         case .heartRate: .heart
-        case .insights: .insights
+        case .insights, .insightsCard: .insights
         case .quickLog: .general
         }
     }
@@ -245,11 +254,11 @@ public struct HomeContext: Equatable, Sendable {
         switch kind {
         case .quickStats:
             return areas.workouts || areas.sleep || areas.bodyWeight ? .available : .hidden
-        case .water:
+        case .water, .waterCard:
             // Off under "What to show": the widget leaves Home (kept in the layout), so
             // it never draws as an empty slot.
             return waterBuiltIn && waterShown ? .available : .hidden
-        case .fasting:
+        case .fasting, .fastingCard:
             if pro.fasting { return fastingShown ? .available : .hidden }
             return pro.isLocked(.fasting) ? .locked(.fasting) : .hidden
         default:
@@ -365,25 +374,33 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         sanitize()
     }
 
-    /// The default Home: today's nutrition card on top (calories and the macro bars),
-    /// then one widget per metric, in today's order.
+    /// The default Home: the original Home, card for card (what Home was before
+    /// Custom Home, and what "Reset" brings back). The single widgets are gallery
+    /// choices.
     public static let standard = HomeLayout(pages: [HomePage(rows: [
-        HomeRow(kinds: [.nutrition]),
-        HomeRow(kinds: [.todaySchedule]),
-        HomeRow(kinds: [.water]),
-        HomeRow(kinds: [.fasting]),
-        HomeRow(kinds: [.workoutsStat, .sleepStat, .weightStat]),
-        HomeRow(kinds: [.steps, .activeEnergy, .heartRate]),
-        HomeRow(kinds: [.insights]),
+        HomeRow(kinds: [.nutrition]), HomeRow(kinds: [.schedule]), HomeRow(kinds: [.waterCard]),
+        HomeRow(kinds: [.fastingCard]), HomeRow(kinds: [.quickStats]), HomeRow(kinds: [.health]),
+        HomeRow(kinds: [.insightsCard]),
     ])])
 
-    /// Today's Home exactly as it was before Custom Home (the cards), drawn while the
-    /// editor is off.
-    public static let classic = HomeLayout(pages: [HomePage(rows: [
-        HomeRow(kinds: [.nutrition]), HomeRow(kinds: [.schedule]), HomeRow(kinds: [.water]),
-        HomeRow(kinds: [.fasting]), HomeRow(kinds: [.quickStats]), HomeRow(kinds: [.health]),
-        HomeRow(kinds: [.insights]),
-    ])])
+    /// The original Home, drawn while the editor is off (the same as `standard`).
+    public static let classic = standard
+
+    /// Defaults earlier builds stored (format 2's split widgets, then the nutrition
+    /// card with split widgets): read as the original Home, since the user never
+    /// chose them.
+    static let earlierDefaults: [[[String]]] = [
+        [["calories"], ["protein", "carbs", "fat"], ["todaySchedule"], ["water"], ["fasting"],
+         ["stat.workouts", "stat.sleep", "stat.weight"], ["steps", "activeEnergy", "heartRate"], ["insights"]],
+        [["nutrition"], ["todaySchedule"], ["water"], ["fasting"],
+         ["stat.workouts", "stat.sleep", "stat.weight"], ["steps", "activeEnergy", "heartRate"], ["insights"]],
+    ]
+
+    /// Format 1's ids for today's cards (water, fasting and insights drew the old
+    /// cards then).
+    private static let v1CardIds: [String: HomeCardKind] = [
+        "water": .waterCard, "fasting": .fastingCard, "insights": .insightsCard,
+    ]
 
     public var isStandard: Bool { self == .standard }
 
@@ -406,10 +423,17 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         let version = (try? c.decode(Int.self, forKey: .version)) ?? 1
         if version >= 2 {
             pages = try c.decode([HomePage].self, forKey: .pages)
-            if version == 2 { pages = Self.foldingNutrition(pages) }
+            let ids = pages.map { $0.rows.map { $0.cards.map(\.kindId) } }
+            let untouched = pages.allSatisfy { $0.name == nil } && pages.flatMap(\.cards).allSatisfy { !$0.big && $0.options == .standard }
+            if untouched, ids.count == 1, Self.earlierDefaults.contains(ids[0]) {
+                pages = Self.standard.pages
+            } else if version == 2 {
+                pages = Self.foldingNutrition(pages)
+            }
         } else {
             let v1 = try c.decode([V1Page].self, forKey: .pages)
-            pages = v1.map { $0.cards.map(\.kind) } == Self.classic.pages.map { $0.cards.map(\.kindId) }
+            let todaysHome = ["nutrition", "schedule", "water", "fasting", "quickStats", "health", "insights"]
+            pages = v1.count == 1 && v1[0].cards.map(\.kind) == todaysHome
                 ? Self.standard.pages : Self.migrated(v1: v1)
         }
         sanitize()
@@ -454,7 +478,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
             }
             for card in page.cards {
                 let size = card.size.flatMap(HomeCardSize.init(rawValue:)) ?? .medium
-                guard let kind = HomeCardKind(rawValue: card.kind) else {
+                guard let kind = Self.v1CardIds[card.kind] ?? HomeCardKind(rawValue: card.kind) else {
                     flush()
                     rows.append(HomeRow([HomeCard(kindId: card.kind)]))
                     continue

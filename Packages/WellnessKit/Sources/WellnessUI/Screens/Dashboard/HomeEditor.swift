@@ -32,6 +32,9 @@ struct HomeEditableCard<Content: View>: View {
     var pageTargets: [(index: Int, title: String)] = []
     var onMoveToPage: (Int) -> Void = { _ in }
     let onPickUp: () -> Void
+    /// The drag is over however it ended — dropped, or let go outside any target
+    /// (SwiftUI reports no cancel, so this comes from the drag item going away).
+    var onDragEnd: @MainActor @Sendable () -> Void = {}
     /// Something is dragged over this widget / dropped on it.
     let onHover: () -> Void
     let onDrop: () -> Void
@@ -55,7 +58,9 @@ struct HomeEditableCard<Content: View>: View {
                     .contextMenu { menu }
                     .onDrag {
                         onPickUp()
-                        return NSItemProvider(object: card.id as NSString)
+                        let item = HomeDragItem(object: card.id as NSString)
+                        item.onEnd = onDragEnd
+                        return item
                     }
                     .onDrop(of: [.plainText, .utf8PlainText, .text],
                             delegate: HomeDropDelegate(onHover: onHover, onDrop: onDrop))
@@ -153,6 +158,18 @@ struct HomeEditableCard<Content: View>: View {
         Button(role: .destructive, action: onRemove) {
             Label(String(localized: "homeRemoveCard", bundle: .module), systemImage: "minus.circle")
         }
+    }
+}
+
+/// The dragged widget's item. The system lets go of it when the drag session ends,
+/// dropped or cancelled, which is the only end-of-drag signal SwiftUI gives: its
+/// `deinit` un-fades the widget after a drag let go outside any drop target.
+final class HomeDragItem: NSItemProvider, @unchecked Sendable {
+    var onEnd: (@MainActor @Sendable () -> Void)?
+
+    deinit {
+        guard let onEnd else { return }
+        Task { @MainActor in onEnd() }
     }
 }
 

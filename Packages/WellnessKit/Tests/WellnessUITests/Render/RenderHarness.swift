@@ -26,6 +26,8 @@ struct RenderOutcome {
     let fittingSize: CGSize
     /// Pixels in the off-screen bitmap that differ from the first one: zero for a blank view.
     let distinctColors: Int
+    /// Rows of the drawn bitmap (top first), when the caller asked for them.
+    var pixelRows: [[UInt8]] = []
 
     var hasFiniteLayout: Bool {
         fittingSize.width.isFinite && fittingSize.height.isFinite
@@ -80,7 +82,7 @@ enum RenderHarness {
     /// main-actor work (`.task`, `.onAppear` loads) run, lays out again, and tears down.
     static func render<Content: View>(
         _ content: Content, in harness: StoreHarness, language: RenderLanguage,
-        router: AppRouter = AppRouter()
+        router: AppRouter = AppRouter(), capturesPixels: Bool = false
     ) async -> RenderOutcome {
         let root = RenderRoot(
             content: content, harness: harness, router: router, language: language,
@@ -106,10 +108,21 @@ enum RenderHarness {
         }
         host.layoutSubtreeIfNeeded()
 
-        let outcome = RenderOutcome(fittingSize: host.fittingSize, distinctColors: distinctColors(in: host))
+        var outcome = RenderOutcome(fittingSize: host.fittingSize, distinctColors: distinctColors(in: host))
+        if capturesPixels { outcome.pixelRows = pixelRows(of: host) }
         window.contentView = nil
         window.close()
         return outcome
+    }
+
+    /// The hosting view drawn into a bitmap, row by row.
+    private static func pixelRows(of host: NSView) -> [[UInt8]] {
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return [] }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        guard let data = rep.bitmapData else { return [] }
+        return (0..<rep.pixelsHigh).map { y in
+            Array(UnsafeBufferPointer(start: data + y * rep.bytesPerRow, count: rep.bytesPerRow))
+        }
     }
 
     /// Draws the hosting view into a bitmap and counts how many distinct colours it holds

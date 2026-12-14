@@ -32,6 +32,9 @@ public enum HomeWidgetCopy {
         case .quickStats: "widgetQuickStats"
         case .health: "widgetHealth"
         case .macroRings: "widgetMacroRings"
+        case .waterCard: "widgetWaterCard"
+        case .fastingCard: "widgetFastingCard"
+        case .insightsCard: "widgetInsightsCard"
         }
     }
 
@@ -65,6 +68,9 @@ public enum HomeWidgetCopy {
         case .quickStats: "square.grid.3x1.below.line.grid.1x2"
         case .health: "heart.text.square"
         case .macroRings: "circle.circle"
+        case .waterCard: "drop.circle"
+        case .fastingCard: "timer.circle"
+        case .insightsCard: "lightbulb.circle"
         }
     }
 
