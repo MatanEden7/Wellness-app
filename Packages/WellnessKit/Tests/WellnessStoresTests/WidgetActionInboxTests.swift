@@ -237,3 +237,28 @@ struct FavoriteMealInboxTests {
         #expect(h.meals.todayMeals.isEmpty)
     }
 }
+
+@Suite("WidgetActionInbox: Watch taps")
+@MainActor
+struct WatchTapInboxTests {
+    @Test("a Watch glass is written once, however many times it arrives")
+    func replayedGlass() async throws {
+        let h = try StoreHarness()
+        let d = TestDefaults.make()
+        var s = WidgetSnapshot(updatedAt: h.clock.now, waterGlasses: 0, waterGoal: 8)
+        s.updatedAt = h.clock.now
+        WidgetSnapshotStore.save(s, defaults: d)
+        let queue = WidgetActionQueue(defaults: d)
+        let inbox = WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar)
+        let tap = WatchAction(kind: .addWater, at: h.clock.now)
+        let before = h.water.glasses
+
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))
+        #expect(await inbox.drain() == 1)
+        #expect(h.water.glasses == before + 1)
+        // Delivered again (user info after the message): refused, nothing written.
+        #expect(!WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))
+        #expect(await inbox.drain() == 0)
+        #expect(h.water.glasses == before + 1)
+    }
+}

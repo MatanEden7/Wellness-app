@@ -19,6 +19,10 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- **Apple Watch app** (hidden, `showsWatchApp`): Digital Crown pages — calories ring with
+  favourite meals, water, fast, next workout, "last updated" — and actions (+1 glass,
+  start / stop fast, log a favourite meal) sent to the iPhone; instant on the Watch,
+  written once on the iPhone even if delivered twice.
 - Widgets ship-readiness: widgets keep working on a snapshot from an older app (fields
   read one by one; a missing time reads as stale), unreadable widget taps no longer sit in
   the App Group forever, Watch glances from another iPhone version still read, and no

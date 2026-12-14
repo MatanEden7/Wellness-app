@@ -208,6 +208,96 @@
           }
         }
       }
+    },
+    "Open the app to update": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתחו את האפליקציה לעדכון"
+          }
+        }
+      }
+    },
+    "Updated %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עודכן ב־%@"
+          }
+        }
+      }
+    },
+    "Favourite meals": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ארוחות מועדפות"
+          }
+        }
+      }
+    },
+    "Log %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רישום %@"
+          }
+        }
+      }
+    },
+    "+%lld": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld"
+          }
+        }
+      }
+    },
+    "+1 glass of water": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 כוס מים"
+          }
+        }
+      }
+    },
+    "Goal at %@": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היעד ב־%@"
+          }
+        }
+      }
+    },
+    "Stop fast": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עצירת הצום"
+          }
+        }
+      }
+    },
+    "Start fast": {
+      "localizations": {
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחלת צום"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

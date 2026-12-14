@@ -85,6 +85,12 @@ Every Hebrew string a user sees in the iOS widget gallery, Control Center, the w
 | Off | כבוי (4) | ☐ |
 | Open the app on your iPhone | פתחו את האפליקציה באייפון (25) | ☐ |
 | Open the app to update | פתחו את האפליקציה לעדכון (24) | ☐ |
+| Updated %@ (Watch app) | עודכן ב־%@ | ☐ |
+| Favourite meals | ארוחות מועדפות (14) | ☐ |
+| +1 glass of water | +1 כוס מים (10) | ☐ |
+| Start fast / Stop fast | התחלת צום / עצירת הצום | ☐ |
+| Goal at %@ | היעד ב־%@ | ☐ |
+| Log %@ (VoiceOver) | רישום %@ | ☐ |
 
 ## VoiceOver phrases (written in code: `WellnessModels/WidgetSpeech.swift`)
 

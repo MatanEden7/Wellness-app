@@ -188,6 +188,8 @@ public struct WidgetActionQueue {
     public func remove(ids: Set<String>) {
         guard !ids.isEmpty, let d = WidgetSnapshotStore.shared(defaults) else { return }
         for id in ids { d.removeObject(forKey: Self.keyPrefix + id) }
+        // Remembered, so a Watch tap delivered again isn't written twice (§25 Watch).
+        WidgetActionLedger(defaults: defaults).record(ids)
         let old = legacy(d, JSONDecoder())
         if old.contains(where: { ids.contains($0.id) }) {
             let kept = old.filter { !ids.contains($0.id) }

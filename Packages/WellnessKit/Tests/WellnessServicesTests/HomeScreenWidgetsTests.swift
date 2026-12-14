@@ -1118,3 +1118,132 @@ struct WidgetDataRobustnessTests {
         #expect(WatchGlance.decode(try #require(full.encoded())) == full)
     }
 }
+
+@Suite("Watch actions: the Watch's queue")
+struct WatchActionQueueTests {
+    private let cal = Calendar.wellnessGregorian
+    private func glance(applied: [String]? = nil) -> WatchGlance {
+        WatchGlance(kcal: 1200, kcalGoal: 2000, water: 3, waterGoal: 8, updatedAt: now,
+                    fastNextTargetMinutes: 960, applied: applied)
+    }
+
+    @Test("taps lay on top of the glance at once: a glass, a meal, a fast started then stopped")
+    func optimistic() {
+        let start = WatchAction(kind: .startFast, at: now + 60)
+        var g = glance().applying([WatchAction(kind: .addWater, at: now + 10),
+                                   WatchAction(kind: .logMeal(templateId: "b", kcal: 380), at: now + 20),
+                                   start], at: now + 120, calendar: cal)
+        #expect(g.water == 4 && g.kcal == 1580)
+        #expect(g.fastStartedAt == now + 60 && g.fastTargetMinutes == 960)
+        g = g.applying([WatchAction(kind: .stopFast, at: now + 200)], at: now + 300, calendar: cal)
+        #expect(g.fastStartedAt == nil)
+        // No fasting on the iPhone: start does nothing; yesterday's glass doesn't count today.
+        var noFast = glance(); noFast.fastNextTargetMinutes = nil
+        #expect(noFast.applying([start], at: now + 120, calendar: cal).fastStartedAt == nil)
+        #expect(glance().applying([WatchAction(kind: .addWater, at: now)], at: at(2026, 10, 1, 9),
+                                  calendar: cal).water == 3)
+    }
+
+    @Test("a tap the glance lists as written isn't counted again; the queue lets it go")
+    func settle() {
+        let d = TestDefaults.make()
+        let queue = WatchActionQueue(defaults: d)
+        let tap = WatchAction(kind: .addWater, at: now)
+        queue.append(tap); queue.append(tap)                       // a double tap of the same send
+        #expect(queue.pending().count == 1)
+        let written = glance(applied: [tap.id])                    // the iPhone's 4 already includes it
+        #expect(written.applying(queue.pending(), at: now, calendar: cal).water == 3)
+        queue.settle(with: written, now: now)
+        #expect(queue.pending().isEmpty)
+    }
+
+    @Test("a tap never confirmed is given up after a day")
+    func expiry() {
+        let d = TestDefaults.make()
+        let queue = WatchActionQueue(defaults: d)
+        queue.append(WatchAction(kind: .addWater, at: now))
+        queue.settle(with: glance(), now: now + 3600)
+        #expect(queue.pending().count == 1)
+        queue.settle(with: glance(), now: now + WatchActionQueue.maxAge)
+        #expect(queue.pending().isEmpty)
+    }
+
+    @Test("actions and the new glance fields go through the wire format")
+    func wire() throws {
+        let tap = WatchAction(kind: .logMeal(templateId: "b", kcal: 380), at: now)
+        #expect(WatchAction.decode(try #require(tap.encoded())) == tap)
+        var g = glance(applied: ["x"])
+        g.favorites = [.init(id: "b", name: "Oats", kcal: 380)]; g.language = "he"
+        #expect(WatchGlance.decode(try #require(g.encoded())) == g)
+    }
+}
+
+@Suite("Watch actions: the iPhone's receiver")
+struct WatchActionReceiverTests {
+    private func defaults(_ edit: (inout WidgetSnapshot) -> Void = { _ in }) -> UserDefaults {
+        let d = TestDefaults.make()
+        var s = full()
+        s.favoriteMeals = [WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380, protein: 13, carbs: 60, fat: 7)]
+        edit(&s)
+        WidgetSnapshotStore.save(s, defaults: d)
+        return d
+    }
+
+    @Test("a tap joins the widget queue under its own id, so the widgets count it too")
+    func enqueue() {
+        let d = defaults()
+        let tap = WatchAction(kind: .logMeal(templateId: "b", kcal: 380), at: now + 60)
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))
+        let pending = WidgetActionQueue(defaults: d).pending()
+        #expect(pending.map(\.id) == [tap.id])
+        #expect(pending.first?.kind == .logMeal(templateId: "b", kcal: 380, protein: 13, carbs: 60, fat: 7))
+        #expect(WidgetSnapshotStore.loadResolved(at: now + 120, defaults: d)?.todayKcal == 1580)
+        #expect(WatchActionReceiver.enqueue(WatchAction(kind: .startFast, at: now), defaults: d, enabled: true))
+        #expect(WidgetActionQueue(defaults: d).pending().first?.kind == .startFast(targetMinutes: 960))
+    }
+
+    @Test("replays: while queued it stays one tap; once written it's refused")
+    func replays() {
+        let d = defaults()
+        let tap = WatchAction(kind: .addWater, at: now)
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))   // message, then user info
+        let queue = WidgetActionQueue(defaults: d)
+        #expect(queue.pending().count == 1)
+        queue.remove(ids: [tap.id])                                              // the app wrote it
+        #expect(!WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))
+        #expect(queue.pending().isEmpty)
+        #expect(WidgetActionLedger(defaults: d).recent() == [tap.id])
+    }
+
+    @Test("refused: Watch app off, no snapshot, or water / fasting / meals off here")
+    func refused() {
+        let water = WatchAction(kind: .addWater, at: now)
+        #expect(!WatchActionReceiver.enqueue(water, defaults: defaults(), enabled: false))
+        #expect(!WatchActionReceiver.enqueue(water, defaults: TestDefaults.make(), enabled: true))
+        #expect(!WatchActionReceiver.enqueue(water, defaults: defaults { $0.waterGoal = nil }, enabled: true))
+        #expect(!WatchActionReceiver.enqueue(WatchAction(kind: .stopFast, at: now),
+                                             defaults: defaults { $0.fasting = nil }, enabled: true))
+        #expect(!WatchActionReceiver.enqueue(WatchAction(kind: .logMeal(templateId: "b", kcal: 1), at: now),
+                                             defaults: defaults { $0.hiddenAreas = ["meals"] }, enabled: true))
+    }
+
+    @Test("the glance carries the top 3 favourites, the next fast's target and the written ids")
+    func glance() {
+        var s = full()
+        s.favoriteMeals = (1...4).map { WidgetFavoriteMeal(id: "m\($0)", name: "Meal \($0)", kcal: 100) }
+        let g = WatchGlance(snapshot: s, now: now, applied: ["a"], language: "he")
+        #expect(g.favorites?.map(\.id) == ["m1", "m2", "m3"])
+        #expect(g.fastNextTargetMinutes == 960 && g.applied == ["a"] && g.language == "he")
+        #expect(WatchGlance(snapshot: full(hidden: [.meals]), now: now).favorites == nil)
+    }
+
+    @Test("the ledger keeps the newest 200 ids")
+    func ledgerCap() {
+        let d = TestDefaults.make()
+        let ledger = WidgetActionLedger(defaults: d)
+        ledger.record((0..<250).map { String(format: "%03d", $0) })
+        #expect(ledger.ids().count == WidgetActionLedger.capacity && ledger.ids().first == "050")
+        #expect(ledger.recent().count == WidgetActionLedger.sentToWatch)
+    }
+}

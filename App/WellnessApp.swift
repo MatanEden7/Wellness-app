@@ -160,6 +160,13 @@ final class AppEnvironment {
         self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
         #endif
         BackgroundRefresh.shared.attach(stores: stores, widgetWriter: widgetWriter)
+        // Watch taps (§25 Watch): written at once, even with the app in the background,
+        // and the new glance goes back to the Watch.
+        let inbox = widgetInbox, writer = widgetWriter
+        WatchGlanceSender.shared.onActions = {
+            await inbox.drain()
+            await writer.refresh()
+        }
         // Notification buttons that run without a window (Watch, lock screen).
         NotificationActionHandler.shared.attachBackground(stores: stores)
     }

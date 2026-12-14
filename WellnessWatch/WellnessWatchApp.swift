@@ -4,18 +4,22 @@ import WatchKit
 import WidgetKit
 import WellnessModels
 
-// The Watch app (§25 Watch, P3 groundwork): it exists so the complications can live on
-// the Watch. It receives the iPhone's glance (WatchConnectivity application context),
-// keeps it in the Watch's App Group for its widgets and shows it.
+// The Watch app (§25 Watch). It receives the iPhone's glance (WatchConnectivity
+// application context), keeps it in the Watch's App Group for its complications and
+// shows it as pages the Digital Crown scrolls through: calories (with the favourite
+// meals), water, the fast, the next workout. Its buttons send taps to the iPhone over
+// the same session (`WatchAction`) and show at once (`WatchActionQueue`).
 
 @main
 struct WellnessWatchApp: App {
     @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
-    @State private var receiver = GlanceReceiver.shared
+    @State private var link = WatchLink.shared
 
     var body: some Scene {
         WindowGroup {
-            GlanceScreen(glance: receiver.glance?.resolved(at: .now, calendar: .current))
+            GlanceScreen(link: link)
+                .environment(\.locale, link.locale)
+                .environment(\.layoutDirection, link.layoutDirection)
         }
     }
 }
@@ -24,13 +28,13 @@ struct WellnessWatchApp: App {
 /// wake-up — and finishes WatchConnectivity background tasks once the data is in.
 final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     func applicationDidFinishLaunching() {
-        MainActor.assumeIsolated { GlanceReceiver.shared.activate() }
+        MainActor.assumeIsolated { WatchLink.shared.activate() }
     }
 
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
             if let connectivity = task as? WKWatchConnectivityRefreshBackgroundTask {
-                MainActor.assumeIsolated { GlanceReceiver.shared.finishWhenDelivered(connectivity) }
+                MainActor.assumeIsolated { WatchLink.shared.finishWhenDelivered(connectivity) }
             } else {
                 task.setTaskCompletedWithSnapshot(false)
             }
@@ -38,11 +42,67 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     }
 }
 
+/// The Watch end of the session: the glance in, taps out.
 @MainActor @Observable
-final class GlanceReceiver: NSObject, WCSessionDelegate {
-    static let shared = GlanceReceiver()
-    private(set) var glance: WatchGlance? = WatchGlance.load()
+final class WatchLink: NSObject, WCSessionDelegate {
+    static let shared = WatchLink()
+    /// The last glance from the iPhone, as stored (no taps on top).
+    private(set) var received: WatchGlance? = WatchGlance.load()
+    /// Bumped when a tap is queued, so the screen redraws with it on top.
+    private(set) var tapCount = 0
+    private let queue = WatchActionQueue()
     private var waiting: [WKWatchConnectivityRefreshBackgroundTask] = []
+
+    /// What the screen shows at `now`: the glance, today's numbers, the unwritten taps.
+    func shown(at now: Date) -> WatchGlance? {
+        _ = tapCount
+        return received?.resolved(at: now, calendar: .current)
+            .applying(queue.pending(), at: now, calendar: .current)
+    }
+
+    /// The iPhone app's pinned language (first release: Hebrew), else the Watch's.
+    var locale: Locale { received?.language.map(Locale.init(identifier:)) ?? .current }
+    var layoutDirection: LayoutDirection {
+        Locale.Language(identifier: locale.identifier).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
+    }
+
+    // MARK: Taps
+
+    func send(_ kind: WatchAction.Kind) {
+        let action = WatchAction(kind: kind, at: .now)
+        queue.append(action)
+        tapCount += 1
+        WidgetCenter.shared.reloadAllTimelines()
+        WKInterfaceDevice.current().play(.click)
+        guard let data = action.encoded() else { return }
+        activate()
+        let session = WCSession.default
+        let payload = [WatchAction.messageKey: data]
+        guard session.activationState == .activated else { return }   // sent again on activation
+        if session.isReachable {
+            // Wakes the iPhone app; if that fails, the tap goes as queued user info.
+            session.sendMessage(payload, replyHandler: { _ in }, errorHandler: { _ in
+                WCSession.default.transferUserInfo(payload)
+            })
+        } else {
+            session.transferUserInfo(payload)
+        }
+    }
+
+    /// Taps made before the session was up, or that the iPhone hasn't confirmed: sent
+    /// again (the iPhone writes each id once).
+    private func resendPending() {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        let queued = Set(session.outstandingUserInfoTransfers.compactMap {
+            ($0.userInfo[WatchAction.messageKey] as? Data).flatMap(WatchAction.decode)?.id
+        })
+        for action in queue.pending() where !queued.contains(action.id) {
+            if let data = action.encoded() { session.transferUserInfo([WatchAction.messageKey: data]) }
+        }
+    }
+
+    // MARK: Glance
 
     /// Keeps a background task until the pending glance has arrived (or none is left).
     func finishWhenDelivered(_ task: WKWatchConnectivityRefreshBackgroundTask) {
@@ -67,7 +127,10 @@ final class GlanceReceiver: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState,
                              error: Error?) {
         let data = session.receivedApplicationContext[WatchGlance.contextKey] as? Data
-        Task { @MainActor in self.receive(data) }
+        Task { @MainActor in
+            self.receive(data)
+            self.resendPending()
+        }
     }
 
     /// A complication wake-up (`transferCurrentComplicationUserInfo`) carries the same glance.
@@ -83,40 +146,159 @@ final class GlanceReceiver: NSObject, WCSessionDelegate {
 
     private func receive(_ data: Data?) {
         defer { finishIfDelivered() }
-        guard let data, let glance = WatchGlance.decode(data), glance != self.glance else { return }
+        guard let data, let glance = WatchGlance.decode(data), glance != received else { return }
         glance.save()
-        self.glance = glance
+        received = glance
+        queue.settle(with: glance, now: .now)
+        if let language = glance.language,
+           (UserDefaults.standard.array(forKey: "AppleLanguages") as? [String])?.first != language {
+            UserDefaults.standard.set([language], forKey: "AppleLanguages")   // strings follow on next launch
+        }
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
+// MARK: - Screen
+
 struct GlanceScreen: View {
-    let glance: WatchGlance?
+    let link: WatchLink
 
     var body: some View {
-        if let g = glance {
-            List {
-                Gauge(value: g.kcalProgress) {
-                    Label("Calories", systemImage: "flame.fill")
+        TimelineView(.everyMinute) { context in
+            if let g = link.shown(at: context.date) {
+                // Vertical pages: the Digital Crown moves between the sections.
+                TabView {
+                    CaloriesPage(glance: g, now: context.date, link: link)
+                    if g.water != nil { WaterPage(glance: g, link: link) }
+                    if g.fastNextTargetMinutes != nil || g.fastStartedAt != nil { FastPage(glance: g, link: link) }
+                    if g.nextWorkoutTitle != nil { WorkoutPage(glance: g) }
+                }
+                .tabViewStyle(.verticalPage)
+            } else {
+                ContentUnavailableView("Open the app on your iPhone", systemImage: "iphone")
+            }
+        }
+    }
+}
+
+/// "Updated 14:05" — and the stale hint after 6 hours without the iPhone.
+struct UpdatedLine: View {
+    let glance: WatchGlance
+    let now: Date
+
+    var body: some View {
+        Group {
+            if glance.isStale(at: now) {
+                Text("Open the app to update")
+            } else {
+                Text("Updated \(glance.updatedAt.formatted(date: .omitted, time: .shortened))")
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+}
+
+struct CaloriesPage: View {
+    let glance: WatchGlance
+    let now: Date
+    let link: WatchLink
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Gauge(value: glance.kcalProgress) {
+                    Image(systemName: "flame.fill")
                 } currentValueLabel: {
-                    Text("\(g.kcal) / \(g.kcalGoal)")
+                    Text(glance.kcal.formatted()).monospacedDigit()
                 }
+                .gaugeStyle(.accessoryCircularCapacity)
                 .tint(.orange)
-                if let water = g.water, let goal = g.waterGoal {
-                    Label("\(water) of \(goal) glasses", systemImage: "drop.fill").foregroundStyle(.cyan)
-                }
-                if let start = g.fastStartedAt {
-                    Label {
-                        Text(timerInterval: start...Date.distantFuture, countsDown: false).monospacedDigit()
-                    } icon: { Image(systemName: "timer") }
-                    .foregroundStyle(.orange)
-                }
-                if let title = g.nextWorkoutTitle, let at = g.nextWorkoutAt {
-                    Label("\(title) · \(at.formatted(date: .omitted, time: .shortened))", systemImage: "dumbbell.fill")
+                .scaleEffect(1.4)
+                .padding(.vertical, 12)
+                .accessibilityLabel(Text("\(glance.kcal) of \(glance.kcalGoal) kcal"))
+                Text("\(glance.kcal) of \(glance.kcalGoal) kcal")
+                    .font(.headline)
+                    .monospacedDigit()
+                UpdatedLine(glance: glance, now: now)
+                if let favorites = glance.favorites, !favorites.isEmpty {
+                    Text("Favourite meals").font(.caption.bold()).frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(favorites) { meal in
+                        Button {
+                            link.send(.logMeal(templateId: meal.id, kcal: meal.kcal))
+                        } label: {
+                            HStack {
+                                Text(meal.name).lineLimit(1)
+                                Spacer(minLength: 4)
+                                Text("+\(meal.kcal)").monospacedDigit().foregroundStyle(.orange)
+                            }
+                        }
+                        .accessibilityLabel(Text("Log \(meal.name)"))
+                    }
                 }
             }
-        } else {
-            ContentUnavailableView("Open the app on your iPhone", systemImage: "iphone")
+        }
+        .navigationTitle(Text("Calories"))
+    }
+}
+
+struct WaterPage: View {
+    let glance: WatchGlance
+    let link: WatchLink
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Label("Water", systemImage: "drop.fill").font(.headline).foregroundStyle(.cyan)
+            Text("\(glance.water ?? 0) of \(glance.waterGoal ?? 0) glasses")
+                .font(.title2.bold())
+                .monospacedDigit()
+            if let progress = glance.waterProgress { ProgressView(value: progress).tint(.cyan) }
+            Button {
+                link.send(.addWater)
+            } label: {
+                Label("+1 glass of water", systemImage: "plus")
+            }
+            .tint(.cyan)
+        }
+    }
+}
+
+struct FastPage: View {
+    let glance: WatchGlance
+    let link: WatchLink
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Label("Fasting", systemImage: "timer").font(.headline).foregroundStyle(.orange)
+            if let start = glance.fastStartedAt {
+                Text(timerInterval: start...Date.distantFuture, countsDown: false)
+                    .font(.title2.bold())
+                    .monospacedDigit()
+                if let end = glance.fastTargetEnd {
+                    Text("Goal at \(end.formatted(date: .omitted, time: .shortened))")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button(role: .destructive) { link.send(.stopFast) } label: { Text("Stop fast") }
+            } else {
+                Text("Not fasting").font(.title3).foregroundStyle(.secondary)
+                if glance.fastNextTargetMinutes != nil {
+                    Button { link.send(.startFast) } label: { Text("Start fast") }.tint(.orange)
+                }
+            }
+        }
+    }
+}
+
+struct WorkoutPage: View {
+    let glance: WatchGlance
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Label("Next workout", systemImage: "dumbbell.fill").font(.headline).foregroundStyle(.green)
+            Text(glance.nextWorkoutTitle ?? "").font(.title3.bold()).multilineTextAlignment(.center)
+            if let at = glance.nextWorkoutAt {
+                Text(at.formatted(date: .omitted, time: .shortened)).font(.title2).monospacedDigit()
+            }
         }
     }
 }

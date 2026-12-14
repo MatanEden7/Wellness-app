@@ -632,6 +632,17 @@ preview shows that kind. Rules as built:
   an asleep Watch with a complication on its face is woken within the daily budget
   (≤ every 30 min, 5 kept for fast start/stop). There is no HealthKit background
   delivery in the app, so Health changes reach the Watch with the next refresh/launch.
+- Watch app screen and actions (built 2026-12-14, not shipped — `showsWatchApp`): pages
+  the Digital Crown scrolls — calories ring with "עודכן ב־…" and the top 3 favourite
+  meals (tap to log), water with "+1 כוס מים", the fast with start / stop (only while
+  Pro fasting is on and unlocked on the iPhone), the next workout. Taps go over the same
+  WatchConnectivity session as the glance (no second channel; P2 was notification
+  buttons): a message when the iPhone is reachable (wakes the app, written at once),
+  queued user info when not. Each tap keeps one id end to end, joins the widget tap
+  queue and is written by the same inbox, so a replay is written once (a ledger of
+  written ids); the Watch shows it on top at once and drops it when a glance lists it as
+  written (given up after a day). The Watch follows the iPhone app's pinned language
+  (Hebrew, RTL).
 - Favourite meals (free): "ארוחות מועדפות" widget (medium 3, large 4) — favourite
   templates first, then the most logged this week — each with a log button, plus a
   "log a favourite meal" control that asks which meal. A tap is queued with the meal's
@@ -689,7 +700,11 @@ the widgets have numbers. Tick each line; report anything off with the step numb
     are in the gallery (Today, Next up, Week, Streak and the three Lock Screen ones),
     and no controls.
 13. **Apple Watch (when `showsWatchApp` is on).** Add a calories complication: it shows
-    the iPhone's number within a few minutes of a change.
+    the iPhone's number within a few minutes of a change. Open the Watch app: turn the
+    Digital Crown through calories, water, fast, next workout (Hebrew, right to left).
+    Tap "+1 כוס מים" with the iPhone away (flight mode): the number goes up at once;
+    turn the iPhone back on and open the app: one glass added, not two. Same for a
+    favourite meal and start / stop fast.
 
 ## Dropped
 

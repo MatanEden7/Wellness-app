@@ -17,12 +17,37 @@ public struct WatchGlance: Codable, Equatable, Sendable {
     public var nextWorkoutAt: Date?
     /// When the iPhone built it: counts reset on a new day until the next update.
     public var updatedAt: Date
+    /// Fasting is on and unlocked, so the Watch offers start / stop; the target a new
+    /// fast gets. nil = no fasting.
+    public var fastNextTargetMinutes: Int?
+    /// The top favourite meals, for one-tap logging (nil = meals hidden).
+    public var favorites: [Favorite]?
+    /// Ids of Watch taps the iPhone has written (recent ones), so the Watch stops
+    /// adding them on top.
+    public var applied: [String]?
+    /// The app's pinned interface language (`ReleaseScope.fixedLanguage`), nil = the
+    /// Watch's own.
+    public var language: String?
+
+    public struct Favorite: Codable, Hashable, Sendable, Identifiable {
+        public var id: String
+        public var name: String
+        public var kcal: Int
+        public init(id: String, name: String, kcal: Int) { self.id = id; self.name = name; self.kcal = kcal }
+    }
+
+    /// How many favourite meals the Watch shows.
+    public static let maxFavorites = 3
 
     public init(
         kcal: Int, kcalGoal: Int, water: Int? = nil, waterGoal: Int? = nil,
         fastStartedAt: Date? = nil, fastTargetMinutes: Int? = nil,
-        nextWorkoutTitle: String? = nil, nextWorkoutAt: Date? = nil, updatedAt: Date
+        nextWorkoutTitle: String? = nil, nextWorkoutAt: Date? = nil, updatedAt: Date,
+        fastNextTargetMinutes: Int? = nil, favorites: [Favorite]? = nil, applied: [String]? = nil,
+        language: String? = nil
     ) {
+        self.fastNextTargetMinutes = fastNextTargetMinutes; self.favorites = favorites
+        self.applied = applied; self.language = language
         self.kcal = kcal; self.kcalGoal = kcalGoal; self.water = water; self.waterGoal = waterGoal
         self.fastStartedAt = fastStartedAt; self.fastTargetMinutes = fastTargetMinutes
         self.nextWorkoutTitle = nextWorkoutTitle; self.nextWorkoutAt = nextWorkoutAt
@@ -43,6 +68,10 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         nextWorkoutTitle = (try? c.decodeIfPresent(String.self, forKey: .nextWorkoutTitle)) ?? nil
         nextWorkoutAt = (try? c.decodeIfPresent(Date.self, forKey: .nextWorkoutAt)) ?? nil
         updatedAt = (try? c.decodeIfPresent(Date.self, forKey: .updatedAt)) ?? .distantPast
+        fastNextTargetMinutes = (try? c.decodeIfPresent(Int.self, forKey: .fastNextTargetMinutes)) ?? nil
+        favorites = (try? c.decodeIfPresent([Favorite].self, forKey: .favorites)) ?? nil
+        applied = (try? c.decodeIfPresent([String].self, forKey: .applied)) ?? nil
+        language = (try? c.decodeIfPresent(String.self, forKey: .language)) ?? nil
     }
 
     /// The same 6 hours as the iPhone widgets (`WidgetSnapshot.staleAfter`).
