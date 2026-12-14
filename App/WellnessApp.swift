@@ -145,6 +145,8 @@ final class AppEnvironment {
                 WatchGlanceSender.shared.send(snapshot)
             })
         WatchGlanceSender.shared.activate()
+        // Meals logged from a template remember it, for the favourite-meals widget (§25).
+        stores.meals.templateLinks = MealTemplateLinks()
         self.widgetInbox = WidgetActionInbox(
             water: stores.water, calendar: stores.calendar, fasting: stores.fasting, meals: stores.meals)
         self.liveActivities = LiveActivityCoordinator(

@@ -4,10 +4,12 @@ import WidgetKit
 import WellnessServices
 
 // Controls for Control Center, the Lock Screen and the Action button (iOS 18, §25).
-// They can't be hidden at run time, so the bundle includes them under compilation
-// conditions on this target — `WELLNESS_CONTROLS` (water, meal; `showsHomeEditor`) and
-// `WELLNESS_FAST_CONTROL` (+ `proFasting`) — kept in step with `WidgetControlsGate` by a
-// test. Taps go through the same queue as the widget buttons (`WidgetActionQueue`).
+// They can't be hidden at run time (a widget bundle takes `if` only for #available), so
+// one build setting on the extension compiles them in: WELLNESS_WIDGET_CONTROLS = YES
+// turns on the conditions in WELLNESS_CONTROL_CONDITIONS_YES (`WELLNESS_CONTROLS`, and
+// `WELLNESS_FAST_CONTROL` for the fast one). A test keeps the project's default in step
+// with `WidgetControlsGate` (`ReleaseScope.showsWidgetControls`). Taps go through the
+// same queue as the widget buttons (`WidgetActionQueue`).
 
 /// "+1 glass of water": works from the Lock Screen without unlocking.
 struct WaterControl: ControlWidget {

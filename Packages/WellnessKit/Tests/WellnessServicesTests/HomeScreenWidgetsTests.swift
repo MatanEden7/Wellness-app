@@ -576,10 +576,18 @@ struct WidgetControlsTests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let project = try String(contentsOf: root.appendingPathComponent("WellnessApp.xcodeproj/project.pbxproj"),
                                  encoding: .utf8)
-        #expect(project.contains("WELLNESS_CONTROLS") == WidgetControlsGate.controls,
-                "turn WELLNESS_CONTROLS on / off in the widget extension's build settings with showsHomeEditor")
-        #expect(project.contains("WELLNESS_FAST_CONTROL") == WidgetControlsGate.fastControl,
-                "turn WELLNESS_FAST_CONTROL on / off with showsHomeEditor && proFasting")
+        let flag = WidgetControlsGate.controls ? "YES" : "NO"
+        // Both configurations (Debug, Release) of the extension.
+        #expect(project.components(separatedBy: "WELLNESS_WIDGET_CONTROLS = \(flag);").count - 1 == 2,
+                "set WELLNESS_WIDGET_CONTROLS = \(flag) on the widget extension (ReleaseScope.showsWidgetControls)")
+        #expect(project.components(separatedBy: "$(WELLNESS_CONTROL_CONDITIONS_$(WELLNESS_WIDGET_CONTROLS))").count - 1 == 2)
+        if WidgetControlsGate.controls {
+            // The fast control rides along only with Pro fasting.
+            let conditions = project.components(separatedBy: "WELLNESS_CONTROL_CONDITIONS_YES = ").dropFirst()
+                .map { String($0.prefix { $0 != ";" }) }
+            #expect(conditions.allSatisfy { $0.contains("WELLNESS_FAST_CONTROL") == WidgetControlsGate.fastControl },
+                    "drop WELLNESS_FAST_CONTROL from WELLNESS_CONTROL_CONDITIONS_YES while proFasting is off")
+        }
     }
 }
 
@@ -894,6 +902,35 @@ struct FavoriteMealsTests {
         #expect(picked[0] == WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380, protein: 13, carbs: 60, fat: 7))
     }
 
+    @Test("a meal renamed after logging still counts for its template, by the recorded link")
+    func linkedCounts() {
+        let templates = [template("a", "Toast"), template("c", "Salad")]
+        // Two Toast meals renamed by the user, one Salad by name (logged before links).
+        let meals = [Fixture.meal(id: "m1", name: "My toast"), Fixture.meal(id: "m2", name: "Toast!"),
+                     Fixture.meal(id: "m3", name: "Salad")]
+        let links = ["m1": "a", "m2": "a"]
+        #expect(WidgetSnapshotBuilder.favoriteMeals(templates, meals: meals, foods: foods, links: links).map(\.id)
+            == ["a", "c"])
+        // Without links only the name matches count: Salad alone.
+        #expect(WidgetSnapshotBuilder.favoriteMeals(templates, meals: meals, foods: foods).map(\.id) == ["c"])
+        // A linked meal never also counts by name for another template of that name.
+        let renamedToSalad = [Fixture.meal(id: "m1", name: "Salad")]
+        #expect(WidgetSnapshotBuilder.favoriteMeals(templates, meals: renamedToSalad, foods: foods,
+                                                    links: ["m1": "a"]).map(\.id) == ["a"])
+    }
+
+    @Test("links are kept in the App Group and pruned after two weeks")
+    func linksStore() {
+        let d = TestDefaults.make()
+        let links = MealTemplateLinks(defaults: d)
+        links.record(mealId: "old", templateId: "a", day: 20260901, today: 20260901)
+        links.record(mealId: "new", templateId: "b", day: 20260930, today: 20260930)
+        #expect(links.templateIds() == ["new": "b"])
+        links.record(mealId: "m", templateId: "c", day: 20260930, today: 20260930)
+        #expect(MealTemplateLinks(defaults: d).templateIds() == ["new": "b", "m": "c"])
+        #expect(MealTemplateLinks.daysBetween(20260325, 20260330) == 5)   // across the DST change
+    }
+
     @Test("the snapshot carries them through encode / decode; hidden meals drop them")
     func snapshot() throws {
         var s = full()
@@ -937,5 +974,39 @@ struct FavoriteMealsTests {
         #expect(!WidgetIntentHandler.logFavoriteMeal(id: "b", defaults: d, at: now, enabled: false))
         #expect(!WidgetIntentHandler.logFavoriteMeal(id: "zzz", defaults: d, at: now, enabled: true))
         #expect(WidgetActionQueue(defaults: d).pending().isEmpty)
+    }
+}
+
+@Suite("StandBy Today summary")
+struct StandBySummaryTests {
+    private func snapshot() -> WidgetSnapshot {
+        var s = full()
+        s.waterGlasses = 3; s.waterGoal = 8
+        s.fasting = WidgetFasting(active: .init(startedAt: now - 3600, targetMinutes: 960), nextTargetMinutes: 960)
+        s.nextWorkouts = [WidgetEvent(id: "past", title: "Run", type: "workout", scheduledAt: now - 600),
+                          WidgetEvent(id: "legs", title: "Legs", type: "workout", scheduledAt: at(2026, 9, 30, 18)),
+                          WidgetEvent(id: "tmrw", title: "Arms", type: "workout", scheduledAt: at(2026, 10, 1, 8))]
+        return s
+    }
+
+    @Test("calories, water, the running fast and today's next workout")
+    func full_() {
+        let s = StandBySummary(snapshot: snapshot(), at: now, fastingUnlocked: true)
+        #expect(s.calories == .init(kcal: 1200, goal: 2000))
+        #expect(s.water == .init(glasses: 3, goal: 8))
+        #expect(s.fast == .init(startedAt: now - 3600, targetEnd: now - 3600 + 960 * 60))
+        #expect(s.workout == .init(title: "Legs", at: at(2026, 9, 30, 18)))
+    }
+
+    @Test("hidden areas, water off, fasting locked, no fast and no workout left today drop their rows")
+    func dropped() {
+        var snap = snapshot()
+        snap.hiddenAreas = [AppArea.meals.rawValue, AppArea.workouts.rawValue]
+        snap.waterGoal = nil
+        var s = StandBySummary(snapshot: snap, at: now, fastingUnlocked: false)
+        #expect(s.isEmpty)
+        snap = snapshot(); snap.fasting?.active = nil
+        s = StandBySummary(snapshot: snap, at: at(2026, 9, 30, 19), fastingUnlocked: true)
+        #expect(s.fast == nil && s.workout == nil && s.calories != nil)
     }
 }

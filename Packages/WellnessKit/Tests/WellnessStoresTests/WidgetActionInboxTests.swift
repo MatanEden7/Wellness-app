@@ -193,6 +193,21 @@ struct FavoriteMealInboxTests {
         #expect(queue.pending().isEmpty)
     }
 
+    @Test("meals logged from a template, by tap or in the app, are linked to it")
+    func linked() async throws {
+        let h = try await setUp()
+        let d = TestDefaults.make()
+        h.meals.templateLinks = MealTemplateLinks(defaults: d)
+        let queue = WidgetActionQueue(defaults: TestDefaults.make())
+        let action = tap(h, at: h.clock.now)
+        queue.append(action)
+        #expect(await WidgetActionInbox(queue: queue, water: h.water, calendar: h.calendar, meals: h.meals).drain() == 1)
+        let inApp = h.meals.mealFromTemplate(try #require(h.meals.mealTemplates.first))
+        let ids = MealTemplateLinks(defaults: d).templateIds()
+        #expect(ids[WidgetActionInbox.mealId(for: action)] == "breakfast")
+        #expect(ids[inApp.id] == "breakfast")
+    }
+
     @Test("replaying the queue never logs the meal twice")
     func idempotent() async throws {
         let h = try await setUp()

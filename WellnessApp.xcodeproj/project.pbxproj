@@ -38,6 +38,7 @@
 		W10000000000000000000024 /* WidgetControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000024 /* WidgetControls.swift */; };
 		W10000000000000000000025 /* FastingLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000025 /* FastingLiveActivity.swift */; };
 		W10000000000000000000026 /* FavoriteMealsWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000026 /* FavoriteMealsWidget.swift */; };
+		W10000000000000000000027 /* StandByWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000027 /* StandByWidgets.swift */; };
 		W10000000000000000000020 /* WidgetButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = W20000000000000000000020 /* WidgetButtons.swift */; };
 		W10000000000000000000009 /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000001 /* WellnessModels */; };
 		W1000000000000000000000A /* WellnessServices in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000002 /* WellnessServices */; };
@@ -139,6 +140,7 @@
 		W20000000000000000000024 /* WidgetControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetControls.swift; sourceTree = "<group>"; };
 		W20000000000000000000025 /* FastingLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FastingLiveActivity.swift; sourceTree = "<group>"; };
 		W20000000000000000000026 /* FavoriteMealsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteMealsWidget.swift; sourceTree = "<group>"; };
+		W20000000000000000000027 /* StandByWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandByWidgets.swift; sourceTree = "<group>"; };
 		W20000000000000000000020 /* WidgetButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetButtons.swift; sourceTree = "<group>"; };
 		W20000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		W30000000000000000000001 /* WellnessWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WellnessWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -289,6 +291,7 @@
 				W20000000000000000000024 /* WidgetControls.swift */,
 				W20000000000000000000025 /* FastingLiveActivity.swift */,
 				W20000000000000000000026 /* FavoriteMealsWidget.swift */,
+				W20000000000000000000027 /* StandByWidgets.swift */,
 				W20000000000000000000020 /* WidgetButtons.swift */,
 				W20000000000000000000009 /* Info.plist */,
 				459385E2AE0540139B96B3D5 /* Widgets.entitlements */,
@@ -654,6 +657,7 @@
 				W10000000000000000000024 /* WidgetControls.swift in Sources */,
 				W10000000000000000000025 /* FastingLiveActivity.swift in Sources */,
 				W10000000000000000000026 /* FavoriteMealsWidget.swift in Sources */,
+				W10000000000000000000027 /* StandByWidgets.swift in Sources */,
 				W10000000000000000000020 /* WidgetButtons.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -899,6 +903,9 @@
 		WB0000000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(WELLNESS_CONTROL_CONDITIONS_$(WELLNESS_WIDGET_CONTROLS))";
+				WELLNESS_CONTROL_CONDITIONS_YES = "WELLNESS_CONTROLS WELLNESS_FAST_CONTROL";
+				WELLNESS_WIDGET_CONTROLS = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				MARKETING_VERSION = 2.0.0;
@@ -922,6 +929,9 @@
 		WB0000000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(WELLNESS_CONTROL_CONDITIONS_$(WELLNESS_WIDGET_CONTROLS))";
+				WELLNESS_CONTROL_CONDITIONS_YES = "WELLNESS_CONTROLS WELLNESS_FAST_CONTROL";
+				WELLNESS_WIDGET_CONTROLS = NO;
 				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				MARKETING_VERSION = 2.0.0;

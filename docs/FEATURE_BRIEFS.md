@@ -605,8 +605,17 @@ preview shows that kind. Rules as built:
   re-add their widgets on upgrade).
 - Controls (iOS 18, Control Center / Lock Screen / Action button): "+1 glass of water"
   (no unlock needed), "Log a meal" (opens the app), "Start or stop fast" (Pro fasting).
-  Compiled in with `WELLNESS_CONTROLS` / `WELLNESS_FAST_CONTROL` on the widget target —
-  **turn those on with `showsHomeEditor` / `proFasting`** (a test fails if they drift).
+  Plus "Log a favourite meal" (asks which meal). FF `showsWidgetControls` (free), compiled
+  in by one build setting, `WELLNESS_WIDGET_CONTROLS = YES` (docs/RELEASE.md; a test fails
+  if they drift).
+- StandBy: StandBy on iPhone shows only small widgets, scaled up, background removed and
+  red-tinted at night. There the small Home widgets switch to one big numeral with a goal
+  bar (a running fast ticks), drawn in the tint's shades in night mode. A "Today at a
+  glance" widget (small / medium) shows calories, water, the running fast and today's next
+  workout.
+- Favourite meals ranking counts "most logged" by the template each meal was logged from
+  (an App Group meal id → template id map, `MealTemplateLinks`, kept 14 days; `Meal` has
+  no metadata field and its note is the user's text), so renamed meals still count.
 - Fasting Live Activity (Pro F5, `proFasting` + the fasting switch): Lock Screen,
   Dynamic Island (compact / minimal / expanded) and the Watch Smart Stack — time fasted
   live, a ring to the goal, the goal's time, "Stop fast". Starts and ends with the fast

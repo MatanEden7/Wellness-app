@@ -2293,6 +2293,86 @@
           }
         }
       }
+    },
+    "Today at a glance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today at a glance"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "היום במבט"
+          }
+        }
+      }
+    },
+    "Calories, water, your fast and the next workout — made for StandBy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories, water, your fast and the next workout — made for StandBy."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קלוריות, מים, הצום והאימון הבא — מותאם למצב המתנה."
+          }
+        }
+      }
+    },
+    "of %@ kcal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@ kcal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתוך %@ קק״ל"
+          }
+        }
+      }
+    },
+    "of %lld glasses": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld glasses"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מתוך %lld כוסות"
+          }
+        }
+      }
+    },
+    "fasting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fasting"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בצום"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

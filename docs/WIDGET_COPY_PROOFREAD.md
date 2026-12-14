@@ -28,6 +28,8 @@ Every Hebrew string a user sees in the iOS widget gallery, Control Center, the w
 | `nutrition` | קלוריות ומאקרו (14) | הקלוריות של היום עם חלבון, פחמימות ושומן — ובגודל הגדול גם מגמת השבוע. (70) | ☐ |
 | `favoriteMeals` | ארוחות מועדפות (14) | רשמו ארוחה מועדפת בהקשה אחת. (28) | ☐ |
 | (empty state) | | סמנו תבנית ארוחה כמועדפת באפליקציה (34) | ☐ |
+| `todayStandBy` | היום במבט אחד (13) | קלוריות, מים, הצום והאימון הבא — מותאם למצב המתנה. (49) — check Apple's Hebrew name for StandBy | ☐ |
+| (rows) | מתוך %@ קק״ל · מתוך %lld כוסות · בצום | | ☐ |
 
 ## Control Center / Action button
 

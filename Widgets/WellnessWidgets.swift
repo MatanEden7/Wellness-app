@@ -45,7 +45,9 @@ struct WellnessWidgetBundle: WidgetBundle {
         HomeKindWidget<QuickLogKind>()
         HomeKindWidget<NutritionKind>()
         FavoriteMealsWidget()
-        // Controls (iOS 18): compiled in only while their flags are on — see WidgetControls.swift.
+        TodayStandByWidget()
+        // Controls (iOS 18): compiled in by one build setting, WELLNESS_WIDGET_CONTROLS=YES
+        // (`WidgetControlsGate`, docs/RELEASE.md) — a bundle takes `if` only for #available.
         #if WELLNESS_CONTROLS
         WaterControl()
         LogMealControl()

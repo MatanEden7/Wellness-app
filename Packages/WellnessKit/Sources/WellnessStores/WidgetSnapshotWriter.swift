@@ -155,7 +155,8 @@ public final class WidgetSnapshotWriter {
             activeEnergyKcal: health?.today.activeEnergyKcal,
             heartRate: health.flatMap { $0.today.latestHeartRate ?? $0.today.restingHeartRate },
             insight: insightText(),
-            templates: meals.mealTemplates, foods: meals.foodsById)
+            templates: meals.mealTemplates, foods: meals.foodsById,
+            templateLinks: meals.templateLinks?.templateIds() ?? [:])
         let areas = AreaChoices.effective(stored: preferences.areaChoices)
         save(areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal)))
         reload()

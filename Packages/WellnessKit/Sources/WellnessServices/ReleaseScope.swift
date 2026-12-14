@@ -115,6 +115,14 @@ public enum ReleaseScope {
     /// `docs/RELEASE.md` §2.
     public static let showsWatchApp = false
 
+    /// Control Center / Lock Screen / Action button controls (§25, iOS 18): "+1 glass
+    /// of water", "Log a meal", "Log a favourite meal", and "Start / stop fast" (also
+    /// needs `proFasting`). Free. They also need `showsHomeEditor` (their taps go through
+    /// the widget-button queue). Compiled in by the extension's build setting
+    /// `WELLNESS_WIDGET_CONTROLS` — set it to YES with this (a test checks; docs/RELEASE.md).
+    /// `false`: no controls in the controls gallery.
+    public static let showsWidgetControls = false
+
     /// Pro: Custom Home extras (F6 H3–H5) — up to three Home pages and per-widget
     /// settings (rows, widths and big widgets are free), the "Today, your way" and "My stats" widgets. Home extras need
     /// `showsHomeEditor` on to be reachable.
