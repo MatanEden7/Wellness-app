@@ -4,7 +4,7 @@
 #   tools/test.sh fast       the whole package suite (swift test)
 #   tools/test.sh release    persistence, stores and services suites built optimised (-c release)
 #   tools/test.sh full       fast, then release
-#   tools/test.sh coverage   fast suite with coverage, then the per-module coverage gate
+#   tools/test.sh coverage   fast suite with coverage (every test bundle merged), then the per-module gate
 #   tools/test.sh tz         fast suite under UTC+14 and UTC-8
 #   tools/test.sh e2e        XCUITest on the simulator
 set -euo pipefail
@@ -33,9 +33,14 @@ case "${1:-fast}" in
     run_release
     ;;
   coverage)
+    # Every test target is its own bundle: merge all of them (export.py), never the
+    # single-bundle file `swift test --show-codecov-path` names.
     cd "$package"
+    "$root/tools/coverage/export.py" clean "$package"
     swift test --enable-code-coverage
-    "$root/tools/coverage/check.py" "$(swift test --show-codecov-path)" "${@:2}"
+    report="$package/.build/coverage-merged.json"
+    "$root/tools/coverage/export.py" export "$package" "$report"
+    "$root/tools/coverage/check.py" "$report" "${@:2}"
     ;;
   tz)
     cd "$package"
