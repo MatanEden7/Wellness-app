@@ -126,6 +126,22 @@ struct HomeWidgetFitTests {
         }
     }
 
+    @Test("Edit mode's remove badge reaches only into the padding of widgets and original cards")
+    func removeBadge() {
+        let originalCardPadding: CGFloat = 16   // `.padding()` around every original card
+        let tightest = min(HomeWidgetWidth.allCases.map(HomeWidgetMetrics.padding).min() ?? 0, originalCardPadding)
+        #expect(HomeWidgetMetrics.removeBadgeReach <= tightest)
+    }
+
+    @Test("The jiggle never swings a tall card's corner more than its reach", arguments: [60.0, 112, 236, 400, 900, 2_000])
+    func jiggle(_ height: Double) {
+        let degrees = HomeWidgetMetrics.jiggleDegrees(height: height)
+        #expect(degrees > 0 && degrees <= HomeWidgetMetrics.jiggleDegrees)
+        let swing = height / 2 * sin(degrees * .pi / 180)
+        #expect(swing <= HomeWidgetMetrics.jiggleReach + 0.001)
+        if height <= 236 { #expect(degrees == HomeWidgetMetrics.jiggleDegrees) }   // widgets keep the full jiggle
+    }
+
     @Test("A widget's button in the corner never pushes its value out: still the slot's height")
     func cornerButton() {
         for kind in [HomeCardKind.water, .fasting] {

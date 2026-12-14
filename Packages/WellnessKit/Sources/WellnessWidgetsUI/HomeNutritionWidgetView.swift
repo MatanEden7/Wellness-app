@@ -10,6 +10,7 @@ import WidgetKit
 public struct HomeNutritionWidgetView: View {
     @Environment(\.homeWidgetPalette) private var palette
     @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.homeWidgetIsWidgetKitHost) private var inWidgetKit
     @Environment(\.widgetRenderingMode) private var renderingMode
 
@@ -28,7 +29,7 @@ public struct HomeNutritionWidgetView: View {
                 Spacer(minLength: 0)
                 Text(HomeWidgetCopy.emptyMessage(empty))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .homeWidgetSecondaryText()
                     .lineLimit(3)
             } else {
                 ViewThatFits(in: .vertical) {
@@ -96,13 +97,13 @@ public struct HomeNutritionWidgetView: View {
                     .monospacedDigit()
                     .widgetAccentable()
                 if let unit = HomeWidgetCopy.unit(kcal.unit, value: kcal.value) {
-                    Text(unit).font(.caption).foregroundStyle(.secondary)
+                    Text(unit).font(.caption).homeWidgetSecondaryText()
                 }
                 Spacer(minLength: 4)
                 if let goal = kcal.goal {
                     Text(String(localized: "widgetOfGoal \(format(goal))", bundle: .module))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .homeWidgetSecondaryText()
                         .monospacedDigit()
                 }
             }
@@ -116,7 +117,7 @@ public struct HomeNutritionWidgetView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(HomeWidgetCopy.title(kind))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .homeWidgetSecondaryText()
             Text(format(r.value) + unit(r))
                 .font(.caption.weight(.semibold))
                 .monospacedDigit()
@@ -124,7 +125,7 @@ public struct HomeNutritionWidgetView: View {
             if showsGoal, let goal = r.goal {
                 Text(String(localized: "widgetOfGoal \(format(goal))", bundle: .module))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .homeWidgetSecondaryText()
                     .monospacedDigit()
             }
         }
@@ -157,13 +158,6 @@ public struct HomeNutritionWidgetView: View {
     }
 
     private var accessibilitySummary: String {
-        var parts = [HomeWidgetCopy.title(.nutrition)]
-        if let empty = reading.empty { return (parts + [HomeWidgetCopy.emptyMessage(empty)]).joined(separator: ", ") }
-        for (kind, r) in [(HomeCardKind.calories, reading.calories)] + reading.macros {
-            var part = HomeWidgetCopy.title(kind) + " " + format(r.value) + unit(r)
-            if let goal = r.goal { part += " " + String(localized: "widgetOfGoal \(format(goal))", bundle: .module) }
-            parts.append(part)
-        }
-        return parts.joined(separator: ", ")
+        HomeWidgetSpeech(locale: locale, timeZone: timeZone).nutritionSummary(reading)
     }
 }

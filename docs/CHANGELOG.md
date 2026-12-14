@@ -47,6 +47,16 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **Widgets read and look right for everyone**: VoiceOver reads each Home widget as its
+  title, then value, goal and unit in one phrase — "1,200 מתוך 2,670 קלוריות" — the
+  same phrase as the iOS Home Screen, Lock Screen and Watch widgets (`HomeWidgetSpeech`,
+  a test per kind). Light mode: units, "מתוך X" and captions were ~3.2:1 (the system's
+  60% grey over the widget's grey fill); they now use solid greys at 5.4:1+ light and
+  4.8:1+ dark (tested on every page background; tinted widgets keep the system's).
+  Edit mode: the "−" badge sits centered on the corner, at a fixed size, so it never
+  covers a card's content at large text; the jiggle shrinks on tall cards; with Reduce
+  Motion widgets no longer sit tilted.
+
 - **Merge readiness (flags off = the working branch)**: Home (both feature sets) and
   Analytics render byte-identical to `finish-credits-20261211-1641` in Hebrew and
   English, empty and populated (checked by rendering both builds). A 1.12.0 backup with

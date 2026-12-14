@@ -18,11 +18,29 @@ public enum HomeWidgetMetrics {
     public static let rowSpacing: CGFloat = 12
 
     public static func padding(_ width: HomeWidgetWidth) -> CGFloat { width == .third ? 11 : 14 }
+
+    /// Edit mode's "−" badge: centered on the widget's corner, as on the iPhone, so it
+    /// reaches only half its size into the widget — inside the padding of a widget (11+)
+    /// and an original card (16), never over content at any text size.
+    public static let removeBadgeSize: CGFloat = 22
+    public static var removeBadgeReach: CGFloat { removeBadgeSize / 2 }
+
+    /// Edit mode's jiggle: 0.7° each way, less for a tall widget (an original card at an
+    /// accessibility text size) so its corners never swing more than `jiggleReach`
+    /// toward a neighbour.
+    public static let jiggleDegrees: Double = 0.7
+    public static let jiggleReach: Double = 2.5
+    public static func jiggleDegrees(height: CGFloat) -> Double {
+        guard height > 0 else { return jiggleDegrees }
+        let limit = asin(min(jiggleReach / (Double(height) / 2), 1)) * 180 / .pi
+        return min(jiggleDegrees, limit)
+    }
 }
 
 public struct HomeWidgetView<Accessory: View>: View {
     @Environment(\.homeWidgetPalette) private var palette
     @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.homeWidgetIsWidgetKitHost) private var inWidgetKit
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -210,7 +228,7 @@ public struct HomeWidgetView<Accessory: View>: View {
     private func emptyBody(_ empty: HomeWidgetEmpty) -> some View {
         let message = Text(HomeWidgetCopy.emptyMessage(empty))
             .font(width == .third ? .caption2 : (big ? .subheadline : .caption))
-            .foregroundStyle(.secondary)
+            .homeWidgetSecondaryText()
             .lineLimit(big ? 4 : 2)
             .minimumScaleFactor(0.75)
         if Self.showsDash(kind) {
@@ -245,16 +263,16 @@ public struct HomeWidgetView<Accessory: View>: View {
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 valueText.font(font).widgetAccentable()
-                if let unit { Text(unit).font(.caption).foregroundStyle(.secondary) }
+                if let unit { Text(unit).font(.caption).homeWidgetSecondaryText() }
                 if kind == .lastNightSleep, !big, width != .third { sleepTimes.font(.caption) }
             }
             VStack(alignment: .leading, spacing: 0) {
                 valueText.font(font).widgetAccentable()
-                if let unit { Text(unit).font(.caption2).foregroundStyle(.secondary) }
+                if let unit { Text(unit).font(.caption2).homeWidgetSecondaryText() }
             }
             VStack(alignment: .leading, spacing: 0) {
                 valueText.font(font).widgetAccentable().minimumScaleFactor(0.55)
-                if let unit { Text(unit).font(.caption2).foregroundStyle(.secondary).minimumScaleFactor(0.7) }
+                if let unit { Text(unit).font(.caption2).homeWidgetSecondaryText().minimumScaleFactor(0.7) }
             }
         }
         .lineLimit(1)
@@ -283,7 +301,7 @@ public struct HomeWidgetView<Accessory: View>: View {
         if let goal = reading.goal, reading.progress != nil {
             let ofGoal = Text(String(localized: "widgetOfGoal \(formatted(goal))", bundle: .module))
                 .font(width == .full && !big ? .caption : .caption2)
-                .foregroundStyle(.secondary)
+                .homeWidgetSecondaryText()
                 .monospacedDigit()
                 .lineLimit(1)
                 .fixedSize()
@@ -298,7 +316,7 @@ public struct HomeWidgetView<Accessory: View>: View {
                 }
             }
         } else if kind == .lastNightSleep, big {
-            sleepTimes.font(.subheadline).foregroundStyle(.secondary)
+            sleepTimes.font(.subheadline).homeWidgetSecondaryText()
         }
     }
 
@@ -318,7 +336,7 @@ public struct HomeWidgetView<Accessory: View>: View {
                 }
             }
             .font(width == .third ? .caption2 : .caption)
-            .foregroundStyle(.secondary)
+            .homeWidgetSecondaryText()
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -367,7 +385,7 @@ public struct HomeWidgetView<Accessory: View>: View {
                 // on a light widget.
                 .foregroundStyle(.primary)
             let meaning = reading.caption.map {
-                Text(HomeWidgetCopy.caption($0)).font(font).foregroundStyle(.secondary)
+                Text(HomeWidgetCopy.caption($0)).font(font).homeWidgetSecondaryText()
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) { changeText; meaning }
@@ -378,7 +396,7 @@ public struct HomeWidgetView<Accessory: View>: View {
         } else if let caption = reading.caption {
             Text(HomeWidgetCopy.caption(caption))
                 .font(font)
-                .foregroundStyle(.secondary)
+                .homeWidgetSecondaryText()
                 .lineLimit(width == .third ? 2 : 1)
                 .minimumScaleFactor(0.8)
         }
@@ -392,7 +410,7 @@ public struct HomeWidgetView<Accessory: View>: View {
                 Text(end, format: .dateTime.hour().minute())
             }
         }
-        .foregroundStyle(.secondary)
+        .homeWidgetSecondaryText()
         .monospacedDigit()
     }
 
@@ -405,7 +423,7 @@ public struct HomeWidgetView<Accessory: View>: View {
             if let date = reading.date {
                 Text(date, format: .dateTime.weekday(.abbreviated).hour().minute())
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .homeWidgetSecondaryText()
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -443,27 +461,8 @@ public struct HomeWidgetView<Accessory: View>: View {
         (value > 0 ? "+" : "") + formatted(value)
     }
 
-    /// What VoiceOver reads: the title, then the value with its unit, goal and meaning,
-    /// or the reason there is none.
     private var accessibilitySummary: String {
-        var parts = [HomeWidgetCopy.title(kind)]
-        if let empty = reading.empty {
-            parts.append(HomeWidgetCopy.emptyMessage(empty))
-            return parts.joined(separator: ", ")
-        }
-        if let text = reading.text { parts.append(text) }
-        if let date = reading.date, kind == .nextWorkout {
-            parts.append(date.formatted(.dateTime.weekday(.wide).hour().minute().locale(locale)))
-        }
-        if let value = reading.value {
-            parts.append([formatted(value), unitText].compactMap { $0 }.joined(separator: " "))
-        }
-        if let goal = reading.goal, reading.progress != nil {
-            parts.append(String(localized: "widgetOfGoal \(formatted(goal))", bundle: .module))
-        }
-        if let change = reading.change { parts.append(signed(change)) }
-        if let caption = reading.caption, kind != .nextWorkout { parts.append(HomeWidgetCopy.caption(caption)) }
-        return parts.joined(separator: ", ")
+        HomeWidgetSpeech(locale: locale, timeZone: timeZone).summary(kind, reading)
     }
 }
 
@@ -575,5 +574,67 @@ struct HomeWidgetContainer: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .background(palette.background,
                         in: RoundedRectangle(cornerRadius: HomeWidgetMetrics.cornerRadius, style: .continuous))
+    }
+}
+
+/// What VoiceOver reads for a Home widget (§25): the title, then value, goal and unit as
+/// one phrase — the iOS widgets' own (`HomeCardKind.spokenValue`), "1,200 מתוך 2,670
+/// קלוריות" — the change and its meaning, or the reason there is nothing to show.
+public struct HomeWidgetSpeech: Sendable {
+    public let locale: Locale
+    public let timeZone: TimeZone
+
+    public init(locale: Locale, timeZone: TimeZone) {
+        self.locale = locale
+        self.timeZone = timeZone
+    }
+
+    public func summary(_ kind: HomeCardKind, _ reading: HomeWidgetReading) -> String {
+        var parts = [HomeWidgetCopy.title(kind)]
+        if let empty = reading.empty {
+            parts.append(HomeWidgetCopy.emptyMessage(empty))
+            return parts.joined(separator: ", ")
+        }
+        if let phrase = kind.spokenValue(reading, locale: locale, timeZone: timeZone) {
+            parts.append(phrase)
+        } else {
+            if let text = reading.text { parts.append(text) }
+            if let date = reading.date, kind == .nextWorkout {
+                parts.append(date.formatted(.dateTime.weekday(.wide).hour().minute().locale(locale)))
+            }
+            if let value = reading.value {
+                parts.append([formatted(value, reading.unit), HomeWidgetCopy.unit(reading.unit, value: value)]
+                    .compactMap { $0 }.joined(separator: " "))
+            }
+            if let goal = reading.goal, reading.progress != nil {
+                parts.append(String(localized: "widgetOfGoal \(formatted(goal, reading.unit))", bundle: .module))
+            }
+        }
+        if let change = reading.change { parts.append((change > 0 ? "+" : "") + formatted(change, reading.unit)) }
+        if let caption = reading.caption, kind != .nextWorkout { parts.append(HomeWidgetCopy.caption(caption)) }
+        return parts.joined(separator: ", ")
+    }
+
+    /// Calories and each macro, each as the shared phrase.
+    public func nutritionSummary(_ reading: HomeNutritionReading) -> String {
+        var parts = [HomeWidgetCopy.title(.nutrition)]
+        if let empty = reading.empty { return (parts + [HomeWidgetCopy.emptyMessage(empty)]).joined(separator: ", ") }
+        for (kind, r) in [(HomeCardKind.calories, reading.calories)] + reading.macros {
+            if let phrase = kind.spokenValue(r, locale: locale, timeZone: timeZone) {
+                parts.append(phrase)
+            } else {
+                parts.append(HomeWidgetCopy.title(kind) + " " + formatted(r.value ?? 0, r.unit)
+                             + (HomeWidgetCopy.unit(r.unit, value: r.value).map { " " + $0 } ?? ""))
+            }
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    private func formatted(_ value: Double, _ unit: HomeWidgetUnit) -> String {
+        if unit == .duration {
+            let minutes = Int(value.rounded())
+            return String(format: "%d:%02d", minutes / 60, minutes % 60)
+        }
+        return value.formatted(.number.precision(.fractionLength(unit.decimals)).locale(locale))
     }
 }
