@@ -782,6 +782,60 @@ struct HomeStorageTests {
         #expect(rows(prefs.homeLayout) == [["steps", "streak"]])
     }
 
+    @Test("a working-branch backup (1.10.0, no layout) restores here and Home is the original Home")
+    func workingBranchBackup() async throws {
+        let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
+        let prefs = Preferences(defaults: TestDefaults.make())
+        let old = try JSONSerialization.data(withJSONObject: [
+            "version": "1.10.0",
+            "data": ["preferences": [
+                "water_tracking_enabled": ["t": "b", "v": true],
+                "fasting_shown": ["t": "b", "v": true],
+            ]],
+        ])
+        try await service(store, prefs).importFromJSON(old)
+        #expect(prefs.homeLayout == .standard)
+        #expect(prefs.homeLayout == .classic)
+    }
+
+    @Test("a newer file restores: an unknown key, section and layout format are passed over, never fatal")
+    func newerBackup() async throws {
+        let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
+        let prefs = Preferences(defaults: TestDefaults.make())
+        let future = #"{"version":99,"pages":[{"rows":[{"cards":[{"kind":"steps"},{"kind":"someFutureWidget"}]}]}],"theme":"x"}"#
+        let file = try JSONSerialization.data(withJSONObject: [
+            "version": "1.99.0",
+            "data": [
+                "preferences": [
+                    Preferences.homeLayoutKey: ["t": "s", "v": future],
+                    "some_future_key": ["t": "s", "v": "x"],
+                ],
+                "someFutureSection": [["id": "a"]],
+            ],
+        ])
+        try await service(store, prefs).importFromJSON(file)
+        #expect(prefs.defaults.object(forKey: "some_future_key") == nil)
+        // What this build knows of the newer layout is kept; the rest can't show.
+        let drawn = prefs.homeLayout.resolved(pro).flatMap(\.cards).map(\.kind)
+        #expect(drawn == [.steps])
+    }
+
+    @Test("a layout this build saves is plain JSON text under one preference key: an older reader skips it")
+    func layoutIsOneKey() async throws {
+        let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))
+        let prefs = Preferences(defaults: TestDefaults.make())
+        prefs.homeLayout = widgetHome.addingPage(named: "שני")
+        let data = try await service(store, prefs).exportToJSON()
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let body = try #require(root["data"] as? [String: Any])
+        let saved = try #require(body["preferences"] as? [String: Any])
+        let entry = try #require(saved[Preferences.homeLayoutKey] as? [String: Any])
+        #expect(entry["t"] as? String == "s")
+        #expect((entry["v"] as? String)?.contains("\"version\":4") == true)
+        // Nothing else F6 adds to the file: the sections an older app reads are unchanged.
+        #expect(root["version"] as? String == "1.12.0")
+    }
+
     @Test("a 1.10.0 backup without a layout leaves Home as it is")
     func olderBackup() async throws {
         let store = SwiftDataStore(modelContainer: try WellnessContainer.create(inMemory: true))

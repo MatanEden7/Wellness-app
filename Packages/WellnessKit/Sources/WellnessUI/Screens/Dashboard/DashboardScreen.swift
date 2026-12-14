@@ -47,6 +47,8 @@ public struct DashboardScreen: View {
 
     @Environment(\.laterFeatures) private var laterFeatures
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Tests count how often Home's body runs (nil in the app).
+    @Environment(\.homeBodyProbe) private var bodyProbe
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(AppRouter.self) private var router: AppRouter?
@@ -166,6 +168,7 @@ public struct DashboardScreen: View {
     }
 
     public var body: some View {
+        let _ = bodyProbe?.tick()
         Group {
             if pages.count > 1 {
                 pager
@@ -1256,4 +1259,16 @@ final class HomeScrollTracker {
     var positions: [Int: ScrollPosition] = [:]
     var offsets: [Int: CGFloat] = [:]
     var maxOffsets: [Int: CGFloat] = [:]
+}
+
+/// Counts Home's body evaluations, for the test that scrolling never redraws Home.
+@MainActor
+final class HomeBodyProbe {
+    private(set) var count = 0
+    @discardableResult
+    func tick() -> Int { count += 1; return count }
+}
+
+extension EnvironmentValues {
+    @Entry var homeBodyProbe: HomeBodyProbe? = nil
 }
