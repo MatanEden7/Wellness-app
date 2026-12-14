@@ -98,16 +98,32 @@ struct HomeLayoutTests {
         #expect(all == reachable)
     }
 
-    @Test("round-trips through its stored text, with big widgets, settings and pages; writes format 3")
+    @Test("round-trips through its stored text, with big widgets, settings and pages; writes format 4")
     func codingRoundTrip() {
         let layout = HomeLayout.standard.adding(.streak).settingBig(.streak, true).adding(.calories)
             .settingOptions(.calories, HomeWidgetOptions(showsRemaining: true))
             .addingPage(named: "אימונים").adding(.weightTrend, toPage: 1)
         let text = layout.encoded()
-        #expect(text.contains("\"version\":3"))
+        #expect(text.contains("\"version\":4"))
         #expect(HomeLayout.decoded(text) == layout)
         #expect(HomeLayout.decoded(text).card(.streak)?.big == true)
         #expect(HomeLayout.decoded(text).card(.calories)?.options.showsRemaining == true)
+    }
+
+    @Test("the layout cache decodes a stored text once, and again only when it changes")
+    func cache() {
+        let cache = HomeLayoutCache()
+        let text = widgetHome.encoded()
+        for _ in 0..<50 { #expect(cache.layout(for: text) == widgetHome) }
+        #expect(cache.decodeCount == 1)
+        #expect(cache.layout(for: "") == .standard)
+        #expect(cache.layout(for: text) == widgetHome)
+        #expect(cache.decodeCount == 3)
+    }
+
+    @Test("a layout chosen in this format that happens to match an earlier default is kept")
+    func chosenSplitKept() {
+        #expect(HomeLayout.decoded(widgetHome.encoded()) == widgetHome)
     }
 
     @Test("missing or damaged text reads as the default Home")
@@ -182,7 +198,7 @@ struct HomeMigrationTests {
         #expect(rows(layout) == [["futureCard"], ["steps"]])
     }
 
-    @Test("preferences holding format 1 read as format 3, and saving writes format 3")
+    @Test("preferences holding format 1 read as format 3, and saving writes format 4")
     func preferencesMigrate() {
         let defaults = TestDefaults.make()
         defaults.set(#"{"version":1,"pages":[{"cards":[{"kind":"streak","size":"large"}]}]}"#, forKey: Preferences.homeLayoutKey)
@@ -190,7 +206,7 @@ struct HomeMigrationTests {
         #expect(rows(prefs.homeLayout) == [["streak"]])
         #expect(prefs.homeLayout.card(.streak)?.big == true)
         prefs.homeLayout = prefs.homeLayout
-        #expect(defaults.string(forKey: Preferences.homeLayoutKey)?.contains("\"version\":3") == true)
+        #expect(defaults.string(forKey: Preferences.homeLayoutKey)?.contains("\"version\":4") == true)
     }
 }
 
@@ -275,6 +291,16 @@ struct HomeVisibilityTests {
         #expect(shown(home, context).contains([.workoutsStat, .weightStat]))
         #expect(!home.gallery(context).contains(.lastNightSleep))
         #expect(shown(home, pro).contains([.workoutsStat, .sleepStat, .weightStat]))
+    }
+
+    @Test("a page whose widgets are all hidden by What to show is told apart from an empty one")
+    func allHidden() {
+        let sleepOnly = layout([[.sleepStat, .lastNightSleep]]).addingPage()
+        #expect(sleepOnly.hidesEverything(onPage: 0, noSleepContext()))
+        #expect(sleepOnly.resolved(noSleepContext())[0].isEmpty)
+        #expect(!sleepOnly.hidesEverything(onPage: 0, pro))
+        #expect(!sleepOnly.hidesEverything(onPage: 1, noSleepContext()))   // truly empty
+        #expect(!sleepOnly.hidesEverything(onPage: 5, pro))
     }
 
     @Test("each widget hides with exactly its own area")

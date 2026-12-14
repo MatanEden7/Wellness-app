@@ -299,9 +299,20 @@ struct HomeWidgetSettingsSheet: View {
 struct HomeGallerySheet<Preview: View>: View {
     @Environment(\.dismiss) private var dismiss
     let kinds: [HomeCardKind]
+    /// Kinds already on a page Home shows: listed with an "On Home" badge, not addable.
+    var placed: Set<HomeCardKind> = []
     let locked: (HomeCardKind) -> ProFeature?
     let onAdd: (HomeCardKind) -> Void
     @ViewBuilder let preview: (HomeCardKind) -> Preview
+
+    @State private var query = ""
+
+    /// The kinds matching the search (title, in the app's language), addable first.
+    private var shown: [HomeCardKind] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        let matching = q.isEmpty ? kinds : kinds.filter { HomeCardCopy.title($0).localizedCaseInsensitiveContains(q) }
+        return matching.filter { !placed.contains($0) } + matching.filter { placed.contains($0) }
+    }
 
     private let columns = [GridItem(.flexible(), spacing: 12, alignment: .top),
                            GridItem(.flexible(), spacing: 12, alignment: .top)]
@@ -321,6 +332,23 @@ struct HomeGallerySheet<Preview: View>: View {
             }
             .frame(minHeight: HomeWidgetMetrics.regularHeight - 28)
             .homeWidgetContainer(width: .half)
+        } else if placed.contains(kind) {
+            // Already on Home: shown as it looks, dimmed, with a badge.
+            preview(kind)
+                .allowsHitTesting(false)
+                .opacity(0.45)
+                .overlay(alignment: .topTrailing) {
+                    Label(String(localized: "homeOnHome", bundle: .module), systemImage: "checkmark.circle.fill")
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(6)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(HomeCardCopy.title(kind)))
+                .accessibilityValue(Text("homeOnHome", bundle: .module))
+                .accessibilityIdentifier("home.gallery.placed.\(kind.rawValue)")
         } else {
             Button {
                 onAdd(kind)
@@ -348,15 +376,15 @@ struct HomeGallerySheet<Preview: View>: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if kinds.isEmpty {
+                if shown.isEmpty {
                     Text("homeGalleryEmpty", bundle: .module)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                 }
-                let cards = kinds.filter(\.isCombined)
-                let widgets = kinds.filter { !$0.isCombined }
+                let cards = shown.filter(\.isCombined)
+                let widgets = shown.filter { !$0.isCombined }
                 VStack(alignment: .leading, spacing: 12) {
                     if !cards.isEmpty {
                         sectionTitle("homeGalleryCards")
@@ -372,6 +400,7 @@ struct HomeGallerySheet<Preview: View>: View {
                 }
                 .padding()
             }
+            .searchable(text: $query, prompt: Text("homeGallerySearch", bundle: .module))
             .navigationTitle(Text("homeGalleryTitle", bundle: .module))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

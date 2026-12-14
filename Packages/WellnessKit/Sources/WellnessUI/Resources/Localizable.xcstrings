@@ -30305,13 +30305,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a card"
+            "value": "Add to Home"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוספת כרטיס"
+            "value": "הוספה לבית"
           }
         }
       }
@@ -30960,6 +30960,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "ווידג׳טים"
+          }
+        }
+      }
+    },
+    "homeAllHiddenHint": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything on this page is hidden under What to show. Turn its areas back on, or add a widget."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל מה שבעמוד הזה מוסתר ב„מה להציג”. הפעילו שוב את התחומים, או הוסיפו ווידג׳ט."
+          }
+        }
+      }
+    },
+    "homeDeletePageTitle": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this page?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את העמוד?"
+          }
+        }
+      }
+    },
+    "homeDeletePageMessage": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its widgets go back to the gallery."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הווידג׳טים שבו יחזרו לגלריה."
+          }
+        }
+      }
+    },
+    "homeMorePages": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Home pages"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עמודי בית נוספים"
+          }
+        }
+      }
+    },
+    "homeOnHome": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Home"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כבר בבית"
+          }
+        }
+      }
+    },
+    "homeGallerySearch": {
+      "comment": "Custom Home (F6).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search widgets"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חיפוש ווידג׳טים"
           }
         }
       }
