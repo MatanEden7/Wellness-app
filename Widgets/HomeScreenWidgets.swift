@@ -376,7 +376,8 @@ struct HomeKindSystemView: View {
         Group {
             switch entry.content {
             case .reading(let reading):
-                HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big) {
+                HomeWidgetView(kind: kind.homeCard, reading: reading, width: width, big: big,
+                               accessoryInCorner: inCorner) {
                     accessory(reading)
                     if entry.settingsNeedPro {
                         Label("Settings need Pro", systemImage: "lock.fill")
@@ -408,24 +409,28 @@ struct HomeKindSystemView: View {
         switch kind {
         case .water:
             if family == .small {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(intent: AddWaterGlassIntent()) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(kind.accent)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Add a glass of water"))
+                // An icon in the corner beside the title (shared view's corner slot).
+                Button(intent: AddWaterGlassIntent()) {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(kind.accent)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Add a glass of water"))
             } else {
                 AddWaterButton()
             }
         case .fastTimer:
-            ToggleFastButton(running: reading.isRunningFast)
+            ToggleFastButton(running: reading.isRunningFast, compact: inCorner)
         default:
             EmptyView()
         }
+    }
+
+    /// Small water / fast widgets put their button in the corner, so it never takes the
+    /// value's room. Not while the one-line "Settings need Pro" hint has to show.
+    private var inCorner: Bool {
+        family == .small && (kind == .water || kind == .fastTimer) && !entry.settingsNeedPro
     }
 
     private func note(_ text: LocalizedStringKey, icon: String) -> some View {
@@ -523,8 +528,24 @@ struct ToggleFastIntent: AppIntent {
 
 struct ToggleFastButton: View {
     let running: Bool
+    /// An icon only, for the corner of a small widget.
+    var compact = false
 
     var body: some View {
+        if compact {
+            Button(intent: ToggleFastActivityIntent()) {
+                Image(systemName: running ? "stop.circle.fill" : "play.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(HomeScreenWidgetKind.fastTimer.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(running ? Text("Stop fast") : Text("Start fast"))
+        } else {
+            full
+        }
+    }
+
+    private var full: some View {
         Button(intent: ToggleFastActivityIntent()) {
             Label(running ? LocalizedStringKey("Stop fast") : LocalizedStringKey("Start fast"),
                   systemImage: running ? "stop.fill" : "play.fill")
