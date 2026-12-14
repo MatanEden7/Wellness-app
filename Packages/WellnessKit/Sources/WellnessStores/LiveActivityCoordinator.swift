@@ -16,6 +16,12 @@ public final class LiveActivityCoordinator {
     private let now: @Sendable () -> Date
     /// The shown areas (L14): no Live Activity for a hidden Workouts or Sleep.
     private let areas: @MainActor () -> AreaChoices
+    /// The running fast (Pro F5); nil = no fasting Live Activity.
+    private let fasting: FastingFeatureStore?
+    /// Fasting unlocked (`proFasting`) and shown under "What to show".
+    private let fastingEnabled: @MainActor () -> Bool
+    /// Start / stop taps from widgets, controls and the activity not yet written.
+    private let pendingActions: @MainActor () -> [WidgetAction]
     private var started = false
     private var isReconciling = false
     private var dirty = false
@@ -25,10 +31,14 @@ public final class LiveActivityCoordinator {
         sleep: SleepFeatureStore,
         presenter: any LiveActivityPresenting,
         now: @escaping @Sendable () -> Date = { Date() },
-        areas: @escaping @MainActor () -> AreaChoices = { AreaChoices.effective(stored: Preferences().areaChoices) }
+        areas: @escaping @MainActor () -> AreaChoices = { AreaChoices.effective(stored: Preferences().areaChoices) },
+        fasting: FastingFeatureStore? = nil,
+        fastingEnabled: @escaping @MainActor () -> Bool = { false },
+        pendingActions: @escaping @MainActor () -> [WidgetAction] = { WidgetActionQueue().pending() }
     ) {
         self.workouts = workouts; self.sleep = sleep; self.presenter = presenter; self.now = now
         self.areas = areas
+        self.fasting = fasting; self.fastingEnabled = fastingEnabled; self.pendingActions = pendingActions
     }
 
     /// Begins watching. Call after the first `loadAll`, so "no open session" means
@@ -44,6 +54,7 @@ public final class LiveActivityCoordinator {
                 _ = self.workouts.templates
                 _ = self.workouts.allExercises
                 _ = self.sleep.activeSleep
+                _ = self.fasting?.active
             },
             handler: { [weak self] in self?.scheduleReconcile() }
         )
@@ -74,6 +85,14 @@ public final class LiveActivityCoordinator {
         let areas = areas()
         await presenter.syncWorkout(areas.workoutLiveActivity ? workoutSummary() : nil)
         await presenter.syncSleep(startedAt: areas.sleepLiveActivity ? sleep.activeSleep?.startedAt : nil)
+        await presenter.syncFast(fastingSummary())
+    }
+
+    func fastingSummary() -> FastingActivitySummary? {
+        guard let fasting, fastingEnabled() else { return nil }
+        let active = fasting.active.flatMap { $0.isActive ? $0 : nil }
+            .map { FastingActivitySummary(startedAt: $0.startedAt, targetMinutes: $0.targetMinutes) }
+        return LiveActivityPlanner.fastingSummary(active: active, pending: pendingActions())
     }
 
     func workoutSummary() -> WorkoutActivitySummary? {

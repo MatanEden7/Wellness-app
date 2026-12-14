@@ -60,6 +60,47 @@ public enum LiveActivityPlanner {
     }
 }
 
+/// The running fast a Live Activity shows (Pro F5, §25).
+public struct FastingActivitySummary: Equatable, Sendable {
+    public var startedAt: Date
+    public var targetMinutes: Int
+
+    public init(startedAt: Date, targetMinutes: Int) {
+        self.startedAt = startedAt
+        self.targetMinutes = targetMinutes
+    }
+
+    public var targetEnd: Date { startedAt.addingTimeInterval(Double(targetMinutes) * 60) }
+}
+
+public extension LiveActivityPlanner {
+    /// The fast to show: the store's running fast, with start / stop taps from a widget,
+    /// a control or the Live Activity that the app hasn't written yet laid on top (in
+    /// order), so stopping from the Lock Screen doesn't bring the activity back.
+    static func fastingSummary(active: FastingActivitySummary?, pending: [WidgetAction]) -> FastingActivitySummary? {
+        var fast = active
+        for action in pending {
+            switch action.kind {
+            case .startFast(let minutes) where fast == nil:
+                fast = FastingActivitySummary(startedAt: action.at, targetMinutes: minutes)
+            case .stopFast:
+                fast = nil
+            default:
+                break
+            }
+        }
+        return fast
+    }
+
+    /// The fast as the widgets see it now (the snapshot with pending taps applied); nil
+    /// when fasting is off, locked or hidden — the app leaves it out of the snapshot then.
+    static func fastingSummary(snapshotAt now: Date, defaults: UserDefaults? = nil) -> FastingActivitySummary? {
+        guard let active = WidgetSnapshotStore.loadResolved(at: now, defaults: defaults)?.fasting?.active
+        else { return nil }
+        return FastingActivitySummary(startedAt: active.startedAt, targetMinutes: active.targetMinutes)
+    }
+}
+
 /// The surface the stores talk to, so the sync logic is testable without ActivityKit.
 @MainActor
 public protocol LiveActivityPresenting: AnyObject {
@@ -67,6 +108,12 @@ public protocol LiveActivityPresenting: AnyObject {
     func syncWorkout(_ summary: WorkoutActivitySummary?) async
     /// nil ends any sleep activity.
     func syncSleep(startedAt: Date?) async
+    /// nil ends any fasting activity.
+    func syncFast(_ summary: FastingActivitySummary?) async
+}
+
+public extension LiveActivityPresenting {
+    func syncFast(_ summary: FastingActivitySummary?) async {}
 }
 
 #if os(iOS) && canImport(ActivityKit)
@@ -129,6 +176,30 @@ public final class LiveActivityController: LiveActivityPresenting {
         }
         guard !reused, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         _ = try? Activity.request(attributes: SleepActivityAttributes(startedAt: startedAt), content: content, pushType: nil)
+    }
+
+    public func syncFast(_ summary: FastingActivitySummary?) async {
+        let existing = Activity<FastingActivityAttributes>.activities
+        guard let summary else {
+            for activity in existing { await activity.end(nil, dismissalPolicy: .immediate) }
+            return
+        }
+        let state = FastingActivityAttributes.ContentState(
+            targetMinutes: summary.targetMinutes, targetEnd: summary.targetEnd)
+        // Not stale at the goal: the fast keeps counting past it until it is stopped.
+        let content = ActivityContent(state: state, staleDate: nil)
+        var reused = false
+        for activity in existing {
+            if !reused, activity.attributes.startedAt == summary.startedAt {
+                if activity.content.state != state { await activity.update(content) }
+                reused = true
+            } else {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+        guard !reused, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        _ = try? Activity.request(
+            attributes: FastingActivityAttributes(startedAt: summary.startedAt), content: content, pushType: nil)
     }
 }
 #endif

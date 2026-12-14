@@ -317,6 +317,11 @@ screen off-screen in both languages (`Render/`).
     the system sizes draw `HomeWidgetView` in WidgetKit host mode (`homeWidgetIsWidgetKitHost`: system margins, live fast, accent marks); `LiveFastView` is parked. Timelines read the
     snapshot once (`WidgetSnapshotStore.loadResolved(at: [Date])`) and hold a handful of
     entries.
+  - *Fasting Live Activity*: `FastingActivityAttributes` (WellnessModels),
+    `LiveActivityController.syncFast`, driven by `LiveActivityCoordinator` (fasting store
+    + pending taps via `LiveActivityPlanner.fastingSummary`). Fast taps use the Live
+    Activity intents in `WellnessServices/AppIntents/FastingActivityIntents.swift`
+    (run in the app's process); view in `Widgets/FastingLiveActivity.swift`.
   - *Controls*: `Widgets/WidgetControls.swift` (water, meal, fast), gated by compilation
     conditions mirrored in `WidgetControlsGate`. Smart Stack rules:
     `HomeScreenWidgetKind.relevance` / `relevanceDates`.

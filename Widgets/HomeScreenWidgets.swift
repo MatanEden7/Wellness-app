@@ -505,7 +505,8 @@ struct LiveFastView: View {
 
 // MARK: - Buttons
 
-/// Start / stop fast (§25): queues the tap; the app writes it when next active.
+/// Parked: the button now uses `ToggleFastActivityIntent` (WellnessServices), which also
+/// starts / ends the fasting Live Activity. Start / stop fast (§25): queues the tap.
 struct ToggleFastIntent: AppIntent {
     static let title: LocalizedStringResource = "Start or stop the fast"
     static let isDiscoverable = false
@@ -524,7 +525,7 @@ struct ToggleFastButton: View {
     let running: Bool
 
     var body: some View {
-        Button(intent: ToggleFastIntent()) {
+        Button(intent: ToggleFastActivityIntent()) {
             Label(running ? LocalizedStringKey("Stop fast") : LocalizedStringKey("Start fast"),
                   systemImage: running ? "stop.fill" : "play.fill")
                 .font(.caption.bold())
@@ -583,7 +584,7 @@ struct QuickLogButtons: View {
             Button(intent: AddWaterGlassIntent()) { tileLabel("+1 glass", "drop.fill", .cyan) }
                 .buttonStyle(.plain)
         case .fast:
-            Button(intent: ToggleFastIntent()) { tileLabel("Fast", "timer", HomeScreenWidgetKind.fastTimer.accent) }
+            Button(intent: ToggleFastActivityIntent()) { tileLabel("Fast", "timer", HomeScreenWidgetKind.fastTimer.accent) }
                 .buttonStyle(.plain)
         case .meal:
             Link(destination: WellnessDeepLink.newMeal.url) { tileLabel("Meal", "fork.knife", .green) }

@@ -142,7 +142,12 @@ final class AppEnvironment {
         self.widgetInbox = WidgetActionInbox(
             water: stores.water, calendar: stores.calendar, fasting: stores.fasting)
         self.liveActivities = LiveActivityCoordinator(
-            workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared)
+            workouts: stores.workouts, sleep: stores.sleep, presenter: LiveActivityController.shared,
+            fasting: stores.fasting,
+            // Pro F5 (`proFasting`) and the "What to show" fasting switch, as the widgets.
+            fastingEnabled: {
+                HomeScreenWidgetGate.unlocked(.fasting, unlocked: WidgetProState.load()) && Preferences().fastingShown
+            })
         #if DEBUG
         self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
         #endif
