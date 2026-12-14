@@ -25,6 +25,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 21 | (auto) Resumed after a ~5h pause. Merged into review: VoiceOver phrases, 4.5:1 contrast, large-text-safe edit mode, favourite-meals widget + control. Installing with all features + Control Center controls on. Both agents given next cycles | IN PROGRESS |
 | 20 | (auto) Merged into review: DST-safe widget days, 6-hour stale-data hint, widget copy proofread list | DONE |
 | 19 | (auto) Merged into review: flags-off parity and backup tests, Watch ship-readiness, VoiceOver phrases, stray cache files removed. Installed on the iPhone and simulator, all features on | DONE |
 | 18 | (auto) Merged into review: Home self-review fixes (scroll perf, layout reset bug), gallery search and badges, page delete, Watch complications (not shipped). Installed on the iPhone and simulator, all features on | DONE |
