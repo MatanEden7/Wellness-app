@@ -182,6 +182,7 @@ public extension AreaChoices {
         if !sleep { s.lastNightMinutes = nil; s.lastNightEndedAt = nil }
         if !schedule { s.todayEventsDone = nil; s.todayEventsTotal = nil }
         if !insights { s.insight = nil }
+        if !meals { s.favoriteMeals = nil }
         if !bodyWeight { s.weightKg = nil; s.weightRecordedAt = nil; s.weightTrend = nil }
         return s
     }

@@ -84,6 +84,9 @@ public struct WidgetAction: Codable, Equatable, Sendable, Identifiable {
         case startFast(targetMinutes: Int)
         /// The running fast ended at `at`.
         case stopFast
+        /// A favourite meal (template id) logged at `at` from the widget or a control;
+        /// its numbers ride along so the widget's totals move at once.
+        case logMeal(templateId: String, kcal: Double, protein: Double, carbs: Double, fat: Double)
     }
 
     public var id: String
@@ -240,6 +243,15 @@ public struct WidgetActionQueue {
                 }
             }
             copy.fasting = fasting
+        }
+        // Favourite meals logged today, on top of a snapshot written before the tap (one
+        // written after it already counts the meal: the app logged it).
+        for action in actions where action.day == today && action.at > snapshot.updatedAt {
+            guard case .logMeal(_, let kcal, let protein, let carbs, let fat) = action.kind else { continue }
+            copy.todayKcal += kcal
+            copy.todayProtein += protein
+            copy.todayCarbs += carbs
+            copy.todayFat += fat
         }
         return copy
     }
@@ -411,6 +423,25 @@ public enum WidgetIntentHandler {
         guard enabled, let action = WidgetAction.markDone(widgetEventId: widgetEventId, at: now) else { return false }
         guard !queue.pending().contains(where: { $0.kind == action.kind && $0.day == action.day }) else { return false }
         queue.append(action)
+        return true
+    }
+
+    /// Log a favourite meal (§25, free): queues it with its numbers, so the widget's
+    /// calories move at once; the app logs it from the template when next active. False
+    /// when the feature is off, meals are hidden or the meal isn't a favourite any more.
+    @discardableResult
+    public static func logFavoriteMeal(
+        id: String, defaults: UserDefaults? = nil, at now: Date,
+        enabled: Bool = HomeScreenWidgetGate.enabled()
+    ) -> Bool {
+        guard enabled,
+              let snapshot = WidgetSnapshotStore.loadResolved(at: now, defaults: defaults),
+              snapshot.shows(.meals),
+              let meal = snapshot.favoriteMeals?.first(where: { $0.id == id })
+        else { return false }
+        WidgetActionQueue(defaults: defaults).append(WidgetAction(
+            kind: .logMeal(templateId: meal.id, kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat),
+            day: LocalDate(now, calendar: .wellnessGregorian), at: now))
         return true
     }
 

@@ -326,6 +326,10 @@ screen off-screen in both languages (`Render/`).
     `WellnessWatchWidgets/` (complications). They link only `WellnessModels` (the package
     now lists watchOS). iPhone side: `App/WatchGlanceSender.swift`, fed from the widget
     writer's `save`; mapping `WatchGlance(snapshot:now:)` in WellnessServices.
+  - *Favourite meals*: `Widgets/FavoriteMealsWidget.swift` (widget, `LogFavoriteMealIntent`,
+    `FavoriteMealEntity`, control). Snapshot `favoriteMeals` from
+    `WidgetSnapshotBuilder.favoriteMeals`; taps = `WidgetAction.logMeal` (optimistic totals in
+    `WidgetActionQueue.apply`); logged by `WidgetActionInbox` via `mealFromTemplate`.
   - *Controls*: `Widgets/WidgetControls.swift` (water, meal, fast), gated by compilation
     conditions mirrored in `WidgetControlsGate`. Smart Stack rules:
     `HomeScreenWidgetKind.relevance` / `relevanceDates`.

@@ -77,6 +77,8 @@ public final class WidgetSnapshotWriter {
                 _ = self.profile.profile
                 _ = self.meals.todayMeals
                 _ = self.meals.weekMeals
+                _ = self.meals.mealTemplates
+                _ = self.meals.foods
                 _ = self.workouts.recentSessions
                 _ = self.sleep.recentEntries
                 _ = self.calendarStore.events
@@ -152,7 +154,8 @@ public final class WidgetSnapshotWriter {
             healthConnected: health?.isEnabled ?? false,
             activeEnergyKcal: health?.today.activeEnergyKcal,
             heartRate: health.flatMap { $0.today.latestHeartRate ?? $0.today.restingHeartRate },
-            insight: insightText())
+            insight: insightText(),
+            templates: meals.mealTemplates, foods: meals.foodsById)
         let areas = AreaChoices.effective(stored: preferences.areaChoices)
         save(areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal)))
         reload()

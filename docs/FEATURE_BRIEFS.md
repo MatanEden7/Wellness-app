@@ -623,6 +623,11 @@ preview shows that kind. Rules as built:
   an asleep Watch with a complication on its face is woken within the daily budget
   (≤ every 30 min, 5 kept for fast start/stop). There is no HealthKit background
   delivery in the app, so Health changes reach the Watch with the next refresh/launch.
+- Favourite meals (free): "ארוחות מועדפות" widget (medium 3, large 4) — favourite
+  templates first, then the most logged this week — each with a log button, plus a
+  "log a favourite meal" control that asks which meal. A tap is queued with the meal's
+  numbers (today's calories move at once) and logged from the template when the app
+  opens; the meal id comes from the tap, so a replay never logs twice.
 - Midnight and DST: widget days are calendar days (`LocalDate`), tested across Israel's
   2026 DST changes; the water window uses wall-clock hours.
 - Stale data: 6 hours without the app writing → today's-number widgets (and Watch

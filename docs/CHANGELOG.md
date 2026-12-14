@@ -19,6 +19,8 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- **Favourite meals** widget and control: log a favourite meal in one tap from the Home
+  Screen or Control Center; calories update at once (hidden until the Home editor ships).
 - Widgets say "פתחו את האפליקציה לעדכון" when the app hasn't refreshed them for 6 hours.
 - Fix: the water Smart Stack window was an hour off on the two DST-change days.
 - VoiceOver reads widgets, Live Activities and Watch complications as one phrase
