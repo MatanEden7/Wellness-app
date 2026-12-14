@@ -19,6 +19,11 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- Widgets ship-readiness: widgets keep working on a snapshot from an older app (fields
+  read one by one; a missing time reads as stale), unreadable widget taps no longer sit in
+  the App Group forever, Watch glances from another iPhone version still read, and no
+  force unwraps in the timelines. One list (`WidgetGallery`) says which widgets a build
+  offers; with default flags it's exactly the first-release set (tested).
 - **StandBy**: small Home widgets show one big number on the nightstand (red at night);
   new "Today at a glance" widget (calories, water, fast, next workout).
 - Widget controls switch on with one setting (`WELLNESS_WIDGET_CONTROLS`, FF

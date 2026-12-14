@@ -1010,3 +1010,111 @@ struct StandBySummaryTests {
         #expect(s.fast == nil && s.workout == nil && s.calories != nil)
     }
 }
+
+@Suite("Widget gallery: what a build exposes")
+struct WidgetGalleryTests {
+    private let off: (ProFeature) -> Bool = { _ in false }
+
+    @Test("every flag at its default: exactly the widgets that shipped before F6")
+    func flagsOff() {
+        let offered = WidgetGallery.offered(homeEditor: false, customHome: false, unlocked: nil,
+                                            subscriptionEnabled: false, flagOn: off)
+        #expect(offered == [
+            "TodayWidget": [.small, .medium],
+            "NextUpWidget": [.medium],
+            "WeekWidget": [.large],
+            "StreakWidget": [.small],
+            "LockScreenCalorie": [.circular],
+            "LockScreenNextEvent": [.rectangular],
+            "LockScreenStreak": [.inline],
+        ])
+        // While the build's flags are the defaults, the extension's own call agrees.
+        if !ReleaseScope.showsHomeEditor && !ReleaseScope.proCustomHome {
+            let d = TestDefaults.make()
+            #expect(WidgetGallery.allKinds.filter { !WidgetGallery.families($0, defaults: d).isEmpty }
+                == Set(WidgetGallery.preF6.keys))
+        }
+    }
+
+    @Test("Home editor on: the Home kinds, favourite meals and StandBy join; replaced Lock Screen widgets leave")
+    func editorOn() {
+        let offered = WidgetGallery.offered(homeEditor: true, customHome: false, unlocked: nil,
+                                            subscriptionEnabled: false, flagOn: off)
+        #expect(offered["Home.favoriteMeals"] == [.medium, .large])
+        #expect(offered["Home.todayStandBy"] == [.small, .medium])
+        #expect(offered["Home.calories"] != nil && offered["Home.fastTimer"] == nil)   // fasting is Pro
+        #expect(offered["LockScreenCalorie"] == nil && offered["LockScreenStreak"] == nil)
+        #expect(offered["TodayWidget"] != nil && offered["TodayCustomWidget"] == nil)
+    }
+
+    @Test("every widget kind in the extension is in the gallery list and reads its sizes from it")
+    func extensionUsesGallery() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let dir = root.appendingPathComponent("Widgets")
+        var kinds = Set<String>(), families = 0, fromGallery = 0
+        for name in try FileManager.default.contentsOfDirectory(atPath: dir.path) where name.hasSuffix(".swift") {
+            let source = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
+            for line in source.split(separator: "\n") {
+                if let r = line.range(of: #"let kind = "([A-Za-z.]+)""#, options: .regularExpression),
+                   !line.contains("Control") {
+                    kinds.insert(String(line[r].split(separator: "\"")[1]))
+                }
+                if line.contains(".supportedFamilies(") {
+                    families += 1
+                    if line.contains("galleryFamilies(") || line.contains("homeKindFamilies(") { fromGallery += 1 }
+                }
+            }
+        }
+        let controlsAndActivities: Set<String> = ["SleepLiveActivity", "WorkoutLiveActivity"]
+        #expect(kinds.subtracting(controlsAndActivities).isSubset(of: WidgetGallery.allKinds),
+                "add new widgets to WidgetGallery")
+        #expect(families > 0 && families == fromGallery, "read supportedFamilies from WidgetGallery")
+    }
+}
+
+@Suite("Ship-readiness: old and damaged data")
+struct WidgetDataRobustnessTests {
+    @Test("a snapshot missing fields (an older app's) still loads; a missing date reads as stale")
+    func oldSnapshot() throws {
+        let data = Data(#"{"todayKcal": 900, "kcalGoal": 2000, "nextEvents": [], "insight": 7}"#.utf8)
+        let s = try JSONDecoder().decode(WidgetSnapshot.self, from: data)
+        #expect(s.todayKcal == 900 && s.kcalGoal == 2000 && s.todayCarbs == 0)
+        #expect(s.insight == nil && s.weekAdherence.isEmpty && s.favoriteMeals == nil)
+        #expect(s.isStale(at: now))
+        // Through the store too.
+        let d = TestDefaults.make()
+        d.set(data, forKey: "widget_snapshot")
+        #expect(WidgetSnapshotStore.load(defaults: d)?.kcalGoal == 2000)
+        // A favourite without its macros still reads.
+        let fav = try JSONDecoder().decode(WidgetFavoriteMeal.self, from: Data(#"{"id":"a","name":"Oats","kcal":300}"#.utf8))
+        #expect(fav == WidgetFavoriteMeal(id: "a", name: "Oats", kcal: 300))
+    }
+
+    @Test("a full snapshot round-trips unchanged")
+    func roundTrip() throws {
+        var s = full()
+        s.favoriteMeals = [WidgetFavoriteMeal(id: "b", name: "Oats bowl", kcal: 380, protein: 13, carbs: 60, fat: 7)]
+        #expect(try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(s)) == s)
+    }
+
+    @Test("an unreadable tap is dropped from the App Group; readable ones stay")
+    func unreadableTap() {
+        let d = TestDefaults.make()
+        let queue = WidgetActionQueue(defaults: d)
+        queue.append(.addWater(at: now))
+        d.set(Data("not json".utf8), forKey: "widget_action.broken")
+        d.set(Data(#"{"id":"x","kind":{"futureKind":{}},"day":"2026-09-30","at":0}"#.utf8), forKey: "widget_action.future")
+        #expect(queue.pending().count == 1)
+        #expect(d.object(forKey: "widget_action.broken") == nil && d.object(forKey: "widget_action.future") == nil)
+    }
+
+    @Test("a Watch glance from another iPhone version still reads")
+    func watchGlance() throws {
+        let g = try #require(WatchGlance.decode(Data(#"{"kcal": 500, "extra": true}"#.utf8)))
+        #expect(g.kcal == 500 && g.kcalGoal == 0 && g.water == nil && g.isStale(at: now))
+        let full = WatchGlance(kcal: 1, kcalGoal: 2, water: 3, waterGoal: 8, updatedAt: now)
+        #expect(WatchGlance.decode(try #require(full.encoded())) == full)
+    }
+}

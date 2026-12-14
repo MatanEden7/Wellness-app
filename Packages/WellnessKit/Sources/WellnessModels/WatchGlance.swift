@@ -29,6 +29,22 @@ public struct WatchGlance: Codable, Equatable, Sendable {
         self.updatedAt = updatedAt
     }
 
+    /// Field by field, so a glance from an iPhone on another version (the Watch app
+    /// updates on its own schedule) still reads: missing numbers are 0 / nil, a missing
+    /// `updatedAt` reads as long ago (stale).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kcal = (try? c.decodeIfPresent(Int.self, forKey: .kcal)) ?? 0
+        kcalGoal = (try? c.decodeIfPresent(Int.self, forKey: .kcalGoal)) ?? 0
+        water = (try? c.decodeIfPresent(Int.self, forKey: .water)) ?? nil
+        waterGoal = (try? c.decodeIfPresent(Int.self, forKey: .waterGoal)) ?? nil
+        fastStartedAt = (try? c.decodeIfPresent(Date.self, forKey: .fastStartedAt)) ?? nil
+        fastTargetMinutes = (try? c.decodeIfPresent(Int.self, forKey: .fastTargetMinutes)) ?? nil
+        nextWorkoutTitle = (try? c.decodeIfPresent(String.self, forKey: .nextWorkoutTitle)) ?? nil
+        nextWorkoutAt = (try? c.decodeIfPresent(Date.self, forKey: .nextWorkoutAt)) ?? nil
+        updatedAt = (try? c.decodeIfPresent(Date.self, forKey: .updatedAt)) ?? .distantPast
+    }
+
     /// The same 6 hours as the iPhone widgets (`WidgetSnapshot.staleAfter`).
     public static let staleAfter: TimeInterval = 6 * 3600
 

@@ -102,7 +102,7 @@ struct FavoriteMealsWidget: Widget {
         }
         .configurationDisplayName("Favourite meals")
         .description("Log a favourite meal in one tap.")
-        .supportedFamilies(allFamilies || HomeScreenWidgetGate.enabled() ? [.systemMedium, .systemLarge] : [])
+        .supportedFamilies(allFamilies ? [.systemMedium, .systemLarge] : galleryFamilies(Self.kind))
     }
 }
 

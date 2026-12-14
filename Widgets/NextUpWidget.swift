@@ -13,7 +13,7 @@ struct NextUpProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextUpEntry>) -> Void) {
         let entry = Self.entry(at: .now)
-        let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: .now)!
+        let nextUpdate = Date.now.addingTimeInterval(15 * 60)
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
 
@@ -44,7 +44,7 @@ struct NextUpWidget: Widget {
         }
         .configurationDisplayName("Next Up")
         .description("Your upcoming events.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies(galleryFamilies(kind))
     }
 }
 

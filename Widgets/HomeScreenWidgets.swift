@@ -233,8 +233,13 @@ func homeKindFamilies(_ kind: HomeScreenWidgetKind, allFamilies: Bool) -> [Widge
         ? HomeWidgetFamily.allCases.filter {
             kind == .nutrition ? ($0 == .medium || $0 == .large) : (!$0.isLockScreen || kind.onLockScreen)
         }
-        : HomeScreenWidgetGate.families(kind, unlocked: WidgetProState.load())
+        : WidgetGallery.families(kind.widgetKind)
     return all.map(\.widgetFamily)
+}
+
+/// The sizes the gallery offers for `kind` now (`WidgetGallery`, one list for every widget).
+func galleryFamilies(_ kind: String) -> [WidgetFamily] {
+    WidgetGallery.families(kind).map(\.widgetFamily)
 }
 
 // MARK: - Widget

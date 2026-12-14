@@ -653,6 +653,44 @@ preview shows that kind. Rules as built:
 - Lock Screen forms are the shared `HomeWidgetAccessoryView`; values hide on a locked phone
   when the user asks iOS to (privacy-sensitive).
 
+**How to review the widgets on the phone (for you).** Install the review build (all
+flags on, and the controls: `WELLNESS_WIDGET_CONTROLS=YES`). Open the app once first, so
+the widgets have numbers. Tick each line; report anything off with the step number.
+1. **Gallery.** Long-press the Home Screen → "+" → search "Wellness". You should see the
+   Home widgets (calories, protein, water, fasting timer, …), "קלוריות ומאקרו",
+   "ארוחות מועדפות" and "היום במבט אחד", each in the sizes it offers. Add calories small,
+   water small and "ארוחות מועדפות" medium.
+2. **Numbers match the app.** The calories widget shows the same number as "בית"; log a
+   meal in the app, go to the Home Screen: it updates within a few seconds.
+3. **Water button.** Tap "+" on the water widget twice: 2 glasses added at once; open the
+   app: "מים" shows them (not 4).
+4. **Favourite meals.** Mark a meal template as favourite in the app. On the widget, tap
+   "+" beside it: the calories at the top go up at once. Open the app: the meal is in
+   today's meals once, at the time you tapped.
+5. **Fasting (Pro).** Add the fasting-timer widget, tap start: it ticks; the Lock Screen
+   and Dynamic Island show the fast; "עצירה" on the Lock Screen ends it without opening
+   the app.
+6. **Lock Screen.** Edit the Lock Screen → add calories (round), next workout
+   (rectangle) and streak (line). Lock the phone: they read; with "Show on Lock Screen
+   when locked" off in iOS settings, the numbers hide.
+7. **Controls.** Control Center → "+" → add "+1 כוס מים" and "רישום ארוחה מועדפת" (it
+   asks which meal). Tap each from the Lock Screen: water is added without unlocking; the
+   meal is logged when the app next opens.
+8. **StandBy.** Charge the phone on its side, locked. Swipe to the widgets: the small
+   calories widget shows one big number; add "היום במבט אחד". At night (or in a dark
+   room) everything turns red and still reads.
+9. **Smart Stack.** Put calories, fasting and next workout in one stack. An hour before a
+   planned workout it rises to the top; while a fast runs the timer does.
+10. **Old data.** Leave the phone a night without opening the app: in the morning
+    today's numbers are 0, and after 6 hours the widgets add "פתחו את האפליקציה לעדכון".
+11. **Hebrew.** Every widget, in every size, right to left, no cut words — the list to
+    proofread is `docs/WIDGET_COPY_PROOFREAD.md`.
+12. **Flags off.** Install a build with the default flags: only the first-release widgets
+    are in the gallery (Today, Next up, Week, Streak and the three Lock Screen ones),
+    and no controls.
+13. **Apple Watch (when `showsWatchApp` is on).** Add a calories complication: it shows
+    the iPhone's number within a few minutes of a change.
+
 ## Dropped
 
 **AI photo logging** — decided 2026-12-12: photo calorie estimates are not accurate

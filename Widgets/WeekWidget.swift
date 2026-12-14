@@ -13,7 +13,7 @@ struct WeekProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WeekEntry>) -> Void) {
         let entries = WidgetSnapshotStore.timelineDates().map { WeekEntry(date: $0, days: Self.days(at: $0)) }
-        let nextUpdate = Calendar.current.date(byAdding: .hour, value: 1, to: .now)!
+        let nextUpdate = Date.now.addingTimeInterval(3600)
         completion(Timeline(entries: entries, policy: .after(nextUpdate)))
     }
 
@@ -39,7 +39,7 @@ struct WeekWidget: Widget {
         }
         .configurationDisplayName("Week")
         .description("Adherence overview for this week.")
-        .supportedFamilies([.systemLarge])
+        .supportedFamilies(galleryFamilies(kind))
     }
 }
 
