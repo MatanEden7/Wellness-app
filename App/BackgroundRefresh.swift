@@ -60,5 +60,7 @@ final class BackgroundRefresh {
         await stores.calendar.rescheduleNotifications()
         await stores.refreshWeeklySummary()
         await widgetWriter?.refresh()
+        // The Watch too, even when the snapshot didn't change (it may have missed one).
+        WatchGlanceSender.shared.sendStored()
     }
 }

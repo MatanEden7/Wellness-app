@@ -56,6 +56,7 @@
 		X10000000000000000000005 /* WellnessWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = X30000000000000000000002 /* WellnessWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		X10000000000000000000006 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000006 /* Localizable.xcstrings */; };
 		X10000000000000000000007 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000007 /* Localizable.xcstrings */; };
+		X10000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = X20000000000000000000008 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -156,6 +157,7 @@
 		X30000000000000000000002 /* WellnessWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WellnessWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		X20000000000000000000006 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		X20000000000000000000007 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		X20000000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -326,6 +328,7 @@
 				X20000000000000000000001 /* WellnessWatchApp.swift */,
 				X20000000000000000000003 /* WellnessWatch.entitlements */,
 				X20000000000000000000006 /* Localizable.xcstrings */,
+				X20000000000000000000008 /* Assets.xcassets */,
 			);
 			path = WellnessWatch;
 			sourceTree = "<group>";
@@ -371,6 +374,7 @@
 				276A3C1B9C0715735A7AAAFE /* Resources */,
 				WH0000000000000000000001 /* Hebrew-only bundle */,
 				WC0000000000000000000001 /* Embed App Extensions */,
+				XW0000000000000000000001 /* Embed Watch app */,
 			);
 			buildRules = (
 			);
@@ -524,6 +528,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				X10000000000000000000008 /* Assets.xcassets in Resources */,
 				X10000000000000000000006 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -577,6 +582,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Hebrew-only release (ReleaseScope.hebrewOnly): ship this bundle in Hebrew only (with\n# Info.plist CFBundleDevelopmentRegion = he, CFBundleLocalizations = [he]), so\n# iOS picks Hebrew from the very first launch even on an English iPhone (BR-2).\n# The English strings stay in the catalogs (parked); unpark by setting hebrewOnly = false.\nRS=\"${SRCROOT}/Packages/WellnessKit/Sources/WellnessServices/ReleaseScope.swift\"\ngrep -q \"static let hebrewOnly = true\" \"$RS\" || exit 0\nrm -rf \"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/en.lproj\"\n";
+			showEnvVarsInLog = 0;
+		};
+		XW0000000000000000000001 /* Embed Watch app */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Watch app";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Apple Watch app (ReleaseScope.showsWatchApp, §25 Watch): embed WellnessWatch.app in the\n# iPhone app only when the flag is on, so the iPhone release is unchanged until then.\nRS=\"${SRCROOT}/Packages/WellnessKit/Sources/WellnessServices/ReleaseScope.swift\"\ngrep -q \"static let showsWatchApp = true\" \"$RS\" || exit 0\nWATCH_PLATFORM=\"${PLATFORM_NAME/iphone/watch}\"\nSRC=\"${BUILD_DIR}/${CONFIGURATION}-${WATCH_PLATFORM}/WellnessWatch.app\"\nif [ ! -d \"$SRC\" ]; then\n  MSG=\"showsWatchApp is on but WellnessWatch.app isn't built for ${WATCH_PLATFORM}: build the WellnessWatch scheme first (or add it to the WellnessApp scheme).\"\n  if [ \"${ACTION}\" = \"install\" ]; then echo \"error: $MSG\"; exit 1; fi\n  echo \"warning: $MSG\"; exit 0\nfi\nDEST=\"${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Watch\"\nmkdir -p \"$DEST\"\nrm -rf \"$DEST/WellnessWatch.app\"\nditto \"$SRC\" \"$DEST/WellnessWatch.app\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -918,6 +943,7 @@
 		XB0000000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = WellnessWatch/WellnessWatch.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Wellness";
@@ -945,6 +971,7 @@
 		XB0000000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = WellnessWatch/WellnessWatch.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Wellness";

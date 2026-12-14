@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import WatchKit
 import WidgetKit
 import WellnessModels
 
@@ -9,22 +10,56 @@ import WellnessModels
 
 @main
 struct WellnessWatchApp: App {
-    @State private var receiver = GlanceReceiver()
+    @WKApplicationDelegateAdaptor private var delegate: WatchAppDelegate
+    @State private var receiver = GlanceReceiver.shared
 
     var body: some Scene {
         WindowGroup {
             GlanceScreen(glance: receiver.glance?.resolved(at: .now, calendar: .current))
-                .onAppear { receiver.activate() }
+        }
+    }
+}
+
+/// Activates the session at launch — also a background launch for a complication
+/// wake-up — and finishes WatchConnectivity background tasks once the data is in.
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    func applicationDidFinishLaunching() {
+        MainActor.assumeIsolated { GlanceReceiver.shared.activate() }
+    }
+
+    func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+        for task in backgroundTasks {
+            if let connectivity = task as? WKWatchConnectivityRefreshBackgroundTask {
+                MainActor.assumeIsolated { GlanceReceiver.shared.finishWhenDelivered(connectivity) }
+            } else {
+                task.setTaskCompletedWithSnapshot(false)
+            }
         }
     }
 }
 
 @MainActor @Observable
 final class GlanceReceiver: NSObject, WCSessionDelegate {
+    static let shared = GlanceReceiver()
     private(set) var glance: WatchGlance? = WatchGlance.load()
+    private var waiting: [WKWatchConnectivityRefreshBackgroundTask] = []
+
+    /// Keeps a background task until the pending glance has arrived (or none is left).
+    func finishWhenDelivered(_ task: WKWatchConnectivityRefreshBackgroundTask) {
+        activate()
+        waiting.append(task)
+        finishIfDelivered()
+    }
+
+    private func finishIfDelivered() {
+        guard !WCSession.default.hasContentPending else { return }
+        waiting.forEach { $0.setTaskCompletedWithSnapshot(false) }
+        waiting = []
+    }
 
     func activate() {
-        guard WCSession.isSupported() else { return }
+        guard WCSession.isSupported(), WCSession.default.activationState != .activated || WCSession.default.delegate == nil
+        else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
     }
@@ -35,12 +70,19 @@ final class GlanceReceiver: NSObject, WCSessionDelegate {
         Task { @MainActor in self.receive(data) }
     }
 
+    /// A complication wake-up (`transferCurrentComplicationUserInfo`) carries the same glance.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+        let data = userInfo[WatchGlance.contextKey] as? Data
+        Task { @MainActor in self.receive(data) }
+    }
+
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
         let data = context[WatchGlance.contextKey] as? Data
         Task { @MainActor in self.receive(data) }
     }
 
     private func receive(_ data: Data?) {
+        defer { finishIfDelivered() }
         guard let data, let glance = WatchGlance.decode(data), glance != self.glance else { return }
         glance.save()
         self.glance = glance

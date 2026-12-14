@@ -108,6 +108,13 @@ public enum ReleaseScope {
     /// `false`: Home is the fixed card list it has always been.
     public static let showsHomeEditor = false
 
+    /// The Apple Watch app and its complications (§25 Watch): `true` embeds
+    /// `WellnessWatch.app` in the iPhone app (the "Embed Watch app" build phase reads
+    /// this line). Build the `WellnessWatch` scheme (or add it to the WellnessApp scheme)
+    /// first. `false`: the iPhone app ships exactly as before. Developer-account steps:
+    /// `docs/RELEASE.md` §2.
+    public static let showsWatchApp = false
+
     /// Pro: Custom Home extras (F6 H3–H5) — up to three Home pages and per-widget
     /// settings (rows, widths and big widgets are free), the "Today, your way" and "My stats" widgets. Home extras need
     /// `showsHomeEditor` on to be reachable.

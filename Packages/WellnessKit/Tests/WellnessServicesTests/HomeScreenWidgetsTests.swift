@@ -647,3 +647,111 @@ struct WatchGlanceTests {
         #expect(g.timelineDates(from: now, calendar: cal) == [now, at(2026, 9, 30, 18), at(2026, 10, 1, 0)])
     }
 }
+
+@Suite("Widget VoiceOver labels")
+struct WidgetSpeechTests {
+    private let he = Locale(identifier: "he_IL")
+    private let en = Locale(identifier: "en_US")
+    private let tz = TimeZone(identifier: "Asia/Jerusalem")!
+
+    @Test("value with goal and unit, in Hebrew and English")
+    func values() {
+        #expect(WidgetSpeech.value(1200, goal: 2670, unit: .calories, locale: he) == "1,200 מתוך 2,670 קלוריות")
+        #expect(WidgetSpeech.value(1200, goal: 2670, unit: .calories, locale: en) == "1,200 of 2,670 calories")
+        #expect(WidgetSpeech.value(90, goal: 150, unit: .protein, locale: he) == "90 מתוך 150 גרם חלבון")
+        #expect(WidgetSpeech.value(5, goal: 8, unit: .waterGlasses, locale: he) == "5 מתוך 8 כוסות מים")
+        #expect(WidgetSpeech.value(74.2, unit: .kg, decimals: 1, locale: he) == "74.2 ק״ג")
+        #expect(WidgetSpeech.value(4, unit: .streakDays, locale: en) == "4 days in a row")
+        #expect(WidgetSpeech.value(7, goal: 0, unit: .plain, locale: en) == "7")
+    }
+
+    @Test("moments are read as times, so a live clock's label never goes stale")
+    func moments() {
+        let start = at(2026, 9, 30, 8), end = at(2026, 10, 1, 0)
+        let fast = WidgetSpeech.fasting(since: start, goalAt: end, locale: he, timeZone: tz)
+        #expect(fast.hasPrefix("צום מ־") && fast.contains(", היעד ב־"))
+        #expect(WidgetSpeech.fasting(since: start, goalAt: nil, locale: en, timeZone: tz).hasPrefix("Fasting since "))
+        #expect(WidgetSpeech.workout(exercise: "סקוואט", set: 2, of: 4, restUntil: nil, locale: he) == "סקוואט, סט 2 מתוך 4")
+        #expect(WidgetSpeech.workout(exercise: "Squat", set: 2, of: 4, restUntil: start, locale: en, timeZone: tz)
+                .hasPrefix("Squat, set 2 of 4, resting until "))
+        #expect(WidgetSpeech.nextWorkout(nil, at: nil, locale: he) == "אין אימון מתוכנן")
+        #expect(WidgetSpeech.nextWorkout("רגליים", at: start, locale: he, timeZone: tz).hasPrefix("האימון הבא: רגליים ב־"))
+        #expect(WidgetSpeech.sleeping(since: start, locale: en, timeZone: tz).hasPrefix("Sleeping since "))
+    }
+
+    @Test("every Lock Screen kind's reading gets a phrase with its goal")
+    func lockScreenKinds() {
+        let s = full()
+        let on: (ProFeature) -> Bool = { _ in true }
+        func label(_ kind: HomeScreenWidgetKind, _ snap: WidgetSnapshot = full()) -> String? {
+            kind.content(snapshot: snap, at: now, unlocked: nil, subscriptionEnabled: false, flagOn: on).reading
+                .flatMap { kind.spokenLabel($0, locale: he, timeZone: tz) }
+        }
+        #expect(label(.calories) == "1,200 מתוך 2,000 קלוריות")
+        #expect(label(.protein) == "90 מתוך 150 גרם חלבון")
+        #expect(label(.streak) == "4 ימים ברצף")
+        #expect(label(.nextWorkout)?.hasPrefix("האימון הבא: Legs ב־") == true)
+        var fasting = s
+        fasting.fasting = WidgetFasting(active: .init(startedAt: at(2026, 9, 30, 8), targetMinutes: 960), nextTargetMinutes: 960)
+        #expect(label(.fastTimer, fasting)?.hasPrefix("צום מ־") == true)
+        // Every Lock Screen kind says something with a full snapshot.
+        for kind in HomeScreenWidgetKind.allCases where kind.onLockScreen {
+            #expect(label(kind, fasting) != nil, "\(kind)")
+        }
+    }
+}
+
+@Suite("Watch delivery budget")
+struct WatchDeliveryTests {
+    private let base = WatchGlance(kcal: 900, kcalGoal: 2000, water: 3, waterGoal: 8, updatedAt: now)
+
+    private func plan(_ g: WatchGlance, last: WatchGlance?, lastAt: Date? = nil, reachable: Bool = false,
+                      enabled: Bool = true, remaining: Int = 50) -> WatchDeliveryPlan {
+        WatchDelivery.plan(g, lastSent: last, lastComplicationAt: lastAt, now: now, reachable: reachable,
+                           complicationEnabled: enabled, remainingTransfers: remaining)
+    }
+
+    @Test("nothing new: nothing sent; only the time changed counts as nothing")
+    func unchanged() {
+        var later = base; later.updatedAt = now + 600
+        #expect(plan(later, last: base) == WatchDeliveryPlan(context: false, complication: false))
+    }
+
+    @Test("a change always updates the context; the complication only when unreachable and on the face")
+    func change() {
+        var more = base; more.kcal = 1200
+        #expect(plan(more, last: base) == WatchDeliveryPlan(context: true, complication: true))
+        #expect(plan(more, last: base, reachable: true).complication == false)
+        #expect(plan(more, last: base, enabled: false).complication == false)
+    }
+
+    @Test("the budget: every 30 minutes at most, the last few kept for the fast")
+    func budget() {
+        var more = base; more.kcal = 1200
+        #expect(!plan(more, last: base, lastAt: now - 10 * 60).complication)
+        #expect(plan(more, last: base, lastAt: now - 31 * 60).complication)
+        #expect(!plan(more, last: base, remaining: WatchDelivery.reserve).complication)
+        var fasting = base; fasting.fastStartedAt = now; fasting.fastTargetMinutes = 960
+        #expect(plan(fasting, last: base, lastAt: now - 60, remaining: 2).complication)
+        #expect(!plan(fasting, last: base, remaining: 0).complication)
+    }
+}
+
+@Suite("Watch app gate")
+struct WatchAppGateTests {
+    @Test("the shipped build doesn't embed the Watch app, and the embed phase reads the flag's line")
+    func gate() throws {
+        #expect(ReleaseScope.showsWatchApp == false)
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let project = try String(contentsOf: root.appendingPathComponent("WellnessApp.xcodeproj/project.pbxproj"),
+                                 encoding: .utf8)
+        let scope = try String(contentsOf: root.appendingPathComponent(
+            "Packages/WellnessKit/Sources/WellnessServices/ReleaseScope.swift"), encoding: .utf8)
+        #expect(project.contains("grep -q \\\"static let showsWatchApp = true\\\""))
+        #expect(scope.contains("public static let showsWatchApp = false"))
+        // No Copy Files phase ships it unconditionally.
+        #expect(!project.contains("WellnessWatch.app in Embed"))
+    }
+}

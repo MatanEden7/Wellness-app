@@ -617,9 +617,15 @@ preview shows that kind. Rules as built:
   fast timer, next workout — circular / rectangular / inline / corner. New targets
   `WellnessWatch` (Watch app) + `WellnessWatchWidgets`, scheme `WellnessWatch`; the iPhone
   sends `WatchGlance` over WatchConnectivity whenever the widget snapshot is written.
-  The Watch app is **not embedded** in the iPhone app yet: to ship it, add an
-  "Embed Watch Content" phase to WellnessApp, a Watch app icon, and register the bundle
-  ids / App Group on the developer account — **me**.
+  The Watch app is embedded only with `ReleaseScope.showsWatchApp` (false; the "Embed
+  Watch app" phase reads it). Developer-account steps: `docs/RELEASE.md` §2 — **me**.
+  The iPhone sends on launch, on every snapshot write and after the background refresh;
+  an asleep Watch with a complication on its face is woken within the daily budget
+  (≤ every 30 min, 5 kept for fast start/stop). There is no HealthKit background
+  delivery in the app, so Health changes reach the Watch with the next refresh/launch.
+- VoiceOver: Lock Screen forms, Live Activities and Watch complications read one
+  phrase — "1,200 מתוך 2,670 קלוריות", "צום מ־08:00, היעד ב־00:00" (`WidgetSpeech`).
+  Home Screen widgets use the shared view's own summary (custom-home).
 - "קלוריות ומאקרו" (combined nutrition) Home Screen widget, medium and large, drawn with
   the shared `HomeNutritionWidgetView`; large adds macro goals and the week's trend.
 - Smart Stack: the fast timer rises while a fast runs, next workout an hour before it,

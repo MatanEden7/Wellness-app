@@ -91,15 +91,40 @@ struct WatchGlanceWidget<Tag: WatchGlanceTag>: Widget {
 
 struct WatchGlanceView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.locale) private var locale
     let kind: WatchGlanceKind
     let glance: WatchGlance?
 
     var body: some View {
-        switch family {
-        case .accessoryInline: Label { Text(inlineText) } icon: { Image(systemName: kind.icon) }
-        case .accessoryRectangular: rectangular
-        case .accessoryCorner: corner
-        default: circular
+        Group {
+            switch family {
+            case .accessoryInline: Label { Text(inlineText) } icon: { Image(systemName: kind.icon) }
+            case .accessoryRectangular: rectangular
+            case .accessoryCorner: corner
+            default: circular
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(spoken))
+    }
+
+    /// One phrase for VoiceOver: "1,200 מתוך 2,670 קלוריות", "5 מתוך 8 כוסות מים",
+    /// a fast's start and goal, the next workout and its time.
+    private var spoken: String {
+        guard let g = glance else { return String(localized: "Open the app on your iPhone") }
+        switch kind {
+        case .calories:
+            return WidgetSpeech.value(Double(g.kcal), goal: g.kcalGoal > 0 ? Double(g.kcalGoal) : nil,
+                                      unit: .calories, locale: locale)
+        case .water:
+            guard let water = g.water else { return String(localized: "Off") }
+            return WidgetSpeech.value(Double(water), goal: g.waterGoal.map(Double.init), unit: .waterGlasses,
+                                      locale: locale)
+        case .fast:
+            guard let start = g.fastStartedAt else { return String(localized: "Not fasting") }
+            return WidgetSpeech.fasting(since: start, goalAt: g.fastTargetEnd, locale: locale)
+        case .nextWorkout:
+            return WidgetSpeech.nextWorkout(g.nextWorkoutTitle, at: g.nextWorkoutAt, locale: locale)
         }
     }
 
