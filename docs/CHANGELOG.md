@@ -45,6 +45,16 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **Merge readiness (flags off = the working branch)**: Home (both feature sets) and
+  Analytics render byte-identical to `finish-credits-20261211-1641` in Hebrew and
+  English, empty and populated (checked by rendering both builds). A 1.12.0 backup with
+  a layout restores in the working-branch build (layout key skipped), and a working-
+  branch backup restores here as the original Home; new tests for newer files (unknown
+  key, section and layout format never fatal). New `HomePerformanceTests`: scrolling Home
+  never re-runs its body, editor off or on (fails if the old per-frame state write comes
+  back); three full pages decode + resolve in ~0.3 ms and draw in ~0.15–0.4 s on the
+  test Mac. "הוספת ווידג׳ט" spelled like the rest. Review checklist in §25.
+
 - **Self-review fixes**: scrolling Home no longer redraws the whole screen every
   frame (scroll tracking moved out of view state — this also applied with the editor
   off); the stored layout is decoded once per change instead of hundreds of times per

@@ -634,6 +634,39 @@ preview shows that kind. Rules as built:
 - Lock Screen forms are the shared `HomeWidgetAccessoryView`; values hide on a locked phone
   when the user asks iOS to (privacy-sensitive).
 
+**How to review F6 on the phone (for you).** Install the review build (both flags on).
+Hebrew UI terms; tick each line.
+1. **Nothing changed for someone who never edits.** Open the app → "בית". It should be
+   exactly the Home you know: nutrition with the bars, schedule, water, fasting, the
+   workouts / sleep / weight row, Apple Health, insights. The only new thing is the round
+   "+" at the bottom.
+2. **Enter edit mode.** Tap "+" → "עריכת הבית" (or long-press any card). Cards jiggle,
+   a bar appears on top with "+" and "סיום".
+3. **Move.** Drag a card or widget to a new place. The others make room as you go. Let
+   go outside any card: it should go back, not stay faded.
+4. **Remove + undo.** Tap the "−" on a card → "„…” הוסר" appears at the bottom with
+   "בטלו". Tap "בטלו": it comes back where it was.
+5. **Gallery.** Top "+" → "הוספת ווידג׳ט". Check: the search field, two sections
+   "כרטיסים" (the original cards) and "ווידג׳טים" (the 19 new ones), your own numbers in
+   the previews, and the dimmed "כבר בבית" on what's already on Home. Add two small
+   widgets.
+6. **Rows and size.** Drag a small widget beside another one: they share a row (up to
+   three). In edit mode, long-press a widget: the menu has "רגיל" / "גדול",
+   "הגדרות הווידג׳ט" (Pro widgets) and "העברה לעמוד „…”" (with a second page).
+7. **Water / fasting widgets.** Add the water widget: the "+" is a small round button in
+   its corner and never covers "0 כוסות". Tap it: a glass is added.
+8. **Pages.** Top "+" → "הוספת עמוד". Swipe between pages; the dots at the bottom follow.
+   Rename with the pencil. An empty page shows "מחיקת העמוד"; deleting a page with
+   widgets asks "למחוק את העמוד?" first.
+9. **"מה להציג".** Settings → "מה להציג" → turn off sleep. Sleep widgets disappear from
+   Home; a page that only had sleep widgets says they're hidden there.
+10. **Reset.** Edit mode → top "+" → "איפוס" → "איפוס לברירת המחדל". Home is the original
+    again (step 1).
+11. **VoiceOver (optional).** In edit mode with VoiceOver on, swipe up/down on a widget:
+    "הזזה למעלה", "הזזה למטה", "צירוף לשורה שמעל", "שורה נפרדת", "הסרה מהבית".
+12. **Backup.** Settings → backup → export, then restore it: your layout comes back.
+Report anything that looks off with the step number.
+
 ## Dropped
 
 **AI photo logging** — decided 2026-12-12: photo calorie estimates are not accurate

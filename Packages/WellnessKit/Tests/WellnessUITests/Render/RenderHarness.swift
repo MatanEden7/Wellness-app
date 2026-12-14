@@ -82,7 +82,8 @@ enum RenderHarness {
     /// main-actor work (`.task`, `.onAppear` loads) run, lays out again, and tears down.
     static func render<Content: View>(
         _ content: Content, in harness: StoreHarness, language: RenderLanguage,
-        router: AppRouter = AppRouter(), capturesPixels: Bool = false
+        router: AppRouter = AppRouter(), capturesPixels: Bool = false, size: CGSize = size,
+        whileShown: (@MainActor (NSView) async -> Void)? = nil
     ) async -> RenderOutcome {
         let root = RenderRoot(
             content: content, harness: harness, router: router, language: language,
@@ -107,12 +108,31 @@ enum RenderHarness {
             return stable >= 1
         }
         host.layoutSubtreeIfNeeded()
+        if let whileShown { await whileShown(host) }
 
         var outcome = RenderOutcome(fittingSize: host.fittingSize, distinctColors: distinctColors(in: host))
         if capturesPixels { outcome.pixelRows = pixelRows(of: host) }
         window.contentView = nil
         window.close()
         return outcome
+    }
+
+    /// Lets pending main-actor work run and lays out again, a few times.
+    static func settle(_ host: NSView) async {
+        for _ in 0..<5 {
+            spin(host)
+            await Task.yield()
+        }
+    }
+
+    private static func spin(_ host: NSView) {
+        RunLoop.main.run(mode: .default, before: .distantPast)
+        host.layoutSubtreeIfNeeded()
+    }
+
+    /// The scroll views under `view`, outermost first.
+    static func scrollViews(in view: NSView) -> [NSScrollView] {
+        (view as? NSScrollView).map { [$0] } ?? [] + view.subviews.flatMap(scrollViews(in:))
     }
 
     /// The hosting view drawn into a bitmap, row by row.
