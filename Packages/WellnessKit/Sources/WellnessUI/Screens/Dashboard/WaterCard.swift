@@ -1,4 +1,5 @@
 import SwiftUI
+import WellnessWidgetsUI
 import WellnessModels
 import WellnessServices
 import WellnessStores
@@ -75,6 +76,8 @@ struct WaterCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity)
+        .themeSurfaceText(theme.surfaceHex)
+
         .background(theme.surface(or: .regularMaterial), in: RoundedRectangle(cornerRadius: 16))
         .accessibilityIdentifier("dashboard.water")
     }

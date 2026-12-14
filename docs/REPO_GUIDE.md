@@ -57,32 +57,9 @@ the store shows a recovery screen instead of crashing.
   `ProgressPhotos`, excluded from backup, only ids in the database, never in the backup
   file (format 1.10.0). UI in `Screens/Fasting/` and `Screens/Measurements/`; both injected
   as environment stores by the app (`AppStores.fasting` / `.measurements`).
-- **Custom Home (F6 H1–H4, hidden):** `HomeLayout` (`WellnessServices/HomeLayout.swift`) —
-  pure, unit-tested: format 3 = pages → rows (`HomeRow`, 1–3 widgets) → `HomeCard` (a
-  `HomeCardKind` stable string id, `big`, `HomeWidgetOptions`). `standard` = the calories &
-  macros card on top, then single widgets; `classic` = today's combined cards (drawn while
-  `LaterFeatures.homeEditor` is off). `resolved(HomeContext)` filters by "What to show"
-  areas, the water / fasting switches and Pro
-  (cards — `isCombined` — are full width, alone in their row) without deleting anything, skips unknown ids,
-  caps a drawn row at three and keeps a big widget alone; `ResolvedHomePage.rows(hiding:
-  maxPerRow:)` lets the view drop empty Health/insight widgets and go one per row at
-  accessibility sizes. Row packing: `placing(_:on: .card / .newRow)` (join a row with
-  room, a full row → new row below, a big target turns regular), `settingBig`,
-  `moving(by:)` for VoiceOver, pages. Format 1 (cards with sizes) is migrated in
-  `init(from:)`. Stored as JSON text in `Preferences.homeLayout` (`home_layout`, backup
-  allowlist, format 1.12.0). What each widget shows: `HomeWidgetReading.make(kind,
-  HomeWidgetInputs, options)` (`WellnessServices/HomeWidgets.swift`, also
-  `HomeWidgetSeries` for the 7-day trend lines and `HomeWidgetInputs(snapshot:)` for the
-  WidgetKit extension). Drawing: the `WellnessWidgetsUI` module (`HomeWidgetView` in ⅓ /
-  ½ / full / big — fixed slot height, each layout a `ViewThatFits(in: .vertical)` of
-  rich → compact → value only, growing only at accessibility sizes;
-  `HomeWidgetAccessoryView` for the Lock Screen families; `HomeWidgetCopy` with its own
-  catalog, `\.homeWidgetPalette`), shared with the iOS widgets; `HomeWidgetFitTests`
-  checks every kind × state × language × light/dark at every width. App side: `DashboardScreen` builds the inputs from the stores and
-  lays out rows; `Screens/Dashboard/HomeEditor.swift` (jiggle + "−" + long-press menu,
-  drop delegates that re-pack rows live, row gaps, settings sheet, gallery with live
-  previews, page dots) and `HomeCards.swift` (copy, quick-log buttons, locked / parked
-  card helpers).
+- **Custom Home layout (F6, hidden):** JSON text in `Preferences.homeLayout`
+  (`home_layout`, in the backup allowlist; backup format 1.12.0). See "Custom Home
+  architecture" below.
 - **Sync metadata and tombstones:** every row is `SyncTracked`. Deletes are soft
   (`syncDeletedAt`). The tombstone filter sits *inside* fetch predicates, before
   `fetchLimit`. `purgeTombstones` runs from the Backup screen.
@@ -272,6 +249,60 @@ keys exist, and that there is no hardcoded English in screens. It also hosts eve
 screen off-screen in both languages (`Render/`).
 
 ---
+
+## Custom Home architecture (F6, §25)
+
+Both flags `false` (`ReleaseScope.showsHomeEditor`, `proCustomHome`); off, Home is the
+original card list, pixel for pixel (`HomeOriginalMatchTests`).
+
+- **Layout model** — `WellnessServices/HomeLayout.swift`, pure and unit-tested.
+  `HomeLayout` → `HomePage` (optional name, max 3) → `HomeRow` (1–3 cards sharing the
+  width) → `HomeCard` (`HomeCardKind` stable string id — never rename one — `big`,
+  `HomeWidgetOptions`). Kinds are single widgets (one metric) or cards (`isCombined`: the
+  original Home cards, always alone in their row). `standard` == `classic` == the
+  original Home; "איפוס" writes it, and storing it stores nothing.
+- **What shows** — `resolved(HomeContext)`: hides kinds whose "What to show" area, water
+  / fasting switch or Pro is off (kept, not deleted), skips unknown ids, caps a row at
+  three, keeps a big widget alone; pages 2–3 only with Pro. `hidesEverything(onPage:)`
+  tells "all hidden" from "empty". `ResolvedHomePage.rows(hiding:maxPerRow:)` drops empty
+  Health / insight widgets and goes one per row at accessibility sizes.
+- **Packer** — the editing operations return a new layout: `placing(_:on:)` (onto a
+  card joins its row if there's room, else a new row below; a big target turns
+  regular), `adding`, `removing`, `settingBig`, `settingOptions`, `moving(by:)` (VoiceOver),
+  `joiningRowAbove`, `inOwnRow`, `moving(_:toPage:)`, `addingPage` / `renamingPage` /
+  `removingPage`. A sanitize pass keeps any
+  decoded layout valid (each kind once, no empty rows, big alone, ≤ 3 pages).
+- **Migration chain** — `init(from:)`, format 4 written. Format 1 (cards with
+  `HomeCardSize`) → rows via `migrated(v1:)`; format 2's split nutrition rows fold back
+  into the card (`foldingNutrition`); formats 2–3 that are an untouched earlier default
+  (`earlierDefaults`) read as the original Home (only below 4, so a chosen layout that
+  happens to match is kept). A newer format decodes best-effort (unknown ids kept,
+  hidden). `HomeLayoutCache` decodes the stored text once per change.
+- **Readings** — `WellnessServices/HomeWidgets.swift`: `HomeWidgetReading.make(kind,
+  HomeWidgetInputs, options)` is the only place a widget's numbers are decided (value,
+  goal, progress, trend, change, caption, or why it's empty); `HomeNutritionReading` for
+  calories & macros; `HomeWidgetSeries` for trend lines; `HomeCardKind.spokenValue` is
+  the VoiceOver phrase shared with the iOS widgets.
+- **`WellnessWidgetsUI`** — draws readings, never stores: `HomeWidgetView` (⅓ / ½ / full /
+  big, fixed slot height, `ViewThatFits` fallbacks, accessory in the corner or below),
+  `HomeNutritionWidgetView`, `HomeWidgetAccessoryView` (Lock Screen), `HomeWidgetCopy`
+  (own catalog), `HomeWidgetPalette` (`\.homeWidgetPalette`: background, accents, the
+  theme surface), `HomeWidgetSpeech` (VoiceOver), `HomeWidgetTextColor` /
+  `ThemeSurfaceText` (4.5:1 text on the system fill or any theme surface).
+- **App side** — `DashboardScreen` builds `HomeWidgetInputs` from the stores, lays out
+  pages and rows, and draws cards straight into the page outside edit mode;
+  `HomeEditor.swift` = edit tile (jiggle, "−", long-press menu, drag via
+  `HomeDragItem`), drop delegates that re-pack live, gallery, widget settings sheet,
+  page dots.
+- **Extension reuse** — the WidgetKit extension links `WellnessWidgetsUI` and builds the
+  same `HomeWidgetInputs(snapshot:)` from the app's snapshot, so a Home Screen widget is
+  the in-app widget (`\.homeWidgetIsWidgetKitHost` = live timer, accentable parts, no
+  slot height). `HomeScreenWidgetKind` (`HomeScreenWidgets.swift`) maps kinds to
+  WidgetKit kinds and families.
+- **Tests** — `HomeLayoutTests` (model, packer, migration, backup),
+  `HomeWidgetFitTests` (every kind × state × width), `HomeOriginalMatchTests`,
+  `HomePerformanceTests` (no redraw on scroll), `HomeWidgetSpeechTests`,
+  `HomeWidgetContrastTests`, `ThemeSurfaceTextTests`.
 
 ## Widgets, Live Activities, Intents
 

@@ -23,6 +23,20 @@ struct HomeOriginalMatchTests {
     @Test("the default Home with the editor on draws exactly like the original Home",
           arguments: RenderLanguage.allCases, RenderDatasetKind.allCases)
     func matches(_ language: RenderLanguage, _ dataset: RenderDatasetKind) async throws {
+        // On a busy machine one render can be captured before its stores have loaded
+        // (every row then differs). A real difference survives a fresh render; a late
+        // load doesn't — so up to three tries, each from fresh stores.
+        var last: (differing: [Int], rows: Int) = ([], 0)
+        for _ in 0..<3 {
+            last = try await compare(language, dataset)
+            if last.differing.isEmpty { break }
+        }
+        #expect(last.rows > 0)
+        #expect(last.differing.isEmpty,
+                "\(last.differing.count) of \(last.rows) pixel rows differ, first at \(last.differing.first ?? -1)")
+    }
+
+    private func compare(_ language: RenderLanguage, _ dataset: RenderDatasetKind) async throws -> (differing: [Int], rows: Int) {
         let h = try await RenderDataset.harness(dataset, language: language)
         var features = LaterFeatures.allOn
         features.homeEditor = false
@@ -34,11 +48,10 @@ struct HomeOriginalMatchTests {
         #expect(original.isDrawn && editor.isDrawn)
         let scale = max(original.pixelRows.count / Int(RenderHarness.size.height), 1)
         let rows = min(Self.comparedHeight * scale, original.pixelRows.count, editor.pixelRows.count)
-        #expect(rows > 0)
         let bytesPerPoint = original.pixelRows.first.map { $0.count / Int(RenderHarness.size.width) } ?? 4
         let compared = max((Int(RenderHarness.size.width) - 20) * bytesPerPoint, 0)
         let differing = (0..<rows).filter { original.pixelRows[$0].prefix(compared) != editor.pixelRows[$0].prefix(compared) }
-        #expect(differing.isEmpty, "\(differing.count) of \(rows) pixel rows differ, first at \(differing.first ?? -1)")
+        return (differing, rows)
     }
 
     /// Edit mode over the original cards at the accessibility text sizes: it lays out

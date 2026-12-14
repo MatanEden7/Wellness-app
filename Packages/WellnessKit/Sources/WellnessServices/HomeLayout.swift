@@ -10,8 +10,8 @@ import Foundation
 // double height. Format 1 (pages → cards with small/medium/large) is read and moved
 // to format 2 on the fly (`HomeLayout.migrated(v1:)`).
 
-/// A card size of format 1. Read only to migrate old layouts.
-public enum HomeCardSize: String, Codable, CaseIterable, Sendable, Hashable {
+/// A card size of format 1. Read only to migrate old layouts (nothing draws sizes).
+enum HomeCardSize: String, Codable, CaseIterable, Sendable, Hashable {
     case small, medium, large
 }
 

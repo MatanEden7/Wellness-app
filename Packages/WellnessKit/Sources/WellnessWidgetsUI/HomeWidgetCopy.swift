@@ -1,4 +1,5 @@
 import SwiftUI
+import WellnessModels
 import WidgetKit
 import WellnessServices
 
@@ -138,10 +139,15 @@ public enum HomeWidgetCopy {
 public struct HomeWidgetPalette {
     public var background: AnyShapeStyle
     public var accents: [HomeWidgetCategory: Color]
+    /// The theme's own surface ("RRGGBB", light and dark), when the background is one:
+    /// text then takes its colours from it (`ThemeSurfaceText`). nil = the system fill.
+    public var surfaceHex: ThemeSurfaceHex?
 
-    public init(background: some ShapeStyle, accents: [HomeWidgetCategory: Color] = [:]) {
+    public init(background: some ShapeStyle, accents: [HomeWidgetCategory: Color] = [:],
+                surfaceHex: ThemeSurfaceHex? = nil) {
         self.background = AnyShapeStyle(background)
         self.accents = accents
+        self.surfaceHex = surfaceHex
     }
 
     public func accent(_ category: HomeWidgetCategory) -> Color {
@@ -184,13 +190,17 @@ public enum HomeWidgetTextColor {
     public static let secondaryDark = RGB(red: 174, green: 174, blue: 180)
 }
 
-/// `.foregroundStyle` with the widgets' second text colour (see `HomeWidgetTextColor`).
+/// `.foregroundStyle` with the widgets' second text colour (see `HomeWidgetTextColor`);
+/// on a theme's own surface, the second level `ThemeSurfaceText` set.
 struct HomeWidgetSecondaryText: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.homeWidgetPalette) private var palette
 
     func body(content: Content) -> some View {
-        if renderingMode == .fullColor {
+        if palette.surfaceHex?.hex(dark: scheme == .dark) != nil {
+            content.foregroundStyle(.secondary)
+        } else if renderingMode == .fullColor {
             content.foregroundStyle(scheme == .dark ? HomeWidgetTextColor.secondaryDark.color
                                                     : HomeWidgetTextColor.secondaryLight.color)
         } else {
@@ -201,6 +211,52 @@ struct HomeWidgetSecondaryText: ViewModifier {
 
 extension View {
     func homeWidgetSecondaryText() -> some View { modifier(HomeWidgetSecondaryText()) }
+}
+
+/// A theme's surface colour as "RRGGBB" for light and dark mode (either may be nil:
+/// the other is used, as the theme does).
+public struct ThemeSurfaceHex: Equatable, Sendable {
+    public var light: String?
+    public var dark: String?
+
+    public init(light: String?, dark: String?) {
+        self.light = light
+        self.dark = dark
+    }
+
+    public func hex(dark isDark: Bool) -> String? { isDark ? (dark ?? light) : (light ?? dark) }
+}
+
+/// Text on a theme's own surface (Pro theme editor): black or white by the surface's
+/// luminance, and a second level that still reads at 4.5:1
+/// (`ThemeReadability.text(onSurface:)`), set as the primary / secondary / tertiary
+/// styles so every `.primary` and `.secondary` inside follows. No surface: unchanged.
+public struct ThemeSurfaceText: ViewModifier {
+    let surface: ThemeSurfaceHex?
+    @Environment(\.colorScheme) private var scheme
+
+    public init(_ surface: ThemeSurfaceHex?) { self.surface = surface }
+
+    public func body(content: Content) -> some View {
+        if let hex = surface?.hex(dark: scheme == .dark), let text = ThemeReadability.text(onSurface: hex) {
+            let primary = Color(themeHex: text.primary), secondary = Color(themeHex: text.secondary)
+            content.foregroundStyle(primary, secondary, secondary)
+        } else {
+            content
+        }
+    }
+}
+
+extension Color {
+    init(themeHex hex: String) {
+        let c = ThemeHex.rgb(hex) ?? (0, 0, 0)
+        self.init(red: c.r, green: c.g, blue: c.b)
+    }
+}
+
+public extension View {
+    /// See `ThemeSurfaceText`.
+    func themeSurfaceText(_ surface: ThemeSurfaceHex?) -> some View { modifier(ThemeSurfaceText(surface)) }
 }
 
 extension EnvironmentValues {

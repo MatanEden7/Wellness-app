@@ -56,7 +56,7 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // build): every widget in rows of one to three and big, pages, edit mode, the gallery,
     // empty and Pro-locked Home, and every widget in each of its four layouts
     case homeEditorAllCards, homeEditing, homeEditingSecondPage, homeEmpty, homeEditingProLocked
-    case homeFewAreas, homeGallery, homeWidgetLayouts
+    case homeFewAreas, homeGallery, homeWidgetLayouts, homeWidgetSettings
 
     var testDescription: String { rawValue }
 
@@ -289,6 +289,14 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             return AnyView(Self.home(Self.allCardsHome, editing: true, pro: ProFeatures(enabled: [], locked: [.fasting, .customHome])))
         case .homeFewAreas:
             return AnyView(Self.home(Self.allCardsHome, editing: true).environment(\.areaChoices, Self.fewAreas))
+        case .homeWidgetSettings:
+            var options = HomeWidgetOptions.standard
+            options.showsRemaining = true
+            return AnyView(HomeWidgetSettingsSheet(kind: .calories, options: options, onChange: { _ in }) { o in
+                HomeWidgetView(kind: .calories, reading: .make(.calories, HomeWidgetInputs(
+                    now: Date(timeIntervalSince1970: 1_781_870_400), hasProfile: true, kcal: 1200, kcalGoal: 2000,
+                    dailyKcal: [1800, 2100, 1900]), options: o), width: .full)
+            })
         case .homeGallery:
             return AnyView(HomeGallerySheet(
                 kinds: HomeCardKind.allCases.filter { !$0.isCombined }, placed: [.calories, .water],
