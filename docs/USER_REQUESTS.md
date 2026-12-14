@@ -21,6 +21,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 18 | (auto) Merged into review: Home self-review fixes (scroll perf, layout reset bug), gallery search and badges, page delete, Watch complications (not shipped). Installed on the iPhone and simulator, all features on | DONE |
 | 17 | (auto) Merged into review: fasting Live Activity (Lock Screen + Dynamic Island), corner buttons on small widgets; fast tests pass. Install waits for custom-home's current cycle | DONE |
 | 16 | (auto) Merged widgets into review: Control Center controls, Smart Stack, "Calories & macros" Home Screen widget; fast tests pass. Widgets agent next: fasting Live Activity, rest timer, Watch widgets | DONE |
 | 15 | (auto) Installed on the iPhone and simulator, all features on: nutrition card back, gallery has the old cards. Sim found the water card button overlapping its value; sent to custom-home | DONE |
