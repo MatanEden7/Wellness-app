@@ -365,7 +365,9 @@ public struct HomeLayout: Codable, Equatable, Sendable {
     public static let maxPerRow = 3
     /// The stored format. 1 = cards with sizes (migrated on read); 2 = rows.
     /// 3: format 2's untouched split nutrition rows fold back into the card.
-    public static let formatVersion = 3
+    /// 4: earlier builds' untouched defaults read as the original Home (only for
+    /// formats 2–3, so a layout chosen since is never mistaken for one).
+    public static let formatVersion = 4
 
     public private(set) var pages: [HomePage]
 
@@ -425,7 +427,7 @@ public struct HomeLayout: Codable, Equatable, Sendable {
             pages = try c.decode([HomePage].self, forKey: .pages)
             let ids = pages.map { $0.rows.map { $0.cards.map(\.kindId) } }
             let untouched = pages.allSatisfy { $0.name == nil } && pages.flatMap(\.cards).allSatisfy { !$0.big && $0.options == .standard }
-            if untouched, ids.count == 1, Self.earlierDefaults.contains(ids[0]) {
+            if version < 4, untouched, ids.count == 1, Self.earlierDefaults.contains(ids[0]) {
                 pages = Self.standard.pages
             } else if version == 2 {
                 pages = Self.foldingNutrition(pages)
@@ -582,6 +584,14 @@ public struct HomeLayout: Codable, Equatable, Sendable {
     }
 
     private func shows(_ card: HomeCard, _ context: HomeContext) -> Bool { resolve(card, context) != nil }
+
+    /// The page has widgets, but "What to show" (or a switched-off feature) hides every
+    /// one: Home says so rather than calling the page empty.
+    public func hidesEverything(onPage page: Int, _ context: HomeContext) -> Bool {
+        guard pages.indices.contains(page) else { return false }
+        let cards = pages[page].cards
+        return !cards.isEmpty && !cards.contains { shows($0, context) }
+    }
 
     /// Whether Home would show no widget at all on any visible page.
     public func isEmpty(_ context: HomeContext) -> Bool {
@@ -833,6 +843,26 @@ public struct HomeLayout: Codable, Equatable, Sendable {
         if old.page == page && old.row >= target { old.row += 1 }
         copy.remove(old)
         return copy
+    }
+}
+
+/// The stored text decoded once: Home reads its layout many times per redraw (every
+/// widget's move / join checks, and again on every drag hover), so decoding the JSON
+/// each time would make dragging stutter. Not observed (a plain cache).
+public final class HomeLayoutCache: @unchecked Sendable {
+    private var text: String?
+    private var layout: HomeLayout = .standard
+    public private(set) var decodeCount = 0
+
+    public init() {}
+
+    public func layout(for text: String) -> HomeLayout {
+        if text != self.text {
+            self.text = text
+            layout = HomeLayout.decoded(text)
+            decodeCount += 1
+        }
+        return layout
     }
 }
 

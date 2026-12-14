@@ -62,17 +62,20 @@ public struct DashboardScreen: View {
     @State private var showsGallery = false
     @State private var confirmsReset = false
     @State private var renamingPage: Int?
+    /// A page with widgets waiting for "Delete page?".
+    @State private var deletingPage: Int?
     @State private var pageName = ""
     @State private var settingsKind: HomeCardKind?
     /// The widget being dragged, and the gap it hovers over.
     @State private var draggedKind: HomeCardKind?
     /// The layout before the last remove, for "Undo".
     @State private var undo: HomeUndo?
-    /// Each page's scroll position, and how far it can scroll, for auto-scroll while
-    /// dragging near the top or bottom.
-    @State private var pageScroll: [Int: ScrollPosition] = [:]
-    @State private var pageOffset: [Int: CGFloat] = [:]
-    @State private var pageMaxOffset: [Int: CGFloat] = [:]
+    /// Each page's scroll position and extent, for auto-scroll while dragging. Not
+    /// observed: scrolling writes it every frame and must not redraw Home.
+    @State private var scrollTracker = HomeScrollTracker()
+    @State private var layoutCache = HomeLayoutCache()
+    /// Bumped by auto-scroll so the new position reaches the scroll view.
+    @State private var scrollTick = 0
     @State private var autoScroll = 0
     @State private var targetedGap: HomeDropTarget?
     /// The daily series behind the widgets' trend lines (`loadRangeData`).
@@ -95,7 +98,7 @@ public struct DashboardScreen: View {
 
     private var layout: HomeLayout {
         guard editorOn else { return .classic }
-        return fixedLayout ?? HomeLayout.decoded(layoutText)
+        return fixedLayout ?? layoutCache.layout(for: layoutText)
     }
 
     private var homeContext: HomeContext {
@@ -201,7 +204,8 @@ public struct DashboardScreen: View {
         }
         .sheet(isPresented: $showsGallery) {
             HomeGallerySheet(
-                kinds: layout.gallery(homeContext),
+                kinds: HomeCardKind.allCases.filter { homeContext.availability($0) != .hidden },
+                placed: Set(pages.flatMap(\.cards).map(\.kind)),
                 locked: { kind in
                     if case .locked(let feature) = homeContext.availability(kind) { return feature }
                     return nil
@@ -232,6 +236,15 @@ public struct DashboardScreen: View {
             }
         } message: {
             Text("homeResetMessage", bundle: .module)
+        }
+        .confirmationDialog(Text("homeDeletePageTitle", bundle: .module), isPresented: Binding(
+            get: { deletingPage != nil }, set: { if !$0 { deletingPage = nil } }), titleVisibility: .visible) {
+            Button(String(localized: "homeDeletePage", bundle: .module), role: .destructive) {
+                if let page = deletingPage { deletePage(page) }
+                deletingPage = nil
+            }
+        } message: {
+            Text("homeDeletePageMessage", bundle: .module)
         }
         .alert(Text("homeRenamePage", bundle: .module), isPresented: Binding(
             get: { renamingPage != nil }, set: { if !$0 { renamingPage = nil } })) {
@@ -287,7 +300,9 @@ public struct DashboardScreen: View {
     }
 
     private func pageView(_ page: ResolvedHomePage) -> some View {
-        ScrollView {
+        // Read here so an auto-scroll step re-reads the position binding.
+        let _ = scrollTick
+        return ScrollView {
             // 16pt between rows, as Home always had: the default (today's cards) draws
             // exactly like the original Home.
             VStack(spacing: 16) {
@@ -300,13 +315,23 @@ public struct DashboardScreen: View {
                 if pages.count > 1 || editing { pageHeader(page) }
 
                 if page.isEmpty {
-                    emptyPage
+                    emptyPage(page)
                     if editing { rowGap(page: page.index, row: 0) }
                 } else {
                     rows(page)
                 }
 
                 if editorOn, !editing, page.index == pages[0].index { prompts(page) }
+
+                // Without Pro: where a second page would go, its Pro entry (the
+                // paywall pattern; nothing while the subscription is off).
+                if editing, proFeatures.isLocked(.customHome), page.index == pages.last?.index {
+                    ProLockedEntry(feature: .customHome) {
+                        Label(String(localized: "homeMorePages", bundle: .module), systemImage: "rectangle.stack.badge.plus")
+                            .font(.subheadline)
+                    }
+                    .homeWidgetContainer()
+                }
 
                 // Live cards are not part of the layout: at the bottom of the first page
                 // while active, where Home always had them.
@@ -320,14 +345,14 @@ public struct DashboardScreen: View {
         }
         .contentMargins(.bottom, bottomClearance, for: .scrollContent)
         .scrollPosition(Binding(
-            get: { pageScroll[page.index] ?? ScrollPosition(edge: .top) },
-            set: { pageScroll[page.index] = $0 }))
+            get: { _ = scrollTick; return scrollTracker.positions[page.index] ?? ScrollPosition(edge: .top) },
+            set: { scrollTracker.positions[page.index] = $0 }))
         .onScrollGeometryChange(for: [CGFloat].self) { geo in
             [geo.contentOffset.y, max(geo.contentSize.height + geo.contentInsets.top + geo.contentInsets.bottom
                                       - geo.containerSize.height, 0)]
-        } action: { _, new in
-            pageOffset[page.index] = new[0]
-            pageMaxOffset[page.index] = new[1]
+        } action: { [tracker = scrollTracker] _, new in
+            tracker.offsets[page.index] = new[0]
+            tracker.maxOffsets[page.index] = new[1]
         }
         .overlay {
             if draggedKind != nil {
@@ -344,15 +369,17 @@ public struct DashboardScreen: View {
     /// (about 360pt a second), stopping at either end.
     private func runAutoScroll() async {
         guard autoScroll != 0 else { return }
-        let page = pageIndex
+        let page = pages[pageIndex].index
+        let tracker = scrollTracker
         while !Task.isCancelled, autoScroll != 0, draggedKind != nil {
-            let now = pageOffset[page] ?? 0
-            let target = min(max(now + CGFloat(autoScroll) * 6, 0), pageMaxOffset[page] ?? 0)
+            let now = tracker.offsets[page] ?? 0
+            let target = min(max(now + CGFloat(autoScroll) * 6, 0), tracker.maxOffsets[page] ?? 0)
             guard target != now else { break }
-            pageOffset[page] = target
-            var position = pageScroll[page] ?? ScrollPosition(edge: .top)
+            tracker.offsets[page] = target
+            var position = tracker.positions[page] ?? ScrollPosition(edge: .top)
             position.scrollTo(y: target)
-            pageScroll[page] = position
+            tracker.positions[page] = position
+            scrollTick &+= 1
             try? await Task.sleep(for: .milliseconds(16))
         }
     }
@@ -849,8 +876,8 @@ public struct DashboardScreen: View {
                 .accessibilityIdentifier("home.renamePage")
                 if page.index > 0 {
                     Button(role: .destructive) {
-                        save(layout.removingPage(page.index))
-                        withAnimation { currentPage = page.index - 1 }
+                        if layout.pages[page.index].cards.isEmpty { deletePage(page.index) }
+                        else { deletingPage = page.index }
                     } label: {
                         Image(systemName: "trash")
                     }
@@ -862,6 +889,14 @@ public struct DashboardScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Deletes an extra page (its widgets go back to the gallery) and shows the one
+    /// before it.
+    private func deletePage(_ index: Int) {
+        change(layout.removingPage(index))
+        dropTick += 1
+        withAnimation(layoutAnimation) { currentPage = max(index - 1, 0) }
+    }
+
     private func pageTitle(_ page: ResolvedHomePage) -> String {
         if let name = page.name { return name }
         return page.index == 0
@@ -869,10 +904,13 @@ public struct DashboardScreen: View {
             : String(localized: "homePageNumber \(page.index + 1)", bundle: .module)
     }
 
-    /// No widget left: one line and the "+" (an empty Home is never just blank).
-    private var emptyPage: some View {
+    /// No widget showing: one line and the "+" (an empty Home is never just blank). A
+    /// page whose widgets "What to show" hides says so; an empty extra page can be
+    /// deleted right here while editing.
+    private func emptyPage(_ page: ResolvedHomePage) -> some View {
         VStack(spacing: 12) {
-            Text("homeEmptyHint", bundle: .module)
+            Text(layout.hidesEverything(onPage: page.index, homeContext) ? "homeAllHiddenHint" : "homeEmptyHint",
+                 bundle: .module)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -881,6 +919,15 @@ public struct DashboardScreen: View {
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("home.emptyAdd")
+            if editing, page.index > 0, layout.pages[page.index].cards.isEmpty {
+                Button(role: .destructive) {
+                    deletePage(page.index)
+                } label: {
+                    Label(String(localized: "homeDeletePage", bundle: .module), systemImage: "trash")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("home.deleteEmptyPage")
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
@@ -1200,4 +1247,13 @@ struct HomeUndo: Equatable {
     let id = UUID()
     let layout: HomeLayout
     let kind: HomeCardKind
+}
+
+/// Scroll state the view reads only for auto-scroll. A plain class (not observed), so
+/// the per-frame writes while scrolling never redraw Home.
+@MainActor
+final class HomeScrollTracker {
+    var positions: [Int: ScrollPosition] = [:]
+    var offsets: [Int: CGFloat] = [:]
+    var maxOffsets: [Int: CGFloat] = [:]
 }

@@ -32,6 +32,20 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **Self-review fixes**: scrolling Home no longer redraws the whole screen every
+  frame (scroll tracking moved out of view state — this also applied with the editor
+  off); the stored layout is decoded once per change instead of hundreds of times per
+  redraw (smooth drag with three pages); a layout the user chose that matches an
+  earlier default is no longer reset (format 4); a page whose widgets "What to show"
+  hides says so instead of "Home is empty".
+- **Gallery**: search, "כרטיסים" / "ווידג׳טים" sections, previews at their real size
+  with your own numbers, and what's already on Home listed dimmed with "כבר בבית".
+  Title "הוספה לבית".
+- **Pages**: an empty extra page can be deleted from its own hint; deleting a page
+  with widgets asks first; without Pro, edit mode shows a "עמודי בית נוספים" Pro entry
+  (nothing while the subscription is off). Adding a page stays in edit mode's "+".
+- **Card titles** (for proofreading): "מעקב מים", "צום לסירוגין", "התובנות שלכם".
+
 - **The original Home is the default** (user's call): with the editor on, a Home never
   edited is the original Home card for card — same views, order, spacing and live
   banners at the bottom (a render test compares it pixel for pixel with the editor

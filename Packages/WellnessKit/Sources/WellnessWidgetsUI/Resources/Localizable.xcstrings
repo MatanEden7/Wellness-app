@@ -1013,13 +1013,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Water card"
+            "value": "Water tracker"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כרטיס מים"
+            "value": "מעקב מים"
           }
         }
       }
@@ -1031,13 +1031,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fasting card"
+            "value": "Intermittent fasting"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כרטיס צום"
+            "value": "צום לסירוגין"
           }
         }
       }
@@ -1049,13 +1049,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insights card"
+            "value": "Your insights"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כרטיס תובנות"
+            "value": "התובנות שלכם"
           }
         }
       }

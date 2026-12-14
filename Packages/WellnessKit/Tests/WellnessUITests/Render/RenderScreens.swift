@@ -291,7 +291,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             return AnyView(Self.home(Self.allCardsHome, editing: true).environment(\.areaChoices, Self.fewAreas))
         case .homeGallery:
             return AnyView(HomeGallerySheet(
-                kinds: HomeCardKind.allCases.filter { !$0.isCombined }, locked: { $0 == .fasting ? .fasting : nil },
+                kinds: HomeCardKind.allCases.filter { !$0.isCombined }, placed: [.calories, .water],
+                locked: { $0 == .fasting ? .fasting : nil },
                 onAdd: { _ in }) { kind in
                     HomeWidgetView(kind: kind, reading: HomeWidgetReading.make(kind, Self.widgetInputs), width: .half)
                 })
