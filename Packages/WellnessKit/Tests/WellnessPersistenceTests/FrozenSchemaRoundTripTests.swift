@@ -28,6 +28,14 @@ struct FrozenSchemaRoundTripTests {
     static let event = Fixture.event(id: "ev", title: "Run")
     static let occurrence = Fixture.occurrence(eventId: "ev")
     static let profile = Fixture.profile(weightKg: 77)
+    // Every set filled and every optional set, so each conversion's map runs.
+    static let richFood = Fixture.food(id: "rf", tags: Set(FoodTag.allCases))
+    static let richMealTemplate = Fixture.mealTemplate(id: "rmt", slot: MealSlot.allCases.first)
+    static let richExercise = Fixture.exercise(
+        id: "re", equipment: Set(Equipment.allCases), contraindicatedFor: [BodyPart.allCases[0]],
+        rehabFor: [BodyPart.allCases[1]], movementPattern: MovementPattern.allCases.first,
+        mechanic: Mechanic.allCases.first, loadClass: LoadClass.allCases.first)
+    static let richWorkout = Fixture.workoutTemplate(id: "rwt", kind: .physio)
 
     @Test("a 1.0.0 store: every table writes and reads back through its frozen models, then migrates whole")
     func v1EveryTable() async throws {
@@ -461,5 +469,189 @@ struct FrozenSchemaRoundTripTests {
         #expect(try context.fetchCount(FetchDescriptor<SDEventOccurrence>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<SDUserProfile>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<SDWaterDay>()) == 1)
+    }
+
+    @Test("1.0.0 models: filled sets and optionals convert; unknown stored values fall back")
+    func v1Conversions() throws {
+        let schema = Schema(versionedSchema: WellnessSchemaV1.self)
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let context = ModelContext(container)
+
+        let food = WellnessSchemaV1.SDFoodItem(Self.richFood)
+        context.insert(food)
+        food.apply(Self.richFood)
+        #expect(food.asModel.tags == Self.richFood.tags)
+        food.categoryValue = "retired-category"
+        #expect(food.asModel.category == .other)
+
+        let template = WellnessSchemaV1.SDMealTemplate(Self.richMealTemplate)
+        context.insert(template)
+        #expect(template.asModel(items: []).slot == Self.richMealTemplate.slot)
+        template.originValue = "retired-origin"
+        #expect(template.asModel(items: []).origin == .user)
+
+        let exercise = WellnessSchemaV1.SDExercise(Self.richExercise)
+        context.insert(exercise)
+        exercise.apply(Self.richExercise)
+        #expect(exercise.asModel == Self.richExercise)
+
+        let workout = WellnessSchemaV1.SDWorkoutTemplate(Self.richWorkout)
+        context.insert(workout)
+        #expect(workout.asModel(exercises: []).kind == .physio)
+        workout.originValue = "retired-origin"
+        #expect(workout.asModel(exercises: []).origin == .user)
+
+        let event = WellnessSchemaV1.SDScheduledEvent(Self.event)
+        context.insert(event)
+        event.typeValue = "retired-type"
+        event.statusValue = "retired-status"
+        event.recurrenceTypeValue = "retired-recurrence"
+        let fallback = event.asModel
+        #expect(fallback.type == .meal)
+        #expect(fallback.status == .planned)
+        #expect(fallback.recurrenceType == .none)
+
+        let occurrence = WellnessSchemaV1.SDEventOccurrence(Self.occurrence)
+        context.insert(occurrence)
+        occurrence.statusValue = "retired-status"
+        #expect(occurrence.asModel.status == .completed)
+    }
+
+    @Test("2.0.0 models: filled sets and optionals convert; unknown stored values fall back")
+    func v2Conversions() throws {
+        let schema = Schema(versionedSchema: WellnessSchemaV2.self)
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let context = ModelContext(container)
+
+        let food = WellnessSchemaV2.SDFoodItem(Self.richFood)
+        context.insert(food)
+        food.apply(Self.richFood)
+        #expect(food.asModel.tags == Self.richFood.tags)
+        food.categoryValue = "retired-category"
+        #expect(food.asModel.category == .other)
+
+        let template = WellnessSchemaV2.SDMealTemplate(Self.richMealTemplate)
+        context.insert(template)
+        #expect(template.asModel(items: []).slot == Self.richMealTemplate.slot)
+        template.originValue = "retired-origin"
+        #expect(template.asModel(items: []).origin == .user)
+
+        let exercise = WellnessSchemaV2.SDExercise(Self.richExercise)
+        context.insert(exercise)
+        exercise.apply(Self.richExercise)
+        #expect(exercise.asModel == Self.richExercise)
+
+        let workout = WellnessSchemaV2.SDWorkoutTemplate(Self.richWorkout)
+        context.insert(workout)
+        #expect(workout.asModel(exercises: []).kind == .physio)
+        workout.originValue = "retired-origin"
+        #expect(workout.asModel(exercises: []).origin == .user)
+
+        let event = WellnessSchemaV2.SDScheduledEvent(Self.event)
+        context.insert(event)
+        event.typeValue = "retired-type"
+        event.statusValue = "retired-status"
+        event.recurrenceTypeValue = "retired-recurrence"
+        let fallback = event.asModel
+        #expect(fallback.type == .meal)
+        #expect(fallback.status == .planned)
+        #expect(fallback.recurrenceType == .none)
+
+        let occurrence = WellnessSchemaV2.SDEventOccurrence(Self.occurrence)
+        context.insert(occurrence)
+        occurrence.statusValue = "retired-status"
+        #expect(occurrence.asModel.status == .completed)
+    }
+
+    @Test("3.0.0 models: filled sets and optionals convert; unknown stored values fall back")
+    func v3Conversions() throws {
+        let schema = Schema(versionedSchema: WellnessSchemaV3.self)
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let context = ModelContext(container)
+
+        let food = WellnessSchemaV3.SDFoodItem(Self.richFood)
+        context.insert(food)
+        food.apply(Self.richFood)
+        #expect(food.asModel.tags == Self.richFood.tags)
+        food.categoryValue = "retired-category"
+        #expect(food.asModel.category == .other)
+
+        let template = WellnessSchemaV3.SDMealTemplate(Self.richMealTemplate)
+        context.insert(template)
+        #expect(template.asModel(items: []).slot == Self.richMealTemplate.slot)
+        template.originValue = "retired-origin"
+        #expect(template.asModel(items: []).origin == .user)
+
+        let exercise = WellnessSchemaV3.SDExercise(Self.richExercise)
+        context.insert(exercise)
+        exercise.apply(Self.richExercise)
+        #expect(exercise.asModel == Self.richExercise)
+
+        let workout = WellnessSchemaV3.SDWorkoutTemplate(Self.richWorkout)
+        context.insert(workout)
+        #expect(workout.asModel(exercises: []).kind == .physio)
+        workout.originValue = "retired-origin"
+        #expect(workout.asModel(exercises: []).origin == .user)
+
+        let event = WellnessSchemaV3.SDScheduledEvent(Self.event)
+        context.insert(event)
+        event.typeValue = "retired-type"
+        event.statusValue = "retired-status"
+        event.recurrenceTypeValue = "retired-recurrence"
+        let fallback = event.asModel
+        #expect(fallback.type == .meal)
+        #expect(fallback.status == .planned)
+        #expect(fallback.recurrenceType == .none)
+
+        let occurrence = WellnessSchemaV3.SDEventOccurrence(Self.occurrence)
+        context.insert(occurrence)
+        occurrence.statusValue = "retired-status"
+        #expect(occurrence.asModel.status == .completed)
+    }
+
+    @Test("4.0.0 models: filled sets and optionals convert; unknown stored values fall back")
+    func v4Conversions() throws {
+        let schema = Schema(versionedSchema: WellnessSchemaV4.self)
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let context = ModelContext(container)
+
+        let food = WellnessSchemaV4.SDFoodItem(Self.richFood)
+        context.insert(food)
+        food.apply(Self.richFood)
+        #expect(food.asModel.tags == Self.richFood.tags)
+        food.categoryValue = "retired-category"
+        #expect(food.asModel.category == .other)
+
+        let template = WellnessSchemaV4.SDMealTemplate(Self.richMealTemplate)
+        context.insert(template)
+        #expect(template.asModel(items: []).slot == Self.richMealTemplate.slot)
+        template.originValue = "retired-origin"
+        #expect(template.asModel(items: []).origin == .user)
+
+        let exercise = WellnessSchemaV4.SDExercise(Self.richExercise)
+        context.insert(exercise)
+        exercise.apply(Self.richExercise)
+        #expect(exercise.asModel == Self.richExercise)
+
+        let workout = WellnessSchemaV4.SDWorkoutTemplate(Self.richWorkout)
+        context.insert(workout)
+        #expect(workout.asModel(exercises: []).kind == .physio)
+        workout.originValue = "retired-origin"
+        #expect(workout.asModel(exercises: []).origin == .user)
+
+        let event = WellnessSchemaV4.SDScheduledEvent(Self.event)
+        context.insert(event)
+        event.typeValue = "retired-type"
+        event.statusValue = "retired-status"
+        event.recurrenceTypeValue = "retired-recurrence"
+        let fallback = event.asModel
+        #expect(fallback.type == .meal)
+        #expect(fallback.status == .planned)
+        #expect(fallback.recurrenceType == .none)
+
+        let occurrence = WellnessSchemaV4.SDEventOccurrence(Self.occurrence)
+        context.insert(occurrence)
+        occurrence.statusValue = "retired-status"
+        #expect(occurrence.asModel.status == .completed)
     }
 }

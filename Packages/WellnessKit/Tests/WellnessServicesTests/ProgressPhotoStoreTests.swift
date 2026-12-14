@@ -82,4 +82,14 @@ struct ProgressPhotoStoreTests {
         #expect(props[kCGImagePropertyPixelHeight] as? Int == ProgressPhotoStore.maxPixelSize / 2)
         #expect(ProgressPhotoStore.jpeg(from: Data("not an image".utf8)) == nil)
     }
+
+    @Test("a saved photo decodes for display at most maxPixelSize on its longest side; a missing one is nil")
+    func imageForDisplay() throws {
+        let store = makeStore()
+        defer { store.deleteAll() }
+        let id = try store.save(try cameraJPEG())
+        let image = try #require(store.image(id, maxPixelSize: 300))
+        #expect(max(image.width, image.height) == 300)
+        #expect(store.image("missing") == nil)
+    }
 }

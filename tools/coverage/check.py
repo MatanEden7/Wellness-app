@@ -7,6 +7,8 @@ floors.json. See docs/TESTING.md ("Coverage gate").
 
     tools/coverage/check.py <codecov.json>            # gate
     tools/coverage/check.py <codecov.json> --files    # also list every file under 85%
+    tools/coverage/check.py <codecov.json> --exclude-device-only
+        # PROPOSAL, unused until the user decides: leave out device_only.json's files
 """
 import json
 import pathlib
@@ -14,6 +16,7 @@ import sys
 from collections import defaultdict
 
 FLOORS = pathlib.Path(__file__).with_name("floors.json")
+DEVICE_ONLY = pathlib.Path(__file__).with_name("device_only.json")
 
 
 def main() -> int:
@@ -23,6 +26,10 @@ def main() -> int:
     report = json.load(open(sys.argv[1]))
     floors = json.load(open(FLOORS))
     show_files = "--files" in sys.argv[2:]
+    excluded = set()
+    if "--exclude-device-only" in sys.argv[2:]:
+        excluded = set(json.load(open(DEVICE_ONLY))["files"])
+        print(f"leaving out {len(excluded)} device-only files ({DEVICE_ONLY.name})")
 
     modules = defaultdict(lambda: [0, 0])
     files = []
@@ -31,6 +38,8 @@ def main() -> int:
         if "/Sources/" not in path:
             continue
         rel = path.split("/Sources/", 1)[1]
+        if rel in excluded:
+            continue
         lines = f["summary"]["lines"]
         module = rel.split("/", 1)[0]
         modules[module][0] += lines["covered"]

@@ -1,0 +1,7 @@
+{
+  "_comment": "PROPOSAL, not in use: files that only run on a device (they call HealthKit or StoreKit directly), so no package test can reach them. check.py leaves them out only with --exclude-device-only, which nothing passes until the user decides. See docs/TESTING.md, 'Floors waiting on a decision'.",
+  "files": [
+    "WellnessServices/Health/HealthKitSource.swift",
+    "WellnessServices/Pro/StoreKitProClient.swift"
+  ]
+}

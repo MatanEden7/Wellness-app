@@ -107,7 +107,7 @@ public struct FailingStores: FoodStore, MealStore, MealTemplateStore, ExerciseSt
 /// call throws `InjectedFailure`. Switch it back off and the data is all still there,
 /// so a test can assert "the failed write left no trace".
 public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, ExerciseStore, WorkoutTemplateStore, WorkoutSessionStore, SleepStore, BodyWeightStore, ScheduledEventStore, EventOccurrenceStore, UserProfileStore, @unchecked Sendable {
-    private let base: SwiftDataStore
+    fileprivate let base: SwiftDataStore
     private let lock = NSLock()
     private var isFailing = false
 
@@ -118,7 +118,7 @@ public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, Exercis
         set { lock.withLock { isFailing = newValue } }
     }
 
-    private func gate() throws {
+    fileprivate func gate() throws {
         if failing { throw InjectedFailure() }
     }
 
@@ -207,4 +207,21 @@ public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, Exercis
     public func profile() async throws -> UserProfile? { try gate(); return try await base.profile() }
     public func saveProfile(_ profile: UserProfile) async throws { try gate(); try await base.saveProfile(profile) }
     public func deleteProfile() async throws { try gate(); try await base.deleteProfile() }
+}
+
+// The Pro and water tables (schema 4.0.0 and 5.0.0), on the same switch.
+extension FlakyStores: WaterStore, FastingStore, BodyMeasurementStore {
+    public func allWaterDays() async throws -> [WaterDay] { try gate(); return try await base.allWaterDays() }
+    public func waterDay(on date: LocalDate) async throws -> WaterDay? { try gate(); return try await base.waterDay(on: date) }
+    public func waterDays(from start: LocalDate, through end: LocalDate) async throws -> [WaterDay] { try gate(); return try await base.waterDays(from: start, through: end) }
+    public func saveWaterDay(_ day: WaterDay) async throws { try gate(); try await base.saveWaterDay(day) }
+    public func deleteWaterDay(on date: LocalDate) async throws { try gate(); try await base.deleteWaterDay(on: date) }
+    public func allFastingSessions() async throws -> [FastingSession] { try gate(); return try await base.allFastingSessions() }
+    public func fastingSession(byId id: String) async throws -> FastingSession? { try gate(); return try await base.fastingSession(byId: id) }
+    public func saveFastingSession(_ session: FastingSession) async throws { try gate(); try await base.saveFastingSession(session) }
+    public func deleteFastingSession(id: String) async throws { try gate(); try await base.deleteFastingSession(id: id) }
+    public func allBodyMeasurements() async throws -> [BodyMeasurementEntry] { try gate(); return try await base.allBodyMeasurements() }
+    public func bodyMeasurement(byId id: String) async throws -> BodyMeasurementEntry? { try gate(); return try await base.bodyMeasurement(byId: id) }
+    public func saveBodyMeasurement(_ entry: BodyMeasurementEntry) async throws { try gate(); try await base.saveBodyMeasurement(entry) }
+    public func deleteBodyMeasurement(id: String) async throws { try gate(); try await base.deleteBodyMeasurement(id: id) }
 }
