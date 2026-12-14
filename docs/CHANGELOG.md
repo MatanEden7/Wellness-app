@@ -39,6 +39,17 @@ see `CLAUDE.md` for the full doc-tracking rules.
 
 ## 2026-12-14 — Custom Home redesign: single widgets in rows (hidden)
 
+- **The original Home is the default** (user's call): with the editor on, a Home never
+  edited is the original Home card for card — same views, order, spacing and live
+  banners at the bottom (a render test compares it pixel for pixel with the editor
+  off). Water, fasting and insights joined the gallery's "כרטיסים" as their original
+  cards; the 19 widgets stay under "ווידג׳טים". Untouched earlier defaults (format 1,
+  2 and the nutrition-plus-widgets one) read as the original Home; "איפוס" goes back
+  to it. A drag let go outside any target no longer leaves the widget faded. "בטלו".
+- The water and fasting widgets' buttons sit as a small round button in the widget's
+  top corner (full buttons under the value only on big widgets), so they never cover
+  "0 כוסות" or the timer; the original water card keeps its own natural height.
+
 - **The nutrition card is back** (user's call): calories with the protein / carbs / fat
   bars, exactly as before, is the default top of Home again and a "Cards" choice in
   the gallery ("קלוריות ומאקרו", big adds the macro rings). The single calories /

@@ -28,6 +28,13 @@ private func layout(_ rows: [[HomeCardKind]], big: Set<HomeCardKind> = []) -> Ho
 
 private func decode(_ json: String) -> HomeLayout { HomeLayout.decoded(json) }
 
+/// A Home of single widgets (the editor's widgets, in today's order) for the rules
+/// that are about widgets in rows.
+private let widgetHome = layout([
+    [.calories], [.protein, .carbs, .fat], [.todaySchedule], [.water], [.fasting],
+    [.workoutsStat, .sleepStat, .weightStat], [.steps, .activeEnergy, .heartRate], [.insights],
+])
+
 private func noSleepContext() -> HomeContext {
     HomeContext(areas: AreaChoices(hidden: [.sleep]), pro: ProFeatures(enabled: [.customHome]))
 }
@@ -57,18 +64,15 @@ struct HomeFlagTests {
 
 @Suite("Custom Home — layout")
 struct HomeLayoutTests {
-    @Test("the default Home: the nutrition card on top, then single widgets in today's order")
+    @Test("the default Home is the original Home, card for card, in its order")
     func standardIsToday() {
         #expect(HomeLayout.standard.pages.count == 1)
-        #expect(rows(HomeLayout.standard) == [
-            ["nutrition"], ["todaySchedule"], ["water"], ["fasting"],
-            ["stat.workouts", "stat.sleep", "stat.weight"], ["steps", "activeEnergy", "heartRate"], ["insights"],
-        ])
+        #expect(rows(HomeLayout.standard) == [["nutrition"], ["schedule"], ["card.water"], ["card.fasting"],
+                                              ["quickStats"], ["health"], ["card.insights"]])
         #expect(HomeLayout.standard.pages[0].cards.allSatisfy { !$0.big && $0.options == .standard })
-        #expect(HomeLayout.standard.pages[0].cards.filter { $0.kind?.isCombined == true }.map(\.kindId) == ["nutrition"])
+        #expect(HomeLayout.standard.pages[0].cards.allSatisfy { $0.kind?.isCombined == true })
         #expect(HomeLayout.standard.isStandard)
-        #expect(rows(HomeLayout.classic) == [["nutrition"], ["schedule"], ["water"], ["fasting"], ["quickStats"],
-                                             ["health"], ["insights"]])
+        #expect(HomeLayout.classic == HomeLayout.standard)
     }
 
     @Test("kind ids are stable strings; combined cards split into single widgets only")
@@ -76,7 +80,8 @@ struct HomeLayoutTests {
         #expect(HomeCardKind.workoutsStat.rawValue == "stat.workouts")
         #expect(HomeCardKind.allCases.count == Set(HomeCardKind.allCases.map(\.rawValue)).count)
         let combined = HomeCardKind.allCases.filter(\.isCombined)
-        #expect(Set(combined) == [.nutrition, .schedule, .quickStats, .health, .macroRings])
+        #expect(Set(combined) == [.nutrition, .schedule, .quickStats, .health, .macroRings,
+                                  .waterCard, .fastingCard, .insightsCard])
         for kind in combined {
             let parts = kind.splitRows.flatMap { $0 }
             #expect(!parts.isEmpty && parts.allSatisfy { !$0.isCombined }, "\(kind)")
@@ -216,6 +221,22 @@ struct HomeNutritionFoldTests {
         #expect(v2(old) == .standard)
     }
 
+    @Test("every untouched earlier default reads as the original Home; reset brings it back")
+    func earlierDefaults() {
+        let nutritionDefault = #"[{"cards":[{"kind":"nutrition"}]},{"cards":[{"kind":"todaySchedule"}]},{"cards":[{"kind":"water"}]},{"cards":[{"kind":"fasting"}]},{"cards":[{"kind":"stat.workouts"},{"kind":"stat.sleep"},{"kind":"stat.weight"}]},{"cards":[{"kind":"steps"},{"kind":"activeEnergy"},{"kind":"heartRate"}]},{"cards":[{"kind":"insights"}]}]"#
+        #expect(v2(nutritionDefault) == .standard)
+        #expect(decode(#"{"version":3,"pages":[{"rows":\#(nutritionDefault)}]}"#) == .standard)
+        // A second page means the user built something: kept.
+        #expect(v2(nutritionDefault, page2: #"[{"cards":[{"kind":"streak"}]}]"#) != .standard)
+        #expect(HomeLayout.decoded(nil) == .standard && HomeLayout.decoded("") == .standard)
+    }
+
+    @Test("format 1's water, fasting and insights were today's cards, and stay cards")
+    func v1Cards() {
+        let layout = decode(#"{"version":1,"pages":[{"cards":[{"kind":"insights","size":"medium"},{"kind":"water","size":"medium"},{"kind":"steps","size":"small"}]}]}"#)
+        #expect(rows(layout) == [["card.insights"], ["card.water"], ["steps"]])
+    }
+
     @Test("a layout the user changed stays as it is")
     func customisedStays() {
         let reordered = v2(#"[{"cards":[{"kind":"calories"}]},{"cards":[{"kind":"carbs"},{"kind":"protein"},{"kind":"fat"}]}]"#)
@@ -250,7 +271,7 @@ struct HomeVisibilityTests {
     @Test("a hidden area's widgets leave Home and the gallery; the rest of the row grows; they come back in place")
     func areaHidden() {
         let context = noSleepContext()
-        let home = HomeLayout.standard
+        let home = widgetHome
         #expect(shown(home, context).contains([.workoutsStat, .weightStat]))
         #expect(!home.gallery(context).contains(.lastNightSleep))
         #expect(shown(home, pro).contains([.workoutsStat, .sleepStat, .weightStat]))
@@ -260,7 +281,7 @@ struct HomeVisibilityTests {
     func areaPerKind() {
         let expected: [HomeCardKind: AppArea] = [
             .nutrition: .meals, .macroRings: .meals, .calories: .meals, .protein: .meals, .carbs: .meals, .fat: .meals,
-            .schedule: .schedule, .todaySchedule: .schedule, .insights: .insights,
+            .schedule: .schedule, .todaySchedule: .schedule, .insights: .insights, .insightsCard: .insights,
             .workoutsStat: .workouts, .streak: .workouts, .nextWorkout: .workouts,
             .sleepStat: .sleep, .lastNightSleep: .sleep, .weightStat: .bodyWeight, .weightTrend: .bodyWeight,
         ]
@@ -279,11 +300,11 @@ struct HomeVisibilityTests {
                               waterShown: false, fastingShown: false)
         #expect(off.availability(.water) == .hidden)
         #expect(off.availability(.fasting) == .hidden)
-        let home = HomeLayout.standard
+        let home = widgetHome
         #expect(!shown(home, off).flatMap { $0 }.contains(.water))
         #expect(!home.gallery(off).contains(.water))
         #expect(home.contains(.water) && home.contains(.fasting))
-        #expect(shown(home, free)[2] == [.water])
+        #expect(shown(home, free)[3] == [.water])
     }
 
     @Test("cards are offered in the gallery next to the single widgets, and always draw alone in their row")
@@ -306,13 +327,13 @@ struct HomeVisibilityTests {
         let locked = HomeContext(areas: .allOn, pro: ProFeatures.resolved(hasPro: false, subscriptionEnabled: true,
                                                                             flags: [.fasting]))
         #expect(locked.availability(.fasting) == .locked(.fasting))
-        let row = HomeLayout.standard.resolved(locked)[0].rows.first { $0.cards.first?.kind == .fasting }
+        let row = widgetHome.resolved(locked)[0].rows.first { $0.cards.first?.kind == .fasting }
         #expect(row?.cards.first?.locked == .fasting)
     }
 
     @Test("free: rows, widths and big work; only the first page and no settings. Pro: everything")
     func freeVsPro() {
-        let home = HomeLayout.standard.settingBig(.water, true).adding(.calories)
+        let home = widgetHome.settingBig(.water, true).adding(.calories)
             .settingOptions(.calories, HomeWidgetOptions(showsRemaining: true))
             .addingPage().adding(.streak, toPage: 1)
         let freePages = home.resolved(free)
@@ -340,7 +361,7 @@ struct HomeVisibilityTests {
 
     @Test("Home can draw rows without some widgets (the rest grow) and one per row at the largest text sizes")
     func drawnRows() {
-        let page = HomeLayout.standard.resolved(pro)[0]
+        let page = widgetHome.resolved(pro)[0]
         let withoutHealth = page.rows(hiding: [.steps, .activeEnergy])
         #expect(withoutHealth.contains { $0.cards.map(\.kind) == [.heartRate] && $0.width == .full })
         #expect(!page.rows(hiding: [.steps, .activeEnergy, .heartRate]).contains { $0.cards.isEmpty })
@@ -507,7 +528,7 @@ struct HomeRowPackingTests {
 
     @Test("settings are stored per widget")
     func settings() {
-        let home = HomeLayout.standard.settingOptions(.water, HomeWidgetOptions(showsRemaining: true, hidesTrend: true))
+        let home = widgetHome.settingOptions(.water, HomeWidgetOptions(showsRemaining: true, hidesTrend: true))
         #expect(home.card(.water)?.options == HomeWidgetOptions(showsRemaining: true, hidesTrend: true))
         #expect(home.settingOptions(.streak, .standard) == home)
     }
@@ -537,7 +558,7 @@ struct HomeRowPackingTests {
 
     @Test("pages: at most three, rename, delete (never the first), move a widget across to a new row")
     func pages() {
-        var home = HomeLayout.standard.addingPage(named: "ערב").addingPage()
+        var home = widgetHome.addingPage(named: "ערב").addingPage()
         #expect(!home.canAddPage)
         #expect(home.addingPage() == home)
         home = home.renamingPage(1, to: "  שבוע  ")

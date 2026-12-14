@@ -126,6 +126,25 @@ struct HomeWidgetFitTests {
         }
     }
 
+    @Test("A widget's button in the corner never pushes its value out: still the slot's height")
+    func cornerButton() {
+        for kind in [HomeCardKind.water, .fasting] {
+            for state in State.allCases {
+                let reading = HomeWidgetReading.make(kind, Self.inputs(state))
+                for width in HomeWidgetWidth.allCases {
+                    let view = HomeWidgetView(kind: kind, reading: reading, width: width, accessoryInCorner: true) {
+                        Circle().frame(width: 30, height: 30)
+                    }
+                    .frame(width: Self.width(width))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .environment(\.locale, Locale(identifier: "he"))
+                    .environment(\.layoutDirection, .rightToLeft)
+                    #expect(abs(Self.host(view).0.height - HomeWidgetMetrics.regularHeight) < 0.5, "\(kind) \(width) \(state)")
+                }
+            }
+        }
+    }
+
     @Test("Empty number widgets keep their dash; text widgets only say why")
     func emptyDash() {
         #expect(HomeWidgetView<EmptyView>.showsDash(.calories))

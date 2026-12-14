@@ -1005,6 +1005,60 @@
           }
         }
       }
+    },
+    "widgetWaterCard": {
+      "comment": "Home gallery: today's original water card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water card"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיס מים"
+          }
+        }
+      }
+    },
+    "widgetFastingCard": {
+      "comment": "Home gallery: today's original intermittent-fasting card.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasting card"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיס צום"
+          }
+        }
+      }
+    },
+    "widgetInsightsCard": {
+      "comment": "Home gallery: today's original insights section.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insights card"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כרטיס תובנות"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

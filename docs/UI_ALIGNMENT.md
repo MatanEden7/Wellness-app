@@ -56,7 +56,8 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 - Dashboard Custom Home (F6, behind `showsHomeEditor` / Pro `proCustomHome`): the
   widgets are **leading-aligned, on purpose** — they copy iOS widgets (icon and title on
   top, value below, all from the leading edge: the right in Hebrew), so they read as
-  widgets, not summary cards. Rows fill in reading order (right to left in Hebrew). The
+  widgets, not summary cards. The original cards keep their own (centered) design in
+  any layout. Rows fill in reading order (right to left in Hebrew). The
   page name, the empty-Home hint and its "+" are centered single actions. Edit mode: a top
   bar with "+" at the leading end and "סיום" at the trailing end; the "−" sits on each
   widget's leading corner (top right in Hebrew). The gallery is a two-column grid of

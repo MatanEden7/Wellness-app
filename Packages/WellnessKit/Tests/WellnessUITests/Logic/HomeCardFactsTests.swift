@@ -13,8 +13,8 @@ struct HomeCardFactsTests {
         #expect(nothing.drawsNothing(.nutrition))
         #expect(nothing.drawsNothing(.macroRings))
         #expect(nothing.drawsNothing(.health))
-        #expect(nothing.drawsNothing(.insights))
-        for kind in HomeCardKind.allCases where ![.nutrition, .macroRings, .health, .insights].contains(kind) {
+        #expect(nothing.drawsNothing(.insightsCard))
+        for kind in HomeCardKind.allCases where ![.nutrition, .macroRings, .health, .insightsCard].contains(kind) {
             #expect(!nothing.drawsNothing(kind), "\(kind)")
         }
         let all = HomeCardFacts(hasProfile: true, healthHasData: true, healthConnectOffered: false, insightsShown: true)

@@ -508,7 +508,7 @@ configured the way built-in ones can.
 | Part | What | Tier | FF |
 |---|---|---|---|
 | H1 Edit mode | Long-press Home (or "Edit Home" in the floating +) → widgets jiggle; a small "−" removes; long-press a widget for its menu (Big / Regular, settings, move to page, remove); drag into rows; a minimal top bar with "+" (add widget, add page, reset) and "Done" | **Free** | `showsHomeEditor` |
-| H2 Gallery | Two sections. **Cards** — today's Home cards, full width: calories & macros (calories with the protein / carbs / fat bars; big adds the macro rings), schedule, quick stats, Apple Health, macro rings. **Widgets** — one per metric: calories, protein, carbs, fat, water, today's plan, next workout, fast timer, workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart rate, insights, quick log. Each drawn as it will look; a card and its single widgets can sit side by side, or one instead of the other | **Free** (Pro widgets appear only when their feature is on) | `showsHomeEditor` |
+| H2 Gallery | Two sections. **Cards** — the original Home cards, unchanged, full width: calories & macros (calories with the protein / carbs / fat bars; big adds the macro rings), schedule, water, fasting, quick stats, Apple Health, insights, macro rings. **Widgets** — one per metric: calories, protein, carbs, fat, water, today's plan, next workout, fast timer, workouts, streak, sleep, last night, weight, weight trend, steps, active energy, heart rate, insights, quick log. Each drawn as it will look; a card and its single widgets can sit side by side, or one instead of the other | **Free** (Pro widgets appear only when their feature is on) | `showsHomeEditor` |
 | H3 Rows and big widgets | Home is a list of rows of 1–3 widgets; widths split by count (full / halves / thirds). Dropping a widget into a row of two shrinks them and adds the third; dragging one out lets the rest grow; a full row sends the fourth to a new row below; dropping between rows makes a new row. "Big" puts a widget alone in its row at double height, like an iOS Large widget | **Free** | `showsHomeEditor` |
 | H4 Pages and widget settings | Up to 3 Home pages, swipe between them, page dots; first page = "Today"; rename pages ("Training", "Food"). Per-widget settings: show what's left to the goal, hide the trend line | **Pro** | `proCustomHome` |
 | H5 Widgets you configure | The iOS widgets get an edit menu (AppIntent configuration): pick which numbers the Today widget shows; a new "My stats" widget (small/medium/large) where the user picks up to 4 stats | **Pro** (configuration) — the existing widgets stay free, unchanged | `proCustomHome` |
@@ -524,10 +524,12 @@ an existing feature — matching the rule "charge only for new features". Intera
 buttons stay free because each tap is a log, which is what keeps people (and data in
 insights, the real Pro hook).
 **Rules.**
-- Default layout = the calories & macros card on top (today's card, with the bars),
-  then single widgets in today's order (today's plan; water; fasting; workouts · sleep ·
-  weight; steps · active energy · heart rate; insights). A card is always alone in its
-  row; dropping a widget on it puts the widget in a row of its own beside it. With the editor off, Home draws today's combined
+- Default layout = the original Home, card for card and pixel for pixel (nutrition with
+  the macro bars, schedule, water, fasting, quick stats, Apple Health, insights) — what
+  someone who never opens edit mode sees, and what "Reset" brings back (a render test
+  compares it with the editor off). The new widgets are gallery choices; cards and
+  widgets mix freely. A card is always alone in its row; dropping a widget on it puts
+  the widget in a row of its own beside it. With the editor off, Home draws today's combined
   cards exactly as before. "Reset to default" sits in the "+" menu, with a confirmation.
 - Every widget has four clean layouts from the same reading: ⅓ width, ½ width, full width
   and big. Each shows its result properly — the value with its unit, the goal and
