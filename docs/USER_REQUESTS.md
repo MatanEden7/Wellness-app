@@ -22,13 +22,14 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 
 - Review checklists for F6 on the phone: `docs/FEATURE_BRIEFS.md` §25 on `custom-home-review` ("How to review F6" + "How to review the widgets").
 
-- Decide the coverage floors for Persistence (99), Services (95) and Stores (90), or let the agents raise coverage first: `docs/TESTING.md`, "Floors waiting on a decision" (custom-home-review). The gate was broken before and measured nothing; it measures now.
+- Decide the Services coverage floor (95; it measures 90.8%, or 95.3% if the live HealthKit/StoreKit code that only runs on a device is left out of the count). Options: leave that code out of the count / lower the floor to 90 / leave the check failing. Persistence and Stores now pass. See `docs/TESTING.md`, "Floors waiting on a decision" (custom-home-review). The gate was broken before and measured nothing; it measures now.
 
 ## Log
 
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 25 | (auto) Merged into review: Persistence 99.6%, Stores 91.7% (both above their floors); Services needs your decision. Custom-home now fixing the timing-test flake under coverage | DONE |
 | 24 | (auto) Merged into review: coverage gate fixed (it measured nothing before), Persistence coverage 54→97%, Watch glance + actions (hidden). Agents raising Stores/Services coverage | DONE |
 | 23 | (auto) Merged into review: widgets ship-readiness (old data no longer blanks widgets, exact widget list with flags off, review checklists in FEATURE_BRIEFS §25). Widgets agent next: the Watch app screen and actions (hidden) | DONE |
 | 22 | (auto) Merged into review: StandBy widgets, "היום במבט אחד", controls build setting, theme-surface contrast, widget settings sheet, cleanup. Coverage gate found broken on both branches; custom-home is fixing it | DONE |
