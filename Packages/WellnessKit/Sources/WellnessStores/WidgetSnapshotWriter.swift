@@ -45,19 +45,22 @@ public final class WidgetSnapshotWriter {
         health: HealthFeatureStore? = nil,
         bodyWeight: BodyWeightFeatureStore? = nil,
         fasting: FastingFeatureStore? = nil,
-        fastingUnlocked: @escaping @MainActor () -> Bool = {
-            HomeScreenWidgetGate.unlocked(.fasting, unlocked: WidgetProState.load())
-        },
+        fastingUnlocked: (@MainActor () -> Bool)? = nil,
         insightText: @escaping @MainActor () -> String? = { nil },
         now: @escaping @Sendable () -> Date = { Date() },
         debounce: Duration = .seconds(1),
-        save: @escaping @MainActor (WidgetSnapshot) -> Void = { WidgetSnapshotStore.save($0) },
-        reload: @escaping @MainActor () -> Void = {
-            #if canImport(WidgetKit)
-            WidgetCenter.shared.reloadAllTimelines()
-            #endif
-        }
+        save: (@MainActor (WidgetSnapshot) -> Void)? = nil,
+        reload: (@MainActor () -> Void)? = nil,
+        defaults: UserDefaults? = nil
     ) {
+        // Unless given: the App Group (`defaults`, nil = the real one) — fasting follows
+        // the Pro state the app shared there, the snapshot is saved there and WidgetKit
+        // reloads.
+        let fastingUnlocked = fastingUnlocked ?? {
+            HomeScreenWidgetGate.unlocked(.fasting, unlocked: WidgetProState.load(defaults: defaults))
+        }
+        let save = save ?? { WidgetSnapshotStore.save($0, defaults: defaults) }
+        let reload = reload ?? { Self.reloadWidgets() }
         self.profile = profile; self.meals = meals; self.workouts = workouts
         self.sleep = sleep; self.calendarStore = calendar; self.preferences = preferences
         self.water = water; self.laterFeatures = laterFeatures
@@ -65,6 +68,12 @@ public final class WidgetSnapshotWriter {
         self.fastingUnlocked = fastingUnlocked
         self.insightText = insightText
         self.now = now; self.debounce = debounce; self.save = save; self.reload = reload
+    }
+
+    private static func reloadWidgets() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 
     /// Begins watching the stores. Idempotent.

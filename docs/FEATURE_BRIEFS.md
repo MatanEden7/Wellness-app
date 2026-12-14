@@ -642,7 +642,10 @@ preview shows that kind. Rules as built:
   queue and is written by the same inbox, so a replay is written once (a ledger of
   written ids); the Watch shows it on top at once and drops it when a glance lists it as
   written (given up after a day). The Watch follows the iPhone app's pinned language
-  (Hebrew, RTL).
+  (Hebrew, RTL). Hardening: no session yet → the tap waits and goes on activation; no
+  iPhone app → buttons dimmed, taps refused; the iPhone out of reach mid-send → the
+  message falls back to user info (written once); an older glance arriving late never
+  replaces a newer one; after an iPhone restore the first glance always goes.
 - Favourite meals (free): "ארוחות מועדפות" widget (medium 3, large 4) — favourite
   templates first, then the most logged this week — each with a log button, plus a
   "log a favourite meal" control that asks which meal. A tap is queued with the meal's

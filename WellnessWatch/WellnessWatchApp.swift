@@ -68,24 +68,38 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     // MARK: Taps
 
+    /// False when there's no iPhone app to write taps (buttons are dimmed).
+    var canSend: Bool {
+        WCSession.isSupported()
+            && (WCSession.default.activationState != .activated || WCSession.default.isCompanionAppInstalled)
+    }
+
     func send(_ kind: WatchAction.Kind) {
+        activate()
+        let session = WCSession.default
+        let route = WatchSendRoute.route(
+            activated: session.activationState == .activated,
+            companionInstalled: session.isCompanionAppInstalled, reachable: session.isReachable)
+        guard route != .refuse else {
+            WKInterfaceDevice.current().play(.failure)
+            return
+        }
         let action = WatchAction(kind: kind, at: .now)
         queue.append(action)
         tapCount += 1
         WidgetCenter.shared.reloadAllTimelines()
         WKInterfaceDevice.current().play(.click)
         guard let data = action.encoded() else { return }
-        activate()
-        let session = WCSession.default
         let payload = [WatchAction.messageKey: data]
-        guard session.activationState == .activated else { return }   // sent again on activation
-        if session.isReachable {
-            // Wakes the iPhone app; if that fails, the tap goes as queued user info.
+        switch route {
+        case .message:
             session.sendMessage(payload, replyHandler: { _ in }, errorHandler: { _ in
                 WCSession.default.transferUserInfo(payload)
             })
-        } else {
+        case .userInfo:
             session.transferUserInfo(payload)
+        case .keep, .refuse:
+            break                                    // sent on activation
         }
     }
 
@@ -94,6 +108,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private func resendPending() {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
+        guard session.isCompanionAppInstalled else { return }
         let queued = Set(session.outstandingUserInfoTransfers.compactMap {
             ($0.userInfo[WatchAction.messageKey] as? Data).flatMap(WatchAction.decode)?.id
         })
@@ -146,7 +161,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     private func receive(_ data: Data?) {
         defer { finishIfDelivered() }
-        guard let data, let glance = WatchGlance.decode(data), glance != received else { return }
+        guard let data, let glance = WatchGlance.decode(data), glance.replaces(received) else { return }
         glance.save()
         received = glance
         queue.settle(with: glance, now: .now)
@@ -169,8 +184,11 @@ struct GlanceScreen: View {
                 // Vertical pages: the Digital Crown moves between the sections.
                 TabView {
                     CaloriesPage(glance: g, now: context.date, link: link)
-                    if g.water != nil { WaterPage(glance: g, link: link) }
-                    if g.fastNextTargetMinutes != nil || g.fastStartedAt != nil { FastPage(glance: g, link: link) }
+                        .disabled(!link.canSend)
+                    if g.water != nil { WaterPage(glance: g, link: link).disabled(!link.canSend) }
+                    if g.fastNextTargetMinutes != nil || g.fastStartedAt != nil {
+                        FastPage(glance: g, link: link).disabled(!link.canSend)
+                    }
                     if g.nextWorkoutTitle != nil { WorkoutPage(glance: g) }
                 }
                 .tabViewStyle(.verticalPage)

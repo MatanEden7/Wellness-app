@@ -1247,3 +1247,112 @@ struct WatchActionReceiverTests {
         #expect(ledger.recent().count == WidgetActionLedger.sentToWatch)
     }
 }
+
+@Suite("Watch glance: progress and the Watch's storage")
+struct WatchGlanceStorageTests {
+    @Test("rings: progress capped at full; no goal = empty calories ring, no water ring")
+    func progress() {
+        #expect(WatchGlance(kcal: 1000, kcalGoal: 2000, updatedAt: now).kcalProgress == 0.5)
+        #expect(WatchGlance(kcal: 2600, kcalGoal: 2000, updatedAt: now).kcalProgress == 1)
+        #expect(WatchGlance(kcal: 900, kcalGoal: 0, updatedAt: now).kcalProgress == 0)
+        #expect(WatchGlance(kcal: 0, kcalGoal: 0, water: 10, waterGoal: 8, updatedAt: now).waterProgress == 1)
+        #expect(WatchGlance(kcal: 0, kcalGoal: 0, water: 2, waterGoal: 0, updatedAt: now).waterProgress == nil)
+        #expect(WatchGlance(kcal: 0, kcalGoal: 0, updatedAt: now).waterProgress == nil)
+    }
+
+    @Test("saved on the Watch, read back by the app and its complications with unwritten taps on top")
+    func storage() {
+        let d = TestDefaults.make()
+        #expect(WatchGlance.load(defaults: d) == nil)
+        #expect(WatchGlance.loadShown(at: now, calendar: .wellnessGregorian, defaults: d) == nil)
+        let g = WatchGlance(kcal: 1200, kcalGoal: 2000, water: 3, waterGoal: 8, updatedAt: now)
+        g.save(defaults: d)
+        #expect(WatchGlance.load(defaults: d) == g)
+        WatchActionQueue(defaults: d).append(WatchAction(kind: .addWater, at: now + 60))
+        #expect(WatchGlance.loadShown(at: now + 120, calendar: .wellnessGregorian, defaults: d)?.water == 4)
+    }
+}
+
+@Suite("Watch hardening")
+struct WatchHardeningTests {
+    @Test("send route: session not up → kept; no iPhone app → refused; reachable → message, else user info")
+    func routes() {
+        #expect(WatchSendRoute.route(activated: false, companionInstalled: false, reachable: false) == .keep)
+        #expect(WatchSendRoute.route(activated: true, companionInstalled: false, reachable: true) == .refuse)
+        #expect(WatchSendRoute.route(activated: true, companionInstalled: true, reachable: true) == .message)
+        #expect(WatchSendRoute.route(activated: true, companionInstalled: true, reachable: false) == .userInfo)
+    }
+
+    @Test("reachability flips mid-send: the message and the fallback user info both arrive, one tap is written")
+    func flipMidSend() {
+        let d = TestDefaults.make()
+        WidgetSnapshotStore.save(full(), defaults: d)
+        let tap = WatchAction(kind: .addWater, at: now)
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))    // the message
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))    // its fallback, still queued
+        let queue = WidgetActionQueue(defaults: d)
+        #expect(queue.pending().count == 1)
+        queue.remove(ids: [tap.id])
+        #expect(!WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))   // a late redelivery
+    }
+
+    @Test("an older glance never replaces a newer one; a newer or the first always does")
+    func ordering() {
+        let newer = WatchGlance(kcal: 900, kcalGoal: 2000, updatedAt: now)
+        let older = WatchGlance(kcal: 500, kcalGoal: 2000, updatedAt: now - 600)
+        #expect(older.replaces(nil) && newer.replaces(older))
+        #expect(!older.replaces(newer))
+        #expect(!newer.replaces(newer))
+        // After an iPhone restore the phone's glance is built now: it replaces the Watch's
+        // older one, and the 6-hour stale hint covers a Watch that hears nothing.
+        let restored = WatchGlance(kcal: 0, kcalGoal: 2000, updatedAt: now + 3600)
+        #expect(restored.replaces(newer))
+        #expect(newer.isStale(at: now + WatchGlance.staleAfter))
+    }
+
+    @Test("a restore that loses the written-ids ledger: an old unconfirmed tap is given up on the Watch after a day")
+    func restoreLosesLedger() {
+        let d = TestDefaults.make()
+        let queue = WatchActionQueue(defaults: d)
+        queue.append(WatchAction(kind: .addWater, at: now))
+        let fromRestoredPhone = WatchGlance(kcal: 0, kcalGoal: 2000, water: 0, waterGoal: 8, updatedAt: now + 7200)
+        queue.settle(with: fromRestoredPhone, now: now + 7200)
+        #expect(queue.pending().count == 1)                       // still offered to the new phone
+        queue.settle(with: fromRestoredPhone, now: now + WatchActionQueue.maxAge)
+        #expect(queue.pending().isEmpty)
+    }
+}
+
+@Suite("Watch actions: the less common taps")
+struct WatchActionEdgeTests {
+    @Test("stop fast from the Watch joins the queue as a stop")
+    func stopFast() {
+        let d = TestDefaults.make()
+        var s = full()
+        s.fasting = WidgetFasting(active: .init(startedAt: now - 3600, targetMinutes: 960), nextTargetMinutes: 960)
+        WidgetSnapshotStore.save(s, defaults: d)
+        #expect(WatchActionReceiver.enqueue(WatchAction(kind: .stopFast, at: now), defaults: d, enabled: true))
+        #expect(WidgetActionQueue(defaults: d).pending().map(\.kind) == [.stopFast])
+        #expect(WidgetSnapshotStore.loadResolved(at: now + 60, defaults: d)?.fasting?.active == nil)
+    }
+
+    @Test("a meal no longer among the iPhone's favourites still logs, counted with the Watch's calories")
+    func mealNotInFavourites() {
+        let d = TestDefaults.make()
+        WidgetSnapshotStore.save(full(), defaults: d)              // no favourites on the iPhone now
+        let tap = WatchAction(kind: .logMeal(templateId: "old", kcal: 250), at: now + 60)
+        #expect(WatchActionReceiver.enqueue(tap, defaults: d, enabled: true))
+        #expect(WidgetActionQueue(defaults: d).pending().first?.kind
+            == .logMeal(templateId: "old", kcal: 250, protein: 0, carbs: 0, fat: 0))
+        #expect(WidgetSnapshotStore.loadResolved(at: now + 120, defaults: d)?.todayKcal == 1450)
+    }
+
+    @Test("recording nothing leaves the ledger as it was")
+    func emptyRecord() {
+        let d = TestDefaults.make()
+        let ledger = WidgetActionLedger(defaults: d)
+        ledger.record(["a"])
+        ledger.record([String]())
+        #expect(ledger.ids() == ["a"])
+    }
+}
