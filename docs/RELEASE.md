@@ -40,6 +40,32 @@ xcodebuild -project WellnessApp.xcodeproj -scheme WellnessApp \
 | No `.timeSensitive` notifications unless the Time Sensitive entitlement is added | |
 | Bundle ID and signing team (`R6NSBVKVXV`) final | **me** |
 
+### Apple Watch app (when `ReleaseScope.showsWatchApp` goes `true`) — **me**
+
+The Watch app (`WellnessWatch`) and its complications (`WellnessWatchWidgets`) are
+built but not embedded. To ship them:
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → **Identifiers** → `+` →
+   App IDs → App: register `com.matan.wellnessx123.watchkitapp` (description
+   "Wellness Watch") and `com.matan.wellnessx123.watchkitapp.widgets` ("Wellness Watch
+   widgets"), team `R6NSBVKVXV`.
+2. On **both** new IDs, tick the **App Groups** capability and assign
+   `group.com.matan.wellnessx123` (the same group as the iPhone app and widgets; on the
+   Watch it is the Watch's own container).
+3. Xcode → each Watch target → Signing & Capabilities: team `R6NSBVKVXV`, automatic
+   signing; check App Groups shows the group ticked (the entitlements files already
+   list it).
+4. Set `ReleaseScope.showsWatchApp = true`, and add the `WellnessWatch` target to the
+   **WellnessApp** scheme's Build list, above WellnessApp (the "Embed Watch app" phase
+   copies it into `Wellness.app/Watch`; an archive fails loudly if it isn't built).
+5. Replace the placeholder Watch icon (`WellnessWatch/Assets.xcassets`, a copy of the
+   iPhone icon) if design wants a Watch-specific one.
+6. App Store Connect: the Watch app ships inside the iPhone app's build — add Apple
+   Watch screenshots (Series 10 size) on the version page; no separate record.
+7. Check on a paired Watch: the four complications show the iPhone's numbers; a fast
+   started on the phone appears on the face within a few minutes while the Watch is
+   asleep (complication transfer).
+
 ## 3. Privacy & compliance
 
 | Item | Owner |

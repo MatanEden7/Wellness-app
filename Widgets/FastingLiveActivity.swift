@@ -101,9 +101,15 @@ private struct StopFastButton: View {
 /// alignment throughout, so it mirrors in Hebrew.
 struct FastingActivityFamilyView: View {
     @Environment(\.activityFamily) private var family
+    @Environment(\.locale) private var locale
     let context: ActivityViewContext<FastingActivityAttributes>
 
     private var start: Date { context.attributes.startedAt }
+
+    /// "צום מ־08:00, היעד ב־00:00": times, so the label never goes stale.
+    private var spoken: Text {
+        Text(WidgetSpeech.fasting(since: start, goalAt: context.state.targetEnd, locale: locale))
+    }
 
     var body: some View {
         switch family {
@@ -124,6 +130,8 @@ struct FastingActivityFamilyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
         default:
             HStack(spacing: 14) {
                 FastRing(range: fastRange(context), size: 56)
@@ -140,6 +148,8 @@ struct FastingActivityFamilyView: View {
                         .minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
                 Button(intent: StopFastIntent()) {
                     Image(systemName: "stop.fill")
                         .font(.body.bold())

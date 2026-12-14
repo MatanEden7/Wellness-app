@@ -21,3 +21,39 @@ public extension WatchGlance {
             updatedAt: now)
     }
 }
+
+/// How a new glance goes to the Watch (§25 Watch). The application context always
+/// carries the latest (the Watch reads it when it next wakes). When the Watch can't be
+/// reached and a complication is on the face, `transferCurrentComplicationUserInfo`
+/// wakes it — but iOS allows only ~50 a day, so: only for a real change, at most every
+/// 30 minutes, and the last few kept for a fast starting or stopping.
+public struct WatchDeliveryPlan: Equatable, Sendable {
+    public var context: Bool
+    public var complication: Bool
+
+    public init(context: Bool, complication: Bool) {
+        self.context = context
+        self.complication = complication
+    }
+}
+
+public enum WatchDelivery {
+    public static let complicationGap: TimeInterval = 30 * 60
+    /// Transfers kept back for a fast starting / stopping.
+    public static let reserve = 5
+
+    public static func plan(
+        _ glance: WatchGlance, lastSent: WatchGlance?, lastComplicationAt: Date?, now: Date,
+        reachable: Bool, complicationEnabled: Bool, remainingTransfers: Int
+    ) -> WatchDeliveryPlan {
+        var a = glance, b = lastSent
+        a.updatedAt = .distantPast; b?.updatedAt = .distantPast
+        let changed = a != b
+        guard changed else { return WatchDeliveryPlan(context: false, complication: false) }
+        let fastChanged = glance.fastStartedAt != lastSent?.fastStartedAt
+        let rested = lastComplicationAt.map { now.timeIntervalSince($0) >= complicationGap } ?? true
+        let complication = !reachable && complicationEnabled && remainingTransfers > 0
+            && (fastChanged || (remainingTransfers > reserve && rested))
+        return WatchDeliveryPlan(context: true, complication: complication)
+    }
+}

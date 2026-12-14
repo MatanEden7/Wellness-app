@@ -50,10 +50,18 @@ struct SleepLiveActivity: Widget {
 /// Lock screen (`.medium`) or the Apple Watch Smart Stack (`.small`).
 struct SleepActivityFamilyView: View {
     @Environment(\.activityFamily) private var family
+    @Environment(\.locale) private var locale
     let state: SleepActivityAttributes.ContentState
     let attributes: SleepActivityAttributes
 
     var body: some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(WidgetSpeech.sleeping(since: attributes.startedAt, locale: locale)))
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch family {
         case .small:
             // The wrist (Smart Stack, no Watch app — P2): how long asleep, and since

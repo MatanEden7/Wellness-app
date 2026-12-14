@@ -310,3 +310,49 @@ public enum WidgetControlsGate {
     /// "Start / stop fast" also follows Pro fasting: `WELLNESS_FAST_CONTROL`.
     public static let fastControl = ReleaseScope.showsHomeEditor && ReleaseScope.proFasting
 }
+
+// MARK: - VoiceOver
+
+public extension HomeScreenWidgetKind {
+    /// The words VoiceOver reads for this kind's number (`WidgetSpeech`).
+    var speechUnit: WidgetSpeech.Unit {
+        switch self {
+        case .calories, .nutrition: .calories
+        case .protein: .protein
+        case .carbs: .carbs
+        case .fat: .fat
+        case .water: .waterGlasses
+        case .steps: .steps
+        case .activeEnergy: .activeCalories
+        case .heartRate: .bpm
+        case .sleep, .lastNight: .sleepHours
+        case .weight, .weightTrend: .kg
+        case .todayWorkouts: .workouts
+        case .streak: .streakDays
+        case .todaySchedule: .tasks
+        case .fastTimer, .nextWorkout, .insights, .quickLog: .plain
+        }
+    }
+
+    /// What VoiceOver reads on a Lock Screen form: "1,200 מתוך 2,670 קלוריות", the next
+    /// workout and its time, a running fast's start and goal. nil = the reading has
+    /// nothing a phrase can say (empty, text only): the shared view's own label stays.
+    func spokenLabel(_ reading: HomeWidgetReading, locale: Locale, timeZone: TimeZone = .current) -> String? {
+        guard reading.empty == nil else { return nil }
+        switch self {
+        case .fastTimer:
+            guard let start = reading.date else { return nil }
+            let end = reading.goal.map { start.addingTimeInterval($0 * 60) }
+            return WidgetSpeech.fasting(since: start, goalAt: end, locale: locale, timeZone: timeZone)
+        case .nextWorkout:
+            return WidgetSpeech.nextWorkout(reading.text, at: reading.date, locale: locale, timeZone: timeZone)
+        default:
+            guard let value = reading.value else { return nil }
+            // Sleep is drawn in hours; the reading keeps minutes for duration kinds.
+            let hours = reading.unit == .duration
+            return WidgetSpeech.value(
+                hours ? value / 60 : value, goal: reading.progress == nil ? nil : reading.goal.map { hours ? $0 / 60 : $0 },
+                unit: speechUnit, decimals: hours ? 1 : reading.unit.decimals, locale: locale)
+        }
+    }
+}

@@ -354,9 +354,9 @@ struct HomeKindWidgetView: View {
 
     var body: some View {
         switch family {
-        case .accessoryCircular: HomeKindCircular(entry: entry)
-        case .accessoryRectangular: HomeKindRectangular(entry: entry)
-        case .accessoryInline: HomeKindInline(entry: entry)
+        case .accessoryCircular: HomeKindCircular(entry: entry).modifier(LockScreenSpeech(entry: entry))
+        case .accessoryRectangular: HomeKindRectangular(entry: entry).modifier(LockScreenSpeech(entry: entry))
+        case .accessoryInline: HomeKindInline(entry: entry).modifier(LockScreenSpeech(entry: entry))
         default: HomeKindSystemView(entry: entry, family: HomeWidgetFamily(family))
         }
     }
@@ -646,6 +646,22 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
 /// reading, with the WidgetKit-only touches: accent in tinted mode, hidden values on a
 /// locked phone when the user asks iOS to. A running fast stays live (`.timer`), and a
 /// placed widget's own states (off, Pro, no data yet) are drawn here.
+/// VoiceOver on the Lock Screen reads one phrase — "1,200 מתוך 2,670 קלוריות", the next
+/// workout and its time, a fast's start and goal (`HomeScreenWidgetKind.spokenLabel`).
+/// Readings with nothing to phrase keep the shared view's own label.
+struct LockScreenSpeech: ViewModifier {
+    @Environment(\.locale) private var locale
+    let entry: HomeKindEntry
+
+    func body(content: Content) -> some View {
+        if let reading = entry.content.reading, let label = entry.kind.spokenLabel(reading, locale: locale) {
+            content.accessibilityElement(children: .ignore).accessibilityLabel(Text(label))
+        } else {
+            content
+        }
+    }
+}
+
 @MainActor
 private func sharedAccessory(_ entry: HomeKindEntry, _ style: HomeWidgetAccessoryStyle) -> AnyView? {
     // The shared form ticks a running fast live too.

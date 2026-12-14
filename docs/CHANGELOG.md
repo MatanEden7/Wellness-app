@@ -19,6 +19,10 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - **Buttons**: +1 glass (water, quick log), start / stop fast (fasting timer, quick log),
   meal and weigh-in links (quick log). Taps show at once and reach the app's data when it
   next opens.
+- VoiceOver reads widgets, Live Activities and Watch complications as one phrase
+  ("1,200 מתוך 2,670 קלוריות").
+- Watch: refreshed on launch and background refresh; wakes an asleep Watch within its
+  daily budget; Watch app icon; embedding behind `showsWatchApp`.
 - **Apple Watch complications** (not shipped yet): calories, water, fast timer and next
   workout from the iPhone over WatchConnectivity; new Watch app and widget targets.
 - **Fasting Live Activity** (Pro): live time fasted, ring to the goal, end time and

@@ -71,17 +71,25 @@ struct WorkoutLiveActivity: Widget {
 /// Lock screen (`.medium`) or the Watch Smart Stack (`.small`).
 struct WorkoutActivityFamilyView: View {
     @Environment(\.activityFamily) private var family
+    @Environment(\.locale) private var locale
     let state: WorkoutActivityAttributes.ContentState
     let attributes: WorkoutActivityAttributes
 
     var body: some View {
-        switch family {
-        case .small:
-            WorkoutWatchView(state: state)
-        default:
-            WorkoutLiveActivityView(state: state, attributes: attributes)
-                .padding()
+        Group {
+            switch family {
+            case .small:
+                WorkoutWatchView(state: state)
+            default:
+                WorkoutLiveActivityView(state: state, attributes: attributes)
+                    .padding()
+            }
         }
+        // One phrase: "סקוואט, סט 2 מתוך 4, מנוחה עד 10:42" (a time, so it never goes stale).
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(WidgetSpeech.workout(
+            exercise: state.exerciseName, set: state.currentSet, of: state.totalSets,
+            restUntil: state.restEndDate, locale: locale)))
     }
 }
 
