@@ -63,13 +63,28 @@ public enum FoodSearch {
 /// Typing extends the previous query, and a longer query only ever matches a subset
 /// of the shorter one's foods, so each keystroke filters the previous keystroke's
 /// candidates instead of the whole catalog. Sort keys (name length) are precomputed.
+///
+/// Loose matches (ranked after every strict one, and looked for only when the
+/// strict tiers find fewer than `looseThreshold` foods, so they never push a real
+/// match down): spacing — "פתיבר" finds "פתי בר" / "פתי-בר" (4+ letters) — and one-letter typos
+/// (a wrong, missing or extra letter) in typed words of at least `typoMinLength`
+/// letters, against the start of a word of the name.
 public struct FoodSearchIndex: Sendable {
+    /// Strict hits below this and the loose tiers are added after them.
+    public static let looseThreshold = 20
+    /// Shorter typed words must match exactly: one edit in 2–3 letters is another word.
+    public static let typoMinLength = 4
+
     private struct Entry: Sendable {
         let food: FoodItem
         let key: String
         let words: [String]
         /// `key` in canonical composed UTF-8, for the byte prefilter.
         let bytes: [UInt8]
+        /// `bytes` without spaces, for the spacing tier.
+        let compact: [UInt8]
+        /// Each word's Unicode scalars, for the typo tier.
+        let wordScalars: [[UInt32]]
         /// `key.count`, precomputed: counting Characters inside the sort was the hot spot.
         let length: Int
         /// 0 = the user's own food, 1 = starter food, 2 = Tzameret food.
@@ -93,7 +108,9 @@ public struct FoodSearchIndex: Sendable {
             let rank = !food.isStarter ? 0 : (food.id.hasPrefix("tz-") ? 2 : 1)
             built.append(Entry(food: food, key: key,
                                words: key.split(separator: " ").map(String.init),
-                               bytes: Self.bytes(key), length: key.count,
+                               bytes: Self.bytes(key), compact: Self.bytes(key).filter { $0 != 0x20 },
+                               wordScalars: key.split(separator: " ").map { $0.unicodeScalars.map(\.value) },
+                               length: key.count,
                                sourceRank: rank, order: i))
         }
         entries = built
@@ -125,6 +142,9 @@ public struct FoodSearchIndex: Sendable {
             }
         }
         narrowing.remember(q, candidates)
+        if hits.count < Self.looseThreshold {
+            hits += looseHits(query: q, tokens: tokens, excluding: Set(hits.map(\.index)))
+        }
 
         hits.sort { a, b in
             if a.tier != b.tier { return a.tier < b.tier }
@@ -150,6 +170,102 @@ public struct FoodSearchIndex: Sendable {
         if e.key.contains(query) { return 4 }
         if tokens.count > 1, tokens.allSatisfy({ e.key.contains($0) }) { return 5 }
         return nil
+    }
+
+    /// Spacing (tier 6) and one-letter typos (tier 7) over the whole list: the strict
+    /// narrowing doesn't hold for them. Each has a C-level prefilter: the compact
+    /// query inside the compact key; for a typo, one half of the typed word appears
+    /// exactly (one edit can break only one half).
+    private func looseHits(query: String, tokens: [String], excluding strict: Set<Int>) -> [(tier: Int, index: Int)] {
+        let compactQuery = Self.bytes(query).filter { $0 != 0x20 }
+        let plans = tokens.map(TokenPlan.init)
+        let typoPossible = plans.contains { $0.allowsTypo }
+        // Spacing needs a few letters: across a space, 2–3 letters match almost anything.
+        let spacingPossible = query.unicodeScalars.filter { $0 != " " }.count >= Self.typoMinLength
+        var loose: [(tier: Int, index: Int)] = []
+        for i in entries.indices where !strict.contains(i) {
+            let entry = entries[i]
+            if spacingPossible, Self.containsAll(entry.compact, [compactQuery]) {
+                loose.append((6, i))
+            } else if typoPossible, plans.allSatisfy({ $0.mayMatch(entry.bytes) }),
+                      plans.allSatisfy({ $0.matches(entry.wordScalars) }) {
+                loose.append((7, i))
+            }
+        }
+        return loose
+    }
+
+    /// One typed word for the typo tier.
+    private struct TokenPlan {
+        let scalars: [UInt32]
+        let bytes: [UInt8]
+        /// The two halves' bytes (typo-tolerant words only).
+        let halves: [[UInt8]]
+        var allowsTypo: Bool { !halves.isEmpty }
+
+        init(_ token: String) {
+            scalars = token.unicodeScalars.map(\.value)
+            bytes = FoodSearchIndex.bytes(token)
+            if scalars.count >= FoodSearchIndex.typoMinLength {
+                let s = Array(token.unicodeScalars)
+                let mid = s.count / 2
+                halves = [s[..<mid], s[mid...]].map { part in
+                    FoodSearchIndex.bytes(String(String.UnicodeScalarView(part)))
+                }
+            } else {
+                halves = []
+            }
+        }
+
+        /// Cheap byte check that the word can match at all.
+        func mayMatch(_ key: [UInt8]) -> Bool {
+            if halves.isEmpty { return FoodSearchIndex.containsAll(key, [bytes]) }
+            return halves.contains { FoodSearchIndex.containsAll(key, [$0]) }
+        }
+
+        /// Some word starts with this word, exactly or with one edit (typo words only).
+        func matches(_ words: [[UInt32]]) -> Bool {
+            words.contains { word in
+                word.starts(with: scalars) || (allowsTypo && FoodSearchIndex.oneEditPrefix(scalars, of: word))
+            }
+        }
+    }
+
+    /// `typed` is a prefix of `word` after one substitution, deletion or insertion.
+    static func oneEditPrefix(_ typed: [UInt32], of word: [UInt32]) -> Bool {
+        let n = typed.count
+        // A wrong letter: same length prefix, one mismatch.
+        if word.count >= n {
+            var mismatches = 0
+            for k in 0..<n where typed[k] != word[k] {
+                mismatches += 1
+                if mismatches > 1 { break }
+            }
+            if mismatches <= 1 { return true }
+        }
+        // A missing letter: the word's first n+1 letters minus one.
+        if word.count >= n + 1, skipsOne(longer: word[0...n], shorter: typed[...]) { return true }
+        // An extra letter: the typed word minus one is the word's first n-1 letters.
+        if word.count >= n - 1, skipsOne(longer: typed[...], shorter: word[0..<(n - 1)]) { return true }
+        return false
+    }
+
+    /// `longer` with exactly one element removed equals `shorter` (lengths differ by 1).
+    private static func skipsOne(longer: ArraySlice<UInt32>, shorter: ArraySlice<UInt32>) -> Bool {
+        guard longer.count == shorter.count + 1 else { return false }
+        var i = longer.startIndex, j = shorter.startIndex
+        var skipped = false
+        while j < shorter.endIndex {
+            if longer[i] == shorter[j] {
+                i += 1; j += 1
+            } else if !skipped {
+                skipped = true
+                i += 1
+            } else {
+                return false
+            }
+        }
+        return true
     }
 
     private static func bytes(_ text: String) -> [UInt8] {

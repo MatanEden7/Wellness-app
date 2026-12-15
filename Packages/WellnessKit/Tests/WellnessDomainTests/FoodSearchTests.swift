@@ -42,6 +42,84 @@ struct FoodSearchTests {
         #expect(index.search("xyz").isEmpty)
     }
 
+    // MARK: Hebrew search quality — one test per rule
+
+    private var hebrewIndex: FoodSearchIndex {
+        FoodSearchIndex(foods: [
+            food("1", "כריך טונה"), food("2", "לחם מלא"), food("3", "צ׳יפס"), food("4", "קוטג׳ 5%"),
+            food("5", "ביסקוויט, פתי בר"), food("6", "פתי-בר שוקו"), food("7", "פתיבר מיני"),
+            food("8", "יוגורט"), food("9", "עגבנייה"), food("10", "חומוס"), food("11", "חומץ"),
+            food("12", "חלב"), food("13", "שקשוקה"), food("14", "ש״ח סלט"),
+        ])
+    }
+
+    @Test("final letters typed either way find the food",
+          arguments: [("כריכ", "1"), ("כריך", "1"), ("לחמ", "2"), ("לחם", "2"), ("חומצ", "11"), ("חומץ", "11")])
+    func finalLetters(query: String, id: String) {
+        #expect(hebrewIndex.search(query).first?.id == id)
+    }
+
+    @Test("niqqud and cantillation in the query are ignored")
+    func niqqud() {
+        #expect(hebrewIndex.search("חָלָב").first?.id == "12")
+        #expect(hebrewIndex.search("יֹוגּוּרְט").first?.id == "8")
+    }
+
+    @Test("geresh, gershayim and every quote variant match each other and nothing",
+          arguments: ["צ׳יפס", "צ'יפס", "צ’יפס", "צ`יפס", "ציפס"])
+    func quotes(query: String) {
+        #expect(hebrewIndex.search(query).first?.id == "3")
+        #expect(hebrewIndex.search("ש\"ח").first?.id == "14")
+        #expect(hebrewIndex.search("שח סל").first?.id == "14")
+    }
+
+    @Test("spacing and hyphens: joined, spaced and hyphenated spellings find each other")
+    func spacing() {
+        let index = hebrewIndex
+        #expect(Set(index.search("פתיבר").map(\.id)) == ["5", "6", "7"])
+        #expect(Set(index.search("פתי בר").map(\.id)) == ["5", "6", "7"])
+        #expect(Set(index.search("פתי-בר").map(\.id)) == ["5", "6", "7"])
+        #expect(Set(index.search("פתי־בר").map(\.id)) == ["5", "6", "7"])   // maqaf
+        // The joined spelling first when typed joined; the spaced ones after it.
+        #expect(index.search("פתיבר").first?.id == "7")
+        // Under 4 letters a space is not bridged: "בר" alone stays strict.
+        #expect(!index.search("יבר").contains { $0.id == "5" })
+    }
+
+    @Test("one-letter typos in words of 4+ letters: wrong, missing or extra letter",
+          arguments: [("יוגורת", "8"), ("עגבנה", "9"), ("שקשקה", "13"), ("חומוסס", "10"), ("שקשוקח", "13")])
+    func typos(query: String, id: String) {
+        #expect(hebrewIndex.search(query).first?.id == id)
+    }
+
+    @Test("no typo tolerance under 4 letters, and never two typos")
+    func typoLimits() {
+        let index = hebrewIndex
+        #expect(index.search("חלק").isEmpty)        // חלב with one wrong letter, but 3 letters
+        #expect(index.search("יוגרת").isEmpty)      // two edits
+        #expect(FoodSearchIndex.oneEditPrefix(Array("abcd".unicodeScalars.map(\.value)),
+                                              of: Array("abxd".unicodeScalars.map(\.value))))
+        #expect(!FoodSearchIndex.oneEditPrefix(Array("abcd".unicodeScalars.map(\.value)),
+                                               of: Array("axyd".unicodeScalars.map(\.value))))
+    }
+
+    @Test("loose matches rank after every exact, prefix and contains match")
+    func looseRanksLast() {
+        let index = hebrewIndex
+        // חומץ exactly, then חומוס by one wrong letter.
+        #expect(index.search("חומץ").map(\.id) == ["11", "10"])
+        #expect(index.search("חומוס").map(\.id) == ["10"])     // חומצ is two edits away
+        // Typed joined: the joined name first, the spaced ones after it.
+        #expect(index.search("פתיבר").map(\.id).first == "7")
+    }
+
+    @Test("with enough strict matches no loose ones are added")
+    func looseOnlyWhenFew() {
+        let many = (0..<FoodSearchIndex.looseThreshold).map { food("s\($0)", "חומוס \($0)") }
+        let index = FoodSearchIndex(foods: many + [food("x", "חומץ")])
+        #expect(index.search("חומוס").count == FoodSearchIndex.looseThreshold)
+    }
+
     @Test("an empty query lists own foods, then starter foods, then Tzameret, each in order")
     func browseOrder() {
         let index = FoodSearchIndex(foods: [food("tz-1", "א"), food("2", "ב"), food("u", "ג", starter: false), food("3", "ד")])
@@ -88,15 +166,15 @@ struct FoodSearchTests {
         print("FoodSearch: build \(build), \(typed.count) keystrokes \(search), \(ratio)× a plain scan")
         #expect(ratio < Self.maxScanRatio, "search is \(ratio)× a plain scan")
 
-        // Absolute bounds only catch a pathology (measured 2026-12-16: build 66 ms,
-        // ~3.6 ms a keystroke); TimingBudget scales them under coverage.
+        // Absolute bounds only catch a pathology (measured 2026-12-16 with the loose
+        // tiers: build ~130 ms, ~5.5 ms a keystroke); TimingBudget scales them under coverage.
         #expect(build < TimingBudget.budget(.seconds(2)), "index build took \(build)")
         #expect(search / typed.count < TimingBudget.budget(.milliseconds(250)), "\(typed.count) keystrokes took \(search)")
     }
 
     /// Indexed search must beat a plain scan. Measured 0.33 on 2026-12-16 (debug
-    /// build; 4.1 before the byte prefilter and keystroke narrowing): about three
-    /// times that is a regression.
+    /// build; 4.1 before the byte prefilter and keystroke narrowing), ~0.5 with the
+    /// spacing and typo tiers.
     static let maxScanRatio = 1.0
 
     @Test("typing narrows from the previous keystroke and finds exactly what a fresh search finds")
