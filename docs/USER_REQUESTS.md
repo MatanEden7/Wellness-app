@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 30 | (auto) Merged food-search 875bdbb (search 13× faster per keystroke, same results) + widgets a44efc5 (widget text capped at xxxLarge, RTL overflow audit). Fast passed. Installed all-features build on iPhone + simulator. Next: Hebrew-tolerant search, widget reload budget, Home accessibility | DONE |
 | 29 | (auto) Merged custom-home 90f51c4 (timing tests load-proof, coverage gate survives a failing test) + 1c89053 (gallery search tests). Fast passed. Installed all-features build on iPhone + simulator. Food-search agent resumed: index ~4× slower than a plain scan, fixing | DONE |
 | 28 | (auto) Merged widgets cb1d0d3 (ProSubscription 100%, HealthKit mapping extracted; Services 91.5% / 96.0% without device-only) + 3c0e627 (Watch Smart Stack relevance, hidden) into review. Fast passed. No visible change, no install | DONE |
 | 27 | (auto) Both agents paused 2026-12-14 → 2026-12-16 01:00 on the weekly usage limit; resumed on their pending tasks (custom-home: timing-test fix; widgets: ProSubscription coverage) | IN PROGRESS |
