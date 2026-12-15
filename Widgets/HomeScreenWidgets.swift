@@ -218,6 +218,7 @@ struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent
                                       provider: HomeKindSettingsProvider<Intent>(kind: kind)) { entry in
             HomeKindWidgetView(entry: entry)
                 .widgetURL(kind.deepLink.url)
+                .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
         .configurationDisplayName(Text(kind.galleryName))
@@ -253,6 +254,7 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         return StaticConfiguration(kind: kind.widgetKind, provider: HomeKindProvider(kind: kind)) { entry in
             HomeKindWidgetView(entry: entry)
                 .widgetURL(kind.deepLink.url)
+                .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
         .configurationDisplayName(Text(kind.galleryName))
@@ -880,3 +882,18 @@ private func previewEntry(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
 #Preview("Streak · inline", as: .accessoryInline) {
     HomeKindWidget<StreakKind>(allFamilies: true)
 } timeline: { previewEntry(.streak) }
+
+// MARK: - Text size cap
+
+/// WidgetKit can't grow a widget, so text past the size its layouts fit is cut off.
+/// Every widget caps Dynamic Type here: xxxLarge, the largest size at which every Home
+/// widget, in Hebrew, fits small / medium / large on an iPhone SE and the Lock Screen's
+/// circular and rectangular forms (`HomeWidgetOverflowTests`, which mirrors this value).
+/// At accessibility sizes the text stays at xxxLarge; the in-app widgets grow instead.
+enum WidgetTypeCap {
+    static let largest = DynamicTypeSize.xxxLarge
+}
+
+extension View {
+    func widgetTypeCap() -> some View { dynamicTypeSize(...WidgetTypeCap.largest) }
+}

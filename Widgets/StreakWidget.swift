@@ -37,6 +37,7 @@ struct StreakWidget: Widget {
         StaticConfiguration(kind: kind, provider: StreakProvider()) { entry in
             StreakWidgetView(entry: entry)
                 .widgetURL(WellnessDeepLink.workouts.url)
+                .widgetTypeCap()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Streak")

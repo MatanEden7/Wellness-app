@@ -88,13 +88,28 @@ struct FoodSearchTests {
         print("FoodSearch: build \(build), \(typed.count) keystrokes \(search), \(ratio)× a plain scan")
         #expect(ratio < Self.maxScanRatio, "search is \(ratio)× a plain scan")
 
-        // Absolute bounds only catch a pathology (measured: build 56 ms, 43 ms a
-        // keystroke); TimingBudget scales them under coverage.
+        // Absolute bounds only catch a pathology (measured 2026-12-16: build 66 ms,
+        // ~3.6 ms a keystroke); TimingBudget scales them under coverage.
         #expect(build < TimingBudget.budget(.seconds(2)), "index build took \(build)")
         #expect(search / typed.count < TimingBudget.budget(.milliseconds(250)), "\(typed.count) keystrokes took \(search)")
     }
 
-    /// Indexed search may cost at most this many plain scans. Measured 4.1 on
-    /// 2026-12-14 (debug build): twice that is a regression.
-    static let maxScanRatio = 8.0
+    /// Indexed search must beat a plain scan. Measured 0.33 on 2026-12-16 (debug
+    /// build; 4.1 before the byte prefilter and keystroke narrowing): about three
+    /// times that is a regression.
+    static let maxScanRatio = 1.0
+
+    @Test("typing narrows from the previous keystroke and finds exactly what a fresh search finds")
+    func narrowingMatchesFreshSearch() {
+        let foods = Catalog.foods.map { $0.toFoodItem(language: .hebrew) }
+            + Catalog.tzameretFoods.map { $0.toFoodItem(language: .hebrew) }
+        let typing = FoodSearchIndex(foods: foods)
+        // Typed in order (extending, then backspacing, then a new word), each answer
+        // against a new index that never saw the earlier keystrokes.
+        let sequence = ["ח", "חז", "חזה", "חזה ", "חזה ע", "חזה עו", "חזה ע", "חזה", "גב", "גבינ", "גבינה 5",
+                        "עגבנייה", "עגבניה", "צ׳יפס", "ציפס", "x", "לחם מלא", "לחם מ", "מלא"]
+        for q in sequence {
+            #expect(typing.search(q).map(\.id) == FoodSearchIndex(foods: foods).search(q).map(\.id), "\(q)")
+        }
+    }
 }

@@ -56,17 +56,30 @@ public enum FoodSearch {
 }
 
 /// A prebuilt index over a food list. Build it when the list changes, not per query.
+///
+/// Speed (per keystroke, ~4,400 foods): every name's key is also kept as UTF-8 bytes,
+/// and a food can only match when its key contains every typed word, so one C-level
+/// `memmem` per word rejects almost every food before the String-level ranking runs.
+/// Typing extends the previous query, and a longer query only ever matches a subset
+/// of the shorter one's foods, so each keystroke filters the previous keystroke's
+/// candidates instead of the whole catalog. Sort keys (name length) are precomputed.
 public struct FoodSearchIndex: Sendable {
     private struct Entry: Sendable {
         let food: FoodItem
         let key: String
         let words: [String]
+        /// `key` in canonical composed UTF-8, for the byte prefilter.
+        let bytes: [UInt8]
+        /// `key.count`, precomputed: counting Characters inside the sort was the hot spot.
+        let length: Int
         /// 0 = the user's own food, 1 = starter food, 2 = Tzameret food.
         let sourceRank: Int
         let order: Int
     }
 
     private let entries: [Entry]
+    /// The last query's prefilter survivors (see the type comment).
+    private let narrowing = Narrowing()
 
     /// Every food, own foods first, then starter foods, then the Tzameret catalog
     /// (each group in its original order) — the list shown before anything is typed.
@@ -80,6 +93,7 @@ public struct FoodSearchIndex: Sendable {
             let rank = !food.isStarter ? 0 : (food.id.hasPrefix("tz-") ? 2 : 1)
             built.append(Entry(food: food, key: key,
                                words: key.split(separator: " ").map(String.init),
+                               bytes: Self.bytes(key), length: key.count,
                                sourceRank: rank, order: i))
         }
         entries = built
@@ -96,19 +110,30 @@ public struct FoodSearchIndex: Sendable {
         let q = FoodSearch.normalize(query)
         guard !q.isEmpty else { return browseOrder }
         let tokens = q.split(separator: " ").map(String.init)
-        var hits: [(tier: Int, entry: Entry)] = []
-        for entry in entries {
+        let tokenBytes = tokens.map(Self.bytes)
+
+        // Every tier needs each typed word somewhere in the key: filter on that first.
+        let pool = narrowing.candidates(for: q) ?? Array(entries.indices)
+        var candidates: [Int] = []
+        var hits: [(tier: Int, index: Int)] = []
+        for i in pool {
+            let entry = entries[i]
+            guard Self.containsAll(entry.bytes, tokenBytes) else { continue }
+            candidates.append(i)
             if let tier = Self.tier(entry, query: q, tokens: tokens) {
-                hits.append((tier, entry))
+                hits.append((tier, i))
             }
         }
+        narrowing.remember(q, candidates)
+
         hits.sort { a, b in
             if a.tier != b.tier { return a.tier < b.tier }
-            if a.entry.sourceRank != b.entry.sourceRank { return a.entry.sourceRank < b.entry.sourceRank }
-            if a.entry.key.count != b.entry.key.count { return a.entry.key.count < b.entry.key.count }
-            return a.entry.order < b.entry.order
+            let x = entries[a.index], y = entries[b.index]
+            if x.sourceRank != y.sourceRank { return x.sourceRank < y.sourceRank }
+            if x.length != y.length { return x.length < y.length }
+            return x.order < y.order
         }
-        return hits.map(\.entry.food)
+        return hits.map { entries[$0.index].food }
     }
 
     private static func tier(_ e: Entry, query: String, tokens: [String]) -> Int? {
@@ -125,5 +150,43 @@ public struct FoodSearchIndex: Sendable {
         if e.key.contains(query) { return 4 }
         if tokens.count > 1, tokens.allSatisfy({ e.key.contains($0) }) { return 5 }
         return nil
+    }
+
+    private static func bytes(_ text: String) -> [UInt8] {
+        Array(text.precomposedStringWithCanonicalMapping.utf8)
+    }
+
+    /// Each needle occurs in `haystack` (UTF-8 is self-synchronising, so a byte match
+    /// of composed text is a match of the same scalars).
+    private static func containsAll(_ haystack: [UInt8], _ needles: [[UInt8]]) -> Bool {
+        haystack.withUnsafeBytes { h in
+            for needle in needles {
+                let found = needle.withUnsafeBytes { n in
+                    memmem(h.baseAddress, h.count, n.baseAddress, n.count) != nil
+                }
+                if !found { return false }
+            }
+            return true
+        }
+    }
+
+    /// Remembers the last query and the foods that passed its prefilter. A query that
+    /// extends it (same normalised text plus more) can only match among those: each
+    /// of its words contains a word of the shorter query.
+    private final class Narrowing: @unchecked Sendable {
+        private let lock = NSLock()
+        private var query = ""
+        private var survivors: [Int] = []
+
+        func candidates(for q: String) -> [Int]? {
+            lock.withLock { !query.isEmpty && q.hasPrefix(query) ? survivors : nil }
+        }
+
+        func remember(_ q: String, _ candidates: [Int]) {
+            lock.withLock {
+                query = q
+                survivors = candidates
+            }
+        }
     }
 }
