@@ -1072,6 +1072,29 @@ struct WidgetGalleryTests {
                 "add new widgets to WidgetGallery")
         #expect(families > 0 && families == fromGallery, "read supportedFamilies from WidgetGallery")
     }
+
+    @Test("every widget caps Dynamic Type at the size the overflow test checks (xxxLarge)")
+    func widgetsCapTextSize() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let dir = root.appendingPathComponent("Widgets")
+        var backgrounds = 0, capped = 0, capDefinition = ""
+        for name in try FileManager.default.contentsOfDirectory(atPath: dir.path) where name.hasSuffix(".swift") {
+            let lines = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+            for (i, line) in lines.enumerated() {
+                if line.contains(".containerBackground(") {
+                    backgrounds += 1
+                    if i > 0, lines[i - 1].contains(".widgetTypeCap()") { capped += 1 }
+                }
+                if line.contains("static let largest = DynamicTypeSize.") { capDefinition = String(line) }
+            }
+        }
+        #expect(backgrounds > 0 && capped == backgrounds, "cap every widget: .widgetTypeCap() before .containerBackground")
+        // Raise it only with HomeWidgetOverflowTests passing at the new size.
+        #expect(capDefinition.hasSuffix("DynamicTypeSize.xxxLarge"))
+    }
 }
 
 @Suite("Ship-readiness: old and damaged data")

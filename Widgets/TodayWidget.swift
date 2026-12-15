@@ -39,6 +39,7 @@ struct TodayWidget: Widget {
         StaticConfiguration(kind: kind, provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
                 .widgetURL(WellnessDeepLink.meals.url)
+                .widgetTypeCap()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Today")

@@ -100,6 +100,7 @@ struct TodayStandByWidget: Widget {
         StaticConfiguration(kind: Self.kind, provider: FavoriteMealsProvider()) { entry in
             TodayStandByView(snapshot: entry.snapshot, now: entry.date)
                 .widgetURL(WellnessDeepLink.dashboard.url)
+                .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
         .configurationDisplayName("Today at a glance")

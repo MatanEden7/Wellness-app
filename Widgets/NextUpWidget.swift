@@ -40,6 +40,7 @@ struct NextUpWidget: Widget {
         StaticConfiguration(kind: kind, provider: NextUpProvider()) { entry in
             NextUpWidgetView(entry: entry)
                 .widgetURL(WellnessDeepLink.calendar.url)
+                .widgetTypeCap()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Next Up")
