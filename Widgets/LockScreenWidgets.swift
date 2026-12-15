@@ -19,6 +19,7 @@ struct LockScreenCalorieWidget: Widget {
                 }
             }
             .widgetURL(WellnessDeepLink.meals.url)
+            .widgetTypeCap()
             .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Calories")
@@ -50,6 +51,7 @@ struct LockScreenNextEventWidget: Widget {
                 }
             }
             .widgetURL(WellnessDeepLink.calendar.url)
+            .widgetTypeCap()
             .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Next Event")
@@ -66,6 +68,7 @@ struct LockScreenStreakWidget: Widget {
             Text("\(entry.streak) day streak")
                 .font(.caption)
                 .widgetURL(WellnessDeepLink.workouts.url)
+                .widgetTypeCap()
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Streak")

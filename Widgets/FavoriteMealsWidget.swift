@@ -98,6 +98,7 @@ struct FavoriteMealsWidget: Widget {
         StaticConfiguration(kind: Self.kind, provider: FavoriteMealsProvider()) { entry in
             FavoriteMealsView(snapshot: entry.snapshot)
                 .widgetURL(WellnessDeepLink.meals.url)
+                .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
         .configurationDisplayName("Favourite meals")

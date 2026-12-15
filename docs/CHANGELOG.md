@@ -4,6 +4,20 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Widgets never clip at large text (Hebrew, every size)
+
+- Overflow audit (`HomeWidgetOverflowTests`): every Home widget's Home Screen form (small,
+  medium, large, calories & macros) and Lock Screen form (circular, rectangular), filled,
+  first day and empty, in Hebrew RTL, on an iPhone SE and an iPhone 16, from the default
+  text size to AX5. Anything drawn outside the widget fails. macOS ignores Dynamic Type,
+  so iOS sizes are simulated (same text, less room).
+- Found: nothing clips up to xxxLarge; from AX1 the small and medium widgets clip on the
+  SE (water and fasting sideways beside their corner button, calories & macros at the
+  bottom), and from AX3 most widgets do.
+- Fix: every widget in the extension caps Dynamic Type at xxxLarge (`WidgetTypeCap`), as
+  WidgetKit can't grow a widget; a source scan keeps new widgets capped. In-app widgets
+  still grow.
+
 ## 2026-12-16 — Pro subscription and HealthKit mapping under test
 
 - `ProSubscription` 65% → 100%: entitlement states (none, active, trial, grace, expired,

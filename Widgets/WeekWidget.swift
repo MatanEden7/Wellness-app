@@ -35,6 +35,7 @@ struct WeekWidget: Widget {
         StaticConfiguration(kind: kind, provider: WeekProvider()) { entry in
             WeekWidgetView(entry: entry)
                 .widgetURL(WellnessDeepLink.dashboard.url)
+                .widgetTypeCap()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Week")

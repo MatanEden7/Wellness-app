@@ -84,6 +84,7 @@ struct TodayCustomWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: TodayNumbersIntent.self, provider: TodayCustomProvider()) { entry in
             TodayWidgetView(entry: entry.today, options: entry.options)
                 .widgetURL(WellnessDeepLink.meals.url)
+                .widgetTypeCap()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Today, your way")
@@ -174,6 +175,7 @@ struct MyStatsWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: MyStatsIntent.self, provider: MyStatsProvider()) { entry in
             MyStatsWidgetView(entry: entry)
                 .widgetURL(WellnessDeepLink.dashboard.url)
+                .widgetTypeCap()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("My stats")
