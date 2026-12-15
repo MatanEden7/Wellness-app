@@ -44,6 +44,9 @@ enum WatchGlanceKind: String, CaseIterable, Sendable {
         }
     }
 
+    /// The same glance in the shared model, for its Smart Stack score.
+    var topic: WatchGlanceTopic { WatchGlanceTopic(rawValue: rawValue) ?? .calories }
+
     var tint: Color {
         switch self {
         case .calories, .fast: .orange
@@ -56,9 +59,12 @@ enum WatchGlanceKind: String, CaseIterable, Sendable {
 struct GlanceEntry: TimelineEntry {
     let date: Date
     let glance: WatchGlance?
+    var relevance: TimelineEntryRelevance? = nil
 }
 
 struct GlanceProvider: TimelineProvider {
+    let kind: WatchGlanceKind
+
     func placeholder(in context: Context) -> GlanceEntry { GlanceEntry(date: .now, glance: .sample) }
 
     func getSnapshot(in context: Context, completion: @escaping (GlanceEntry) -> Void) {
@@ -70,8 +76,16 @@ struct GlanceProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
         let now = Date.now
         let stored = WatchGlance.loadShown(at: .now, calendar: .current)
-        let dates = stored?.timelineDates(from: now, calendar: .current) ?? [now]
-        let entries = dates.map { GlanceEntry(date: $0, glance: stored?.resolved(at: $0, calendar: .current)) }
+        let dates = stored.map {
+            Array(Set($0.timelineDates(from: now, calendar: .current) + $0.relevanceDates(after: now))).sorted()
+        } ?? [now]
+        // Each entry carries its Smart Stack score; watchOS lifts the highest glance.
+        let entries = dates.map { date in
+            GlanceEntry(date: date, glance: stored?.resolved(at: date, calendar: .current),
+                        relevance: stored.map {
+                            TimelineEntryRelevance(score: $0.relevance(of: kind.topic, at: date))
+                        })
+        }
         completion(Timeline(entries: entries, policy: .never))   // the Watch app reloads on new data
     }
 }
@@ -80,7 +94,7 @@ struct WatchGlanceWidget<Tag: WatchGlanceTag>: Widget {
     var body: some WidgetConfiguration {
         let kind = Tag.kind
         return
-        StaticConfiguration(kind: "Watch.\(kind.rawValue)", provider: GlanceProvider()) { entry in
+        StaticConfiguration(kind: "Watch.\(kind.rawValue)", provider: GlanceProvider(kind: kind)) { entry in
             WatchGlanceView(kind: kind, glance: entry.glance)
                 .containerBackground(.clear, for: .widget)
         }

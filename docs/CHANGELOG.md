@@ -13,6 +13,10 @@ see `CLAUDE.md` for the full doc-tracking rules.
   step rounding, permission types) moved out of `HealthKitSource` into
   `HealthKitMapping`, unchanged, now tested (96.8%). `HealthKitSource` keeps the device calls.
 - Services coverage: 91.5% with every file, 96.0% leaving out the two device-only files.
+- Watch complications rank themselves in the Smart Stack (`WatchGlance.relevance`): a fast
+  in its last hour or past its goal (90/100) and a workout within two hours (80) rise above
+  water (30) and calories (20); old day totals sink to 0, a fast stays up overnight. Hidden
+  with the Watch app (`showsWatchApp`).
 
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
