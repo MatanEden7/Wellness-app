@@ -3,6 +3,7 @@ import AppKit
 import SwiftUI
 import Testing
 import WellnessServices
+import WellnessTestSupport
 @testable import WellnessUI
 
 /// Custom Home (F6 §25) must cost nothing while it is switched off, and stay smooth
@@ -84,16 +85,18 @@ struct HomePerformanceTests {
         let text = layout.encoded()
 
         // Decode + resolve, as a cold start does, many times over.
-        let clock = ContinuousClock()
         let context = HomeContext(areas: .allOn, pro: .allOn, waterBuiltIn: true)
-        let logic = clock.measure {
+        let logic = TimingBudget.median {
             for _ in 0..<200 { _ = HomeLayout.decoded(text).resolved(context) }
         }
         // Well under a millisecond each in practice; the bound only catches a pathology.
-        #expect(logic < .seconds(2), "200 decodes + resolves took \(logic)")
+        #expect(logic < TimingBudget.budget(.seconds(2)), "200 decodes + resolves took \(logic)")
 
         let h = try await RenderDataset.harness(.populated, language: .hebrew)
         var drawn = false
+        // One draw (a render is the slow part of the suite); the bound is a pathology
+        // catch, scaled under coverage.
+        let clock = ContinuousClock()
         let render = await clock.measure {
             drawn = await RenderHarness.render(
                 DashboardScreen(previewLayout: layout).environment(\.laterFeatures, .allOn)
@@ -101,7 +104,7 @@ struct HomePerformanceTests {
                 in: h, language: .hebrew).isDrawn
         }
         #expect(drawn)
-        #expect(render < .seconds(10), "first draw of three full pages took \(render)")
+        #expect(render < TimingBudget.budget(.seconds(10)), "first draw of three full pages took \(render)")
         print("HomePerformance: 200 decode+resolve \(logic); first draw of three full pages \(render)")
     }
 }

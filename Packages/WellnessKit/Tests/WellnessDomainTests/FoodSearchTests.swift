@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import WellnessCatalog
 import WellnessModels
+import WellnessTestSupport
 @testable import WellnessDomain
 
 @Suite("Food search")
@@ -60,19 +61,40 @@ struct FoodSearchTests {
     func performance() {
         let foods = Catalog.foods.map { $0.toFoodItem(language: .hebrew) }
             + Catalog.tzameretFoods.map { $0.toFoodItem(language: .hebrew) }
-        let clock = ContinuousClock()
         var index = FoodSearchIndex(foods: [])
-        let build = clock.measure { index = FoodSearchIndex(foods: foods) }
+        let build = TimingBudget.median(runs: 3) { index = FoodSearchIndex(foods: foods) }
         #expect(index.count == foods.count)
         // Every prefix of a few real searches, as typed.
         let typed = ["עוף", "חזה עוף", "לחם מלא", "שקשוקה", "גבינה לבנה 5", "במבה", "קוטג׳", "יוגורט"]
             .flatMap { word in (1...word.count).map { String(word.prefix($0)) } }
-        var hits = 0
-        let search = clock.measure { for q in typed { hits += index.search(q).count } }
-        #expect(hits > 0)
         #expect(index.search("שקשוקה").contains { $0.name.contains("שקשוקה") })
-        // Generous for a debug build on CI; a release build is ~10× faster.
-        #expect(build < .seconds(2), "index build took \(build)")
-        #expect(search / typed.count < .milliseconds(60), "\(typed.count) queries took \(search)")
+
+        // The regression signal, immune to load: the same keystrokes as a plain scan of
+        // pre-normalised names, timed back to back each round. Whatever slows one slows
+        // the other.
+        let keys = foods.map { FoodSearch.normalize($0.name) }
+        var hits = 0
+        var scanned = 0
+        let (ratio, search) = TimingBudget.versus({
+            hits = typed.reduce(0) { $0 + index.search($1).count }
+        }, baseline: {
+            scanned = typed.reduce(0) { total, q in
+                let n = FoodSearch.normalize(q)
+                return total + keys.filter { $0.contains(n) }.count
+            }
+        })
+        #expect(hits > 0)
+        #expect(scanned > 0)
+        print("FoodSearch: build \(build), \(typed.count) keystrokes \(search), \(ratio)× a plain scan")
+        #expect(ratio < Self.maxScanRatio, "search is \(ratio)× a plain scan")
+
+        // Absolute bounds only catch a pathology (measured: build 56 ms, 43 ms a
+        // keystroke); TimingBudget scales them under coverage.
+        #expect(build < TimingBudget.budget(.seconds(2)), "index build took \(build)")
+        #expect(search / typed.count < TimingBudget.budget(.milliseconds(250)), "\(typed.count) keystrokes took \(search)")
     }
+
+    /// Indexed search may cost at most this many plain scans. Measured 4.1 on
+    /// 2026-12-14 (debug build): twice that is a regression.
+    static let maxScanRatio = 8.0
 }
