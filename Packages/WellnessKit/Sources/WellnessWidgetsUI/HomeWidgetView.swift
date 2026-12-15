@@ -12,6 +12,12 @@ import WidgetKit
 /// Heights of a widget row. A big widget is two regular rows high, like an iOS
 /// Large widget.
 public enum HomeWidgetMetrics {
+    /// How many widgets share a Home row at a text size: one at the accessibility
+    /// sizes (the widget then grows to show everything), three otherwise.
+    public static func maxPerRow(_ size: DynamicTypeSize) -> Int {
+        size.isAccessibilitySize ? 1 : 3
+    }
+
     public static let regularHeight: CGFloat = 112
     public static let bigHeight: CGFloat = 2 * regularHeight + 12
     public static let cornerRadius: CGFloat = 20

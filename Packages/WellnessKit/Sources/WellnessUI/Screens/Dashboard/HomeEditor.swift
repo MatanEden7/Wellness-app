@@ -8,6 +8,90 @@ import WellnessWidgetsUI
 // drag and drop into rows, VoiceOver actions, the widget gallery and the page dots.
 // The layout rules live in `HomeLayout` (WellnessServices).
 
+/// Every motion choice on Home in one place, so Reduce Motion can't be missed: layout
+/// changes spring (a short fade with Reduce Motion), and edit mode jiggles (still,
+/// with no tilt, with Reduce Motion).
+enum HomeMotion {
+    static func layout(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.82)
+    }
+
+    /// The tilt a jiggling widget swings to (either way), or 0: no jiggle.
+    static func jiggleDegrees(height: CGFloat, reduceMotion: Bool) -> Double {
+        reduceMotion ? 0 : HomeWidgetMetrics.jiggleDegrees(height: height)
+    }
+
+    /// How a widget appears and goes as rows re-pack.
+    static func appear(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity)
+    }
+
+    /// How the "Removed · Undo" toast comes and goes.
+    static func toast(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
+    }
+}
+
+/// What a widget in edit mode can do now, read from the layout exactly as the
+/// buttons and VoiceOver offer it.
+struct HomeEditFlags: Equatable {
+    var canMoveUp: Bool
+    var canMoveDown: Bool
+    var canJoinAbove: Bool
+    var canOwnRow: Bool
+    var canBeBig: Bool
+
+    init(canMoveUp: Bool, canMoveDown: Bool, canJoinAbove: Bool, canOwnRow: Bool, canBeBig: Bool) {
+        self.canMoveUp = canMoveUp; self.canMoveDown = canMoveDown
+        self.canJoinAbove = canJoinAbove; self.canOwnRow = canOwnRow; self.canBeBig = canBeBig
+    }
+
+    init(_ card: ResolvedHomeCard, in layout: HomeLayout, _ context: HomeContext) {
+        self.init(
+            canMoveUp: layout.canMove(card.kind, by: -1, context),
+            canMoveDown: layout.canMove(card.kind, by: 1, context),
+            canJoinAbove: layout.joiningRowAbove(card.kind, context) != layout,
+            canOwnRow: layout.inOwnRow(card.kind, context) != layout,
+            canBeBig: card.locked == nil && card.kind.canBeBig)
+    }
+}
+
+/// One VoiceOver action on a widget in edit mode (drag alone is not accessible).
+enum HomeEditAction: Hashable {
+    case moveUp, moveDown, joinRowAbove, ownRow, remove, makeBig, makeRegular, settings
+    case moveToPage(index: Int, title: String)
+
+    /// The actions offered, in the order VoiceOver lists them. Remove is always there.
+    static func available(
+        _ flags: HomeEditFlags, big: Bool, hasSettings: Bool, pageTargets: [(index: Int, title: String)]
+    ) -> [HomeEditAction] {
+        var actions: [HomeEditAction] = []
+        if flags.canMoveUp { actions.append(.moveUp) }
+        if flags.canMoveDown { actions.append(.moveDown) }
+        if flags.canJoinAbove { actions.append(.joinRowAbove) }
+        if flags.canOwnRow { actions.append(.ownRow) }
+        actions.append(.remove)
+        if flags.canBeBig { actions.append(big ? .makeRegular : .makeBig) }
+        if hasSettings { actions.append(.settings) }
+        actions += pageTargets.map { .moveToPage(index: $0.index, title: $0.title) }
+        return actions
+    }
+
+    var title: String {
+        switch self {
+        case .moveUp: String(localized: "homeMoveUp", bundle: .module)
+        case .moveDown: String(localized: "homeMoveDown", bundle: .module)
+        case .joinRowAbove: String(localized: "homeJoinRowAbove", bundle: .module)
+        case .ownRow: String(localized: "homeOwnRow", bundle: .module)
+        case .remove: String(localized: "homeRemoveCard", bundle: .module)
+        case .makeBig: String(localized: "homeWidgetBig", bundle: .module)
+        case .makeRegular: String(localized: "homeWidgetRegular", bundle: .module)
+        case .settings: String(localized: "homeWidgetSettings", bundle: .module)
+        case .moveToPage(_, let title): String(localized: "homeMoveToPage \(title)", bundle: .module)
+        }
+    }
+}
+
 /// One widget in edit mode. The widget itself stops taking taps; "−" removes it, a
 /// long press opens its menu, drag moves it (rows re-pack live while it hovers), and
 /// VoiceOver gets Move up / Move down / Remove / Big (drag alone is not accessible).
@@ -89,7 +173,7 @@ struct HomeEditableCard<Content: View>: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
             // Reduce Motion: no jiggle, and no tilt either.
-            .rotationEffect(.degrees(reduceMotion ? 0 : (wiggle ? 1 : -1) * HomeWidgetMetrics.jiggleDegrees(height: height)))
+            .rotationEffect(.degrees((wiggle ? 1 : -1) * HomeMotion.jiggleDegrees(height: height, reduceMotion: reduceMotion)))
             .onAppear {
                 guard !reduceMotion else { return }
                 // Widgets start their jiggle a little apart, like the iPhone home screen.
@@ -100,37 +184,36 @@ struct HomeEditableCard<Content: View>: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(HomeCardCopy.title(card.kind)))
-            .accessibilityValue(card.big ? Text("homeWidgetBig", bundle: .module) : Text("homeWidgetRegular", bundle: .module))
+            // Size only where it can change (a full-width card is just its title).
+            .accessibilityValue(canBeBig ? Text(card.big ? "homeWidgetBig" : "homeWidgetRegular", bundle: .module) : Text(verbatim: ""))
             .accessibilityHint(Text("homeEditCardHint", bundle: .module))
             .accessibilityIdentifier("home.card.\(card.id)")
             .accessibilityActions {
-                if canMoveUp {
-                    Button(String(localized: "homeMoveUp", bundle: .module)) { onMove(-1) }
-                }
-                if canMoveDown {
-                    Button(String(localized: "homeMoveDown", bundle: .module)) { onMove(1) }
-                }
-                if let onJoinAbove {
-                    Button(String(localized: "homeJoinRowAbove", bundle: .module), action: onJoinAbove)
-                }
-                if let onOwnRow {
-                    Button(String(localized: "homeOwnRow", bundle: .module), action: onOwnRow)
-                }
-                Button(String(localized: "homeRemoveCard", bundle: .module), action: onRemove)
-                if canBeBig {
-                    Button(String(localized: card.big ? "homeWidgetRegular" : "homeWidgetBig", bundle: .module)) {
-                        onSetBig(!card.big)
-                    }
-                }
-                if let onSettings {
-                    Button(String(localized: "homeWidgetSettings", bundle: .module), action: onSettings)
-                }
-                ForEach(pageTargets, id: \.index) { target in
-                    Button(String(localized: "homeMoveToPage \(target.title)", bundle: .module)) {
-                        onMoveToPage(target.index)
-                    }
+                ForEach(actions, id: \.self) { action in
+                    Button(action.title) { perform(action) }
                 }
             }
+    }
+
+    private var actions: [HomeEditAction] {
+        HomeEditAction.available(
+            HomeEditFlags(canMoveUp: canMoveUp, canMoveDown: canMoveDown, canJoinAbove: onJoinAbove != nil,
+                          canOwnRow: onOwnRow != nil, canBeBig: canBeBig),
+            big: card.big, hasSettings: onSettings != nil, pageTargets: pageTargets)
+    }
+
+    private func perform(_ action: HomeEditAction) {
+        switch action {
+        case .moveUp: onMove(-1)
+        case .moveDown: onMove(1)
+        case .joinRowAbove: onJoinAbove?()
+        case .ownRow: onOwnRow?()
+        case .remove: onRemove()
+        case .makeBig: onSetBig(true)
+        case .makeRegular: onSetBig(false)
+        case .settings: onSettings?()
+        case .moveToPage(let index, _): onMoveToPage(index)
+        }
     }
 
     @ViewBuilder
@@ -458,6 +541,7 @@ struct HomeGallerySheet<Preview: View>: View {
 
 /// Page dots under a multi-page Home: tap one to go there; VoiceOver adjusts.
 struct HomePageDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let count: Int
     @Binding var current: Int
 
@@ -469,7 +553,7 @@ struct HomePageDots: View {
                     .frame(width: 7, height: 7)
                     .padding(4)
                     .contentShape(Rectangle())
-                    .onTapGesture { withAnimation { current = index } }
+                    .onTapGesture { withAnimation(HomeMotion.layout(reduceMotion: reduceMotion)) { current = index } }
             }
         }
         .padding(.horizontal, 10)

@@ -140,9 +140,7 @@ public struct DashboardScreen: View {
         withAnimation(layoutAnimation) { save(new) }
     }
 
-    private var layoutAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.82)
-    }
+    private var layoutAnimation: Animation { HomeMotion.layout(reduceMotion: reduceMotion) }
 
     /// Removes a widget and offers "Undo" for a few seconds.
     private func remove(_ kind: HomeCardKind) {
@@ -155,7 +153,7 @@ public struct DashboardScreen: View {
     private func startEditing() {
         guard editorOn, !editing else { return }
         editTick += 1
-        withAnimation { editing = true }
+        withAnimation(layoutAnimation) { editing = true }
     }
 
     private func stopEditing() {
@@ -164,7 +162,7 @@ public struct DashboardScreen: View {
         autoScroll = 0
         undo = nil
         dropTick += 1
-        withAnimation { editing = false }
+        withAnimation(layoutAnimation) { editing = false }
     }
 
     public var body: some View {
@@ -192,7 +190,7 @@ public struct DashboardScreen: View {
                     withAnimation(layoutAnimation) { self.undo = nil }
                 }
                 .padding(.bottom, 24)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .transition(HomeMotion.toast(reduceMotion: reduceMotion))
                 .task(id: undo.id) {
                     try? await Task.sleep(for: .seconds(5))
                     guard !Task.isCancelled else { return }
@@ -397,8 +395,8 @@ public struct DashboardScreen: View {
     /// per row.
     @ViewBuilder
     private func rows(_ page: ResolvedHomePage) -> some View {
-        let shown = page.rows(hiding: editing ? [] : stepAside(page), maxPerRow: dynamicTypeSize.isAccessibilitySize ? 1 : 3)
-        let appear: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity)
+        let shown = page.rows(hiding: editing ? [] : stepAside(page), maxPerRow: HomeWidgetMetrics.maxPerRow(dynamicTypeSize))
+        let appear = HomeMotion.appear(reduceMotion: reduceMotion)
         if editing { rowGap(page: page.index, row: shown.first?.storedIndex ?? 0) }
         ForEach(Array(shown.enumerated()), id: \.element.id) { offset, row in
             if !editing, row.cards.count == 1, let card = row.cards.first, card.locked == nil, card.kind.isCombined {
@@ -437,7 +435,7 @@ public struct DashboardScreen: View {
                 if let kind = draggedKind { change(layout.placing(kind, on: target, homeContext)) }
             },
             onDrop: { finishDrop() },
-            onExit: { if targetedGap == target { withAnimation { targetedGap = nil } } })
+            onExit: { if targetedGap == target { withAnimation(layoutAnimation) { targetedGap = nil } } })
     }
 
     private func finishDrop() {
@@ -483,23 +481,24 @@ public struct DashboardScreen: View {
     @ViewBuilder
     private func slot(_ card: ResolvedHomeCard, width: HomeWidgetWidth, page: ResolvedHomePage) -> some View {
         if editing {
+            let flags = HomeEditFlags(card, in: layout, homeContext)
             HomeEditableCard(
                 card: card,
-                canBeBig: card.locked == nil && card.kind.canBeBig,
+                canBeBig: flags.canBeBig,
                 onSettings: settingsAction(card),
-                canMoveUp: layout.canMove(card.kind, by: -1, homeContext),
-                canMoveDown: layout.canMove(card.kind, by: 1, homeContext),
+                canMoveUp: flags.canMoveUp,
+                canMoveDown: flags.canMoveDown,
                 isDragged: draggedKind == card.kind,
                 onRemove: { remove(card.kind) },
                 onMove: { offset in
                     change(layout.moving(card.kind, by: offset, homeContext))
                     dropTick += 1
                 },
-                onJoinAbove: layout.joiningRowAbove(card.kind, homeContext) == layout ? nil : {
+                onJoinAbove: !flags.canJoinAbove ? nil : {
                     change(layout.joiningRowAbove(card.kind, homeContext))
                     dropTick += 1
                 },
-                onOwnRow: layout.inOwnRow(card.kind, homeContext) == layout ? nil : {
+                onOwnRow: !flags.canOwnRow ? nil : {
                     change(layout.inOwnRow(card.kind, homeContext))
                     dropTick += 1
                 },
@@ -821,7 +820,7 @@ public struct DashboardScreen: View {
                     Button {
                         let added = layout.addingPage()
                         save(added)
-                        withAnimation { currentPage = added.pages.count - 1 }
+                        withAnimation(layoutAnimation) { currentPage = added.pages.count - 1 }
                     } label: {
                         Label(String(localized: "homeAddPage", bundle: .module), systemImage: "rectangle.stack.badge.plus")
                     }
@@ -952,7 +951,7 @@ public struct DashboardScreen: View {
         VStack(spacing: 6) {
             if pages.count > 1 {
                 HomePageDots(count: pages.count, current: Binding(
-                    get: { pageIndex }, set: { new in withAnimation { currentPage = new } }))
+                    get: { pageIndex }, set: { new in withAnimation(layoutAnimation) { currentPage = new } }))
             }
             if !editing {
                 FloatingAddMenu {

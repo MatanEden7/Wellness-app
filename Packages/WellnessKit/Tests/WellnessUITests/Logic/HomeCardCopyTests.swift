@@ -87,6 +87,17 @@ struct HomeCardCopyTests {
         #expect(Set(icons).count == icons.count)
     }
 
+    @Test("every VoiceOver action, the edit hint and the undo words are in both languages")
+    func accessibilityCopy() throws {
+        let strings = try SourceAudit.catalogStrings()
+        for key in ["homeMoveUp", "homeMoveDown", "homeJoinRowAbove", "homeOwnRow", "homeRemoveCard",
+                    "homeWidgetBig", "homeWidgetRegular", "homeWidgetSettings", "homeMoveToPage %@",
+                    "homeEditCardHint", "homeUndo", "homeRemovedWidget %@", "homePages", "homePageOf %lld %lld",
+                    "homeOnHome", "homeRenamePage", "homeDeletePage"] {
+            #expect(translated(key, in: strings), "\(key)")
+        }
+    }
+
     @Test("the trend line spans its box, oldest on the left, and stays flat for a flat series")
     @MainActor func sparkline() {
         let points = HomeWidgetSparkline.points([1, 3, 2], in: CGSize(width: 100, height: 20))
