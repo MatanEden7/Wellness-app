@@ -12,31 +12,8 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
 
     public var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    private static let readTypes: Set<HKObjectType> = [
-        HKQuantityType(.stepCount),
-        HKQuantityType(.activeEnergyBurned),
-        HKQuantityType(.appleExerciseTime),
-        HKQuantityType(.heartRate),
-        HKQuantityType(.restingHeartRate),
-        HKQuantityType(.bodyMass),
-        HKQuantityType(.height),
-        HKCharacteristicType(.biologicalSex),
-        HKCharacteristicType(.dateOfBirth),
-        HKCategoryType(.sleepAnalysis),
-        HKObjectType.workoutType(),
-    ]
-
-    private static let baseWriteTypes: Set<HKSampleType> = [
-        HKQuantityType(.bodyMass),
-        HKCategoryType(.sleepAnalysis),
-        HKObjectType.workoutType(),
-    ]
-
-    /// Dietary water joins the permission sheet only once water tracking ships (W3).
-    private static var writeTypes: Set<HKSampleType> {
-        ReleaseScope.showsWaterTracking
-            ? baseWriteTypes.union([HKQuantityType(.dietaryWater)]) : baseWriteTypes
-    }
+    private static var readTypes: Set<HKObjectType> { HealthKitMapping.readTypes }
+    private static var writeTypes: Set<HKSampleType> { HealthKitMapping.writeTypes() }
 
     public func requestAuthorization() async throws {
         try await store.requestAuthorization(toShare: Self.writeTypes, read: Self.readTypes)
@@ -45,16 +22,14 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
     // MARK: - Reads
 
     public func daySummary(for day: Date) async throws -> HealthDaySummary {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: day)
-        let end = cal.date(byAdding: .day, value: 1, to: start) ?? day
+        let (start, end) = HealthKitMapping.dayBounds(day, calendar: .current)
         async let steps = sum(.stepCount, unit: .count(), start, end)
         async let energy = sum(.activeEnergyBurned, unit: .kilocalorie(), start, end)
         async let exercise = sum(.appleExerciseTime, unit: .minute(), start, end)
         async let resting = latest(.restingHeartRate, unit: Self.bpm, start, end)
         async let heart = latest(.heartRate, unit: Self.bpm, start, end)
         return HealthDaySummary(
-            steps: try await steps.map { Int($0.rounded()) },
+            steps: HealthKitMapping.steps(try await steps),
             activeEnergyKcal: try await energy,
             exerciseMinutes: try await exercise,
             restingHeartRate: try await resting,
@@ -67,7 +42,7 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
         return samples.compactMap { $0 as? HKWorkout }.map { w in
             HealthWorkout(
                 id: w.uuid.uuidString,
-                activity: Self.activity(w.workoutActivityType),
+                activity: HealthKitMapping.activity(w.workoutActivityType),
                 start: w.startDate, end: w.endDate,
                 energyKcal: w.statistics(for: HKQuantityType(.activeEnergyBurned))?
                     .sumQuantity()?.doubleValue(for: .kilocalorie()),
@@ -80,16 +55,10 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
     }
 
     public func sleepSamples(from start: Date, to end: Date) async throws -> [HealthSleepSample] {
-        let asleep: Set<Int> = [
-            HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,
-            HKCategoryValueSleepAnalysis.asleepCore.rawValue,
-            HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
-            HKCategoryValueSleepAnalysis.asleepREM.rawValue,
-        ]
         let me = HKSource.default().bundleIdentifier
         return try await samples(HKCategoryType(.sleepAnalysis), start, end)
             .compactMap { $0 as? HKCategorySample }
-            .filter { asleep.contains($0.value) }
+            .filter { HealthKitMapping.isAsleep($0.value) }
             .map { HealthSleepSample(start: $0.startDate, end: $0.endDate,
                                      isFromThisApp: $0.sourceRevision.source.bundleIdentifier == me) }
     }
@@ -109,12 +78,7 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
     public func bodyProfile() async throws -> HealthBodyProfile {
         var out = HealthBodyProfile()
         if let sex = try? store.biologicalSex().biologicalSex {
-            switch sex {
-            case .male: out.sex = "male"
-            case .female: out.sex = "female"
-            case .other: out.sex = "other"
-            default: out.sex = nil
-            }
+            out.sex = HealthKitMapping.sex(sex)
         }
         out.dateOfBirth = try? store.dateOfBirthComponents()
         let now = Date()
@@ -193,19 +157,6 @@ public final class HealthKitSource: HealthDataSource, @unchecked Sendable {
             sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
             limit: 1)
         return try await descriptor.result(for: store).first?.quantity.doubleValue(for: unit)
-    }
-
-    private static func activity(_ type: HKWorkoutActivityType) -> HealthActivity {
-        switch type {
-        case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining: .strength
-        case .running: .running
-        case .walking, .hiking: .walking
-        case .cycling: .cycling
-        case .swimming: .swimming
-        case .highIntensityIntervalTraining, .crossTraining, .mixedCardio: .hiit
-        case .yoga, .pilates, .flexibility, .mindAndBody: .yoga
-        default: .other
-        }
     }
 }
 #endif

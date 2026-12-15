@@ -11,6 +11,8 @@ public final class FakeProStoreClient: ProStoreClient, @unchecked Sendable {
     private var _purchaseOutcome: ProPurchaseOutcome = .purchased
     private var _purchaseThrows = false
     private var _restoreFinds: ProSubscription?
+    private var _restoreThrows = false
+    private var _subscriptionReads = 0
     private var _originalVersion: String?
     private var _purchases: [String] = []
     private var _versionReads = 0
@@ -41,6 +43,12 @@ public final class FakeProStoreClient: ProStoreClient, @unchecked Sendable {
     public var restoreFinds: ProSubscription? {
         get { locked { _restoreFinds } } set { locked { _restoreFinds = newValue } }
     }
+    /// `restore()` fails (no network, the Apple ID sign-in cancelled).
+    public var restoreThrows: Bool {
+        get { locked { _restoreThrows } } set { locked { _restoreThrows = newValue } }
+    }
+    /// How many times the app asked for the current entitlement.
+    public var subscriptionReads: Int { locked { _subscriptionReads } }
     public var originalVersion: String? {
         get { locked { _originalVersion } } set { locked { _originalVersion = newValue } }
     }
@@ -52,7 +60,10 @@ public final class FakeProStoreClient: ProStoreClient, @unchecked Sendable {
         return locked { _plans }
     }
 
-    public func activeSubscription() async -> ProSubscription? { subscription }
+    public func activeSubscription() async -> ProSubscription? {
+        locked { _subscriptionReads += 1 }
+        return subscription
+    }
 
     public func purchase(_ productId: String) async throws -> ProPurchaseOutcome {
         locked { _purchases.append(productId) }
@@ -65,6 +76,7 @@ public final class FakeProStoreClient: ProStoreClient, @unchecked Sendable {
     }
 
     public func restore() async throws {
+        if restoreThrows { throw ProStoreError.unverified }
         if let found = restoreFinds { subscription = found }
     }
 

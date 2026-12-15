@@ -4,6 +4,16 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Pro subscription and HealthKit mapping under test
+
+- `ProSubscription` 65% → 100%: entitlement states (none, active, trial, grace, expired,
+  revoked, refunded), restore, the offline launch, the cached gift across relaunch, and
+  `ProFeatures.resolved` across all 128 flag combinations × Pro × subscription switch.
+- HealthKit: the pure mapping (workout kinds, asleep stages, sex, day bounds with DST,
+  step rounding, permission types) moved out of `HealthKitSource` into
+  `HealthKitMapping`, unchanged, now tested (96.8%). `HealthKitSource` keeps the device calls.
+- Services coverage: 91.5% with every file, 96.0% leaving out the two device-only files.
+
 ## 2026-12-14 — Every Home widget on the iPhone Home Screen and Lock Screen (hidden)
 
 - **Home Screen** (§25, `showsHomeEditor` = off): every Home widget — 19 — in the iOS
