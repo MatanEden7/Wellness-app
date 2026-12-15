@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 27 | (auto) Both agents paused 2026-12-14 → 2026-12-16 01:00 on the weekly usage limit; resumed on their pending tasks (custom-home: timing-test fix; widgets: ProSubscription coverage) | IN PROGRESS |
 | 26 | (auto) Merged into review: widget snapshot writer 94%, Stores 90.9%, Watch hardening. Fast: 1 failure, the known food-search 60 ms timing test (113 ms at load average 36 from parallel builds). Custom-home is fixing it now | DONE |
 | 25 | (auto) Merged into review: Persistence 99.6%, Stores 91.7% (both above their floors); Services needs your decision. Custom-home now fixing the timing-test flake under coverage | DONE |
 | 24 | (auto) Merged into review: coverage gate fixed (it measured nothing before), Persistence coverage 54→97%, Watch glance + actions (hidden). Agents raising Stores/Services coverage | DONE |
