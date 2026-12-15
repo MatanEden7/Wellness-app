@@ -459,7 +459,7 @@ struct MealQuickLogTests {
         #expect(copy.items[0].kcal == 300)
     }
 
-    @Test("recent foods come from the last 30 days and only known foods")
+    @Test("recent foods come from the last 90 days and only known foods")
     func recentFoodsWindow() async throws {
         let h = try StoreHarness(now: at(2026, 3, 10, 12))
         let store = h.meals
@@ -471,8 +471,10 @@ struct MealQuickLogTests {
         }
         try await store.addMeal(meal("a", 9, ["egg", "gone"]))
         try await store.addMeal(meal("b", 10, ["egg", "rice"]))
-        // 1 February: outside the window.
-        try await store.addMeal(meal("c", 1, ["rice"]))
+        // 1 December: outside the 90-day window.
+        try await store.addMeal(Fixture.meal(id: "c", date: dateInt(2025, 12, 1), loggedAt: nil,
+                                             items: [Fixture.mealItem(id: "c-0", mealId: "c", foodId: "rice"),
+                                                     Fixture.mealItem(id: "c-1", mealId: "c", foodId: "rice")]))
         let recent = await store.recentFoods()
         #expect(recent.map(\.foodId) == ["egg", "rice"])
     }
@@ -757,5 +759,33 @@ struct RecipeStoreTests {
         #expect(store.food(byId: "recipe-s") == nil)
         await store.loadTemplates()
         #expect(store.recipes.map(\.id) == [copy.id])
+    }
+}
+
+@Suite("Meals — personal food ranking")
+@MainActor
+struct MealPersonalRankingTests {
+    @Test("opening the picker loads the user's habits: recent list by decayed use, search boosted among equals")
+    func personalSearch() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 12))
+        let store = h.meals
+        for (id, name) in [("plain", "Yogurt"), ("greek", "Yogurt greek"), ("bio", "Yogurt bio"), ("hum", "חומוס")] {
+            try await store.insertFood(Fixture.food(id: id, name: name))
+        }
+        func log(_ id: String, _ day: Int, _ food: String) async throws {
+            try await store.addMeal(Fixture.meal(id: id, date: dateInt(2026, 3, day), loggedAt: at(2026, 3, day, 12),
+                                                 items: [Fixture.mealItem(id: "\(id)-0", mealId: id, foodId: food)]))
+        }
+        try await log("a", 10, "bio")
+        try await log("b", 9, "hum")
+        try await log("c", 8, "hum")
+        #expect(store.searchFoods("yogurt").map(\.id) == ["plain", "bio", "greek"])   // before loading habits
+        let recent = await store.recentFoods()
+        #expect(recent.map(\.foodId) == ["hum", "bio"])
+        #expect(recent.first?.count == 2)
+        #expect(store.searchFoods("yogurt").map(\.id) == ["plain", "bio", "greek"])   // exact still first
+        #expect(store.searchFoods("yogurt ").map(\.id) == ["plain", "bio", "greek"])
+        #expect(store.searchFoods("yog").map(\.id) == ["bio", "plain", "greek"])      // all prefixes: logged first
+        #expect(store.searchFoods("").map(\.id).prefix(2) == ["hum", "bio"])
     }
 }
