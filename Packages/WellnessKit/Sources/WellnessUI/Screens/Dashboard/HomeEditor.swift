@@ -346,8 +346,11 @@ struct HomeGallerySheet<Preview: View>: View {
 
     @State private var query = ""
 
-    /// The kinds matching the search (title, in the app's language), addable first.
-    private var shown: [HomeCardKind] {
+    private var shown: [HomeCardKind] { Self.shown(kinds, placed: placed, query: query) }
+
+    /// The kinds matching `query` (their title, in the app's language; blank matches
+    /// all), addable ones first, each group in `kinds` order.
+    nonisolated static func shown(_ kinds: [HomeCardKind], placed: Set<HomeCardKind>, query: String) -> [HomeCardKind] {
         let q = query.trimmingCharacters(in: .whitespaces)
         let matching = q.isEmpty ? kinds : kinds.filter { HomeCardCopy.title($0).localizedCaseInsensitiveContains(q) }
         return matching.filter { !placed.contains($0) } + matching.filter { placed.contains($0) }

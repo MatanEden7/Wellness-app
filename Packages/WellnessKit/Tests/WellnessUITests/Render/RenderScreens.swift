@@ -57,6 +57,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // empty and Pro-locked Home, and every widget in each of its four layouts
     case homeEditorAllCards, homeEditing, homeEditingSecondPage, homeEmpty, homeEditingProLocked
     case homeFewAreas, homeGallery, homeWidgetLayouts, homeWidgetSettings
+    // The gallery's other states (full-width cards and "On Home" badges in view; a search
+    // with no match) and the "Removed · Undo" toast.
+    case homeGalleryPlaced, homeGalleryEmpty, homeUndoToast
 
     var testDescription: String { rawValue }
 
@@ -297,6 +300,16 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
                     now: Date(timeIntervalSince1970: 1_781_870_400), hasProfile: true, kcal: 1200, kcalGoal: 2000,
                     dailyKcal: [1800, 2100, 1900]), options: o), width: .full)
             })
+        case .homeGalleryPlaced:
+            return AnyView(HomeGallerySheet(
+                kinds: [.nutrition, .calories, .water, .protein], placed: [.nutrition, .calories, .water, .protein],
+                locked: { _ in nil }, onAdd: { _ in }) { kind in
+                    HomeWidgetView(kind: kind, reading: HomeWidgetReading.make(kind, Self.widgetInputs), width: .half)
+                })
+        case .homeGalleryEmpty:
+            return AnyView(HomeGallerySheet(kinds: [], locked: { _ in nil }, onAdd: { _ in }) { _ in EmptyView() })
+        case .homeUndoToast:
+            return AnyView(HomeUndoToast(title: HomeCardCopy.title(.water), onUndo: {}).padding())
         case .homeGallery:
             return AnyView(HomeGallerySheet(
                 kinds: HomeCardKind.allCases.filter { !$0.isCombined }, placed: [.calories, .water],
