@@ -12,10 +12,12 @@ struct TodayProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
-        // One entry now and one at midnight, so "today" rolls to zero on time.
-        let entries = WidgetSnapshotStore.timelineDates().map(TodayEntry.at)
-        let nextUpdate = Date.now.addingTimeInterval(15 * 60)
-        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+        // Now, midnight (so "today" rolls to zero on time) and each event start (its
+        // "Mark done" button moves on); asks again after the last (`WidgetTimelinePolicy`).
+        let now = Date.now
+        let dates = WidgetTimelinePolicy.entryDates(snapshot: WidgetSnapshotStore.load(), from: now, events: true)
+        completion(Timeline(entries: dates.map(TodayEntry.at),
+                            policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now))))
     }
 }
 

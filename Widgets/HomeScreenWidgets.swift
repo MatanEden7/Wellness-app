@@ -124,8 +124,10 @@ struct HomeKindEntry: TimelineEntry {
             // The moment the numbers turn stale gets its own entry.
             if kind.showsStaleness, snapshot.staleAt > now { dates.append(snapshot.staleAt) }
         }
-        let entries = timeline(at: Set(dates).sorted(), kind: kind, family: family, options: options)
-        return Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60)))
+        let sorted = Set(dates).sorted()
+        let entries = timeline(at: sorted, kind: kind, family: family, options: options)
+        // The app reloads on change; the timeline only asks again after its last moment.
+        return Timeline(entries: entries, policy: .after(WidgetTimelinePolicy.refreshDate(entries: sorted, now: now)))
     }
 
     static func placeholder(_ kind: HomeScreenWidgetKind) -> HomeKindEntry {
@@ -546,9 +548,7 @@ struct ToggleFastIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        if WidgetIntentHandler.toggleFast(at: .now) {
-            WidgetCenter.shared.reloadAllTimelines()
-        }
+        if WidgetIntentHandler.toggleFast(at: .now) { WidgetReloader.reload(after: .stopFast) }
         return .result()
     }
 }

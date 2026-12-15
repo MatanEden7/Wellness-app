@@ -61,8 +61,7 @@ struct LogFavoriteMealIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         if WidgetIntentHandler.logFavoriteMeal(id: meal.id, at: .now) {
-            WidgetCenter.shared.reloadAllTimelines()
-            ControlCenter.shared.reloadAllControls()
+            WidgetReloader.reload(after: .logMeal(templateId: meal.id, kcal: 0, protein: 0, carbs: 0, fat: 0))
         }
         return .result()
     }
@@ -84,9 +83,12 @@ struct FavoriteMealsProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FavoriteMealsEntry>) -> Void) {
-        let dates = WidgetSnapshotStore.timelineDates(from: .now)
+        // Shared with StandBy "Today": its fast goal, next workout and stale moment too.
+        let now = Date.now
+        let dates = WidgetTimelinePolicy.entryDates(snapshot: WidgetSnapshotStore.load(), from: now,
+                                                    fastGoal: true, events: true, staleness: true)
         let entries = zip(dates, WidgetSnapshotStore.loadResolved(at: dates)).map(FavoriteMealsEntry.init)
-        completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(15 * 60))))
+        completion(Timeline(entries: entries, policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now))))
     }
 }
 

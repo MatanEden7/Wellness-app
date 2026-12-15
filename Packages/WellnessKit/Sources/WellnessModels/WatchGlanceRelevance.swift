@@ -48,3 +48,40 @@ extension WatchGlance {
         return Array(Set(dates.filter { $0 > now })).sorted()
     }
 }
+
+// MARK: - Which complications to reload
+
+extension WatchGlanceTopic {
+    /// The complication kind in the Watch widget extension ("Watch.calories" …).
+    public var widgetKind: String { "Watch.\(rawValue)" }
+
+    /// The complication a Watch tap changes on screen (`WatchGlance.applying`).
+    public init(after kind: WatchAction.Kind) {
+        switch kind {
+        case .addWater: self = .water
+        case .startFast, .stopFast: self = .fast
+        case .logMeal: self = .calories
+        }
+    }
+}
+
+extension WatchGlance {
+    /// The complications whose face changes when `new` replaces `old` (both as shown, taps
+    /// laid on): their own values, a new language, or the day totals' stale moment moving
+    /// by an hour or more. Nothing changed: nothing to reload.
+    public static func changedTopics(old: WatchGlance?, new: WatchGlance?) -> Set<WatchGlanceTopic> {
+        guard let old, let new else { return old == nil && new == nil ? [] : Set(WatchGlanceTopic.allCases) }
+        if old.language != new.language { return Set(WatchGlanceTopic.allCases) }
+        var out = Set<WatchGlanceTopic>()
+        if old.kcal != new.kcal || old.kcalGoal != new.kcalGoal { out.insert(.calories) }
+        if old.water != new.water || old.waterGoal != new.waterGoal { out.insert(.water) }
+        if old.fastStartedAt != new.fastStartedAt || old.fastTargetMinutes != new.fastTargetMinutes {
+            out.insert(.fast)
+        }
+        if old.nextWorkoutTitle != new.nextWorkoutTitle || old.nextWorkoutAt != new.nextWorkoutAt {
+            out.insert(.nextWorkout)
+        }
+        if abs(new.updatedAt.timeIntervalSince(old.updatedAt)) >= 3600 { out.formUnion([.calories, .water]) }
+        return out
+    }
+}

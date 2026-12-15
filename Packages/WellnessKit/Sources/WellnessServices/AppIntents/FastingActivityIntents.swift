@@ -14,8 +14,7 @@ import WidgetKit
 enum FastingActivityRefresh {
     static func afterTap() async {
         await LiveActivityController.shared.syncFast(LiveActivityPlanner.fastingSummary(snapshotAt: .now))
-        WidgetCenter.shared.reloadAllTimelines()
-        ControlCenter.shared.reloadAllControls()
+        WidgetReloader.reload(after: .stopFast)   // start or stop: the fasting widgets and control
     }
 }
 

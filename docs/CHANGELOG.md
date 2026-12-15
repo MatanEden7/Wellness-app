@@ -4,6 +4,22 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Widget reload budget: reload only what changed
+
+- The snapshot writer compares each new snapshot with the last one and reloads only the
+  widget kinds that read a changed part (`WidgetReloadPlan`): logging food reloads the
+  calorie widgets, not sleep, weight or water; an unchanged write reloads nothing; a
+  burst of foods is one reload (debounce); a write that only moves the clock reloads the
+  "stale" widgets at most once an hour. First write and a change of shown areas reload all.
+- Widget, control and Live Activity taps reload only the kinds and controls they change
+  (`WidgetReloader`); the Watch app reloads only the complications whose value changed.
+- Timelines: no more 15-minute polling (~96 wake-ups a day per widget). Each timeline has
+  entries at the moments the clock changes it (midnight, a fast's goal, each event start,
+  the stale moment) and asks again after the last, at most every 6 hours
+  (`WidgetTimelinePolicy`). Watch complications ask again after midnight instead of never.
+- Tests count reloads per action (writer, taps, Watch) and a source scan keeps
+  reload-all and fixed polling out of the widgets, Watch and intents.
+
 ## 2026-12-16 — Widgets never clip at large text (Hebrew, every size)
 
 - Overflow audit (`HomeWidgetOverflowTests`): every Home widget's Home Screen form (small,

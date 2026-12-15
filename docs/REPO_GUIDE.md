@@ -310,6 +310,12 @@ original card list, pixel for pixel (`HomeOriginalMatchTests`).
   a `WidgetSnapshot` that the app writes to the App Group (`WidgetSnapshotWriter`) on
   launch, on foreground and after data changes, then reloads the timelines. Each widget
   checks the snapshot is from today and deep-links through the app's URL scheme.
+- **Reload budget** (`WellnessServices/WidgetReloadPlan.swift`): the writer reloads only the
+  kinds whose snapshot part changed (`WidgetReloadPlan.kinds(old:new:)`), taps go through
+  `WidgetReloader.reload(after:)`, and every timeline asks again via
+  `WidgetTimelinePolicy.refreshDate` (after its last clock moment, ≤ 6 h). A new snapshot
+  field must be added to `WidgetReloadPlan.fields`, a new widget kind to `.parts` (tests fail
+  otherwise).
 - **Custom Home on the widgets** (§25, both flags `false`): pure logic in
   `WellnessServices/WidgetCustomHome.swift`, WidgetKit glue in `Widgets/WidgetButtons.swift`
   and `Widgets/CustomHomeWidgets.swift`.
