@@ -142,7 +142,8 @@ reverted it traps.
 `tools/coverage/export.py` merges the raw profiles of every test bundle into one report,
 and `tools/coverage/check.py` compares per-module line coverage against
 `tools/coverage/floors.json`. It fails when a module drops below its floor, when a module
-has no floor, or when the report holds no `Sources/` files. Floors only move up: raise one
+has no floor, or when the report holds no `Sources/` files. A failing test doesn't stop
+the gate: the run reports the failure and the numbers, then exits non-zero. Floors only move up: raise one
 in the same change that raises the coverage. CI runs the same command.
 
 Each test target is its own `.xctest` bundle, and the file `swift test
@@ -186,6 +187,29 @@ gate red.
 
 Coverage is a floor, not a goal. It answers "did someone delete the tests for this
 module", nothing more.
+
+## Timing tests
+
+A test that asserts "fast enough" uses `TimingBudget` (WellnessTestSupport), never a
+single `ContinuousClock` reading against a fixed number:
+
+- **Median of several runs** (`TimingBudget.median(runs:)`), so one slow sample on a
+  busy machine doesn't fail the run.
+- **The regression signal is relative where it can be.** `TimingBudget.versus` times
+  the work and a baseline operation back to back in each round and keeps the median
+  ratio, which load affects equally. Food search bounds its keystrokes against a plain
+  scan of the same catalog.
+- **Absolute bounds only catch pathologies** and go through `TimingBudget.budget(_:)`.
+  That is ×1 in fast, ×5 under coverage (`tools/test.sh coverage` sets
+  `WELLNESS_COVERAGE=1`; `LLVM_PROFILE_FILE` counts too), and `WELLNESS_TIMING_SCALE=<n>`
+  overrides it for a slow machine.
+
+`eventually(timeout:)` is not a timing test: it waits for a condition, and its default
+timeout is generous on purpose.
+
+Measured on 2026-12-14, 10 runs of the food-search test, coverage build, 20 busy loops on
+10 cores: the old single-reading 60 ms bound failed 10 of 10; the new test failed 0 of 10. Without
+load, three fast runs measured search at 4.1–4.3× the plain scan (limit 8).
 
 ## Golden corpus
 

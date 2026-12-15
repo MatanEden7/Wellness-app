@@ -36,11 +36,20 @@ case "${1:-fast}" in
     # Every test target is its own bundle: merge all of them (export.py), never the
     # single-bundle file `swift test --show-codecov-path` names.
     cd "$package"
+    # A failing test still leaves its profiles: the gate runs anyway, so a red run
+    # reports both the failure and the numbers, then exits non-zero.
+    # WELLNESS_COVERAGE=1 lets timing tests scale their budgets (TimingBudget).
     "$root/tools/coverage/export.py" clean "$package"
-    swift test --enable-code-coverage
+    tests=0
+    WELLNESS_COVERAGE=1 swift test --enable-code-coverage || tests=$?
     report="$package/.build/coverage-merged.json"
-    "$root/tools/coverage/export.py" export "$package" "$report"
-    "$root/tools/coverage/check.py" "$report" "${@:2}"
+    gate=0
+    { "$root/tools/coverage/export.py" export "$package" "$report" &&
+      "$root/tools/coverage/check.py" "$report" "${@:2}"; } || gate=$?
+    if [ "$tests" -ne 0 ]; then
+      echo "coverage: tests FAILED (exit $tests); any numbers above come from that run"
+    fi
+    if [ "$tests" -ne 0 ] || [ "$gate" -ne 0 ]; then exit 1; fi
     ;;
   tz)
     cd "$package"
