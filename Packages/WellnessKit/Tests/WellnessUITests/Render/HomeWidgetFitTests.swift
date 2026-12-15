@@ -11,7 +11,9 @@ import WellnessTestSupport
 /// Every Home widget (F6 §25), in every width, filled (the widest numbers), on day one
 /// and empty, in Hebrew right-to-left and English, light and dark: it draws and keeps
 /// exactly its slot's height (each layout falls back to a shorter form instead of
-/// growing or clipping), and at accessibility text sizes it grows rather than cut.
+/// growing or clipping), and at accessibility text sizes it switches to growing (the
+/// height is no longer fixed). macOS doesn't enlarge text with Dynamic Type, so whether
+/// large text is cut off is `HomeWidgetTextSizeTests`' job, not this suite's.
 @Suite("Home widget fit", .serialized)
 @MainActor
 struct HomeWidgetFitTests {
@@ -61,6 +63,7 @@ struct HomeWidgetFitTests {
             #expect(abs(size.height - expected) < 0.5,
                     "\(width) \(big ? "big" : "") is \(size.height)pt tall, not \(expected)pt")
             #expect(colors > 1, "\(width) \(big ? "big" : "") drew nothing")
+            // Only the switch to growing: the Mac draws the same text size here.
             let (grown, _) = Self.host(view.dynamicTypeSize(.accessibility2))
             #expect(grown.height >= expected - 0.5, "\(width) shrank at accessibility sizes")
         }
