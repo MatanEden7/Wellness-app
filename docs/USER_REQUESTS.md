@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 32 | (auto) Merged widgets 225f938 (reload only changed widget kinds, clock-driven refresh) + food-search 3f06260 (personal ranking from logging habits). Fast passed. Installed all-features build on iPhone + simulator. Next: Live Activities RTL polish, online OFF search robustness | DONE |
 | 31 | (auto) Merged custom-home 1b8f0b8 + 2070561 (VoiceOver actions, Reduce Motion everywhere, real large-text probe: no clipping) + food-search 453babf (spacing/hyphen/typo-tolerant search). Fast passed. Installed all-features build on iPhone + simulator. Next: Home cold start + first-day, personal search ranking, widget reload budget | DONE |
 | 30 | (auto) Merged food-search 875bdbb (search 13× faster per keystroke, same results) + widgets a44efc5 (widget text capped at xxxLarge, RTL overflow audit). Fast passed. Installed all-features build on iPhone + simulator. Next: Hebrew-tolerant search, widget reload budget, Home accessibility | DONE |
 | 29 | (auto) Merged custom-home 90f51c4 (timing tests load-proof, coverage gate survives a failing test) + 1c89053 (gallery search tests). Fast passed. Installed all-features build on iPhone + simulator. Food-search agent resumed: index ~4× slower than a plain scan, fixing | DONE |
