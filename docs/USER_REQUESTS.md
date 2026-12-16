@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 48 | Send a one-line update per finished feature/fix to session_01FzzVBURUiv7Wa5VtsVv9jJ ("Wellness app status", Claude Duet): "ID Short name: tests passed/failed/not run, deployed yes/no" | ACTIVE (standing rule) |
 | 47 | "write the status again" — accessibility/legal status rewritten in Hebrew | DONE |
 | 46 | "write in hebrew from now on on this chast" — replies in this chat in Hebrew from now on | DONE |
 | 45 | "please give me the status about the accessaility and laws and all in israel" — status report | DONE |
