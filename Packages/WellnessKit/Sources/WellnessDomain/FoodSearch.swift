@@ -121,11 +121,13 @@ public struct FoodSearchIndex: Sendable {
 
     /// Foods matching `query`, best first: exact name, name starting with the query,
     /// every typed word starting a word of the name (first word first), then a plain
-    /// substring match. Ties: own foods, then starter, then Tzameret; shorter names
-    /// first. An empty query returns `browseOrder`.
-    public func search(_ query: String) -> [FoodItem] {
+    /// substring match. Ties: foods the user logged (higher `usage` first), then own
+    /// foods, then starter, then Tzameret; shorter names first. Usage never lifts a
+    /// food above a better text match. An empty query returns `browseOrder` with the
+    /// logged foods first (by usage).
+    public func search(_ query: String, usage: FoodUsage = .none) -> [FoodItem] {
         let q = FoodSearch.normalize(query)
-        guard !q.isEmpty else { return browseOrder }
+        guard !q.isEmpty else { return browse(usage) }
         let tokens = q.split(separator: " ").map(String.init)
         let tokenBytes = tokens.map(Self.bytes)
 
@@ -146,14 +148,32 @@ public struct FoodSearchIndex: Sendable {
             hits += looseHits(query: q, tokens: tokens, excluding: Set(hits.map(\.index)))
         }
 
-        hits.sort { a, b in
+        // Usage read once per hit, not per comparison.
+        var ranked = hits.map { (tier: $0.tier, index: $0.index,
+                                 personal: usage.isEmpty ? 0 : usage.score(entries[$0.index].food.id)) }
+        ranked.sort { a, b in
             if a.tier != b.tier { return a.tier < b.tier }
+            if a.personal != b.personal { return a.personal > b.personal }
             let x = entries[a.index], y = entries[b.index]
             if x.sourceRank != y.sourceRank { return x.sourceRank < y.sourceRank }
             if x.length != y.length { return x.length < y.length }
             return x.order < y.order
         }
-        return hits.map { entries[$0.index].food }
+        return ranked.map { entries[$0.index].food }
+    }
+
+    /// The empty-query list: logged foods by usage, then everything else in browse order.
+    private func browse(_ usage: FoodUsage) -> [FoodItem] {
+        guard !usage.isEmpty else { return browseOrder }
+        let logged = browseOrder.enumerated()
+            .filter { usage.score($0.element.id) > 0 }
+            .sorted { a, b in
+                let sa = usage.score(a.element.id), sb = usage.score(b.element.id)
+                return sa != sb ? sa > sb : a.offset < b.offset
+            }
+            .map(\.element)
+        let ids = Set(logged.map(\.id))
+        return logged + browseOrder.filter { !ids.contains($0.id) }
     }
 
     private static func tier(_ e: Entry, query: String, tokens: [String]) -> Int? {
