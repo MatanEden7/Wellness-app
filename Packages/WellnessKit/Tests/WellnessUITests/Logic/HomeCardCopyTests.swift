@@ -40,8 +40,9 @@ struct HomeCardCopyTests {
                 .compactMap { $0 }
             + [HomeWidgetCaption.today, .thisWeek, .remainingToday, .remainingThisWeek, .lastNight, .weekAverage,
                .latest, .inARow, .doneToday, .elapsed, .nextUp, .change30Days].map(HomeWidgetCopy.captionKey)
-            + [HomeWidgetEmpty.noProfile, .noData, .connectHealth, .nothingPlanned, .notFasting, .noWeighIns]
-                .map(HomeWidgetCopy.emptyKey)
+            + HomeWidgetEmpty.allCases.flatMap { empty in
+                HomeCardKind.allCases.map { HomeWidgetCopy.emptyKey(empty, kind: $0) }
+            }
             + ["widgetOfGoal %@", "widgetLeft %@", "widgetGoalReached"]
     }
 

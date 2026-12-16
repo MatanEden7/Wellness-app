@@ -106,7 +106,8 @@ struct HomeWidgetFitTests {
     @Test("The calories & macros widget fits regular and big, in the app and in WidgetKit", arguments: State.allCases)
     func nutrition(_ state: State) {
         let reading = HomeNutritionReading.make(Self.inputs(state))
-        #expect((reading.empty != nil) == (state == .empty))
+        // A first day (nothing eaten all week) is a prompt too, not "0 of 2,100".
+        #expect((reading.empty != nil) == (state != .filled))
         for language in RenderLanguage.allCases {
             for big in [false, true] {
                 let slot = HomeNutritionWidgetView(reading: reading, big: big)

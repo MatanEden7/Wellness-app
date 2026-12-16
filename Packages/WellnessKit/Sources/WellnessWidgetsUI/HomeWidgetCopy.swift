@@ -126,11 +126,33 @@ public enum HomeWidgetCopy {
         case .nothingPlanned: "widgetEmptyNothingPlanned"
         case .notFasting: "widgetEmptyNotFasting"
         case .noWeighIns: "widgetEmptyNoWeighIns"
+        case .nothingEaten: "widgetEmptyNothingEaten"
+        case .noWorkouts: "widgetEmptyNoWorkouts"
+        case .noStreak: "widgetEmptyNoStreak"
+        }
+    }
+
+    /// The message for `kind`'s empty state: the one next action where there is one
+    /// ("רשמו את השינה של הלילה"), else why there's nothing to show.
+    public static func emptyKey(_ empty: HomeWidgetEmpty, kind: HomeCardKind) -> String {
+        switch (kind, empty) {
+        case (.nextWorkout, .nothingPlanned): "widgetEmptyPlanWorkout"
+        case (.todaySchedule, .nothingPlanned): "widgetEmptyNothingToday"
+        case (.sleepStat, .noData), (.lastNightSleep, .noData): "widgetEmptySleep"
+        case (.weightStat, .noData): "widgetEmptyWeight"
+        case (.water, .noData): "widgetEmptyWater"
+        case (.insights, .noData): "widgetEmptyInsights"
+        case (.steps, .noData), (.activeEnergy, .noData), (.heartRate, .noData): "widgetEmptyHealthNoData"
+        default: emptyKey(empty)
         }
     }
 
     public static func emptyMessage(_ empty: HomeWidgetEmpty) -> String {
         String(localized: String.LocalizationValue(emptyKey(empty)), bundle: .module)
+    }
+
+    public static func emptyMessage(_ empty: HomeWidgetEmpty, kind: HomeCardKind) -> String {
+        String(localized: String.LocalizationValue(emptyKey(empty, kind: kind)), bundle: .module)
     }
 }
 

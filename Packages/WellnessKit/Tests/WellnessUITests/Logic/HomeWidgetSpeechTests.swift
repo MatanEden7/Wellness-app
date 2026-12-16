@@ -21,7 +21,7 @@ struct HomeWidgetSpeechTests {
                 let summary = speech.summary(kind, reading)
                 #expect(summary.hasPrefix(HomeWidgetCopy.title(kind)), "\(kind) \(state)")
                 if reading.empty != nil {
-                    #expect(summary == HomeWidgetCopy.title(kind) + ", " + HomeWidgetCopy.emptyMessage(reading.empty!))
+                    #expect(summary == HomeWidgetCopy.title(kind) + ", " + HomeWidgetCopy.emptyMessage(reading.empty!, kind: kind))
                 } else if let phrase = kind.spokenValue(reading, locale: speech.locale, timeZone: speech.timeZone) {
                     #expect(summary.hasPrefix(HomeWidgetCopy.title(kind) + ", " + phrase), "\(kind) \(state)")
                     // The goal is part of the phrase, never a separate "of 2,000" (a fast's

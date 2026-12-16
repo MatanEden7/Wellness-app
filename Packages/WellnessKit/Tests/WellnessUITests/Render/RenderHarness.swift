@@ -35,6 +35,10 @@ struct RenderOutcome {
     }
     /// Something was drawn: more than one colour in the bitmap.
     var isDrawn: Bool { distinctColors > 1 }
+    /// From hosting to the first layout (the first frame), and to a settled layout (its
+    /// `.task` loads included).
+    var firstLayout: Duration = .zero
+    var settled: Duration = .zero
 }
 
 /// Every environment value the screens read, in one place. A screen whose
@@ -85,6 +89,8 @@ enum RenderHarness {
         router: AppRouter = AppRouter(), capturesPixels: Bool = false, size: CGSize = size,
         whileShown: (@MainActor (NSView) async -> Void)? = nil
     ) async -> RenderOutcome {
+        let clock = ContinuousClock()
+        let start = clock.now
         let root = RenderRoot(
             content: content, harness: harness, router: router, language: language,
             container: harness.data.modelContainer)
@@ -94,6 +100,7 @@ enum RenderHarness {
         window.isReleasedWhenClosed = false
         window.contentView = host
         host.layoutSubtreeIfNeeded()
+        let firstLayout = clock.now - start
 
         // Settled = two consecutive polls with the same fitting size. `eventually` yields
         // to the main actor between polls, which is what lets `.task` bodies run.
@@ -108,9 +115,12 @@ enum RenderHarness {
             return stable >= 1
         }
         host.layoutSubtreeIfNeeded()
+        let settled = clock.now - start
         if let whileShown { await whileShown(host) }
 
         var outcome = RenderOutcome(fittingSize: host.fittingSize, distinctColors: distinctColors(in: host))
+        outcome.firstLayout = firstLayout
+        outcome.settled = settled
         if capturesPixels { outcome.pixelRows = pixelRows(of: host) }
         window.contentView = nil
         window.close()

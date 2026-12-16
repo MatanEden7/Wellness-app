@@ -4,6 +4,24 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Home: cold start measured, first day says what to do next
+
+- Cold start with the demo user's history (`HomeColdStartTests`): launch loads + Home's
+  first frame take ~60 ms at 90 days on an M-series Mac (~1.5× an empty store); Home's
+  own first frame is ~40 ms with no history, 90 days or a year. Nothing over budget, so
+  nothing cut. Tests: 90 days within 3× an empty store (a ratio: load-immune), a year draws
+  the first frame as fast as nothing. Home now has a clock (`homeNow`) so tests show the
+  dataset's day. The one cost that grows is the calendar's load (ISSUES BR-4).
+- First day: no more "0 of 2,100", "0 workouts" or "0 days in a row". Calories, macros,
+  workouts and streak show a prompt instead ("רשמו ארוחה", "התחילו אימון", "התאמנו היום
+  כדי להתחיל רצף"); every empty widget names one action (sleep, weight, schedule, water,
+  Health, insights) and tapping it opens that action (`HomeWidgetReading.emptyLink`). A
+  day not started yet in a week with meals still shows its true zero.
+- Classic Home (what ships): the nutrition card gets a "רשמו ארוחה" button when nothing
+  is eaten, an empty schedule says "אין משהו להיום. הוסיפו ללוח" and opens the
+  calendar, and the workouts and sleep figures show a dash and their prompt and open
+  their tab.
+
 ## 2026-12-16 — Widgets never clip at large text (Hebrew, every size)
 
 - Overflow audit (`HomeWidgetOverflowTests`): every Home widget's Home Screen form (small,
