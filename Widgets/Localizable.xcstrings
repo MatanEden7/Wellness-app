@@ -2086,6 +2086,22 @@
         }
       }
     },
+    "Not up to date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not up to date"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא מעודכן"
+          }
+        }
+      }
+    },
     "Open the app to update": {
       "localizations": {
         "en": {

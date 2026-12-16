@@ -4,6 +4,7 @@ import SwiftUI
 import WidgetKit
 import WellnessModels
 import WellnessServices
+import WellnessExtensionUI
 import WellnessWidgetsUI
 
 // Every in-app Home widget as an iOS Home Screen widget (§25), and the key metrics on
@@ -341,24 +342,7 @@ extension HomeScreenWidgetKind {
 
 // MARK: - Numbers
 
-extension HomeWidgetReading {
-    /// The value as the widgets write it: h:mm for a fast, one decimal for hours and kg.
-    var valueText: String {
-        let v = value ?? 0
-        if unit == .duration {
-            let minutes = Int(v)
-            return "\(minutes / 60):" + String(format: "%02d", minutes % 60)
-        }
-        return v.formatted(.number.precision(.fractionLength(unit.decimals)))
-    }
-
-    /// The value with its localized unit ("1,240 kcal").
-    var valueWithUnit: String {
-        [valueText, HomeWidgetCopy.unit(unit, value: value)].compactMap { $0 }.joined(separator: " ")
-    }
-
-    var isRunningFast: Bool { unit == .duration && empty == nil && date != nil }
-}
+// `valueText`, `valueWithUnit`, `isRunningFast`: WellnessExtensionUI.
 
 // MARK: - The view
 
@@ -673,17 +657,6 @@ private func fastRange(_ reading: HomeWidgetReading) -> ClosedRange<Date>? {
 /// reading, with the WidgetKit-only touches: accent in tinted mode, hidden values on a
 /// locked phone when the user asks iOS to. A running fast stays live (`.timer`), and a
 /// placed widget's own states (off, Pro, no data yet) are drawn here.
-/// The subtle line under numbers the app hasn't refreshed for 6 hours.
-struct StaleHint: View {
-    var body: some View {
-        Label("Open the app to update", systemImage: "arrow.clockwise")
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-    }
-}
-
 /// VoiceOver on the Lock Screen reads one phrase — "1,200 מתוך 2,670 קלוריות", the next
 /// workout and its time, a fast's start and goal (`HomeScreenWidgetKind.spokenLabel`).
 /// Readings with nothing to phrase keep the shared view's own label.

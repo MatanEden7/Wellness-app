@@ -25,6 +25,7 @@ point downward only:
 | Sync | `WellnessSync` | Sync envelope, merge resolver, dependency order, outbox, cursor, server-stamped clock (transport not built yet) |
 | UI | `WellnessUI` | SwiftUI screens, app shell and router, String Catalog (en + he) |
 | Home widgets | `WellnessWidgetsUI` | SwiftUI views of the Custom Home widgets from plain readings, own String Catalog; shared by Home and the WidgetKit extension |
+| Extension views | `WellnessExtensionUI` | The WidgetKit extension's own layouts (favourite meals, StandBy "Today" and readings, fasting and workout Live Activities, `StaleHint`) from plain values, so the package tests can draw them; strings stay in `Widgets/Localizable.xcstrings` (`\.extensionStrings`); linked only by the extension |
 
 ### Targets
 
@@ -299,6 +300,13 @@ original card list, pixel for pixel (`HomeOriginalMatchTests`).
   the in-app widget (`\.homeWidgetIsWidgetKitHost` = live timer, accentable parts, no
   slot height). `HomeScreenWidgetKind` (`HomeScreenWidgets.swift`) maps kinds to
   WidgetKit kinds and families.
+- **Extension-owned layouts** — `WellnessExtensionUI` holds the extension's own views as
+  plain-value layouts; `Widgets/*.swift` keep the WidgetKit side (configurations,
+  timelines, App Intent buttons passed in, `ActivityViewContext` mapped to
+  `WorkoutActivityValues`). `ExtensionViewAuditTests` draws them in Hebrew at default and
+  xxxLarge on SE and 16 with the extension's real Hebrew strings: no overflow, no "…" on
+  fixed text, long names cut only after shrinking. Controls and the Dynamic Island's
+  compact / minimal regions stay in `Widgets/` (system-drawn, not audited).
 - **Tests** — `HomeLayoutTests` (model, packer, migration, backup),
   `HomeWidgetFitTests` (every kind × state × width), `HomeOriginalMatchTests`,
   `HomePerformanceTests` (no redraw on scroll), `HomeWidgetSpeechTests`,

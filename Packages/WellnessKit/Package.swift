@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "WellnessStores", targets: ["WellnessStores"]),
         .library(name: "WellnessUI", targets: ["WellnessUI"]),
         .library(name: "WellnessWidgetsUI", targets: ["WellnessWidgetsUI"]),
+        .library(name: "WellnessExtensionUI", targets: ["WellnessExtensionUI"]),
         .library(name: "WellnessSync", targets: ["WellnessSync"]),
     ],
     targets: [
@@ -76,6 +77,14 @@ let package = Package(
             resources: [.process("Resources")]
         ),
 
+        // The widget extension's own layouts (favourite meals, StandBy, Live Activities),
+        // from plain values, so the tests can draw them. Strings stay in the extension's
+        // catalog (`extensionStrings`). Only the extension links it.
+        .target(
+            name: "WellnessExtensionUI",
+            dependencies: ["WellnessModels", "WellnessServices", "WellnessWidgetsUI"]
+        ),
+
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
         .target(
             name: "WellnessUI",
@@ -121,7 +130,7 @@ let package = Package(
         .testTarget(
             name: "WellnessUITests",
             dependencies: [
-                "WellnessUI", "WellnessWidgetsUI", "WellnessModels", "WellnessStores", "WellnessServices",
+                "WellnessUI", "WellnessWidgetsUI", "WellnessExtensionUI", "WellnessModels", "WellnessStores", "WellnessServices",
                 "WellnessPersistence", "WellnessTestSupport",
             ]
         ),

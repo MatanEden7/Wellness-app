@@ -43,6 +43,7 @@
 		W10000000000000000000009 /* WellnessModels in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000001 /* WellnessModels */; };
 		W1000000000000000000000A /* WellnessServices in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000002 /* WellnessServices */; };
 		W10000000000000000000023 /* WellnessWidgetsUI in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000003 /* WellnessWidgetsUI */; };
+		W10000000000000000000028 /* WellnessExtensionUI in Frameworks */ = {isa = PBXBuildFile; productRef = W50000000000000000000004 /* WellnessExtensionUI */; };
 		W1000000000000000000000B /* WellnessWidgetsExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = W30000000000000000000001 /* WellnessWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F5E07F1DA5EA476ABCE839CE /* BackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65377ECA0EA54734B1CF539E /* BackgroundRefresh.swift */; };
 		9FBF6CB107E8A538F18C448E /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF949B90F5416A31CB355557 /* AppShortcuts.swift */; };
@@ -193,6 +194,7 @@
 				W10000000000000000000009 /* WellnessModels in Frameworks */,
 				W1000000000000000000000A /* WellnessServices in Frameworks */,
 				W10000000000000000000023 /* WellnessWidgetsUI in Frameworks */,
+				W10000000000000000000028 /* WellnessExtensionUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -419,6 +421,7 @@
 				W50000000000000000000001 /* WellnessModels */,
 				W50000000000000000000002 /* WellnessServices */,
 				W50000000000000000000003 /* WellnessWidgetsUI */,
+				W50000000000000000000004 /* WellnessExtensionUI */,
 			);
 			productName = WellnessWidgetsExtension;
 			productReference = W30000000000000000000001 /* WellnessWidgetsExtension.appex */;
@@ -1190,6 +1193,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
 			productName = WellnessWidgetsUI;
+		};
+		W50000000000000000000004 /* WellnessExtensionUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16672AA9E19526C5D267BE94 /* XCLocalSwiftPackageReference "WellnessKit" */;
+			productName = WellnessExtensionUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
