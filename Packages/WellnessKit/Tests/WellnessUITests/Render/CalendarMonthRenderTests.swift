@@ -56,7 +56,7 @@ struct CalendarMonthRenderTests {
         #expect(said.count == 31)
         #expect(said[6].hasSuffix("אימון אחד, אחד הושלם"), "\(said[6])")
         #expect(said[7].hasSuffix("אחד דולג"), "\(said[7])")
-        #expect(said[8].hasSuffix("אימון אחד, אחד הוחמץ"), "\(said[8])")
+        #expect(said[8].hasSuffix("אימון אחד, אחד פוספס"), "\(said[8])")
         #expect(said[9].contains("היום") && said[9].hasSuffix("אימון אחד"), "\(said[9])")
         #expect(!said[3].contains("אימון"), "\(said[3])")   // the 4th: before the series
         #expect(said.allSatisfy { $0.contains("במרץ") })

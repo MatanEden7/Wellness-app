@@ -31532,19 +31532,19 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "אחד הוחמץ"
+                  "value": "אחד פוספס"
                 }
               },
               "two": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "2 הוחמצו"
+                  "value": "2 פוספסו"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld הוחמצו"
+                  "value": "%lld פוספסו"
                 }
               }
             }
@@ -31628,7 +31628,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוחמץ"
+            "value": "פוספס"
           }
         }
       }
@@ -31925,6 +31925,210 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "calendarMarkDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סמנו כבוצע"
+          }
+        }
+      }
+    },
+    "calendarMarkNotDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark not done"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סמנו כלא בוצע"
+          }
+        }
+      }
+    },
+    "calendarSkipDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip this day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דלגו על היום הזה"
+          }
+        }
+      }
+    },
+    "calendarRestoreDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo skip"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בטלו את הדילוג"
+          }
+        }
+      }
+    },
+    "calendarMoveDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to another day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העבירו ליום אחר"
+          }
+        }
+      }
+    },
+    "calendarMoveConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "העבירו"
+          }
+        }
+      }
+    },
+    "calendarEdit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכו"
+          }
+        }
+      }
+    },
+    "calendarDelete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחקו"
+          }
+        }
+      }
+    },
+    "calendarSkippedHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דולגו"
+          }
+        }
+      }
+    },
+    "calendarEmptyDay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing planned for this day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין משהו מתוכנן ליום הזה"
+          }
+        }
+      }
+    },
+    "calendarEmptyAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to this day"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסיפו ליום הזה"
+          }
+        }
+      }
+    },
+    "calendarMovedTo %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved to %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הועבר ל%@"
           }
         }
       }

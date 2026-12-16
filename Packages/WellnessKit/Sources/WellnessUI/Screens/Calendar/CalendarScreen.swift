@@ -46,72 +46,9 @@ public struct CalendarScreen: View {
 
             Divider()
 
-            let dayEvents = calendarStore.eventsForDate(selectedDate)
-            let dayLogs = calendarStore.unplannedLogs(on: selectedDate)
-
-            List {
-                if dayEvents.isEmpty && dayLogs.isEmpty {
-                    ContentUnavailableView(
-                        String(localized: "noEvents", bundle: .module),
-                        systemImage: "calendar",
-                        description: Text("noEventsForDay", bundle: .module)
-                    )
-                } else {
-                    ForEach(dayEvents) { event in
-                        Button {
-                            editingEvent = event
-                        } label: {
-                            EventRow(event: event) {
-                                Task {
-                                    if event.status == .completed {
-                                        try? await calendarStore.reopenEvent(event.id, on: selectedDate)
-                                    } else {
-                                        try? await calendarStore.completeEvent(event.id, on: selectedDate)
-                                    }
-                                }
-                            }
-                        }
-                        .tint(.primary)
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                requestDelete(event)
-                            } label: {
-                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
-                            }
-                        }
-                        .contextMenu {
-                            Button { editingEvent = event } label: {
-                                Label(String(localized: "edit", bundle: .module), systemImage: "pencil")
-                            }
-                            Button {
-                                Task {
-                                    if event.status == .completed {
-                                        try? await calendarStore.reopenEvent(event.id, on: selectedDate)
-                                    } else {
-                                        try? await calendarStore.completeEvent(event.id, on: selectedDate)
-                                    }
-                                }
-                            } label: {
-                                Label(String(localized: event.status == .completed ? "markNotDone" : "markDone", bundle: .module),
-                                      systemImage: event.status == .completed ? "circle" : "checkmark.circle")
-                            }
-                            Divider()
-                            Button(role: .destructive) { requestDelete(event) } label: {
-                                Label(String(localized: "delete", bundle: .module), systemImage: "trash")
-                            }
-                        }
-                    }
-                }
-                // What was logged that day without a plan behind it (CAL-20).
-                if !dayLogs.isEmpty {
-                    Section {
-                        ForEach(dayLogs) { LoggedRow(log: $0) }
-                    } header: {
-                        Text("calendarLoggedHeader", bundle: .module)
-                    }
-                }
-            }
-            .listStyle(.plain)
+            CalendarDayList(store: calendarStore, date: selectedDate,
+                            onEdit: { editingEvent = $0 }, onAdd: { showNewEvent = true },
+                            onDelete: { requestDelete($0) })
         }
         .navigationTitle(Text("calendar", bundle: .module))
         // The logged history of the month on screen (or the selected day's month).

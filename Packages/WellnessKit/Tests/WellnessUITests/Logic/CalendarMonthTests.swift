@@ -67,7 +67,7 @@ struct CalendarMonthTests {
         let busy = speech.text(tuesday, isToday: true,
                                summary: CalendarDaySummary(counts: [.workout: 1, .meal: 3, .sleep: 1],
                                                            done: 2, missed: 1, skipped: 2))
-        #expect(busy.hasSuffix("היום, אימון אחד, 3 ארוחות, לילה אחד, 2 הושלמו, אחד הוחמץ, 2 דולגו"), "\(busy)")
+        #expect(busy.hasSuffix("היום, אימון אחד, 3 ארוחות, לילה אחד, 2 הושלמו, אחד פוספס, 2 דולגו"), "\(busy)")
         // An empty day is just its date.
         #expect(!speech.text(tuesday, isToday: false, summary: CalendarDaySummary()).contains(", 0"))
     }

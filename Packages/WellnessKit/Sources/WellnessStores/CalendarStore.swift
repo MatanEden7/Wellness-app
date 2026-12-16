@@ -345,6 +345,93 @@ public final class CalendarFeatureStore {
         }
     }
 
+    /// The day's occurrences that were skipped (CAL-3), which `eventsForDate` leaves
+    /// out: the day view lists them so a skip can be undone.
+    public func skippedEvents(on date: Date) -> [ScheduledEvent] {
+        let cal = Calendar.wellnessGregorian
+        let day = LocalDate(date, calendar: cal)
+        pageIfNeeded(from: day)
+        return events.filter {
+            RecurrenceMatcher.occurs($0, on: day, calendar: cal)
+                && recordsByKey[EventOccurrence.key(eventId: $0.id, date: day)]?.status == .skipped
+        }
+        .sorted { ($0.scheduledAt, $0.id) < ($1.scheduledAt, $1.id) }
+    }
+
+    /// Skips one day of an event (recurring or not): the series and every other day
+    /// stay. Undone by `restoreOccurrence`. A day's completion gives way to the skip.
+    public func skipOccurrence(_ id: String, on date: Date) async throws {
+        let day = LocalDate(date, calendar: .wellnessGregorian)
+        await loadRecords(from: day)
+        try await perform("skip") {
+            try await occurrenceStore.upsertEventOccurrence(EventOccurrence(eventId: id, date: day, status: .skipped))
+        }
+    }
+
+    /// Undoes a skip: the day shows the event again, planned (or missed, if past).
+    public func restoreOccurrence(_ id: String, on date: Date) async throws {
+        let day = LocalDate(date, calendar: .wellnessGregorian)
+        await loadRecords(from: day)
+        guard recordsByKey[EventOccurrence.key(eventId: id, date: day)]?.status == .skipped else { return }
+        try await perform("restore") {
+            try await occurrenceStore.deleteEventOccurrence(eventId: id, date: day)
+        }
+    }
+
+    /// Moves one day's occurrence to another day, at the same time of day. A one-off
+    /// event changes its date; a recurring one skips `from` and gets a one-off copy on
+    /// `to`, so the series keeps its rule. Returns what `undoMove` needs.
+    @discardableResult
+    public func moveOccurrence(_ id: String, from: Date, to: Date) async throws -> CalendarMove? {
+        let cal = Calendar.wellnessGregorian
+        let fromDay = LocalDate(from, calendar: cal), toDay = LocalDate(to, calendar: cal)
+        guard fromDay != toDay, let event = try await findEvent(id) else { return nil }
+        await loadRecords(from: min(fromDay, toDay))
+        let time = cal.dateComponents([.hour, .minute], from: event.scheduledAt)
+        let start = toDay.startOfDay(calendar: cal)
+        let at = cal.date(bySettingHour: time.hour ?? 0, minute: time.minute ?? 0, second: 0, of: start) ?? start
+        if event.recurrenceType == .none {
+            var moved = event
+            moved.scheduledAt = at
+            moved.status = .planned
+            moved.completedAt = nil
+            try await perform("move") { try await store.updateScheduledEvent(moved) }
+            await coordinator?.cancel(forEvent: id)
+            await rescheduleNotifications()
+            return CalendarMove(eventId: id, from: fromDay, to: toDay, copyId: nil, originalAt: event.scheduledAt)
+        }
+        var copy = event
+        copy.id = UUID().uuidString
+        copy.scheduledAt = at
+        copy.recurrenceType = .none
+        copy.recurrenceDays = []
+        copy.customInterval = nil
+        copy.recurrenceEndDate = nil
+        copy.status = .planned
+        copy.completedAt = nil
+        try await perform("move") {
+            try await occurrenceStore.upsertEventOccurrence(EventOccurrence(eventId: id, date: fromDay, status: .skipped))
+            try await store.insertScheduledEvent(copy)
+        }
+        return CalendarMove(eventId: id, from: fromDay, to: toDay, copyId: copy.id, originalAt: event.scheduledAt)
+    }
+
+    /// Puts a move back: the copy goes and the day is restored, or the one-off event
+    /// returns to its date.
+    public func undoMove(_ move: CalendarMove) async throws {
+        if let copyId = move.copyId {
+            try await perform("undo move") {
+                try await store.deleteScheduledEvent(id: copyId)
+                try await occurrenceStore.deleteEventOccurrences(forEvent: copyId)
+                try await occurrenceStore.deleteEventOccurrence(eventId: move.eventId, date: move.from)
+            }
+            await coordinator?.cancel(forEvent: copyId)
+        } else if var event = try await findEvent(move.eventId) {
+            event.scheduledAt = move.originalAt
+            try await perform("undo move") { try await store.updateScheduledEvent(event) }
+        }
+    }
+
     /// Links a logged meal / workout session / sleep entry to an occurrence, so
     /// "done" is derived from the log rather than a second independent flag
     /// (ARC-3).
@@ -486,4 +573,15 @@ public struct CalendarDaySummary: Equatable, Sendable {
 /// A status dot under a day in the month grid.
 public enum CalendarDayMark: String, CaseIterable, Sendable {
     case done, missed, skipped, planned
+}
+
+/// One occurrence moved to another day (`moveOccurrence`), enough to undo it.
+public struct CalendarMove: Equatable, Sendable {
+    public let eventId: String
+    public let from: LocalDate
+    public let to: LocalDate
+    /// The one-off copy made on `to` for a recurring event; nil when a one-off moved.
+    public let copyId: String?
+    /// The event's own time before the move (a one-off's date and time).
+    public let originalAt: Date
 }

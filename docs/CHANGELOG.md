@@ -4,6 +4,27 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+
+## 2026-12-16 — Calendar day view: status, skip and undo, move one day, one empty action
+
+- The day's list (`CalendarDayList`) shows each event's status in words and marks,
+  a "דולגו" section with "בטלו את הדילוג" for each skipped occurrence, and what was
+  logged without a plan. An empty day says so and offers one action: "הוסיפו ליום הזה".
+- Actions (context menu, swipe and VoiceOver's actions, one tested list): mark done /
+  not done, skip this day, move to another day, edit, delete. A done day offers only
+  undo, edit and delete. Day-view strings use plural address.
+- Move to another day: a date picker; a one-off changes its date, a recurring event
+  skips that day and gets a one-off copy at the same time on the new day. A toast
+  "הועבר ל…" offers undo for 5 seconds, which puts it back exactly.
+- Store (`CalendarFeatureStore`): `skippedEvents(on:)`, `skipOccurrence`,
+  `restoreOccurrence`, `moveOccurrence`, `undoMove`; days before the loaded window
+  load first (BR-4).
+- VoiceOver reads a row as "רגליים, 18:30, פוספס"; Reduce Motion drops the toast's
+  slide and the list's animation. "Missed" now uses the app's word (פוספס) in the
+  legend and the spoken day too.
+- Tests: `CalendarDayActionsTests` (real store, fixed clock: skip, restore, past skip,
+  recurring and one-off moves and their undo, an old day outside the window),
+  `CalendarDayViewTests` (actions, Hebrew speech, copy), `CalendarDayRenderTests`.
 ## 2026-12-16 — Dynamic Island and sleep Live Activity audited
 
 - The Dynamic Island regions of the fast, workout and sleep Live Activities, and the sleep
