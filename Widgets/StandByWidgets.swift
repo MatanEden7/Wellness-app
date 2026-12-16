@@ -31,7 +31,7 @@ struct StandByReadingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label {
-                Text(kind.galleryName).lineLimit(1)
+                Text(kind.galleryName).lineLimit(1).minimumScaleFactor(0.7)
             } icon: {
                 Image(systemName: kind.icon).foregroundStyle(style.accent(kind.accent)).widgetAccentable()
             }
@@ -40,7 +40,7 @@ struct StandByReadingView: View {
             Spacer(minLength: 0)
             numeral
             if let unit = HomeWidgetCopy.unit(reading.unit, value: reading.value), !reading.isRunningFast {
-                Text(unit).font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
+                Text(unit).font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             }
             if let progress {
                 StandByBar(progress: progress, color: style.accent(kind.accent))
@@ -191,7 +191,7 @@ struct TodayStandByView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 if family == .systemMedium {
-                    detail.font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    detail.font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
         }

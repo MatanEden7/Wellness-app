@@ -1073,6 +1073,34 @@ struct WidgetGalleryTests {
         #expect(families > 0 && families == fromGallery, "read supportedFamilies from WidgetGallery")
     }
 
+    @Test("no fixed '…': every line-limited Text in the extension may shrink before it truncates")
+    func extensionTextsShrink() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let dir = root.appendingPathComponent("Widgets")
+        var limited = 0, offenders: [String] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: dir.path) where name.hasSuffix(".swift") {
+            let lines = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
+                .components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            for (i, line) in lines.enumerated() where line.contains(".lineLimit(") && !line.hasPrefix("//") {
+                limited += 1
+                // The Text's modifier chain: this line and the contiguous ".modifier" lines around it.
+                var chain = [line]
+                var j = i + 1
+                while j < lines.count, lines[j].hasPrefix(".") { chain.append(lines[j]); j += 1 }
+                j = i - 1
+                if line.hasPrefix(".") {
+                    while j >= 0, lines[j].hasPrefix(".") { chain.append(lines[j]); j -= 1 }
+                    if j >= 0 { chain.append(lines[j]) }
+                }
+                if !chain.contains(where: { $0.contains("minimumScaleFactor") }) { offenders.append("\(name):\(i + 1)") }
+            }
+        }
+        #expect(limited > 20)
+        #expect(offenders.isEmpty, "add .minimumScaleFactor: \(offenders)")
+    }
+
     @Test("reload budget: no reload-all or fixed 15-minute polling in the widgets, Watch or intents")
     func reloadBudgetScan() throws {
         let root = URL(fileURLWithPath: #filePath)

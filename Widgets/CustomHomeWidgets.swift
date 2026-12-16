@@ -252,7 +252,7 @@ private struct StatTile: View {
                 Text(stat.title)
                     .font(.system(size: compact ? 9 : 11))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             StatValueText(stat: stat, reading: reading)
                 .font(compact ? .callout.bold() : .title3.bold())

@@ -4,6 +4,22 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Truncation audit: no fixed "…" in the extension
+
+- `HomeWidgetTruncationTests` finds text cut with "…" inside the shared widget views: it
+  draws each form twice, with head and tail truncation, and diffs the two. Covers Hebrew
+  RTL at the default size and xxxLarge, iPhone SE and 16, Home Screen and Lock Screen.
+  37 found, all in `WellnessWidgetsUI`:
+  - empty messages on small widgets at xxxLarge;
+  - insight sentences;
+  - next-workout titles;
+  - the Lock Screen value row at xxxLarge.
+  They are listed in the test's `known` baseline (new ones fail, fixed ones must be
+  removed) and handed to custom-home in the shared notes.
+- Extension-owned layouts: every line-limited Text in `Widgets/` now shrinks before it
+  truncates (16 + 6 places: fixed labels to 70%, user text such as meal names, event titles
+  and exercise names to 85%, then "…"). A source scan keeps it that way.
+
 ## 2026-12-16 — Home: cold start measured, first day says what to do next
 
 - Cold start with the demo user's history (`HomeColdStartTests`): launch loads + Home's

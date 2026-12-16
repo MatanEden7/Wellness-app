@@ -28,14 +28,14 @@ struct FastingLiveActivity: Widget {
                         FastTitle(reached: goalReached(context)).font(.caption).foregroundStyle(.secondary)
                         Text(timerInterval: context.attributes.startedAt...Date.distantFuture, countsDown: false)
                             .font(.title2.bold().monospacedDigit())
-                            .lineLimit(1)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("Goal").font(.caption).foregroundStyle(.secondary)
-                        Text(context.state.targetEnd, style: .time).font(.callout.bold()).lineLimit(1)
+                        Text(context.state.targetEnd, style: .time).font(.callout.bold()).lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -144,7 +144,7 @@ struct FastingActivityFamilyView: View {
                     Text("Goal \(context.state.targetEnd.formatted(date: .omitted, time: .shortened))")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

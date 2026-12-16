@@ -143,14 +143,14 @@ struct FavoriteMealsView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(accent)
                 .widgetAccentable()
-            Text("Favourite meals").font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text("Favourite meals").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 4)
             if let s = snapshot, s.shows(.meals), s.kcalGoal > 0 {
                 // Today so far, taps included: the number moves as soon as one is logged.
                 Text("\(Int(s.todayKcal.rounded())) / \(Int(s.kcalGoal.rounded()))")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityLabel(Text(WidgetSpeech.value(
                         s.todayKcal.rounded(), goal: s.kcalGoal.rounded(), unit: .calories, locale: locale)))
             }
@@ -160,8 +160,8 @@ struct FavoriteMealsView: View {
     private func row(_ meal: WidgetFavoriteMeal) -> some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(meal.name).font(.callout.weight(.medium)).lineLimit(1)
-                Text("\(Int(meal.kcal.rounded())) kcal").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                Text(meal.name).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.85)
+                Text("\(Int(meal.kcal.rounded())) kcal").font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
