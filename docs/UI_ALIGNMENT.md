@@ -37,6 +37,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Dashboard / Analytics | Every card title (`ChartCard`, so also the Insights card) |
 | Analytics | The stat rows under each chart (averages, latest / change / per week) |
 | Workouts | Today / this week summary at the top |
+| Calendar | The status legend under the month grid (done ● · missed ■ · skipped — · planned ○) |
 | Workout session | Exercise name and muscle centered between the ‹ › buttons |
 | Sleep | "Start sleep timer" button |
 | Recipe editor (L11) | "Per serving" / "Per 100 grams" nutrition cards (summaries); the name, ingredient and yield rows stay form rows |

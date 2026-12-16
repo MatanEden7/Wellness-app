@@ -1336,8 +1336,9 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
-    /// Home's clock: what "today" is for its cards and widgets. The wall clock in the
-    /// app; a fixed moment in tests, so Home shows the day a dataset was written for.
+    /// The app's clock: what "today" is for Home's cards and widgets and the calendar's
+    /// grids. The wall clock in the app; a fixed moment in tests, so a screen shows the
+    /// day a dataset was written for.
     @Entry var homeNow: @Sendable () -> Date = { Date() }
 }
 
