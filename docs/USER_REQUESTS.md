@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 47 | "write the status again" — accessibility/legal status rewritten in Hebrew | DONE |
 | 46 | "write in hebrew from now on on this chast" — replies in this chat in Hebrew from now on | DONE |
 | 45 | "please give me the status about the accessaility and laws and all in israel" — status report | DONE |
 | 44 | "please upstream all the content i want to acess from github" — pushed finish-credits-20261211-1641 + custom-home-review to origin (not main). Repo is PUBLIC | DONE |
