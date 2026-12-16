@@ -193,22 +193,23 @@ private enum CalendarColors {
 /// One day's button in the month grid and week strip: the number, event dots,
 /// a today outline versus a selected fill, and a single spoken summary for
 /// VoiceOver (A11Y-1).
-private struct DayCell: View {
+struct DayCell: View {
     @Environment(\.wellnessTheme) private var theme
     let date: LocalDate
     let isSelected: Bool
     let isToday: Bool
     let dimmed: Bool
-    let events: [ScheduledEvent]
-    /// Kinds of the day's unplanned logs, drawn as dots after the plan's (CAL-20).
-    var logKinds: [EventType] = []
+    /// The day counted: its status dots and what VoiceOver says (CAL-20: unplanned
+    /// logs count as done).
+    let summary: CalendarDaySummary
     let action: () -> Void
+    @Environment(\.locale) private var locale
 
     private let calendar = Calendar.wellnessGregorian
 
     var body: some View {
         let weekday = date.weekday(calendar: calendar)
-        let kinds = events.map(\.type).sorted { $0.rawValue < $1.rawValue } + logKinds
+        let marks = summary.marks
         Button(action: action) {
             VStack(spacing: 2) {
                 Text("\(date.day)")
@@ -228,18 +229,10 @@ private struct DayCell: View {
                         }
                     }
 
-                if kinds.isEmpty {
-                    Spacer().frame(height: 4)
-                } else {
-                    HStack(spacing: 0.5) {
-                        ForEach(Array(kinds.prefix(6).enumerated()), id: \.offset) { _, kind in
-                            RoundedRectangle(cornerRadius: 0.5)
-                                .fill(theme.color(for: kind))
-                                .frame(height: 3)
-                        }
-                    }
-                    .frame(width: 24, height: 4)
+                HStack(spacing: 2) {
+                    ForEach(marks, id: \.self) { CalendarDayMarkGlyph(mark: $0) }
                 }
+                .frame(height: 6)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 44)
@@ -253,12 +246,12 @@ private struct DayCell: View {
     }
 
     private var accessibilityText: Text {
-        var text = Text(date.startOfDay(calendar: calendar).formatted(.dateTime.weekday(.wide).day().month(.wide)))
-        if isToday { text = text + Text(", ") + Text("a11yCalendarToday", bundle: .module) }
-        if !events.isEmpty || !logKinds.isEmpty {
-            text = text + Text(", ") + Text("a11yCalendarEventCount \(events.count + logKinds.count)", bundle: .module)
-        }
-        return text
+        Text(verbatim: Self.spoken(date, isToday: isToday, summary: summary, speech: CalendarDaySpeech(locale: locale)))
+    }
+
+    /// The cell's VoiceOver label; tests read the month through it.
+    static func spoken(_ date: LocalDate, isToday: Bool, summary: CalendarDaySummary, speech: CalendarDaySpeech) -> String {
+        speech.text(date.startOfDay(calendar: .wellnessGregorian), isToday: isToday, summary: summary)
     }
 }
 
@@ -311,18 +304,20 @@ private extension View {
 
 // MARK: - Month
 
-private struct MonthCalendarView: View {
+struct MonthCalendarView: View {
     @Binding var displayedMonth: Date
     @Binding var selectedDate: Date
     let calendarStore: CalendarFeatureStore
+    @Environment(\.homeNow) private var appNow
 
     private let calendar = Calendar.wellnessGregorian
 
     var body: some View {
-        // Computed once per render, not once per cell (PERF-3).
-        let map = calendarStore.monthMap(for: displayedMonth)
+        // Computed once per render, not once per cell (PERF-3): the cells' day
+        // summaries read the month map this fills.
+        let _ = calendarStore.monthMap(for: displayedMonth)
         let days = daysInMonth()
-        let today = LocalDate(Date(), calendar: calendar)
+        let today = LocalDate(appNow(), calendar: calendar)
         let selected = LocalDate(selectedDate, calendar: calendar)
         let shown = LocalDate(displayedMonth, calendar: calendar)
 
@@ -341,8 +336,7 @@ private struct MonthCalendarView: View {
                                     isSelected: date == selected,
                                     isToday: date == today,
                                     dimmed: date.month != shown.month,
-                                    events: map[date] ?? [],
-                                    logKinds: calendarStore.unplannedLogs(on: date.startOfDay(calendar: calendar)).map(\.kind)
+                                    summary: calendarStore.daySummary(on: date.startOfDay(calendar: calendar))
                                 ) {
                                     selectedDate = date.startOfDay(calendar: calendar)
                                 }
@@ -353,6 +347,8 @@ private struct MonthCalendarView: View {
                     }
                 }
             }
+            CalendarLegend()
+                .padding(.top, 4)
         }
         .padding(.vertical, 8)
         .stepSwipe { changeMonth(by: $0) }
@@ -388,8 +384,14 @@ private struct MonthCalendarView: View {
     }
 
     private func daysInMonth() -> [LocalDate?] {
-        let shown = LocalDate(displayedMonth, calendar: calendar)
-        let first = LocalDate(year: shown.year, month: shown.month, day: 1)
+        Self.grid(for: LocalDate(displayedMonth, calendar: calendar))
+    }
+
+    /// The month as rows of seven, Sunday first (the Israeli week): nil pads the first
+    /// row before the 1st and the last row after the month's end.
+    static func grid(for month: LocalDate) -> [LocalDate?] {
+        let calendar = Calendar.wellnessGregorian
+        let first = LocalDate(year: month.year, month: month.month, day: 1)
         guard let range = calendar.range(of: .day, in: .month, for: first.startOfDay(calendar: calendar)) else {
             return []
         }
@@ -413,13 +415,14 @@ private struct MonthCalendarView: View {
 // MARK: - Week
 
 private struct WeekStripView: View {
+    @Environment(\.homeNow) private var appNow
     @Binding var selectedDate: Date
     let calendarStore: CalendarFeatureStore
 
     private let calendar = Calendar.wellnessGregorian
 
     var body: some View {
-        let today = LocalDate(Date(), calendar: calendar)
+        let today = LocalDate(appNow(), calendar: calendar)
         let selected = LocalDate(selectedDate, calendar: calendar)
         let week = weekDays(containing: selected)
 
@@ -456,8 +459,7 @@ private struct WeekStripView: View {
                         isSelected: date == selected,
                         isToday: date == today,
                         dimmed: false,
-                        events: calendarStore.eventsForDate(date.startOfDay(calendar: calendar)),
-                        logKinds: calendarStore.unplannedLogs(on: date.startOfDay(calendar: calendar)).map(\.kind)
+                        summary: calendarStore.daySummary(on: date.startOfDay(calendar: calendar))
                     ) {
                         selectedDate = date.startOfDay(calendar: calendar)
                     }

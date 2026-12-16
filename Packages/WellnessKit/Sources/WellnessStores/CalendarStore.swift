@@ -147,6 +147,35 @@ public final class CalendarFeatureStore {
         }
     }
 
+    /// What `date` holds, for the month grid's dots and its spoken day: the events it
+    /// shows plus the day's unplanned logs (both done), and the occurrences skipped
+    /// that day, which the day's list leaves out (CAL-3).
+    public func daySummary(on date: Date) -> CalendarDaySummary {
+        let cal = Calendar.wellnessGregorian
+        let day = LocalDate(date, calendar: cal)
+        let shown = eventsForDate(date)
+        let logs = unplannedLogs(on: date)
+        let skipped = events.filter {
+            RecurrenceMatcher.occurs($0, on: day, calendar: cal)
+                && recordsByKey[EventOccurrence.key(eventId: $0.id, date: day)]?.status == .skipped
+        }
+        var summary = CalendarDaySummary()
+        for event in shown {
+            summary.counts[event.type, default: 0] += 1
+            switch event.status {
+            case .completed: summary.done += 1
+            case .missed: summary.missed += 1
+            default: summary.planned += 1
+            }
+        }
+        for log in logs {
+            summary.counts[log.kind, default: 0] += 1
+            summary.done += 1
+        }
+        summary.skipped = skipped.count
+        return summary
+    }
+
     /// The day's logs that no planned event shown that day already stands for
     /// (CAL-20): a meal eaten off-plan, an extra workout, a night with no plan.
     public func unplannedLogs(on date: Date) -> [CalendarLog] {
@@ -432,4 +461,29 @@ public struct CalendarHistorySource: Sendable {
     public init(meals: any MealStore, sessions: any WorkoutSessionStore, sleep: any SleepStore) {
         self.meals = meals; self.sessions = sessions; self.sleep = sleep
     }
+}
+
+/// One day of the calendar, counted (the month grid's dots and VoiceOver).
+public struct CalendarDaySummary: Equatable, Sendable {
+    /// Shown events and unplanned logs, by kind.
+    public var counts: [EventType: Int] = [:]
+    public var done = 0
+    public var missed = 0
+    public var planned = 0
+    public var skipped = 0
+
+    public init(counts: [EventType: Int] = [:], done: Int = 0, missed: Int = 0, planned: Int = 0, skipped: Int = 0) {
+        self.counts = counts; self.done = done; self.missed = missed; self.planned = planned; self.skipped = skipped
+    }
+
+    /// The grid's dots, one per status the day has, in a fixed order.
+    public var marks: [CalendarDayMark] {
+        [(CalendarDayMark.done, done), (.missed, missed), (.skipped, skipped), (.planned, planned)]
+            .filter { $0.1 > 0 }.map(\.0)
+    }
+}
+
+/// A status dot under a day in the month grid.
+public enum CalendarDayMark: String, CaseIterable, Sendable {
+    case done, missed, skipped, planned
 }

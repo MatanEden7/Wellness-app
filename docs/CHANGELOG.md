@@ -4,6 +4,22 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Calendar month grid: status marks, legend, VoiceOver per day (Hebrew)
+
+- Each day shows how it went, one mark per status, by shape as well as colour: done ●,
+  missed ■, skipped — (skipped days showed nothing before), planned ○. A centered
+  legend under the grid names them. The week strip uses the same cells.
+- VoiceOver reads each day as a sentence: "יום שלישי, 15 בדצמבר, 2 אימונים, אחד
+  הושלם": the date, today, what the day holds by kind, then done / missed / skipped,
+  with Hebrew plural forms. Unplanned logs count as done.
+- Week starts Sunday (unchanged, now tested); today and the selected day keep their
+  ring and fill. The grids take "today" from the app's clock (`homeNow`), so tests
+  draw a fixed day.
+- Tests: Sunday-first grid, day counts from the real store, the exact Hebrew sentences,
+  legend and speech copy in both languages, the grid drawn in Hebrew and English,
+  light and dark, within its frame, and the whole month as VoiceOver hears it.
+- BR-4 close-out: release suite and the flags-on Release build pass.
+
 ## 2026-12-16 — Live Activities: clean ends, stale states, Hebrew
 
 - Start / update / end is one tested plan (`LiveActivityLifecycle.plan`): the activity for
