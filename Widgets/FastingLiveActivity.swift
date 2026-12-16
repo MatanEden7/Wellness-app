@@ -25,19 +25,10 @@ struct FastingLiveActivity: Widget {
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        FastTitle(reached: goalReached(context)).font(.caption).foregroundStyle(.secondary)
-                        Text(timerInterval: context.attributes.startedAt...Date.distantFuture, countsDown: false)
-                            .font(.title2.bold().monospacedDigit())
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    FastIslandCenter(start: context.attributes.startedAt, reached: goalReached(context))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("Goal").font(.caption).foregroundStyle(.secondary)
-                        Text(context.state.targetEnd, style: .time).font(.callout.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                    }
+                    FastIslandTrailing(targetEnd: context.state.targetEnd)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     StopFastButton()
@@ -45,11 +36,7 @@ struct FastingLiveActivity: Widget {
             } compactLeading: {
                 FastRing(range: range, size: 20, icon: false)
             } compactTrailing: {
-                Text(timerInterval: context.attributes.startedAt...Date.distantFuture, countsDown: false)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: 56)
+                IslandCompactTimer(range: context.attributes.startedAt...Date.distantFuture, countsDown: false, maxWidth: 56)
                     .foregroundStyle(FastStyle.accent)
             } minimal: {
                 FastRing(range: range, size: 20, icon: false)
@@ -75,6 +62,7 @@ private struct StopFastButton: View {
         Button(intent: StopFastIntent()) {
             Label("Stop fast", systemImage: "stop.fill")
                 .font(.caption.bold())
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

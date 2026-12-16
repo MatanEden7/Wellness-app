@@ -13,50 +13,23 @@ struct WorkoutLiveActivity: Widget {
             WorkoutActivityFamilyView(state: context.state, attributes: context.attributes, isStale: context.isStale)
                 .widgetURL(WellnessDeepLink.workouts.url)
         } dynamicIsland: { context in
-            DynamicIsland {
+            let values = WorkoutActivityValues(context)
+            let now = phase(context)
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    WorkoutTitleLabel(templateName: context.attributes.templateName)
-                        .font(.caption)
-                        .lineLimit(1).minimumScaleFactor(0.85)
+                    WorkoutIslandLeading(templateName: values.templateName)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text("Set \(context.state.currentSet)/\(context.state.totalSets)")
-                        .font(.caption.bold())
+                    WorkoutIslandTrailing(values: values)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    switch phase(context) {
-                    case .resting(let range):
-                        HStack {
-                            Image(systemName: "timer")
-                            RestTimer(range: range)
-                                .font(.title2.bold().monospacedDigit())
-                            Spacer()
-                            Text(verbatim: context.state.exerciseName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    case let other:
-                        HStack {
-                            Text(verbatim: context.state.exerciseName)
-                                .font(.headline)
-                            Spacer()
-                            WorkoutPhaseBadge(phase: other)
-                        }
-                    }
+                    WorkoutIslandBottom(values: values, phase: now)
                 }
             } compactLeading: {
                 Image(systemName: "dumbbell")
                     .foregroundStyle(.blue)
             } compactTrailing: {
-                if case .resting(let range) = phase(context) {
-                    RestTimer(range: range)
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: 44)
-                } else {
-                    Text(verbatim: "\(context.state.currentSet)/\(context.state.totalSets)")
-                        .font(.caption.bold().monospacedDigit())
-                }
+                WorkoutIslandCompactTrailing(values: values, phase: now)
             } minimal: {
                 Image(systemName: "dumbbell")
                     .foregroundStyle(.blue)
@@ -82,11 +55,7 @@ struct WorkoutActivityFamilyView: View {
         WorkoutActivityPhase.phase(restEnd: state.restEndDate, isStale: isStale, now: .now)
     }
 
-    private var values: WorkoutActivityValues {
-        WorkoutActivityValues(
-            templateName: attributes.templateName, startedAt: attributes.startedAt, exerciseName: state.exerciseName,
-            currentSet: state.currentSet, totalSets: state.totalSets, restEndDate: state.restEndDate)
-    }
+    private var values: WorkoutActivityValues { WorkoutActivityValues(state: state, attributes: attributes) }
 
     var body: some View {
         Group {
@@ -103,6 +72,17 @@ struct WorkoutActivityFamilyView: View {
         .accessibilityLabel(Text(WidgetSpeech.workout(
             exercise: state.exerciseName, set: state.currentSet, of: state.totalSets,
             restUntil: state.restEndDate, locale: locale)))
+    }
+}
+
+extension WorkoutActivityValues {
+    init(state: WorkoutActivityAttributes.ContentState, attributes: WorkoutActivityAttributes) {
+        self.init(templateName: attributes.templateName, startedAt: attributes.startedAt, exerciseName: state.exerciseName,
+                  currentSet: state.currentSet, totalSets: state.totalSets, restEndDate: state.restEndDate)
+    }
+
+    init(_ context: ActivityViewContext<WorkoutActivityAttributes>) {
+        self.init(state: context.state, attributes: context.attributes)
     }
 }
 

@@ -164,6 +164,16 @@ public struct WorkoutWatchView: View {
     public init(values: WorkoutActivityValues, phase: WorkoutActivityPhase) { self.values = values; self.phase = phase }
 
     public var body: some View {
+        // Resting with large text: the countdown stays, the exercise under it goes.
+        ViewThatFits(in: .vertical) {
+            content(exercise: true)
+            content(exercise: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+    }
+
+    private func content(exercise showsExercise: Bool) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             // The phase in words where it fits, else its icon alone ("Rest over" is long).
             ViewThatFits(in: .horizontal) {
@@ -171,14 +181,14 @@ public struct WorkoutWatchView: View {
                 header(WorkoutPhaseBadge(phase: phase, compact: true, iconOnly: true))
             }
             if case .resting(let range) = phase {
-                RestTimer(range: range)
-                    .font(.title2.bold().monospacedDigit())
+                RestTimer(range: range, fonts: [.title2, .title3, .headline, .subheadline])
                     .foregroundStyle(.orange)
-                    .minimumScaleFactor(0.6)
-                Text(verbatim: values.exerciseName)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.85)
+                if showsExercise {
+                    Text(verbatim: values.exerciseName)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                }
             } else {
                 Text(verbatim: values.exerciseName)
                     .font(.headline)
@@ -186,8 +196,6 @@ public struct WorkoutWatchView: View {
                     .minimumScaleFactor(0.7)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(8)
     }
 
     private func header(_ badge: WorkoutPhaseBadge) -> some View {
@@ -252,8 +260,7 @@ public struct WorkoutLiveActivityView: View {
                 Spacer()
                 if case .resting(let range) = phase {
                     Label {
-                        RestTimer(range: range)
-                            .font(.title3.bold().monospacedDigit())
+                        RestTimer(range: range, fonts: [.title3, .headline, .subheadline])
                     } icon: {
                         Image(systemName: "timer")
                     }
@@ -284,14 +291,15 @@ public struct WorkoutLiveActivityView: View {
 /// A running rest's countdown. The range comes from `WorkoutActivityPhase` (never
 /// inverted: `Text(timerInterval:)` traps on that). Digits stay left to right in Hebrew:
 /// a run of digits and ':' is one LTR run under the bidi rules.
+/// Bold, in the first of `fonts` that fits (`FittingTimer`).
 public struct RestTimer: View {
     let range: ClosedRange<Date>
+    let fonts: [Font]
 
-    public init(range: ClosedRange<Date>) { self.range = range }
+    public init(range: ClosedRange<Date>, fonts: [Font]) { self.range = range; self.fonts = fonts }
 
     public var body: some View {
-        Text(timerInterval: range, countsDown: true)
-            .lineLimit(1).minimumScaleFactor(0.7)
+        FittingTimer(range: range, countsDown: true, fonts: fonts.map { $0.bold().monospacedDigit() })
     }
 }
 

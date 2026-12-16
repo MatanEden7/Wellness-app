@@ -4,6 +4,25 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Dynamic Island and sleep Live Activity audited
+
+- The Dynamic Island regions of the fast, workout and sleep Live Activities, and the sleep
+  Live Activity itself (Lock Screen, Watch), move into `WellnessExtensionUI` and into
+  `ExtensionViewAuditTests`.
+  - Island region sizes are estimates for an iPhone 16 (expanded: sides 90 × 52, centre
+    150 × 52, bottom 330 × 56; compact 56 × 36).
+  - The probe is taken twice, because a ticking timer can change between its two drawings.
+- Fixed:
+  - compact timers ("15:00:00") step down to a fixed 10pt instead of being cut;
+  - rest countdowns pick a font that fits;
+  - the island's fast centre takes a smaller timer at large text;
+  - "Set 2/4" falls back to "2/4";
+  - the workout's exercise name in the island shrinks, then is cut, instead of
+    pushing the countdown or badge out;
+  - "Sleeping since" falls back to "Since";
+  - on the watch, the rest and sleep layouts drop the line under the timer when large
+    text leaves no room.
+
 ## 2026-12-16 — The extension's own widget views are pixel-tested
 
 - New module `WellnessExtensionUI`: the extension's own layouts, moved out of `Widgets/`

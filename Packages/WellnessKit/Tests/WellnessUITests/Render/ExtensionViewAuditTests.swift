@@ -9,7 +9,8 @@ import WellnessWidgetsUI
 @testable import WellnessExtensionUI
 
 /// The widget extension's own layouts (WellnessExtensionUI): favourite meals, StandBy
-/// "Today" and a reading, the fasting and workout Live Activities. Hebrew right to left
+/// "Today" and a reading, the fasting, workout and sleep Live Activities (Lock Screen and
+/// Watch) and their Dynamic Island regions. Hebrew right to left
 /// with the extension's real Hebrew strings, default size and xxxLarge, iPhone SE and 16:
 /// - nothing draws outside its frame (`HomeWidgetOverflowTests.overflow`);
 /// - with ordinary names nothing is cut with "…" (`HomeWidgetTruncationTests.truncated`);
@@ -18,8 +19,8 @@ import WellnessWidgetsUI
 ///   names are short again, and none is in a form that shows no name.
 /// The frame shrinks to draw large text (macOS ignores Dynamic Type), so fixed point sizes
 /// (big numerals, rings, the 44pt stop button) are scaled back by `metricScale`.
-/// Controls and the Dynamic Island's compact / minimal regions are drawn by the system
-/// around a symbol and one short value; they are not audited here.
+/// Controls (a symbol and a title the system draws) and the island's minimal region (a
+/// symbol) are not audited here.
 @Suite("Extension views — overflow and '…', Hebrew, long names", .serialized)
 @MainActor
 struct ExtensionViewAuditTests {
@@ -146,6 +147,37 @@ struct ExtensionViewAuditTests {
             out.append(Form(name: "workout watch \(label)", size: watch,
                             view: AnyView(WorkoutWatchView(values: values, phase: phase))))
         }
+        // Sleep: Lock Screen and Watch.
+        out.append(Form(name: "sleep lock", size: lock, view: AnyView(SleepActivityLayout(start: clock - 7 * 3600, small: false))))
+        out.append(Form(name: "sleep watch", size: watch, view: AnyView(SleepActivityLayout(start: clock - 7 * 3600, small: true))))
+        // The Dynamic Island (iPhone 16; the SE has none). Region sizes are estimates of the
+        // expanded island (371 wide): leading / trailing 90 × 52, centre 150 × 52, bottom
+        // 330 × 56; a compact side 56 × 36.
+        if phone.name == "16" {
+            let side = CGSize(width: 90, height: 52), center = CGSize(width: 150, height: 52)
+            let bottom = CGSize(width: 330, height: 56), compact = CGSize(width: 56, height: 36)
+            for (label, reached) in [("to goal", false), ("goal reached", true)] {
+                out.append(Form(name: "island fast centre \(label)", size: center,
+                                view: AnyView(FastIslandCenter(start: clock - 15 * 3600, reached: reached))))
+            }
+            out.append(Form(name: "island fast trailing", size: side, view: AnyView(FastIslandTrailing(targetEnd: clock + 5 * 3600))))
+            out.append(Form(name: "island fast compact", size: compact,
+                            view: AnyView(IslandCompactTimer(range: (clock - 15 * 3600)...Date.distantFuture, countsDown: false, maxWidth: 56))))
+            out.append(Form(name: "island workout leading", size: side, view: AnyView(WorkoutIslandLeading(templateName: names.template))))
+            out.append(Form(name: "island workout trailing", size: side, view: AnyView(WorkoutIslandTrailing(values: values))))
+            for (label, phase) in phases {
+                out.append(Form(name: "island workout bottom \(label)", size: bottom,
+                                view: AnyView(WorkoutIslandBottom(values: values, phase: phase))))
+                out.append(Form(name: "island workout compact \(label)", size: compact,
+                                view: AnyView(WorkoutIslandCompactTrailing(values: values, phase: phase))))
+            }
+            out.append(Form(name: "island sleep leading", size: side, view: AnyView(SleepTitle().font(.caption).lineLimit(1).minimumScaleFactor(0.7))))
+            out.append(Form(name: "island sleep trailing", size: side,
+                            view: AnyView(IslandCompactTimer(range: (clock - 7 * 3600)...Date.distantFuture, countsDown: false, maxWidth: 90).font(.caption.bold()))))
+            out.append(Form(name: "island sleep bottom", size: bottom, view: AnyView(SleepIslandBottom(start: clock - 7 * 3600))))
+            out.append(Form(name: "island sleep compact", size: compact,
+                            view: AnyView(IslandCompactTimer(range: (clock - 7 * 3600)...Date.distantFuture, countsDown: false, maxWidth: 50))))
+        }
         var untitled = values; untitled.templateName = ""
         out.append(Form(name: "workout lock no template", size: lock,
                         view: AnyView(WorkoutLiveActivityView(values: untitled, phase: .working).padding())))
@@ -157,12 +189,20 @@ struct ExtensionViewAuditTests {
     static func hebrew(_ view: AnyView, _ typeSize: DynamicTypeSize) -> some View {
         view.environment(\.extensionStrings, strings)
             .environment(\.metricScale, 1 / HomeWidgetOverflowTests.scale(typeSize))
+            .environment(\.timerPause, clock)
     }
 
     /// The "Stop fast" button: 44 points whatever the text size.
     struct StopStandIn: View {
         @Environment(\.metricScale) private var metric
         var body: some View { Image(systemName: "stop.fill").frame(width: 44 * metric, height: 44 * metric) }
+    }
+
+    /// The truncation probe, twice: the two drawings it compares can fall either side of a
+    /// running timer's tick, which changes the digits; a real "…" is there both times.
+    static func cut(_ view: some View, size: CGSize, typeSize: DynamicTypeSize) -> String? {
+        guard HomeWidgetTruncationTests.truncated(view, size: size, typeSize: typeSize) != nil else { return nil }
+        return HomeWidgetTruncationTests.truncated(view, size: size, typeSize: typeSize)
     }
 
     // MARK: Audits
@@ -193,10 +233,10 @@ struct ExtensionViewAuditTests {
             let long = Self.forms(phone, names: Self.longNames)
             for typeSize in Self.typeSizes {
                 for (s, l) in zip(short, long) {
-                    let shortCut = HomeWidgetTruncationTests.truncated(Self.hebrew(s.view, typeSize), size: s.size, typeSize: typeSize)
+                    let shortCut = Self.cut(Self.hebrew(s.view, typeSize), size: s.size, typeSize: typeSize)
                     if let band = shortCut { fixed.append("\(phone.name) \(s.name) \(typeSize): \(band)") }
                     if shortCut == nil,
-                       let band = HomeWidgetTruncationTests.truncated(Self.hebrew(l.view, typeSize), size: l.size, typeSize: typeSize) {
+                       let band = Self.cut(Self.hebrew(l.view, typeSize), size: l.size, typeSize: typeSize) {
                         byNames.append("\(phone.name) \(l.name) \(typeSize): \(band)")
                     }
                 }
@@ -205,7 +245,10 @@ struct ExtensionViewAuditTests {
         print("EXT-TRUNCATION fixed text \(fixed.count)\n\(fixed.joined(separator: "\n"))\nlong names \(byNames.count)\n\(byNames.joined(separator: "\n"))")
         #expect(fixed.isEmpty, "fixed text cut with '…':\n\(fixed.joined(separator: "\n"))")
         // Only forms that show a name: the fasting forms and StandBy readings show none.
-        let nameless = byNames.filter { $0.contains("fasting") || $0.contains("standby reading") }
+        let nameless = byNames.filter {
+            $0.contains("fasting") || $0.contains("standby reading") || $0.contains("sleep") || $0.contains("island fast")
+                || $0.contains("compact") || $0.contains("trailing")
+        }
         #expect(nameless.isEmpty, "\(nameless)")
         #expect(!byNames.isEmpty, "the long names are long enough to be cut somewhere")
     }

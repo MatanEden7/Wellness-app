@@ -305,8 +305,9 @@ original card list, pixel for pixel (`HomeOriginalMatchTests`).
   timelines, App Intent buttons passed in, `ActivityViewContext` mapped to
   `WorkoutActivityValues`). `ExtensionViewAuditTests` draws them in Hebrew at default and
   xxxLarge on SE and 16 with the extension's real Hebrew strings: no overflow, no "…" on
-  fixed text, long names cut only after shrinking. Controls and the Dynamic Island's
-  compact / minimal regions stay in `Widgets/` (system-drawn, not audited).
+  fixed text, long names cut only after shrinking. The sleep Live Activity and every
+  Dynamic Island region (expanded, compact) are there too, at estimated region sizes.
+  Controls and the island's minimal symbol stay in `Widgets/` (system-drawn, not audited).
 - **Tests** — `HomeLayoutTests` (model, packer, migration, backup),
   `HomeWidgetFitTests` (every kind × state × width), `HomeOriginalMatchTests`,
   `HomePerformanceTests` (no redraw on scroll), `HomeWidgetSpeechTests`,

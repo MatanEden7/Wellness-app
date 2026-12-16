@@ -23,7 +23,18 @@ private struct MetricScaleKey: EnvironmentKey {
     static let defaultValue: CGFloat = 1
 }
 
+private struct TimerPauseKey: EnvironmentKey {
+    static let defaultValue: Date? = nil
+}
+
 extension EnvironmentValues {
+    /// Freezes every `FittingTimer` at this moment. Always nil on a device (the timers
+    /// tick); the audit tests set it so two drawings show the same digits.
+    var timerPause: Date? {
+        get { self[TimerPauseKey.self] }
+        set { self[TimerPauseKey.self] = newValue }
+    }
+
     /// Multiplies the views' fixed point sizes (big numerals, rings). Always 1 on a device;
     /// the audit tests draw large text by shrinking the frame, and set 1 / that factor here
     /// so fixed sizes, which iOS does not grow with Dynamic Type, keep their real size.
@@ -37,6 +48,7 @@ extension EnvironmentValues {
 /// Timer texts are laid out for their widest value and do not shrink with
 /// `minimumScaleFactor`: they would be cut with "…" ("15:0…") instead.
 public struct FittingTimer: View {
+    @Environment(\.timerPause) private var pause
     let range: ClosedRange<Date>
     let countsDown: Bool
     let fonts: [Font]
@@ -48,7 +60,7 @@ public struct FittingTimer: View {
     public var body: some View {
         ViewThatFits(in: .horizontal) {
             ForEach(fonts.indices, id: \.self) { i in
-                Text(timerInterval: range, countsDown: countsDown).font(fonts[i]).lineLimit(1)
+                Text(timerInterval: range, pauseTime: pause, countsDown: countsDown).font(fonts[i]).lineLimit(1)
             }
         }
     }
