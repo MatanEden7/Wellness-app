@@ -29,6 +29,8 @@ struct FoodSelectorSheet: View {
     @State private var searchText: String
     @State private var selectedCategory: FoodCategory?
     @State private var selectedFood: FoodItem?
+    /// Foods added with "Add and keep adding" while the picker stayed open.
+    @State private var addedWhileStaying = 0
     @State private var amount: Double = 100
     @State private var mealId = ""
     @State private var recent: [RecentFood] = []
@@ -50,8 +52,13 @@ struct FoodSelectorSheet: View {
          initialSearch: String? = nil, startsOnlineSearch: Bool = false,
          excludedFoodId: String? = nil, onSelectMany: (([MealItem]) -> Void)? = nil,
          preselected: [FoodItem] = [], startsReviewing: Bool = false,
-         onRepeatMeal: ((Meal) -> Void)? = nil, targetMealId: String? = nil, startsOnPastMeals: Bool = false) {
+         onRepeatMeal: ((Meal) -> Void)? = nil, targetMealId: String? = nil, startsOnPastMeals: Bool = false,
+         openFood: FoodItem? = nil, openAmount: Double? = nil, addedCount: Int = 0) {
         self.onSelect = onSelect
+        // Tests and the tour: open on a food's amount step / after foods were added.
+        _selectedFood = State(initialValue: openFood)
+        if let openFood { _amount = State(initialValue: openAmount ?? FoodMultiPick.defaultAmount(for: openFood)) }
+        _addedWhileStaying = State(initialValue: addedCount)
         self.onSelectMany = onSelectMany
         self.onRepeatMeal = onRepeatMeal
         self.targetMealId = targetMealId
@@ -144,13 +151,27 @@ struct FoodSelectorSheet: View {
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button { dismiss() } label: { Text("cancel", bundle: .module) }
+                // After "Add and keep adding" the foods are already in: closing is "Done".
+                Button { dismiss() } label: {
+                    addedWhileStaying > 0 ? Text("done", bundle: .module) : Text("cancel", bundle: .module)
+                }
+                .accessibilityIdentifier("foodPickerClose")
             }
         }
     }
 
     private var foodListView: some View {
         List {
+            if addedWhileStaying > 0 {
+                Section {
+                    Label {
+                        Text("addedKeepAdding \(addedWhileStaying)", bundle: .module)
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                    .accessibilityIdentifier("addedKeepAddingLine")
+                }
+            }
             if searchText.isEmpty {
                 Section {
                     Button { scanning = true } label: {
@@ -199,7 +220,8 @@ struct FoodSelectorSheet: View {
                             if selecting {
                                 togglePick(entry.food, lastStored: entry.lastAmount)
                             } else {
-                                amount = FoodNutritionMath.displayQuantity(entry.food, storedQuantity: entry.lastAmount)
+                                amount = FoodMultiPick.startingAmount(for: entry.food, lastStored: entry.lastAmount,
+                                                                      fallback: defaultAmount(for: entry.food))
                                 selectedFood = entry.food
                             }
                         } label: {
@@ -219,7 +241,9 @@ struct FoodSelectorSheet: View {
                         if selecting {
                             togglePick(food, lastStored: mealStore.foodUsage.lastAmounts[food.id])
                         } else {
-                            amount = defaultAmount(for: food)
+                            // The portion logged last time, as from Recent.
+                            amount = MealLoggingDefaults.startingAmount(for: food, usage: mealStore.foodUsage,
+                                                                        fallback: defaultAmount(for: food))
                             selectedFood = food
                         }
                     } label: {
@@ -423,8 +447,8 @@ struct FoodSelectorSheet: View {
 
     /// Opens a food's amount screen at the amount used last time, else the default.
     private func open(_ food: FoodItem) {
-        let last = recent.first { $0.foodId == food.id }?.lastAmount
-        amount = last.map { FoodNutritionMath.displayQuantity(food, storedQuantity: $0) } ?? defaultAmount(for: food)
+        let last = recent.first { $0.foodId == food.id }?.lastAmount ?? mealStore.foodUsage.lastAmounts[food.id]
+        amount = FoodMultiPick.startingAmount(for: food, lastStored: last, fallback: defaultAmount(for: food))
         quickAdding = false
         selectedFood = food
     }
@@ -495,15 +519,7 @@ struct FoodSelectorSheet: View {
             }
             Section {
                 Button {
-                    let stored = FoodNutritionMath.storedQuantity(food, displayQuantity: amount)
-                    let m = FoodNutritionMath.computeMacros(food, storedQuantity: stored)
-                    let item = MealItem(
-                        id: UUID().uuidString, mealId: mealId,
-                        foodId: food.id, amount: stored,
-                        kcal: m.kcal, protein: m.protein,
-                        carbs: m.carbs, fat: m.fat
-                    )
-                    onSelect(item)
+                    onSelect(item(for: food))
                     dismiss()
                 } label: {
                     Text("addToMeal", bundle: .module)
@@ -511,6 +527,21 @@ struct FoodSelectorSheet: View {
                 .frame(maxWidth: .infinity)
                 // A 0 (or negative / non-finite) amount must not add an item (UI-11).
                 .disabled(!(amount.isFinite && amount > 0))
+                .accessibilityIdentifier("addToMeal")
+                // Add-and-stay: back to the list for the next food, no reopening.
+                Button {
+                    onSelect(item(for: food))
+                    addedWhileStaying += 1
+                    selectedFood = nil
+                    searchText = ""
+                    AccessibilityNotification.Announcement(
+                        String(localized: "addedKeepAdding \(addedWhileStaying)", bundle: .module)).post()
+                } label: {
+                    Text("addAndKeepAdding", bundle: .module)
+                }
+                .frame(maxWidth: .infinity)
+                .disabled(!(amount.isFinite && amount > 0))
+                .accessibilityIdentifier("addAndKeepAdding")
             }
         }
         .navigationBarBackButtonHidden(true)
@@ -521,6 +552,18 @@ struct FoodSelectorSheet: View {
                 }
             }
         }
+    }
+
+    /// The meal item for `food` at the amount on screen.
+    private func item(for food: FoodItem) -> MealItem {
+        let stored = FoodNutritionMath.storedQuantity(food, displayQuantity: amount)
+        let m = FoodNutritionMath.computeMacros(food, storedQuantity: stored)
+        return MealItem(
+            id: UUID().uuidString, mealId: mealId,
+            foodId: food.id, amount: stored,
+            kcal: m.kcal, protein: m.protein,
+            carbs: m.carbs, fat: m.fat
+        )
     }
 
     private var recentFoods: [(food: FoodItem, lastAmount: Double)] {

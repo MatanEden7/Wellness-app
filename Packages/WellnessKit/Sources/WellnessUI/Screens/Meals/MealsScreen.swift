@@ -21,6 +21,8 @@ public struct MealsScreen: View {
     @State private var addingFoodTo: Meal?
     /// The last quick multi-add, while its Undo is on screen.
     @State private var lastMultiAdd: MealItemsAdded?
+    /// A favourite logged with one tap, for its Undo.
+    @State private var lastFavoriteLog: Meal?
     /// A recurring planned meal waiting for "this day / every day".
     @State private var pendingPlanDelete: ScheduledEvent?
     /// A day or a meal waiting for its target date (F2).
@@ -110,7 +112,19 @@ public struct MealsScreen: View {
                     } else {
                         ForEach(favorites) { template in
                             NavigationLink(value: AppRoute.mealTemplateEdit(id: template.id)) {
-                                MealFavoriteRow(template: template)
+                                HStack {
+                                    MealFavoriteRow(template: template)
+                                    Spacer()
+                                    // One tap logs it now (was: long press, then "Log meal").
+                                    Button { logFavorite(template) } label: {
+                                        Image(systemName: "plus.circle.fill")
+                                            .font(.title2)
+                                            .foregroundStyle(theme.nutrition)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel(Text("logMeal", bundle: .module))
+                                    .accessibilityIdentifier("favorite.log.\(template.id)")
+                                }
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
@@ -122,11 +136,7 @@ public struct MealsScreen: View {
                             }
                             .contextMenu {
                                 Button {
-                                    Task {
-                                        await mealStore.loadFoods()
-                                        let meal = mealStore.mealFromTemplate(template)
-                                        do { try await mealStore.addMeal(meal) } catch { mealStore.didFail = true }
-                                    }
+                                    logFavorite(template)
                                 } label: {
                                     Label(String(localized: "logMeal", bundle: .module), systemImage: "fork.knife")
                                 }
@@ -241,7 +251,15 @@ public struct MealsScreen: View {
         #endif
         .navigationTitle(Text("meals", bundle: .module))
         .overlay(alignment: .bottom) {
-            if let added = lastMultiAdd {
+            if let logged = lastFavoriteLog {
+                MealsUndoToast(count: logged.items.count) { undoFavorite(logged) }
+                    .padding(.bottom, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: logged.id) {
+                        try? await Task.sleep(for: .seconds(6))
+                        if lastFavoriteLog?.id == logged.id { withAnimation { lastFavoriteLog = nil } }
+                    }
+            } else if let added = lastMultiAdd {
                 MealsUndoToast(count: added.count) { undo(added) }
                     .padding(.bottom, 12)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -441,7 +459,7 @@ public struct MealsScreen: View {
         Task {
             await mealStore.attempt("multi-add") {
                 let added = try await mealStore.addItems(items, toMealId: meal.id)
-                withAnimation { lastMultiAdd = added }
+                withAnimation { lastFavoriteLog = nil; lastMultiAdd = added }
                 AccessibilityNotification.Announcement(
                     String(localized: "multiAddedToast \(added.count)", bundle: .module)).post()
             }
@@ -458,6 +476,23 @@ public struct MealsScreen: View {
                     String(localized: "multiAddedToast \(added.count)", bundle: .module)).post()
             }
         }
+    }
+
+    /// A favourite logged now, in one tap, with Undo.
+    private func logFavorite(_ template: MealTemplate) {
+        Task {
+            await mealStore.attempt("log favourite") {
+                let meal = try await mealStore.logTemplate(template)
+                withAnimation { lastMultiAdd = nil; lastFavoriteLog = meal }
+                AccessibilityNotification.Announcement(
+                    String(localized: "multiAddedToast \(meal.items.count)", bundle: .module)).post()
+            }
+        }
+    }
+
+    private func undoFavorite(_ meal: Meal) {
+        withAnimation { lastFavoriteLog = nil }
+        deleteMeal(meal)
     }
 
     private func undo(_ added: MealItemsAdded) {
