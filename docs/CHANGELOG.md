@@ -19,6 +19,8 @@ see `CLAUDE.md` for the full doc-tracking rules.
 - Insights: a sentence with no short form. Smallest type first, then "…" (the whole
   sentence is a tap away); the 8 cases left are the test's accepted list, and a check
   keeps that list to filled insights only.
+
+
 ## 2026-12-16 — Calendar month grid: status marks, legend, VoiceOver per day (Hebrew)
 
 - Each day shows how it went, one mark per status, by shape as well as colour: done ●,

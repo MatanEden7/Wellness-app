@@ -526,11 +526,46 @@ public final class MealFeatureStore {
         return Meal(
             id: id, date: date, name: meal.name, note: meal.note,
             createdAt: at, updatedAt: at, loggedAt: loggedAt, sourceEventId: nil,
-            items: meal.items.map {
-                MealItem(id: UUID().uuidString, mealId: id, foodId: $0.foodId, amount: $0.amount,
-                         kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat,
-                         quickName: $0.quickName)
-            })
+            items: meal.items.map { Self.copiedItem($0, into: id) })
+    }
+
+    /// An item copied into another meal: a new id (editing the copy never edits the
+    /// original), the same food, amount and numbers, a quick add's name kept.
+    public static func copiedItem(_ item: MealItem, into mealId: String) -> MealItem {
+        MealItem(id: UUID().uuidString, mealId: mealId, foodId: item.foodId, amount: item.amount,
+                 kcal: item.kcal, protein: item.protein, carbs: item.carbs, fat: item.fat,
+                 quickName: item.quickName)
+    }
+
+    // MARK: - Repeat a past meal
+
+    /// Today as a date int, by the store's (injected) clock.
+    public var today: Int { Self.dateInt(from: now()) }
+
+    /// Days the "repeat a past meal" list looks back, today included.
+    public static let pastMealDays = 7
+
+    /// The meals logged in the last `days` days (today included) that have items,
+    /// grouped by time-of-day slot, the slot of `targetMealId` first; the target
+    /// itself is left out (repeating a meal into itself would only double it).
+    public func pastMeals(days: Int = MealFeatureStore.pastMealDays, for targetMealId: String?) async -> [PastMeals.Group] {
+        let cal = Calendar.wellnessGregorian
+        let today = cal.startOfDay(for: now())
+        let end = cal.date(byAdding: .day, value: 1, to: today) ?? now()
+        let start = cal.date(byAdding: .day, value: -(days - 1), to: today) ?? today
+        let meals = await mealsInRange(start: start, end: end)
+        let target = targetMealId.flatMap { id in meals.first { $0.id == id } }
+        // The meal being filled sets the slot shown first; a new meal (not saved yet,
+        // or on another day) goes by the hour now, like the editor's default name.
+        let preferred = target.map { MealTimeSlot.of($0) } ?? MealTimeSlot(hour: cal.component(.hour, from: now()))
+        return PastMeals.grouped(meals, preferred: preferred, excluding: targetMealId)
+    }
+
+    /// Copies every item of `source` into the meal `targetMealId` as one step (the
+    /// same copy rules as F2's copy-a-meal), with one undo (`undoAdd`).
+    @discardableResult
+    public func repeatMeal(_ source: Meal, into targetMealId: String) async throws -> MealItemsAdded {
+        try await addItems(source.items.map { Self.copiedItem($0, into: targetMealId) }, toMealId: targetMealId)
     }
 
     /// Saves a copy of `meal` under `date` and returns it.

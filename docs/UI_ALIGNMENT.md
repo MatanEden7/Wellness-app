@@ -43,6 +43,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Recipe editor (L11) | "Per serving" / "Per 100 grams" nutrition cards (summaries); the name, ingredient and yield rows stay form rows |
 | Food picker, quick multi-add | "Choose portions for N foods" bar at the bottom (single action, full width); portions step: the total (kcal + macros) and the "Add N foods" button |
 | Meals | "Added N foods · Undo" toast after a multi-add (a capsule centered at the bottom) |
+| Food picker, repeat a past meal | "No meals logged in the last 7 days" empty state |
 
 - Dashboard "Today's activity" (Apple Health) and the connect card: centered cards.
 - Dashboard water card (W3, behind `ReleaseScope.showsWaterTracking`): centered card —
@@ -82,6 +83,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Workout session | "Swap exercise" button (W-3) | centered under the exercise name in the header card |
 | Swap exercise sheet | "Instead of …" header | centered summary; the candidates below are list rows |
 | Food picker, quick multi-add | Selection rows (checkmark before the row, so on the right in Hebrew) and the portions step's per-food rows (name, amount field, unit, kcal) | list / form rows |
+| Food picker, repeat a past meal | The "Repeat a past meal" entry row and the past-meal rows (name, day, kcal, the foods), grouped by time of day | list rows |
 | Food picker search | Result rows (highlighted name, "serving · kcal"), the "no matches" section (create / scan or look up the typed barcode / clear search) and the online-search rows | list rows; the "no matches" line is the section header |
 | Workout session | "Up next", total volume and personal-best lines | centered, part of the complete / finish cards |
 | Workout session | Exercise overview sheet rows | list rows |

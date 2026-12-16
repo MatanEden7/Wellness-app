@@ -13,6 +13,10 @@ struct FoodSelectorSheet: View {
     /// Quick multi-add: when set, "Select several" picks many foods, then one step
     /// with each portion adds them all (the caller saves them as one undoable step).
     var onSelectMany: (([MealItem]) -> Void)?
+    /// "Repeat a past meal": when set, a past meal's items go to the caller in one
+    /// step (one undo). `targetMealId` is the meal being filled (left out, its slot first).
+    var onRepeatMeal: ((Meal) -> Void)?
+    var targetMealId: String?
     /// Offer "Quick add" (calories without a food). Off for templates and plans,
     /// whose items must point at a real food.
     var allowsQuickAdd = false
@@ -38,15 +42,20 @@ struct FoodSelectorSheet: View {
     @State private var selecting = false
     @State private var picks = FoodMultiPick()
     @State private var reviewing = false
+    @State private var showingPastMeals: Bool
     /// Tests and the tour: open with this search typed and the online search started.
     private let startsOnlineSearch: Bool
 
     init(onSelect: @escaping (MealItem) -> Void, allowsQuickAdd: Bool = false,
          initialSearch: String? = nil, startsOnlineSearch: Bool = false,
          excludedFoodId: String? = nil, onSelectMany: (([MealItem]) -> Void)? = nil,
-         preselected: [FoodItem] = [], startsReviewing: Bool = false) {
+         preselected: [FoodItem] = [], startsReviewing: Bool = false,
+         onRepeatMeal: ((Meal) -> Void)? = nil, targetMealId: String? = nil, startsOnPastMeals: Bool = false) {
         self.onSelect = onSelect
         self.onSelectMany = onSelectMany
+        self.onRepeatMeal = onRepeatMeal
+        self.targetMealId = targetMealId
+        _showingPastMeals = State(initialValue: startsOnPastMeals && onRepeatMeal != nil)
         // Tests and the tour: open with foods already picked (and the portions step shown).
         var initial = FoodMultiPick()
         for food in preselected { initial.toggle(food, amount: FoodMultiPick.defaultAmount(for: food)) }
@@ -63,6 +72,11 @@ struct FoodSelectorSheet: View {
         Group {
             if quickAdding {
                 QuickAddForm(onAdd: onSelect, onBack: { quickAdding = false })
+            } else if showingPastMeals, let onRepeatMeal {
+                PastMealsView(targetMealId: targetMealId, onBack: { showingPastMeals = false }) { meal in
+                    onRepeatMeal(meal)
+                    dismiss()
+                }
             } else if reviewing {
                 MultiAddReviewView(picks: $picks, onBack: { reviewing = false }, onAdd: addAll)
             } else if let food = selectedFood {
@@ -150,6 +164,13 @@ struct FoodSelectorSheet: View {
                         .accessibilityIdentifier("quickAddButton")
                     }
                     if offersRecipe { createRecipeRow }
+                    if onRepeatMeal != nil {
+                        Button { showingPastMeals = true } label: {
+                            Label(String(localized: "repeatPastMeal", bundle: .module),
+                                  systemImage: "arrow.counterclockwise")
+                        }
+                        .accessibilityIdentifier("repeatPastMealRow")
+                    }
                 }
             }
             Section {
