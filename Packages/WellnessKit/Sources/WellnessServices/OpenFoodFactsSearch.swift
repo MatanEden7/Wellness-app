@@ -9,8 +9,56 @@ public enum OnlineFoodSearchResult: Equatable, Sendable {
     case found([OnlineFoodProduct])
     /// The database answered and has nothing usable for this text.
     case noResults
-    /// No answer: no connection, a timeout or a server error.
+    /// No connection (the phone is offline, no route to the server).
     case offline
+    /// Connected, but no usable answer: a timeout, a busy or failing server, a
+    /// garbled reply, or the rate limit (Open Food Facts' or our own budget).
+    /// Worth trying again in a minute.
+    case unavailable
+}
+
+/// A sliding-window request budget: at most `limit` requests in any `window`.
+/// Open Food Facts asks apps to stay under 10 search requests a minute (per IP);
+/// the app keeps one shared budget so a fast typist can't exceed it. A 429 from
+/// the server closes the budget until its Retry-After (or a full window).
+public actor RequestBudget {
+    /// Open Food Facts' published limit for search queries.
+    public static let openFoodFactsSearch = RequestBudget(limit: 10, window: 60)
+
+    public nonisolated let limit: Int
+    public nonisolated let window: TimeInterval
+    private let now: @Sendable () -> Date
+    private var sent: [Date] = []
+    private var closedUntil: Date?
+
+    public init(limit: Int, window: TimeInterval, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.limit = limit
+        self.window = window
+        self.now = now
+    }
+
+    /// How many requests may go out right now.
+    public var available: Int {
+        let t = now()
+        if let closedUntil, t < closedUntil { return 0 }
+        return limit - sent.filter { t.timeIntervalSince($0) < window }.count
+    }
+
+    /// Takes one request from the budget; false = don't send it.
+    public func take() -> Bool {
+        let t = now()
+        if let closedUntil, t < closedUntil { return false }
+        closedUntil = nil
+        sent.removeAll { t.timeIntervalSince($0) >= window }
+        guard sent.count < limit else { return false }
+        sent.append(t)
+        return true
+    }
+
+    /// The server said "too many requests": nothing goes out for `seconds`.
+    public func close(for seconds: TimeInterval?) {
+        closedUntil = now().addingTimeInterval(min(max(seconds ?? window, 1), 10 * window))
+    }
 }
 
 /// Searches products online by name. The only data that leaves the device is the
@@ -81,15 +129,27 @@ extension OpenFoodFactsClient: OnlineFoodSearching {
     }
 
     /// Israel first; when that finds only a few, a worldwide search adds more
-    /// (Israeli products stay on top, duplicates dropped).
+    /// (Israeli products stay on top, duplicates dropped). Each call takes one
+    /// request from `searchBudget`; without budget nothing is sent.
     public func search(_ text: String) async -> OnlineFoodSearchResult {
         guard let israel = Self.searchRequest(text: text, israelOnly: true),
               let world = Self.searchRequest(text: text, israelOnly: false) else { return .noResults }
-        guard let local = await fetch(israel) else { return .offline }
+        guard await searchBudget.take() else { return .unavailable }
+        let local: [OnlineFoodProduct]
+        switch await fetch(israel) {
+        case .products(let found): local = found
+        case .offline: return .offline
+        case .unavailable: return .unavailable
+        }
         if local.count >= Self.israelEnoughResults { return .found(local) }
-        if Task.isCancelled { return local.isEmpty ? .offline : .found(local) }
+        // Typing on, or no budget left for the second call: the Israeli answer stands.
+        guard !Task.isCancelled, await searchBudget.take() else {
+            return local.isEmpty ? .unavailable : .found(local)
+        }
         // The Israeli answer stands even if the second call fails.
-        let more = await fetch(world) ?? []
+        guard case .products(let more) = await fetch(world) else {
+            return local.isEmpty ? .noResults : .found(local)
+        }
         var seen = Set(local.map(Self.identity))
         var merged = local
         for product in more where seen.insert(Self.identity(product)).inserted {
@@ -102,18 +162,41 @@ extension OpenFoodFactsClient: OnlineFoodSearching {
         product.barcode.isEmpty ? "name:\(product.name.lowercased())|\(product.brand?.lowercased() ?? "")" : product.barcode
     }
 
-    /// Nil = no usable answer (offline, server error, garbled body).
-    private func fetch(_ request: URLRequest) async -> [OnlineFoodProduct]? {
+    private enum Fetched {
+        case products([OnlineFoodProduct])
+        case offline
+        case unavailable
+    }
+
+    private func fetch(_ request: URLRequest) async -> Fetched {
         let data: Data
         let response: URLResponse
         do {
             (data, response) = try await http.get(request)
         } catch {
-            return nil
+            return Self.isNoConnection(error) ? .offline : .unavailable
         }
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-        guard (200..<300).contains(status) else { return nil }
-        return Self.parseSearch(data)
+        let http = response as? HTTPURLResponse
+        let status = http?.statusCode ?? 200
+        if status == 429 {
+            let retryAfter = http?.value(forHTTPHeaderField: "Retry-After").flatMap { TimeInterval($0) }
+            await searchBudget.close(for: retryAfter)
+            return .unavailable
+        }
+        guard (200..<300).contains(status), let products = Self.parseSearch(data) else { return .unavailable }
+        return .products(products)
+    }
+
+    /// The phone has no way to the server (as opposed to a slow or failing one).
+    static func isNoConnection(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        switch code {
+        case .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost,
+             .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+            return true
+        default:
+            return false
+        }
     }
 
     /// Reads a search response. Hits with no name or no calories are skipped:

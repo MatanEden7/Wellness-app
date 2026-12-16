@@ -88,9 +88,16 @@ public struct OpenFoodFactsClient: OnlineProductLookup {
 
     /// Internal: the name search (OpenFoodFactsSearch.swift) uses the same session.
     let http: any HTTPGetting
+    /// Open Food Facts' search rate limit, shared by every client in the app
+    /// (see `RequestBudget.openFoodFactsSearch`). Internal: used by the name search.
+    let searchBudget: RequestBudget
 
-    public init(http: any HTTPGetting = OpenFoodFactsClient.ephemeralSession()) {
+    public init(
+        http: any HTTPGetting = OpenFoodFactsClient.ephemeralSession(),
+        searchBudget: RequestBudget = .openFoodFactsSearch
+    ) {
         self.http = http
+        self.searchBudget = searchBudget
     }
 
     public static func ephemeralSession() -> URLSession {

@@ -183,6 +183,87 @@ struct OnlineFoodSearchTests {
     }
 }
 
+@Suite("Online food search — failures and duplicates")
+@MainActor
+struct OnlineFoodSearchRobustnessTests {
+    private let hummus = OnlineFoodProduct(
+        barcode: "7290000066318", name: "חומוס", brand: "צבר",
+        kcalPer100g: 281, proteinPer100g: 7.2, carbsPer100g: 11, fatPer100g: 23.5)
+    private let tahini = OnlineFoodProduct(barcode: "7290000000024", name: "טחינה גולמית", brand: "הנסיך", kcalPer100g: 640)
+    private let plainRice = OnlineFoodProduct(barcode: "", name: "Rice, white", brand: nil, kcalPer100g: 130)
+
+    @Test("no answer (timeout / busy / rate limit) is its own state, and is not cached")
+    func unavailableNotCached() async throws {
+        let h = try StoreHarness()
+        h.onlineFoodSearch.unavailable = true
+        let search = try #require(h.meals.onlineSearch)
+        search.start("hummus")
+        await search.settle()
+        #expect(search.state == .unavailable(query: "hummus"))
+        h.onlineFoodSearch.unavailable = false
+        h.onlineFoodSearch.results["hummus"] = [hummus]
+        search.start("hummus")                     // "try again"
+        await search.settle()
+        #expect(search.state == .results(query: "hummus", [hummus]))
+        #expect(h.onlineFoodSearch.searches.count == 2)
+    }
+
+    @Test("products the user already has are dropped: same barcode, or same name and brand")
+    func dedupesAgainstLocalFoods() async throws {
+        let h = try StoreHarness()
+        var saved = Fixture.food(id: "mine", name: "My hummus")      // saved earlier from a scan
+        saved.barcode = "7290000066318"
+        try await h.meals.insertFood(saved)
+        try await h.meals.insertFood(Fixture.food(id: "tahini", name: "טחינה גולמית", brand: "הנסיך"))
+        try await h.meals.insertFood(Fixture.food(id: "rice", name: "Rice  white"))   // spelled differently
+        try await h.meals.insertFood(Fixture.food(id: "gen", name: "טחינה"))           // generic, no brand
+        let brandedTahini = OnlineFoodProduct(barcode: "", name: "טחינה", brand: "אחוה", kcalPer100g: 650)
+        h.onlineFoodSearch.results["חומוס"] = [hummus, tahini, plainRice, brandedTahini]
+        let search = try #require(h.meals.onlineSearch)
+        search.start("חומוס")
+        await search.settle()
+        // Only the branded tahini is new: a generic food of the same name is not the same product.
+        #expect(search.state == .results(query: "חומוס", [brandedTahini]))
+    }
+
+    @Test("when every online product is already saved, the answer reads as nothing new")
+    func allKnownIsNoResults() async throws {
+        let h = try StoreHarness()
+        var saved = Fixture.food(id: "mine", name: "חומוס", brand: "צבר")
+        saved.barcode = "7290000066318"
+        try await h.meals.insertFood(saved)
+        h.onlineFoodSearch.results["חומוס"] = [hummus]
+        let search = try #require(h.meals.onlineSearch)
+        search.start("חומוס")
+        await search.settle()
+        #expect(search.state == .noResults(query: "חומוס"))
+    }
+
+    @Test("a cached answer is filtered again: a product saved since is no longer offered")
+    func cacheRefiltered() async throws {
+        let h = try StoreHarness()
+        h.onlineFoodSearch.results["חומוס"] = [hummus, tahini]
+        let search = try #require(h.meals.onlineSearch)
+        search.start("חומוס")
+        await search.settle()
+        #expect(search.state == .results(query: "חומוס", [hummus, tahini]))
+        guard case .foundOnline(let food) = await h.meals.foodForOnlineProduct(hummus) else {
+            Issue.record("expected a draft")
+            return
+        }
+        try await h.meals.insertFood(food)        // the user reviewed and saved it
+        search.reset()
+        search.start("חומוס")                     // from the cache: no new request
+        #expect(search.state == .results(query: "חומוס", [tahini]))
+        #expect(h.onlineFoodSearch.searches.count == 1)
+    }
+
+    @Test("the debounce is long enough that a typed word costs one request")
+    func debounceLength() {
+        #expect(OnlineFoodSearch.defaultDebounce == .milliseconds(600))
+    }
+}
+
 /// Records the durations the debounce asked to wait.
 private actor PauseRecorder {
     private(set) var durations: [Duration] = []

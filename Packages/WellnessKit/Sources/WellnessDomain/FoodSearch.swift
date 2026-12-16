@@ -114,10 +114,29 @@ public struct FoodSearchIndex: Sendable {
                                sourceRank: rank, order: i))
         }
         entries = built
+        knownNames = Set(built.map { Self.identity(nameKey: $0.key, brand: $0.food.brand) })
+        knownBarcodes = Set(foods.compactMap { $0.barcode.flatMap { $0.isEmpty ? nil : $0 } })
         browseOrder = built.sorted { ($0.sourceRank, $0.order) < ($1.sourceRank, $1.order) }.map(\.food)
     }
 
     public var count: Int { entries.count }
+
+    /// Name + brand keys and barcodes of every food in the list, so a product found
+    /// online can be recognised as one the user already has.
+    private let knownNames: Set<String>
+    private let knownBarcodes: Set<String>
+
+    private static func identity(nameKey: String, brand: String?) -> String {
+        nameKey + "\u{1F}" + FoodSearch.normalize(brand ?? "")
+    }
+
+    /// True when the list already holds this product: the same barcode, or the same
+    /// name and brand once normalised (a generic catalog food has no brand, so a
+    /// branded product of the same name is not a duplicate).
+    public func knows(name: String, brand: String?, barcode: String?) -> Bool {
+        if let barcode, !barcode.isEmpty, knownBarcodes.contains(barcode) { return true }
+        return knownNames.contains(Self.identity(nameKey: FoodSearch.normalize(name), brand: brand))
+    }
 
     /// Foods matching `query`, best first: exact name, name starting with the query,
     /// every typed word starting a word of the name (first word first), then a plain
