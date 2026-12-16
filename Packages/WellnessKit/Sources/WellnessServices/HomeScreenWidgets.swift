@@ -216,6 +216,22 @@ public extension HomeScreenWidgetKind {
         case .todayWorkouts, .streak: .workouts
         }
     }
+
+    /// Where a tap on the placed widget goes: an empty widget opens its one next action
+    /// (`HomeWidgetReading.emptyLink`: log a meal, plan a workout, weigh in…), anything
+    /// else the kind's screen (`deepLink`). Empty states with no single action (water
+    /// off, no fast, Health not connected) keep the kind's screen.
+    public func tapLink(_ content: HomeScreenWidgetContent) -> WellnessDeepLink {
+        let empty: HomeWidgetEmpty?
+        switch content {
+        case .reading(let r): empty = r.empty
+        case .nutrition(let n): empty = n.empty
+        default: empty = nil
+        }
+        guard let empty else { return deepLink }
+        let card: HomeCardKind = self == .nutrition ? .calories : homeCard
+        return HomeWidgetReading.emptyLink(card, empty) ?? deepLink
+    }
 }
 
 // MARK: - Smart Stack relevance

@@ -4,6 +4,19 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Empty Home Screen widgets open their next action
+
+- A placed Home Screen widget with nothing to show opens its one next action
+  (`HomeScreenWidgetKind.tapLink`, from `HomeWidgetReading.emptyLink`): calories / macros
+  → new meal, workouts and streak → workouts, sleep → sleep, weight → weigh in, next
+  workout / schedule → calendar. A full widget, and empties with no single action (water,
+  fasting, Health, insights), still open the kind's screen.
+- Tests: every kind × full / first day / blank, built from real snapshots; every link
+  parses back; a source scan keeps the extension on `tapLink`.
+- The overflow audit now asserts its first-day state holds the new first-day texts
+  (nothing eaten, no workouts, no streak); they fit every size, Home Screen and Lock
+  Screen, in Hebrew up to xxxLarge.
+
 ## 2026-12-16 — Live Activities: clean ends, stale states, Hebrew
 
 - Start / update / end is one tested plan (`LiveActivityLifecycle.plan`): the activity for

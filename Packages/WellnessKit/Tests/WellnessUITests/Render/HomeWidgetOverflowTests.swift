@@ -139,6 +139,16 @@ struct HomeWidgetOverflowTests {
         #expect(overflows.isEmpty, "\(kind.rawValue) draws outside:\n\(overflows.joined(separator: "\n"))")
     }
 
+    @Test("The first-day state the audit draws holds the new first-day texts (nothing eaten, no workouts, no streak)")
+    func firstDayTextsAreAudited() {
+        let day = HomeWidgetFitTests.inputs(.firstDay)
+        #expect(HomeWidgetReading.make(.calories, day).empty == .nothingEaten)
+        #expect(HomeWidgetReading.make(.protein, day).empty == .nothingEaten)
+        #expect(HomeWidgetReading.make(.workoutsStat, day).empty == .noWorkouts)
+        #expect(HomeWidgetReading.make(.streak, day).empty == .noStreak)
+        #expect(HomeNutritionReading.make(day).empty == .nothingEaten)
+    }
+
     @Test("The probe catches a view that draws past its frame, and passes one that doesn't")
     func probe() {
         let tall = Text("שורה ארוכה מאוד שלא נכנסת בשום אופן ברוחב הצר הזה של הווידג׳ט")
