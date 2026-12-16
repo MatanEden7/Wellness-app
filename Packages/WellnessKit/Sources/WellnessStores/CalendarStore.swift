@@ -16,6 +16,11 @@ public final class CalendarFeatureStore {
     @ObservationIgnored private var recordsByKey: [String: EventOccurrence] = [:]
     /// What the last full reschedule was built from; an unchanged foreground skips it.
     @ObservationIgnored private var lastScheduledInputs: ScheduleInputs?
+    /// The earliest day whose records are loaded; every record on or after it is
+    /// in `occurrenceRecords` (BR-4). nil before the first load.
+    public private(set) var recordsFrom: LocalDate?
+    /// A page of older records on its way, from this day.
+    @ObservationIgnored private var pagingFrom: LocalDate?
     /// What was actually logged, by day, for the loaded window (CAL-20).
     public private(set) var history: [LocalDate: [CalendarLog]] = [:]
     public private(set) var isLoading = false
@@ -56,10 +61,55 @@ public final class CalendarFeatureStore {
         defer { isLoading = false }
         do {
             events = try await store.allScheduledEvents()
-            occurrenceRecords = try await occurrenceStore.allEventOccurrences()
+            // A window, not every record ever (BR-4): the launch cost stays flat as the
+            // history grows. Older months page in when they're shown. A reload after a
+            // change keeps whatever was paged in already.
+            let window = Self.windowStart(today: LocalDate(now(), calendar: .wellnessGregorian))
+            let from = min(recordsFrom ?? window, window)
+            occurrenceRecords = try await occurrenceStore.eventOccurrences(from: from, before: nil)
+            recordsFrom = from
             dataVersion += 1
         } catch {
             fail("load", error)
+        }
+    }
+
+    /// Where the launch window starts: the first of last month, less a week, so this
+    /// month's and last month's grids (with their edge days), the week strip and Home
+    /// show without paging.
+    public static func windowStart(today: LocalDate) -> LocalDate {
+        let cal = Calendar.wellnessGregorian
+        let thisMonth = LocalDate(year: today.year, month: today.month, day: 1).startOfDay(calendar: cal)
+        let lastMonth = cal.date(byAdding: .month, value: -1, to: thisMonth) ?? thisMonth
+        return LocalDate(lastMonth, calendar: cal).adding(days: -7, calendar: cal)
+    }
+
+    /// Loads the records from `day` up to what's loaded already (BR-4). Nothing to do
+    /// when `day` is inside the loaded range, or before the first load.
+    public func loadRecords(from day: LocalDate) async {
+        guard let loaded = recordsFrom, day < loaded else { return }
+        do {
+            let older = try await occurrenceStore.eventOccurrences(from: day, before: loaded)
+            // Another page or a reload may have moved on meanwhile.
+            guard let current = recordsFrom, day < current else { return }
+            let have = Set(occurrenceRecords.map(\.id))
+            occurrenceRecords = older.filter { !have.contains($0.id) && $0.date < current } + occurrenceRecords
+            recordsFrom = day
+            dataVersion += 1
+        } catch {
+            fail("records", error)
+        }
+    }
+
+    /// A read reached before the loaded records: fetch them and redraw (the reading
+    /// methods are synchronous). The calendar pages ahead in `loadHistory(around:)`.
+    private func pageIfNeeded(from day: LocalDate) {
+        guard let loaded = recordsFrom, day < loaded else { return }
+        if let pending = pagingFrom, pending <= day { return }
+        pagingFrom = day
+        Task { [weak self] in
+            await self?.loadRecords(from: day)
+            if self?.pagingFrom == day { self?.pagingFrom = nil }
         }
     }
 
@@ -117,6 +167,7 @@ public final class CalendarFeatureStore {
         let nextMonth = LocalDate(cal.date(byAdding: .month, value: 1, to: monthStart) ?? monthStart, calendar: cal)
         let last = nextMonth.adding(days: 7, calendar: cal)
         let start = first.startOfDay(calendar: cal), end = last.startOfDay(calendar: cal)
+        await loadRecords(from: first)
         do {
             async let meals = source.meals.mealsInRange(start: start, end: end)
             async let sessions = source.sessions.workoutSessionsInRange(start: start, end: end)
@@ -133,6 +184,7 @@ public final class CalendarFeatureStore {
     public func eventsForDate(_ date: Date) -> [ScheduledEvent] {
         let cal = Calendar.wellnessGregorian
         let day = LocalDate(date, calendar: cal)
+        pageIfNeeded(from: day)
         if let cache = monthCache, cache.version == dataVersion, cache.month.year == day.year, cache.month.month == day.month {
             return cache.map[day] ?? []
         }
@@ -145,6 +197,7 @@ public final class CalendarFeatureStore {
         let cal = Calendar.wellnessGregorian
         let first = LocalDate(month, calendar: cal)
         let key = LocalDate(year: first.year, month: first.month, day: 1)
+        pageIfNeeded(from: key)
         if let cache = monthCache, cache.version == dataVersion, cache.month == key { return cache.map }
         let records = recordsByKey
         let count = cal.range(of: .day, in: .month, for: key.startOfDay(calendar: cal))?.count ?? 31
@@ -192,6 +245,7 @@ public final class CalendarFeatureStore {
         next.completedAt = nil
         var ended = original
         ended.recurrenceEndDate = day.adding(days: -1, calendar: cal).startOfDay(calendar: cal)
+        await loadRecords(from: day)
         let moving = occurrenceRecords.filter { $0.eventId == original.id && $0.date >= day }
         try await perform("split") {
             try await store.updateScheduledEvent(ended)
@@ -233,6 +287,7 @@ public final class CalendarFeatureStore {
         guard var event = try await findEvent(id) else { return }
         let date = date ?? now()
         let day = LocalDate(date, calendar: .wellnessGregorian)
+        await loadRecords(from: day)
         try await perform("complete") {
             if event.recurrenceType == .none {
                 event.completedAt = date
