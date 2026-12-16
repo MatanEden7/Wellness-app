@@ -789,3 +789,100 @@ struct MealPersonalRankingTests {
         #expect(store.searchFoods("").map(\.id).prefix(2) == ["hum", "bio"])
     }
 }
+
+@Suite("Meals — quick multi-add and its undo")
+@MainActor
+struct MealMultiAddTests {
+    private func item(_ id: String, _ food: String, kcal: Double = 100) -> MealItem {
+        Fixture.mealItem(id: id, mealId: "unset", foodId: food, kcal: kcal)
+    }
+
+    private func harnessWithMeal(_ h: StoreHarness, _ store: MealFeatureStore) async throws {
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, loggedAt: h.clock.now,
+                                             items: [Fixture.mealItem(id: "old", mealId: "m1", foodId: "bread")]))
+    }
+
+    @Test("every picked item is saved into the meal in one step, the meal's own items kept")
+    func addsAll() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        try await harnessWithMeal(h, store)
+        let added = try await store.addItems([item("a", "rice"), item("b", "egg"), item("c", "milk")], toMealId: "m1")
+        #expect(added.mealId == "m1")
+        #expect(added.itemIds == ["a", "b", "c"])
+        let meal = try #require(await store.meal(byId: "m1"))
+        #expect(Set(meal.items.map(\.id)) == ["old", "a", "b", "c"])
+        #expect(meal.items.allSatisfy { $0.mealId == "m1" })     // mealId set by the store
+        #expect(store.todayMeals.first?.items.count == 4)        // reloaded
+    }
+
+    @Test("undo takes back exactly that step; items added since stay; twice changes nothing")
+    func undoExactly() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        try await harnessWithMeal(h, store)
+        let added = try await store.addItems([item("a", "rice"), item("b", "egg")], toMealId: "m1")
+        h.clock.advance(by: 60)
+        try await store.addItems([item("later", "apple")], toMealId: "m1")
+        try await store.undoAdd(added)
+        #expect(Set(try #require(await store.meal(byId: "m1")).items.map(\.id)) == ["old", "later"])
+        try await store.undoAdd(added)
+        #expect(Set(try #require(await store.meal(byId: "m1")).items.map(\.id)) == ["old", "later"])
+        #expect(store.todayMeals.first?.items.count == 2)
+    }
+
+    @Test("undo after the user deleted one of the items removes only the rest")
+    func undoAfterPartialDelete() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await harnessWithMeal(h, store)
+        let added = try await store.addItems([item("a", "rice"), item("b", "egg")], toMealId: "m1")
+        try await store.deleteMealItem(id: "a")
+        try await store.undoAdd(added)
+        #expect(try #require(await store.meal(byId: "m1")).items.map(\.id) == ["old"])
+    }
+
+    @Test("nothing picked adds nothing; an unknown meal throws and saves nothing")
+    func emptyAndMissing() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await harnessWithMeal(h, store)
+        let none = try await store.addItems([], toMealId: "m1")
+        #expect(none.count == 0)
+        await #expect(throws: MealItemsError.mealNotFound) {
+            try await store.addItems([item("x", "rice")], toMealId: "gone")
+        }
+        #expect(try await h.data.mealItems(byMealId: "gone").isEmpty)
+        try await store.undoAdd(none)                             // harmless
+    }
+
+    @Test("a failure part-way removes the items already saved and rethrows: all or nothing")
+    func rollsBack() async throws {
+        let h = try StoreHarness()
+        let store = h.flakyMeals()
+        try await harnessWithMeal(h, store)
+        h.flaky.failMealItemInsertsAfter = 2                      // a, b saved; c fails
+        await #expect(throws: InjectedFailure.self) {
+            try await store.addItems([item("a", "rice"), item("b", "egg"), item("c", "milk")], toMealId: "m1")
+        }
+        h.flaky.failMealItemInsertsAfter = nil
+        #expect(try await h.data.mealItems(byMealId: "m1").map(\.id) == ["old"])
+        #expect(store.todayMeals.first?.items.map(\.id) == ["old"])
+    }
+
+    @Test("the starting portion is the last one logged, from the habits loaded with the injected clock")
+    func lastPortionFromHabits() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        let rice = Fixture.food(id: "rice", name: "אורז", unit: "100g")
+        try await store.insertFood(rice)
+        try await store.addMeal(Fixture.meal(id: "y", date: dateInt(2026, 3, 9), loggedAt: at(2026, 3, 9, 13),
+                                             items: [Fixture.mealItem(id: "y1", mealId: "y", foodId: "rice", amount: 1.2)]))
+        try await store.addMeal(Fixture.meal(id: "z", date: dateInt(2026, 3, 10), loggedAt: at(2026, 3, 10, 8),
+                                             items: [Fixture.mealItem(id: "z1", mealId: "z", foodId: "rice", amount: 1.8)]))
+        _ = await store.recentFoods()
+        let last = store.foodUsage.lastAmounts["rice"]
+        #expect(last == 1.8)
+        #expect(FoodMultiPick.startingAmount(for: rice, lastStored: last, fallback: 100) == 180)
+    }
+}

@@ -39,7 +39,7 @@ struct LockScreenNextEventWidget: Widget {
                     VStack(alignment: .leading) {
                         Text(event.title)
                             .font(.caption)
-                            .lineLimit(1)
+                            .lineLimit(1).minimumScaleFactor(0.85)
                             .widgetAccentable()
                         Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
                             .font(.caption2)

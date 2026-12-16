@@ -118,6 +118,22 @@ public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, Exercis
         set { lock.withLock { isFailing = newValue } }
     }
 
+    private var itemInsertsLeft: Int?
+    /// Lets this many more meal-item inserts through, then `insertMealItem` throws
+    /// (everything else keeps working): a write that fails part-way. Nil = off.
+    public var failMealItemInsertsAfter: Int? {
+        get { lock.withLock { itemInsertsLeft } }
+        set { lock.withLock { itemInsertsLeft = newValue } }
+    }
+
+    fileprivate func itemInsertGate() throws {
+        try lock.withLock {
+            guard let left = itemInsertsLeft else { return }
+            if left <= 0 { throw InjectedFailure() }
+            itemInsertsLeft = left - 1
+        }
+    }
+
     fileprivate func gate() throws {
         if failing { throw InjectedFailure() }
     }
@@ -136,7 +152,7 @@ public final class FlakyStores: FoodStore, MealStore, MealTemplateStore, Exercis
     public func updateMeal(_ meal: Meal) async throws { try gate(); try await base.updateMeal(meal) }
     public func deleteMeal(id: String) async throws { try gate(); try await base.deleteMeal(id: id) }
     public func mealItems(byMealId mealId: String) async throws -> [MealItem] { try gate(); return try await base.mealItems(byMealId: mealId) }
-    public func insertMealItem(_ item: MealItem) async throws { try gate(); try await base.insertMealItem(item) }
+    public func insertMealItem(_ item: MealItem) async throws { try gate(); try itemInsertGate(); try await base.insertMealItem(item) }
     public func updateMealItem(_ item: MealItem) async throws { try gate(); try await base.updateMealItem(item) }
     public func deleteMealItem(id: String) async throws { try gate(); try await base.deleteMealItem(id: id) }
     public func mealsInRange(start: Date, end: Date) async throws -> [Meal] { try gate(); return try await base.mealsInRange(start: start, end: end) }

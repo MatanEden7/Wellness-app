@@ -12,6 +12,8 @@ struct OnlineFoodSearchSection: View {
     let text: String
     let onPick: (OnlineFoodProduct) -> Void
     let onCreate: () -> Void
+    /// Off when the picker already shows "create" above (no local matches).
+    var showsCreate = true
 
     var body: some View {
         switch search.state {
@@ -36,7 +38,7 @@ struct OnlineFoodSearchSection: View {
         case .results(_, let products):
             Section {
                 ForEach(Array(products.enumerated()), id: \.offset) { _, product in
-                    Button { onPick(product) } label: { OnlineProductRow(product: product) }
+                    Button { onPick(product) } label: { OnlineProductRow(product: product, highlight: text) }
                         .tint(.primary)
                 }
                 createButton
@@ -71,11 +73,13 @@ struct OnlineFoodSearchSection: View {
         }
     }
 
-    private var createButton: some View {
-        Button(action: onCreate) {
-            Label { Text("onlineSearchCreateFood", bundle: .module) } icon: { Image(systemName: "plus.circle") }
+    @ViewBuilder private var createButton: some View {
+        if showsCreate {
+            Button(action: onCreate) {
+                Label { Text("onlineSearchCreateFood", bundle: .module) } icon: { Image(systemName: "plus.circle") }
+            }
+            .accessibilityIdentifier("onlineSearchCreateFood")
         }
-        .accessibilityIdentifier("onlineSearchCreateFood")
     }
 }
 
@@ -84,6 +88,7 @@ struct OnlineFoodSearchSection: View {
 struct OnlineProductRow: View {
     @Environment(\.wellnessTheme) private var theme
     let product: OnlineFoodProduct
+    var highlight: String = ""
 
     var body: some View {
         // Through FoodNutritionMath, as the editor will see it (implausible → 0).
@@ -92,13 +97,14 @@ struct OnlineProductRow: View {
         let reference = FoodNutritionMath.formatAmountLine(food, storedQuantity: 1, language: currentUnitLanguage())
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(product.name)
+                Text(FoodResultText.highlightedName(product.name, query: highlight))
                     .font(.body)
                     .lineLimit(2)
                 Spacer()
-                Text("\(FoodNutritionMath.roundedInt(per100.kcal)) \(String(localized: "kcal", bundle: .module))/\(reference)")
+                Text(FoodResultText.servingLine(amount: reference, kcal: per100.kcal))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize()
             }
             HStack(spacing: 12) {
                 if let brand = product.brand {
@@ -122,6 +128,12 @@ struct OnlineProductRow: View {
             }
         }
         .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FoodResultText.accessibilityLabel(name: product.name, brand: product.brand))
+        .accessibilityValue(product.isComplete
+            ? FoodResultText.accessibilityValue(kind: .per100g, amountLine: reference, macros: per100)
+            : FoodResultText.accessibilityValue(kind: .per100g, amountLine: reference, macros: per100, proteinOnly: true)
+              + ", " + String(localized: "onlineSearchIncomplete", bundle: .module))
+        .accessibilityAddTraits(.isButton)
     }
 }

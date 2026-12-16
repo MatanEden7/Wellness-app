@@ -219,7 +219,7 @@ struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent
         return AppIntentConfiguration(kind: kind.widgetKind, intent: Intent.self,
                                       provider: HomeKindSettingsProvider<Intent>(kind: kind)) { entry in
             HomeKindWidgetView(entry: entry)
-                .widgetURL(kind.deepLink.url)
+                .widgetURL(kind.tapLink(entry.content).url)
                 .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
@@ -255,7 +255,7 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         let kind = Tag.kind
         return StaticConfiguration(kind: kind.widgetKind, provider: HomeKindProvider(kind: kind)) { entry in
             HomeKindWidgetView(entry: entry)
-                .widgetURL(kind.deepLink.url)
+                .widgetURL(kind.tapLink(entry.content).url)
                 .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
@@ -526,7 +526,7 @@ struct LiveFastView: View {
                     Text(range.upperBound, style: .time)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                         .accessibilityLabel(Text("\(Int(goal / 60)) h"))
                 }
             }
@@ -744,7 +744,7 @@ struct HomeKindRectangular: View {
                     Image(systemName: entry.kind.icon)
                 }
                 .font(.caption.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .widgetAccentable()
                 content
             }
@@ -760,12 +760,12 @@ struct HomeKindRectangular: View {
                 Text(range.lowerBound, style: .timer)
                     .font(.system(.title3, design: .rounded).bold())
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                     .widgetAccentable()
             }
         case .locked:
-            Text("Part of Pro").font(.caption).lineLimit(1)
+            Text("Part of Pro").font(.caption).lineLimit(1).minimumScaleFactor(0.7)
         case .hidden:
             Text("Turned off in What to show").font(.caption).lineLimit(2).minimumScaleFactor(0.7)
         case .quickLog, .nutrition, .noSnapshot:

@@ -20,6 +20,53 @@ see `CLAUDE.md` for the full doc-tracking rules.
   light and dark, within its frame, and the whole month as VoiceOver hears it.
 - BR-4 close-out: release suite and the flags-on Release build pass.
 
+## 2026-12-16 — Truncation audit: no fixed "…" in the extension
+
+- `HomeWidgetTruncationTests` finds text cut with "…" inside the shared widget views: it
+  draws each form twice, with head and tail truncation, and diffs the two. Covers Hebrew
+  RTL at the default size and xxxLarge, iPhone SE and 16, Home Screen and Lock Screen.
+  37 found, all in `WellnessWidgetsUI`:
+  - empty messages on small widgets at xxxLarge;
+  - insight sentences;
+  - next-workout titles;
+  - the Lock Screen value row at xxxLarge.
+  They are listed in the test's `known` baseline (new ones fail, fixed ones must be
+  removed) and handed to custom-home in the shared notes.
+- Extension-owned layouts: every line-limited Text in `Widgets/` now shrinks before it
+  truncates (16 + 6 places: fixed labels to 70%, user text such as meal names, event titles
+  and exercise names to 85%, then "…"). A source scan keeps it that way.
+
+## 2026-12-16 — Home: cold start measured, first day says what to do next
+
+- Cold start with the demo user's history (`HomeColdStartTests`): launch loads + Home's
+  first frame take ~60 ms at 90 days on an M-series Mac (~1.5× an empty store); Home's
+  own first frame is ~40 ms with no history, 90 days or a year. Nothing over budget, so
+  nothing cut. Tests: 90 days within 3× an empty store (a ratio: load-immune), a year draws
+  the first frame as fast as nothing. Home now has a clock (`homeNow`) so tests show the
+  dataset's day. The one cost that grows is the calendar's load (ISSUES BR-4).
+- First day: no more "0 of 2,100", "0 workouts" or "0 days in a row". Calories, macros,
+  workouts and streak show a prompt instead ("רשמו ארוחה", "התחילו אימון", "התאמנו היום
+  כדי להתחיל רצף"); every empty widget names one action (sleep, weight, schedule, water,
+  Health, insights) and tapping it opens that action (`HomeWidgetReading.emptyLink`). A
+  day not started yet in a week with meals still shows its true zero.
+- Classic Home (what ships): the nutrition card gets a "רשמו ארוחה" button when nothing
+  is eaten, an empty schedule says "אין משהו להיום. הוסיפו ללוח" and opens the
+  calendar, and the workouts and sleep figures show a dash and their prompt and open
+  their tab.
+
+## 2026-12-16 — Empty Home Screen widgets open their next action
+
+- A placed Home Screen widget with nothing to show opens its one next action
+  (`HomeScreenWidgetKind.tapLink`, from `HomeWidgetReading.emptyLink`): calories / macros
+  → new meal, workouts and streak → workouts, sleep → sleep, weight → weigh in, next
+  workout / schedule → calendar. A full widget, and empties with no single action (water,
+  fasting, Health, insights), still open the kind's screen.
+- Tests: every kind × full / first day / blank, built from real snapshots; every link
+  parses back; a source scan keeps the extension on `tapLink`.
+- The overflow audit now asserts its first-day state holds the new first-day texts
+  (nothing eaten, no workouts, no streak); they fit every size, Home Screen and Lock
+  Screen, in Hebrew up to xxxLarge.
+
 ## 2026-12-16 — Live Activities: clean ends, stale states, Hebrew
 
 - Start / update / end is one tested plan (`LiveActivityLifecycle.plan`): the activity for
@@ -49,24 +96,6 @@ see `CLAUDE.md` for the full doc-tracking rules.
   (`WidgetTimelinePolicy`). Watch complications ask again after midnight instead of never.
 - Tests count reloads per action (writer, taps, Watch) and a source scan keeps
   reload-all and fixed polling out of the widgets, Watch and intents.
-
-## 2026-12-16 — Home: cold start measured, first day says what to do next
-
-- Cold start with the demo user's history (`HomeColdStartTests`): launch loads + Home's
-  first frame take ~60 ms at 90 days on an M-series Mac (~1.5× an empty store); Home's
-  own first frame is ~40 ms with no history, 90 days or a year. Nothing over budget, so
-  nothing cut. Tests: 90 days within 3× an empty store (a ratio: load-immune), a year draws
-  the first frame as fast as nothing. Home now has a clock (`homeNow`) so tests show the
-  dataset's day. The one cost that grows is the calendar's load (ISSUES BR-4).
-- First day: no more "0 of 2,100", "0 workouts" or "0 days in a row". Calories, macros,
-  workouts and streak show a prompt instead ("רשמו ארוחה", "התחילו אימון", "התאמנו היום
-  כדי להתחיל רצף"); every empty widget names one action (sleep, weight, schedule, water,
-  Health, insights) and tapping it opens that action (`HomeWidgetReading.emptyLink`). A
-  day not started yet in a week with meals still shows its true zero.
-- Classic Home (what ships): the nutrition card gets a "רשמו ארוחה" button when nothing
-  is eaten, an empty schedule says "אין משהו להיום. הוסיפו ללוח" and opens the
-  calendar, and the workouts and sleep figures show a dash and their prompt and open
-  their tab.
 
 ## 2026-12-16 — Widgets never clip at large text (Hebrew, every size)
 
