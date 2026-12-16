@@ -120,6 +120,45 @@ struct FoodSearchTests {
         #expect(index.search("חומוס").count == FoodSearchIndex.looseThreshold)
     }
 
+    // MARK: Highlighting matches in the original name
+
+    private func marked(_ text: String, _ query: String) -> [String] {
+        FoodSearch.highlightRanges(in: text, query: query).map { String(text[$0]) }
+    }
+
+    @Test("the whole query is marked where it appears, in the original spelling")
+    func highlightWhole() {
+        #expect(marked("בשר עוף, חזה", "עוף") == ["עוף"])
+        #expect(marked("בשר עוף, חזה", "עופ") == ["עוף"])                 // final letter typed regular
+        #expect(marked("Brown rice", "RICE") == ["rice"])
+        #expect(marked("Café crème", "cafe") == ["Café"])
+        #expect(marked("קוטג׳ 5%", "קוטג 5") == ["קוטג׳ 5"])            // geresh kept inside the mark
+        #expect(marked("עגבנייה", "עגבניה") == ["עגבנייה"])               // doubled yod
+        #expect(marked("חָלָב", "חלב") == ["חָלָב"])                        // niqqud stays with its letters
+    }
+
+    @Test("otherwise each typed word, preferring the start of a word")
+    func highlightWords() {
+        #expect(marked("בשר עוף, חזה", "חזה עוף") == ["עוף", "חזה"])     // in text order
+        #expect(marked("חלב בבקבוק", "בק") == ["בק"])
+        #expect(marked("חלב בטעם בננה", "חלב בנ") == ["חלב", "בנ"])      // "בנ" at a word start, not inside
+    }
+
+    @Test("nothing is marked for an empty query or a loose (typo) match")
+    func highlightNothing() {
+        #expect(marked("יוגורט", "") == [])
+        #expect(marked("יוגורט", "יוגורת") == [])
+    }
+
+    @Test("the character mapping reproduces normalize for every catalog name")
+    func mappingMatchesNormalize() {
+        let names = Catalog.foods.flatMap { [$0.nameHe, $0.toFoodItem(language: .english).name] } + Catalog.tzameretFoods.map(\.nameHe)
+        for name in names {
+            let mapped = String(String.UnicodeScalarView(FoodSearch.mappedKey(name).map(\.scalar)))
+            #expect(mapped == FoodSearch.normalize(name), "\(name)")
+        }
+    }
+
     // MARK: Personal ranking
 
     @Test("Hebrew: a food the user logs rises above equal matches, never above a better one")

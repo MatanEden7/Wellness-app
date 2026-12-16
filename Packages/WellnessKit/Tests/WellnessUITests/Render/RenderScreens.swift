@@ -23,6 +23,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     // Online name search (L10): the offer, results, no results, offline, an incomplete pick
     case foodSearchOnlineOffer, foodSearchOnlineResults, foodSearchOnlineNoResults, foodSearchOnlineOffline
     case foodSearchOnlineUnavailable
+    // Search screen: highlighted matches, no local matches (text / a typed barcode)
+    case foodSearchHighlight, foodSearchNoMatches, foodSearchNoMatchesBarcode
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -137,6 +139,12 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .foodSearchOnlineOffline:
             h.onlineFoodSearch.offline = true
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
+        case .foodSearchHighlight:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "עוף"))
+        case .foodSearchNoMatches:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה של סבתא רחל"))
+        case .foodSearchNoMatchesBarcode:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "7290000066318"))
         case .foodSearchOnlineUnavailable:
             h.onlineFoodSearch.unavailable = true
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))

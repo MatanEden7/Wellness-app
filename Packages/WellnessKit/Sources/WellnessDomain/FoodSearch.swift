@@ -42,6 +42,102 @@ public enum FoodSearch {
             .replacingOccurrences(of: "\u{05D5}\u{05D5}", with: "\u{05D5}")
     }
 
+    /// Where `query` matches inside `text`, as ranges of the original text (whole
+    /// Characters, so niqqud stays with its letter) for highlighting a result. The
+    /// whole query is marked where it appears; otherwise each typed word, at the
+    /// start of a word when it is there, else its first appearance. Empty when the
+    /// text matched only loosely (a typo or spacing), or the query is empty.
+    public static func highlightRanges(in text: String, query: String) -> [Range<String.Index>] {
+        let q = Array(normalize(query).unicodeScalars)
+        guard !q.isEmpty else { return [] }
+        let key = mappedKey(text)
+        let scalars = key.map(\.scalar)
+        // The mapping must reproduce `normalize`; if it ever doesn't, highlight nothing.
+        guard String(String.UnicodeScalarView(scalars)) == normalize(text) else { return [] }
+        var marked = [Bool](repeating: false, count: scalars.count)
+        if let at = firstOccurrence(of: q, in: scalars, wordStart: false) {
+            for k in at..<(at + q.count) { marked[k] = true }
+        } else {
+            for token in q.split(separator: " ").map(Array.init) {
+                guard let at = firstOccurrence(of: token, in: scalars, wordStart: true)
+                        ?? firstOccurrence(of: token, in: scalars, wordStart: false) else { continue }
+                for k in at..<(at + token.count) { marked[k] = true }
+            }
+        }
+        var ranges: [Range<String.Index>] = []
+        var k = 0
+        while k < marked.count {
+            guard marked[k] else { k += 1; continue }
+            var end = k
+            while end + 1 < marked.count, marked[end + 1] { end += 1 }
+            ranges.append(key[k].source.lowerBound..<key[end].source.upperBound)
+            k = end + 1
+        }
+        return ranges
+    }
+
+    private static func firstOccurrence(of needle: [Unicode.Scalar], in hay: [Unicode.Scalar], wordStart: Bool) -> Int? {
+        guard !needle.isEmpty, needle.count <= hay.count else { return nil }
+        for start in 0...(hay.count - needle.count) {
+            if wordStart && start > 0 && hay[start - 1] != " " { continue }
+            if hay[start..<(start + needle.count)].elementsEqual(needle) { return start }
+        }
+        return nil
+    }
+
+    /// `normalize(text)` scalar by scalar, each with the range of the original
+    /// Character it came from. Folds one Character at a time (same result for the
+    /// names the app holds; `highlightRanges` checks it).
+    static func mappedKey(_ text: String) -> [(scalar: Unicode.Scalar, source: Range<String.Index>)] {
+        var out: [(scalar: Unicode.Scalar, source: Range<String.Index>)] = []
+        var lastWasSpace = true
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            let source = index..<next
+            let folded = String(text[source]).folding(
+                options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            for scalar in folded.unicodeScalars {
+                let v = scalar.value
+                if isHebrewMark(v) || isQuote(v) { continue }
+                let mapped: Unicode.Scalar
+                switch v {
+                case 0x05DA: mapped = "\u{05DB}"
+                case 0x05DD: mapped = "\u{05DE}"
+                case 0x05DF: mapped = "\u{05E0}"
+                case 0x05E3: mapped = "\u{05E4}"
+                case 0x05E5: mapped = "\u{05E6}"
+                default: mapped = scalar
+                }
+                if mapped.properties.isAlphabetic || mapped.properties.numericType != nil || mapped == "%" {
+                    out.append((mapped, source))
+                    lastWasSpace = false
+                } else if !lastWasSpace {
+                    out.append((" ", source))
+                    lastWasSpace = true
+                }
+            }
+            index = next
+        }
+        if out.last?.scalar == " " { out.removeLast() }
+        // Doubled yod, then doubled vav, collapse as in `normalize` (left to right).
+        for letter in ["\u{05D9}", "\u{05D5}"] as [Unicode.Scalar] {
+            var collapsed: [(scalar: Unicode.Scalar, source: Range<String.Index>)] = []
+            var k = 0
+            while k < out.count {
+                if k + 1 < out.count, out[k].scalar == letter, out[k + 1].scalar == letter {
+                    collapsed.append((letter, out[k].source.lowerBound..<out[k + 1].source.upperBound))
+                    k += 2
+                } else {
+                    collapsed.append(out[k])
+                    k += 1
+                }
+            }
+            out = collapsed
+        }
+        return out
+    }
+
     /// Niqqud, cantillation and other combining marks (not maqaf, sof pasuq, etc.).
     private static func isHebrewMark(_ v: UInt32) -> Bool {
         (0x0591...0x05BD).contains(v) || v == 0x05BF || v == 0x05C1 || v == 0x05C2

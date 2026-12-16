@@ -177,10 +177,15 @@ struct FoodSelectorSheet: View {
                         amount = defaultAmount(for: food)
                         selectedFood = food
                     } label: {
-                        FoodRow(food: food)
+                        FoodRow(food: food, highlight: searchText)
                     }
                     .tint(.primary)
                 }
+            }
+
+            // Nothing local: the ways on, with the typed text carried over.
+            if !searchText.isEmpty && filteredFoods.isEmpty {
+                noMatchesSection
             }
 
             // Searching for a home-cooked dish that isn't there: build it (L11).
@@ -192,7 +197,9 @@ struct FoodSelectorSheet: View {
                 OnlineFoodSearchSection(
                     search: online, text: searchText,
                     onPick: { product in Task { await pick(product) } },
-                    onCreate: createFromSearch)
+                    onCreate: createFromSearch,
+                    // The no-matches section already offers "create" when nothing is local.
+                    showsCreate: !filteredFoods.isEmpty)
             }
         }
         .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
@@ -205,6 +212,43 @@ struct FoodSelectorSheet: View {
                 .disabled(lookingUp)
                 .accessibilityIdentifier("scanBarcodeButton")
             }
+        }
+    }
+
+    /// No local food matches the search: create a food with the text as its name,
+    /// look the text up as a barcode when it is one (else open the scanner), or clear
+    /// the search. Form-like rows, leading-aligned (docs/UI_ALIGNMENT.md).
+    private var noMatchesSection: some View {
+        let typed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let code = Barcode.normalized(typed)
+        return Section {
+            Button(action: createFromSearch) {
+                Label { Text("foodSearchCreateNamed \(typed)", bundle: .module) } icon: {
+                    Image(systemName: "plus.circle")
+                }
+            }
+            .accessibilityIdentifier("foodSearchCreate")
+            Button {
+                if let code { Task { await handleScan(code) } } else { scanning = true }
+            } label: {
+                if let code {
+                    Label { Text("foodSearchLookUpBarcode \(code)", bundle: .module) } icon: {
+                        Image(systemName: "barcode")
+                    }
+                } else {
+                    Label(String(localized: "scanBarcode", bundle: .module), systemImage: "barcode.viewfinder")
+                }
+            }
+            .disabled(lookingUp)
+            .accessibilityIdentifier("foodSearchScan")
+            Button { searchText = "" } label: {
+                Label { Text("foodSearchClear", bundle: .module) } icon: { Image(systemName: "xmark.circle") }
+            }
+            .accessibilityIdentifier("foodSearchClear")
+        } header: {
+            Text("foodSearchNoMatches \(typed)", bundle: .module)
+                .textCase(nil)
+                .accessibilityIdentifier("foodSearchNoMatches")
         }
     }
 
@@ -422,6 +466,8 @@ struct FoodSelectorSheet: View {
 struct FoodRow: View {
     @Environment(\.wellnessTheme) private var theme
     let food: FoodItem
+    /// The search text: its matches are highlighted in the name.
+    var highlight: String = ""
 
     /// Nutrition shown for a sensible reference amount (100 g / 100 ml / 1 piece),
     /// not the raw per-unit numbers: per-ml foods store ~0.4 kcal/ml, which the old
@@ -441,15 +487,23 @@ struct FoodRow: View {
     var body: some View {
         let ref = reference
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(food.name)
+            HStack(alignment: .firstTextBaseline) {
+                Text(FoodResultText.highlightedName(food.name, query: highlight))
                     .font(.body)
+                    .lineLimit(2)
                 Spacer()
-                Text("\(FoodNutritionMath.roundedInt(ref.macros.kcal)) \(String(localized: "kcal", bundle: .module))/\(ref.label)")
+                Text(FoodResultText.servingLine(amount: ref.label, kcal: ref.macros.kcal))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize()
             }
             HStack(spacing: 12) {
+                if let brand = food.brand, !brand.isEmpty {
+                    Text(brand)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 MacroLabel(value: ref.macros.protein, label: "macroP", color: theme.protein)
                 MacroLabel(value: ref.macros.carbs, label: "macroC", color: theme.carbs)
                 MacroLabel(value: ref.macros.fat, label: "macroF", color: theme.fat)
@@ -457,6 +511,12 @@ struct FoodRow: View {
             .font(.caption2)
         }
         .padding(.vertical, 2)
+        // One VoiceOver stop per result: name (and brand), then the nutrition in words.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(FoodResultText.accessibilityLabel(name: food.name, brand: food.brand))
+        .accessibilityValue(FoodResultText.accessibilityValue(
+            kind: food.servingKind, amountLine: ref.label, macros: ref.macros))
+        .accessibilityAddTraits(.isButton)
     }
 }
 
