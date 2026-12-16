@@ -3,6 +3,7 @@ import SwiftUI
 import WidgetKit
 import WellnessModels
 import WellnessServices
+import WellnessExtensionUI
 
 // "ארוחות מועדפות" (§25, free): the user's top favourite / most-logged meal templates,
 // each logged in one tap. The tap is queued (`WidgetActionQueue`) with the meal's
@@ -98,7 +99,7 @@ struct FavoriteMealsWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: FavoriteMealsProvider()) { entry in
-            FavoriteMealsView(snapshot: entry.snapshot)
+            FavoriteMealsWidgetView(snapshot: entry.snapshot)
                 .widgetURL(WellnessDeepLink.meals.url)
                 .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
@@ -109,72 +110,21 @@ struct FavoriteMealsWidget: Widget {
     }
 }
 
-struct FavoriteMealsView: View {
+/// The layout lives in WellnessExtensionUI (tested there); this adds the family and the
+/// App Intent behind each "+".
+struct FavoriteMealsWidgetView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.locale) private var locale
     let snapshot: WidgetSnapshot?
 
-    private var accent: Color { HomeScreenWidgetKind.calories.accent }
-    private var limit: Int { family == .systemLarge ? WidgetSnapshotBuilder.maxFavoriteMeals : 3 }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: family == .systemLarge ? 10 : 6) {
-            header
-            if let s = snapshot, s.shows(.meals) {
-                let meals = Array((s.favoriteMeals ?? []).prefix(limit))
-                if meals.isEmpty {
-                    note("Mark a meal template as a favourite in the app")
-                } else {
-                    ForEach(meals) { row($0) }
-                }
-            } else if snapshot == nil {
-                note("Open the app to get started")
-            } else {
-                note("Turned off in What to show")
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private var header: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "star.fill")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(accent)
-                .widgetAccentable()
-            Text("Favourite meals").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 4)
-            if let s = snapshot, s.shows(.meals), s.kcalGoal > 0 {
-                // Today so far, taps included: the number moves as soon as one is logged.
-                Text("\(Int(s.todayKcal.rounded())) / \(Int(s.kcalGoal.rounded()))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .accessibilityLabel(Text(WidgetSpeech.value(
-                        s.todayKcal.rounded(), goal: s.kcalGoal.rounded(), unit: .calories, locale: locale)))
-            }
-        }
-    }
-
-    private func row(_ meal: WidgetFavoriteMeal) -> some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(meal.name).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.85)
-                Text("\(Int(meal.kcal.rounded())) kcal").font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+        FavoriteMealsView(snapshot: snapshot, large: family == .systemLarge) { meal in
             Button(intent: LogFavoriteMealIntent(meal: FavoriteMealEntity(meal))) {
-                Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(accent)
+                Image(systemName: "plus.circle.fill").font(.title3)
+                    .foregroundStyle(FavoriteMealsView<EmptyView>.accent)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Log \(meal.name)"))
         }
-    }
-
-    private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.8)
     }
 }
 

@@ -4,6 +4,48 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Dynamic Island and sleep Live Activity audited
+
+- The Dynamic Island regions of the fast, workout and sleep Live Activities, and the sleep
+  Live Activity itself (Lock Screen, Watch), move into `WellnessExtensionUI` and into
+  `ExtensionViewAuditTests`.
+  - Island region sizes are estimates for an iPhone 16 (expanded: sides 90 × 52, centre
+    150 × 52, bottom 330 × 56; compact 56 × 36).
+  - The probe is taken twice, because a ticking timer can change between its two drawings.
+- Fixed:
+  - compact timers ("15:00:00") step down to a fixed 10pt instead of being cut;
+  - rest countdowns pick a font that fits;
+  - the island's fast centre takes a smaller timer at large text;
+  - "Set 2/4" falls back to "2/4";
+  - the workout's exercise name in the island shrinks, then is cut, instead of
+    pushing the countdown or badge out;
+  - "Sleeping since" falls back to "Since";
+  - on the watch, the rest and sleep layouts drop the line under the timer when large
+    text leaves no room.
+
+## 2026-12-16 — The extension's own widget views are pixel-tested
+
+- New module `WellnessExtensionUI`: the extension's own layouts, moved out of `Widgets/`
+  with no change to what they show. Covers favourite meals, StandBy "Today" and the
+  StandBy reading, and the fasting and workout Live Activities (Lock Screen and Watch Smart
+  Stack). They take plain values; the extension passes its App Intent buttons in.
+- `ExtensionViewAuditTests` checks each view in Hebrew with the extension's real strings:
+  - iPhone SE and 16, default size and xxxLarge, ordinary and very long names;
+  - nothing draws outside its frame;
+  - no fixed text is cut with "…";
+  - long names are cut only after shrinking, and only where a name is shown.
+- Fixed what it found:
+  - favourite meals show as many rows as fit (3 overflowed on the SE);
+  - running timers pick the largest font that fits: they were cut ("15:0…") because
+    timer text doesn't shrink;
+  - the stale line falls back to "Not up to date" (לא מעודכן);
+  - the workout badge's idle state says "Not up to date";
+  - the watch badge drops to its icon when the words don't fit;
+  - "Goal reached" drops its tick before being cut;
+  - the fast's Lock Screen line falls back to "Goal 04:00";
+  - StandBy "Today" falls back to "/ 2,700";
+  - a StandBy reading drops its unit when large text leaves no room.
+
 
 ## 2026-12-16 — Shared widget views: 29 of 37 "…" cuts fixed, insights cut by decision
 

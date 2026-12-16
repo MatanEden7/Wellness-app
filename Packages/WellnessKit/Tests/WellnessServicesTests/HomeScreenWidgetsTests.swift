@@ -1097,7 +1097,8 @@ struct WidgetGalleryTests {
                 if !chain.contains(where: { $0.contains("minimumScaleFactor") }) { offenders.append("\(name):\(i + 1)") }
             }
         }
-        #expect(limited > 20)
+        // The extension's own layouts are in WellnessExtensionUI, pixel-audited there.
+        #expect(limited >= 15)
         #expect(offenders.isEmpty, "add .minimumScaleFactor: \(offenders)")
     }
 
