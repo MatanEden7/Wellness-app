@@ -12,9 +12,10 @@ struct WeekProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WeekEntry>) -> Void) {
-        let entries = WidgetSnapshotStore.timelineDates().map { WeekEntry(date: $0, days: Self.days(at: $0)) }
-        let nextUpdate = Date.now.addingTimeInterval(3600)
-        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+        let now = Date.now
+        let dates = WidgetSnapshotStore.timelineDates(from: now)
+        completion(Timeline(entries: dates.map { WeekEntry(date: $0, days: Self.days(at: $0)) },
+                            policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now))))
     }
 
     /// Empty when the saved week is from an earlier week (WID-4).

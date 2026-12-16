@@ -120,6 +120,46 @@ struct FoodSearchTests {
         #expect(index.search("חומוס").count == FoodSearchIndex.looseThreshold)
     }
 
+    // MARK: Personal ranking
+
+    @Test("Hebrew: a food the user logs rises above equal matches, never above a better one")
+    func personalHebrew() {
+        let index = FoodSearchIndex(foods: [
+            food("u1", "חומוס ביתי", starter: false), food("tz-1", "חומוס צבר"), food("tz-2", "חומוס"),
+            food("tz-3", "סלט חומוס"), food("tz-4", "חומוס אחלה"),
+        ])
+        // No usage: exact, then prefixes (own first, shorter first), then word match.
+        #expect(index.search("חומוס").map(\.id) == ["tz-2", "u1", "tz-1", "tz-4", "tz-3"])
+        let usage = FoodUsage(scores: ["tz-4": 3, "tz-1": 1, "tz-3": 9])
+        // Logged prefixes first, more used first; the unlogged own food after them.
+        // The heavily used word match stays below every prefix match, and the exact name stays first.
+        #expect(index.search("חומוס", usage: usage).map(\.id) == ["tz-2", "tz-4", "tz-1", "u1", "tz-3"])
+    }
+
+    @Test("English: logged foods first among equal matches, text tiers unchanged")
+    func personalEnglish() {
+        let index = FoodSearchIndex(foods: [
+            food("1", "Rice, white"), food("2", "Rice cakes"), food("3", "Brown rice"), food("4", "Rice"),
+        ])
+        #expect(index.search("rice").map(\.id) == ["4", "1", "2", "3"])
+        // Rice cakes, logged a little, overtakes Rice, white; Brown rice (word match) stays last.
+        #expect(index.search("rice", usage: FoodUsage(scores: ["2": 0.2, "3": 5])).map(\.id) == ["4", "2", "1", "3"])
+    }
+
+    @Test("a typo or spacing match stays below every strict match however often it was logged")
+    func personalNeverLiftsLoose() {
+        let index = FoodSearchIndex(foods: [food("1", "יוגורט"), food("2", "יוגורת טבעי")])
+        #expect(index.search("יוגורט", usage: FoodUsage(scores: ["2": 50])).map(\.id) == ["1", "2"])
+    }
+
+    @Test("empty query: the user's foods by usage first, then the browse order without repeats")
+    func personalBrowse() {
+        let index = FoodSearchIndex(foods: [food("tz-1", "א"), food("2", "ב"), food("u", "ג", starter: false), food("3", "ד")])
+        let usage = FoodUsage(scores: ["3": 1, "tz-1": 2])
+        #expect(index.search("", usage: usage).map(\.id) == ["tz-1", "3", "u", "2"])
+        #expect(index.search("", usage: .none).map(\.id) == ["u", "2", "3", "tz-1"])
+    }
+
     @Test("an empty query lists own foods, then starter foods, then Tzameret, each in order")
     func browseOrder() {
         let index = FoodSearchIndex(foods: [food("tz-1", "א"), food("2", "ב"), food("u", "ג", starter: false), food("3", "ד")])
@@ -150,11 +190,14 @@ struct FoodSearchTests {
         // The regression signal, immune to load: the same keystrokes as a plain scan of
         // pre-normalised names, timed back to back each round. Whatever slows one slows
         // the other.
+        // A heavy user's habits: 200 logged foods, so the personal tie-break is timed too.
+        let usage = FoodUsage(scores: Dictionary(uniqueKeysWithValues:
+            foods.enumerated().filter { $0.offset % 22 == 0 }.map { ($0.element.id, Double($0.offset % 7) + 0.5) }))
         let keys = foods.map { FoodSearch.normalize($0.name) }
         var hits = 0
         var scanned = 0
         let (ratio, search) = TimingBudget.versus({
-            hits = typed.reduce(0) { $0 + index.search($1).count }
+            hits = typed.reduce(0) { $0 + index.search($1, usage: usage).count }
         }, baseline: {
             scanned = typed.reduce(0) { total, q in
                 let n = FoodSearch.normalize(q)

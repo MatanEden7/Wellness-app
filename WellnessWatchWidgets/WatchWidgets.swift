@@ -86,7 +86,9 @@ struct GlanceProvider: TimelineProvider {
                             TimelineEntryRelevance(score: $0.relevance(of: kind.topic, at: date))
                         })
         }
-        completion(Timeline(entries: entries, policy: .never))   // the Watch app reloads on new data
+        // The Watch app reloads on new data; after the last entry (midnight at the latest)
+        // the timeline asks again so the next day rolls over without the iPhone.
+        completion(Timeline(entries: entries, policy: .atEnd))
     }
 }
 
@@ -94,7 +96,7 @@ struct WatchGlanceWidget<Tag: WatchGlanceTag>: Widget {
     var body: some WidgetConfiguration {
         let kind = Tag.kind
         return
-        StaticConfiguration(kind: "Watch.\(kind.rawValue)", provider: GlanceProvider(kind: kind)) { entry in
+        StaticConfiguration(kind: kind.topic.widgetKind, provider: GlanceProvider(kind: kind)) { entry in
             WatchGlanceView(kind: kind, glance: entry.glance)
                 .containerBackground(.clear, for: .widget)
         }

@@ -7,7 +7,7 @@ import WellnessServices
 /// `--fake-online-search <text>`: the food picker opens with that text typed and
 /// the online search started. With it, any `--tour` or `--fake-scan`, the app uses
 /// `DebugFoodSearch.Searcher` instead of Open Food Facts, so the tour never goes
-/// online: "אין" finds nothing, "אופליין" is offline, anything else gives three
+/// online: "אין" finds nothing, "אופליין" is offline, "עמוס" gets no answer, anything else gives three
 /// fixed Hebrew products (one with values missing).
 public enum DebugFoodSearch {
     public static let argument = "--fake-online-search"
@@ -30,6 +30,7 @@ public enum DebugFoodSearch {
             switch text {
             case "אין": return .noResults
             case "אופליין": return .offline
+            case "עמוס": return .unavailable
             default: return .found(Self.products)
             }
         }

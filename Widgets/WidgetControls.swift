@@ -95,10 +95,7 @@ struct SetFastIntent: SetValueIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        if WidgetIntentHandler.setFast(running: value, at: .now) {
-            WidgetCenter.shared.reloadAllTimelines()
-            ControlCenter.shared.reloadAllControls()
-        }
+        if WidgetIntentHandler.setFast(running: value, at: .now) { WidgetReloader.reload(after: .stopFast) }
         return .result()
     }
 }

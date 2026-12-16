@@ -2,7 +2,7 @@
 import ActivityKit
 import Foundation
 
-public struct WorkoutActivityAttributes: ActivityAttributes {
+public struct WorkoutActivityAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
         public var exerciseName: String
         public var currentSet: Int
@@ -36,7 +36,7 @@ public struct WorkoutActivityAttributes: ActivityAttributes {
     }
 }
 
-public struct SleepActivityAttributes: ActivityAttributes {
+public struct SleepActivityAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
         public var elapsedMinutes: Int
 
@@ -52,7 +52,7 @@ public struct SleepActivityAttributes: ActivityAttributes {
     }
 }
 /// A running fast (Pro F5, §25): the start is fixed, the goal can be the state.
-public struct FastingActivityAttributes: ActivityAttributes {
+public struct FastingActivityAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
         public var targetMinutes: Int
         public var targetEnd: Date

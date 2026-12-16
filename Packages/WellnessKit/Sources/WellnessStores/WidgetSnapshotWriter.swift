@@ -10,7 +10,8 @@ import WidgetKit
 ///
 /// `start()` watches the stores, so any meal / workout / sleep / calendar change
 /// schedules one debounced refresh; the app also calls `refresh()` directly on
-/// launch and on scene-phase changes.
+/// launch and on scene-phase changes. Only the widget kinds whose data changed reload
+/// (`WidgetReloadPlan`); a refresh that changes nothing reloads nothing.
 @MainActor
 public final class WidgetSnapshotWriter {
     private let profile: ProfileFeatureStore
@@ -28,7 +29,11 @@ public final class WidgetSnapshotWriter {
     private let insightText: @MainActor () -> String?
     private let now: @Sendable () -> Date
     private let save: @MainActor (WidgetSnapshot) -> Void
-    private let reload: @MainActor () -> Void
+    private let reload: @MainActor (Set<String>) -> Void
+    private let previous: @MainActor () -> WidgetSnapshot?
+    /// The snapshot last saved (read from the App Group on the first refresh), to reload
+    /// only the widget kinds whose data changed (`WidgetReloadPlan`).
+    private var lastSaved: WidgetSnapshot??
     private let debounce: Duration
     private var pending: Task<Void, Never>?
     private var started = false
@@ -50,7 +55,8 @@ public final class WidgetSnapshotWriter {
         now: @escaping @Sendable () -> Date = { Date() },
         debounce: Duration = .seconds(1),
         save: (@MainActor (WidgetSnapshot) -> Void)? = nil,
-        reload: (@MainActor () -> Void)? = nil,
+        reload: (@MainActor (Set<String>) -> Void)? = nil,
+        previous: (@MainActor () -> WidgetSnapshot?)? = nil,
         defaults: UserDefaults? = nil
     ) {
         // Unless given: the App Group (`defaults`, nil = the real one) — fasting follows
@@ -59,8 +65,12 @@ public final class WidgetSnapshotWriter {
         let fastingUnlocked = fastingUnlocked ?? {
             HomeScreenWidgetGate.unlocked(.fasting, unlocked: WidgetProState.load(defaults: defaults))
         }
+        let savesToStore = save == nil
         let save = save ?? { WidgetSnapshotStore.save($0, defaults: defaults) }
-        let reload = reload ?? { Self.reloadWidgets() }
+        let reload = reload ?? { Self.reloadWidgets($0) }
+        // The last snapshot comes from where `save` writes: the App Group, or nothing
+        // when a test records the saves itself.
+        self.previous = previous ?? { savesToStore ? WidgetSnapshotStore.load(defaults: defaults) : nil }
         self.profile = profile; self.meals = meals; self.workouts = workouts
         self.sleep = sleep; self.calendarStore = calendar; self.preferences = preferences
         self.water = water; self.laterFeatures = laterFeatures
@@ -70,9 +80,13 @@ public final class WidgetSnapshotWriter {
         self.now = now; self.debounce = debounce; self.save = save; self.reload = reload
     }
 
-    private static func reloadWidgets() {
+    private static func reloadWidgets(_ kinds: Set<String>) {
         #if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
+        if kinds.count >= WidgetReloadPlan.parts.count {
+            WidgetCenter.shared.reloadAllTimelines()
+        } else {
+            for kind in kinds.sorted() { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
+        }
         #endif
     }
 
@@ -167,7 +181,11 @@ public final class WidgetSnapshotWriter {
             templates: meals.mealTemplates, foods: meals.foodsById,
             templateLinks: meals.templateLinks?.templateIds() ?? [:])
         let areas = AreaChoices.effective(stored: preferences.areaChoices)
-        save(areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal)))
-        reload()
+        let snapshot = areas.apply(to: WidgetSnapshotBuilder.build(input, now: at, calendar: cal))
+        let old = lastSaved ?? previous()
+        save(snapshot)
+        lastSaved = .some(snapshot)
+        let kinds = WidgetReloadPlan.kinds(old: old, new: snapshot)
+        if !kinds.isEmpty { reload(kinds) }
     }
 }

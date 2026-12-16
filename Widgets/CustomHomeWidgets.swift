@@ -65,9 +65,10 @@ struct TodayCustomProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: TodayNumbersIntent, in context: Context) async -> Timeline<TodayCustomEntry> {
-        let entries = WidgetSnapshotStore.timelineDates().map { entry(at: $0, configuration) }
-        let next = Date.now.addingTimeInterval(15 * 60)
-        return Timeline(entries: entries, policy: .after(next))
+        let now = Date.now
+        let dates = WidgetTimelinePolicy.entryDates(snapshot: WidgetSnapshotStore.load(), from: now, events: true)
+        return Timeline(entries: dates.map { entry(at: $0, configuration) },
+                        policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now)))
     }
 
     private func entry(at date: Date, _ configuration: TodayNumbersIntent) -> TodayCustomEntry {
@@ -154,9 +155,12 @@ struct MyStatsProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: MyStatsIntent, in context: Context) async -> Timeline<MyStatsEntry> {
-        let entries = WidgetSnapshotStore.timelineDates().map { entry(at: $0, configuration) }
-        let next = Date.now.addingTimeInterval(15 * 60)
-        return Timeline(entries: entries, policy: .after(next))
+        // Any stat may be picked: every clock moment (fast goal, events, stale).
+        let now = Date.now
+        let dates = WidgetTimelinePolicy.entryDates(snapshot: WidgetSnapshotStore.load(), from: now,
+                                                    fastGoal: true, events: true, staleness: true)
+        return Timeline(entries: dates.map { entry(at: $0, configuration) },
+                        policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now)))
     }
 
     private func entry(at date: Date, _ configuration: MyStatsIntent) -> MyStatsEntry {

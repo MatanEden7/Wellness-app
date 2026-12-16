@@ -46,6 +46,9 @@ public final class MealFeatureStore {
     /// Prebuilt name index over `foods` (~4,400 with the Tzameret catalog): searching
     /// on every keystroke must not re-normalise every name (L5).
     @ObservationIgnored public private(set) var foodsIndex = FoodSearchIndex(foods: [])
+    /// The user's logging habits (decayed frequency + recency), refreshed by
+    /// `recentFoods()` when the picker opens; ranks `searchFoods` personally.
+    public private(set) var foodUsage = FoodUsage.none
     /// Foods by id (lookups and recipe nutrition), rebuilt with `foods`.
     @ObservationIgnored public private(set) var foodsById: [String: FoodItem] = [:]
     /// Meal templates the user picks from; recipe rows (`origin == .recipe`) are
@@ -85,6 +88,10 @@ public final class MealFeatureStore {
         self.onlineLookup = onlineLookup
         self.onlineSearch = onlineSearch
         self.now = now
+        // Online results the user already has (own or catalog food) are not offered again.
+        onlineSearch?.isKnown = { [weak self] product in
+            self?.foodsIndex.knows(name: product.name, brand: product.brand, barcode: product.barcode) ?? false
+        }
     }
 
     /// Runs a throwing action; a failure is logged and raises `didFail` instead of
@@ -237,9 +244,10 @@ public final class MealFeatureStore {
         foodsById[id]
     }
 
-    /// Foods matching `query`, best match first; every food (own foods first) when empty.
+    /// Foods matching `query`, best match first, foods the user logs most first among
+    /// equal matches; when empty, logged foods first, then every food (own foods first).
     public func searchFoods(_ query: String) -> [FoodItem] {
-        foodsIndex.search(query)
+        foodsIndex.search(query, usage: foodUsage)
     }
 
     private static func byId(_ foods: [FoodItem]) -> [String: FoodItem] {
@@ -508,15 +516,25 @@ public final class MealFeatureStore {
         return meals.count
     }
 
-    /// The foods logged most in the last 30 days, for the food picker.
+    /// The user's recent and most-logged foods (`FoodUsage`: every log counts, halving
+    /// every two weeks, over the last 90 days), for the food picker. Also refreshes
+    /// `foodUsage`, which personalises `searchFoods`.
     public func recentFoods(limit: Int = 8) async -> [RecentFood] {
         let cal = Calendar.wellnessGregorian
         let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now())) ?? now()
-        let start = cal.date(byAdding: .day, value: -30, to: end) ?? end
+        let start = cal.date(byAdding: .day, value: -FoodUsage.windowDays, to: end) ?? end
         let known = Set(foods.map(\.id))
-        return RecentFoods.rank(await mealsInRange(start: start, end: end), limit: limit + 4)
-            .filter { known.contains($0.foodId) }
-            .prefix(limit).map { $0 }
+        let meals = await mealsInRange(start: start, end: end)
+        let usage = FoodUsage.from(meals, now: now())
+        foodUsage = FoodUsage(scores: usage.scores.filter { known.contains($0.key) },
+                              lastAmounts: usage.lastAmounts)
+        let counts = Dictionary(RecentFoods.rank(meals, limit: .max).map { ($0.foodId, $0.count) },
+                                uniquingKeysWith: { a, _ in a })
+        return foodUsage.top(limit).map { r in
+            var r = r
+            r.count = counts[r.foodId] ?? 0
+            return r
+        }
     }
 
     public var favoriteMealTemplates: [MealTemplate] {

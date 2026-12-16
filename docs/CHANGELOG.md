@@ -4,6 +4,36 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Live Activities: clean ends, stale states, Hebrew
+
+- Start / update / end is one tested plan (`LiveActivityLifecycle.plan`): the activity for
+  the running fast / session / night is updated in place, duplicates and leftovers end,
+  and nothing outlives what it shows. An activity the system ended (its ~8-hour cap, a
+  reboot) while the fast still runs is cleared and started again on the next app open,
+  so a 16-hour fast no longer loses its Lock Screen clock at hour 8.
+- Stale states: the fast goes stale at its goal and redraws as "Goal reached" (הגעת ליעד)
+  while the clock keeps counting; a rest that runs out shows "Rest over" (המנוחה
+  הסתיימה) instead of 0:00; a workout with no update for an hour (app killed, session
+  forgotten) says "Open the app to update" instead of "Working".
+- Hebrew RTL: timers and "סט 2/4" are digit runs joined by ':' / '/', which bidi keeps
+  left to right; the compact timers now shrink instead of truncating.
+
+## 2026-12-16 — Widget reload budget: reload only what changed
+
+- The snapshot writer compares each new snapshot with the last one and reloads only the
+  widget kinds that read a changed part (`WidgetReloadPlan`): logging food reloads the
+  calorie widgets, not sleep, weight or water; an unchanged write reloads nothing; a
+  burst of foods is one reload (debounce); a write that only moves the clock reloads the
+  "stale" widgets at most once an hour. First write and a change of shown areas reload all.
+- Widget, control and Live Activity taps reload only the kinds and controls they change
+  (`WidgetReloader`); the Watch app reloads only the complications whose value changed.
+- Timelines: no more 15-minute polling (~96 wake-ups a day per widget). Each timeline has
+  entries at the moments the clock changes it (midnight, a fast's goal, each event start,
+  the stale moment) and asks again after the last, at most every 6 hours
+  (`WidgetTimelinePolicy`). Watch complications ask again after midnight instead of never.
+- Tests count reloads per action (writer, taps, Watch) and a source scan keeps
+  reload-all and fixed polling out of the widgets, Watch and intents.
+
 ## 2026-12-16 — Home: cold start measured, first day says what to do next
 
 - Cold start with the demo user's history (`HomeColdStartTests`): launch loads + Home's

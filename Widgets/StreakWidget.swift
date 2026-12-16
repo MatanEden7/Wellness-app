@@ -13,9 +13,10 @@ struct StreakProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<StreakEntry>) -> Void) {
         // One entry now and one at midnight: a streak with no workout yesterday reads 0.
-        let entries = WidgetSnapshotStore.timelineDates().map { Self.entry(at: $0) }
-        let nextUpdate = Date.now.addingTimeInterval(3600)
-        completion(Timeline(entries: entries, policy: .after(nextUpdate)))
+        let now = Date.now
+        let dates = WidgetSnapshotStore.timelineDates(from: now)
+        completion(Timeline(entries: dates.map { Self.entry(at: $0) },
+                            policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now))))
     }
 
     static func entry(at date: Date) -> StreakEntry {

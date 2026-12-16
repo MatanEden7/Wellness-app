@@ -12,9 +12,11 @@ struct NextUpProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextUpEntry>) -> Void) {
-        let entry = Self.entry(at: .now)
-        let nextUpdate = Date.now.addingTimeInterval(15 * 60)
-        completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+        // An entry as each event starts (it leaves the list) and at midnight.
+        let now = Date.now
+        let dates = WidgetTimelinePolicy.entryDates(snapshot: WidgetSnapshotStore.load(), from: now, events: true)
+        completion(Timeline(entries: dates.map(Self.entry(at:)),
+                            policy: .after(WidgetTimelinePolicy.refreshDate(entries: dates, now: now))))
     }
 
     /// Only events that haven't started yet (WID-4), and the one "Mark done" can

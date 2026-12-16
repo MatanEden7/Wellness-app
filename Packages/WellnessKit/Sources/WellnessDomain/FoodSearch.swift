@@ -114,18 +114,39 @@ public struct FoodSearchIndex: Sendable {
                                sourceRank: rank, order: i))
         }
         entries = built
+        knownNames = Set(built.map { Self.identity(nameKey: $0.key, brand: $0.food.brand) })
+        knownBarcodes = Set(foods.compactMap { $0.barcode.flatMap { $0.isEmpty ? nil : $0 } })
         browseOrder = built.sorted { ($0.sourceRank, $0.order) < ($1.sourceRank, $1.order) }.map(\.food)
     }
 
     public var count: Int { entries.count }
 
+    /// Name + brand keys and barcodes of every food in the list, so a product found
+    /// online can be recognised as one the user already has.
+    private let knownNames: Set<String>
+    private let knownBarcodes: Set<String>
+
+    private static func identity(nameKey: String, brand: String?) -> String {
+        nameKey + "\u{1F}" + FoodSearch.normalize(brand ?? "")
+    }
+
+    /// True when the list already holds this product: the same barcode, or the same
+    /// name and brand once normalised (a generic catalog food has no brand, so a
+    /// branded product of the same name is not a duplicate).
+    public func knows(name: String, brand: String?, barcode: String?) -> Bool {
+        if let barcode, !barcode.isEmpty, knownBarcodes.contains(barcode) { return true }
+        return knownNames.contains(Self.identity(nameKey: FoodSearch.normalize(name), brand: brand))
+    }
+
     /// Foods matching `query`, best first: exact name, name starting with the query,
     /// every typed word starting a word of the name (first word first), then a plain
-    /// substring match. Ties: own foods, then starter, then Tzameret; shorter names
-    /// first. An empty query returns `browseOrder`.
-    public func search(_ query: String) -> [FoodItem] {
+    /// substring match. Ties: foods the user logged (higher `usage` first), then own
+    /// foods, then starter, then Tzameret; shorter names first. Usage never lifts a
+    /// food above a better text match. An empty query returns `browseOrder` with the
+    /// logged foods first (by usage).
+    public func search(_ query: String, usage: FoodUsage = .none) -> [FoodItem] {
         let q = FoodSearch.normalize(query)
-        guard !q.isEmpty else { return browseOrder }
+        guard !q.isEmpty else { return browse(usage) }
         let tokens = q.split(separator: " ").map(String.init)
         let tokenBytes = tokens.map(Self.bytes)
 
@@ -146,14 +167,32 @@ public struct FoodSearchIndex: Sendable {
             hits += looseHits(query: q, tokens: tokens, excluding: Set(hits.map(\.index)))
         }
 
-        hits.sort { a, b in
+        // Usage read once per hit, not per comparison.
+        var ranked = hits.map { (tier: $0.tier, index: $0.index,
+                                 personal: usage.isEmpty ? 0 : usage.score(entries[$0.index].food.id)) }
+        ranked.sort { a, b in
             if a.tier != b.tier { return a.tier < b.tier }
+            if a.personal != b.personal { return a.personal > b.personal }
             let x = entries[a.index], y = entries[b.index]
             if x.sourceRank != y.sourceRank { return x.sourceRank < y.sourceRank }
             if x.length != y.length { return x.length < y.length }
             return x.order < y.order
         }
-        return hits.map { entries[$0.index].food }
+        return ranked.map { entries[$0.index].food }
+    }
+
+    /// The empty-query list: logged foods by usage, then everything else in browse order.
+    private func browse(_ usage: FoodUsage) -> [FoodItem] {
+        guard !usage.isEmpty else { return browseOrder }
+        let logged = browseOrder.enumerated()
+            .filter { usage.score($0.element.id) > 0 }
+            .sorted { a, b in
+                let sa = usage.score(a.element.id), sb = usage.score(b.element.id)
+                return sa != sb ? sa > sb : a.offset < b.offset
+            }
+            .map(\.element)
+        let ids = Set(logged.map(\.id))
+        return logged + browseOrder.filter { !ids.contains($0.id) }
     }
 
     private static func tier(_ e: Entry, query: String, tokens: [String]) -> Int? {

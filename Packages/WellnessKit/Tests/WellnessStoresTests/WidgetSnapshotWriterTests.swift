@@ -14,6 +14,7 @@ private let now = at(2026, 9, 30)    // a Wednesday
 private final class Recorder {
     var saved: [WidgetSnapshot] = []
     var reloads = 0
+    var kinds: [Set<String>] = []
 }
 
 @Suite("WidgetSnapshotWriter")
@@ -29,7 +30,7 @@ struct WidgetSnapshotWriterTests {
             profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
             preferences: Preferences(defaults: TestDefaults.make()),
             now: h.clock.read, debounce: debounce,
-            save: { recorder.saved.append($0) }, reload: { recorder.reloads += 1 })
+            save: { recorder.saved.append($0) }, reload: { recorder.reloads += 1; recorder.kinds.append($0) })
     }
 
     private var profile: UserProfile {
@@ -63,7 +64,7 @@ struct WidgetSnapshotWriterTests {
                 profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
                 preferences: h.fastingPrefs, bodyWeight: h.bodyWeight, fasting: h.fasting,
                 fastingUnlocked: { unlocked },
-                now: h.clock.read, save: { rec.saved.append($0) }, reload: {})
+                now: h.clock.read, save: { rec.saved.append($0) }, reload: { _ in })
         }
 
         await writer(unlocked: true).refresh()
@@ -93,7 +94,7 @@ struct WidgetSnapshotWriterTests {
             WidgetSnapshotWriter(
                 profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
                 preferences: h.waterPrefs, water: h.water, laterFeatures: features,
-                now: h.clock.read, save: { rec.saved.append($0) }, reload: {})
+                now: h.clock.read, save: { rec.saved.append($0) }, reload: { _ in })
         }
 
         await writer(.allOn).refresh()
@@ -130,5 +131,70 @@ struct WidgetSnapshotWriterTests {
         #expect(await eventually(timeout: .milliseconds(150)) { rec.saved.count > 1 } == false)
         #expect(rec.saved.count == 1)
         #expect(rec.reloads == 1)
+    }
+
+    // MARK: Reload budget — reloads counted per action
+
+    @Test("first write reloads every widget; an unchanged write reloads none")
+    func unchangedWriteReloadsNothing() async throws {
+        let h = try StoreHarness(now: now)
+        let rec = Recorder()
+        let writer = try await makeWriter(h, profile: profile, recorder: rec)
+        await writer.refresh()
+        #expect(rec.kinds == [WidgetGallery.allKinds])
+        await writer.refresh()
+        await writer.refresh()
+        #expect(rec.reloads == 1 && rec.saved.count == 3)
+    }
+
+    @Test("logging a meal reloads the calorie widgets only")
+    func mealReloadsCalorieKinds() async throws {
+        let h = try StoreHarness(now: now)
+        let rec = Recorder()
+        let writer = try await makeWriter(h, profile: profile, recorder: rec)
+        await writer.refresh()
+        try await h.data.insertMeal(Fixture.meal(id: "m", date: 20260930, name: "Lunch", items: [
+            Fixture.mealItem(id: "i", mealId: "m", kcal: 500, protein: 30, carbs: 40, fat: 10)]))
+        await writer.refresh()
+        #expect(rec.reloads == 2)
+        let kinds = try #require(rec.kinds.last)
+        #expect(kinds.isSuperset(of: ["Home.calories", "Home.protein", "Home.nutrition", "TodayWidget", "LockScreenCalorie"]))
+        #expect(kinds.isDisjoint(with: ["Home.stat.sleep", "Home.stat.weight", "Home.lastNightSleep", "NextUpWidget"]))
+        #expect(kinds.count < WidgetGallery.allKinds.count / 2)
+    }
+
+    @Test("three foods logged in a burst: one reload")
+    func burstOfFoodsReloadsOnce() async throws {
+        let h = try StoreHarness(now: now)
+        let rec = Recorder()
+        let writer = try await makeWriter(h, profile: profile, recorder: rec, debounce: .milliseconds(40))
+        await writer.refresh()
+        for n in 0..<3 {
+            try await h.data.insertMeal(Fixture.meal(id: "m\(n)", date: 20260930, name: "Snack", items: [
+                Fixture.mealItem(id: "i\(n)", mealId: "m\(n)", kcal: 100, protein: 5, carbs: 10, fat: 3)]))
+            writer.scheduleRefresh()
+        }
+        #expect(await eventually { rec.saved.count >= 2 })
+        #expect(await eventually(timeout: .milliseconds(150)) { rec.saved.count > 2 } == false)
+        #expect(rec.reloads == 2)
+        #expect(rec.saved.last?.todayKcal == 300)
+    }
+
+    @Test("a relaunch compares with the snapshot already in the App Group")
+    func relaunchReadsThePreviousSnapshot() async throws {
+        let h = try StoreHarness(now: now)
+        try await h.data.saveProfile(profile)
+        await h.profile.load()
+        let defaults = TestDefaults.make()
+        var reloads: [Set<String>] = []
+        func launch() -> WidgetSnapshotWriter {
+            WidgetSnapshotWriter(
+                profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
+                preferences: Preferences(defaults: TestDefaults.make()), now: h.clock.read,
+                reload: { reloads.append($0) }, defaults: defaults)
+        }
+        await launch().refresh()
+        await launch().refresh()
+        #expect(reloads == [WidgetGallery.allKinds])
     }
 }

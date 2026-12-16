@@ -72,3 +72,44 @@ struct WatchGlanceRelevanceTests {
         #expect(glance(workoutAt: now + hour).relevanceDates(after: now).isEmpty)
     }
 }
+
+@Suite("Watch glance — reload only the complications that changed")
+struct WatchGlanceReloadTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func glance(kcal: Int = 900, water: Int? = 3, fast: Date? = nil, workout: Date? = nil,
+                        updated: Date? = nil, language: String? = "he") -> WatchGlance {
+        WatchGlance(kcal: kcal, kcalGoal: 2000, water: water, waterGoal: 8, fastStartedAt: fast,
+                    fastTargetMinutes: fast == nil ? nil : 960, nextWorkoutTitle: workout == nil ? nil : "Legs",
+                    nextWorkoutAt: workout, updatedAt: updated ?? now, language: language)
+    }
+
+    @Test("each value reloads its own complication; nothing changed reloads none")
+    func perValue() {
+        let g = glance()
+        #expect(WatchGlance.changedTopics(old: g, new: g).isEmpty)
+        #expect(WatchGlance.changedTopics(old: g, new: glance(kcal: 1200)) == [.calories])
+        #expect(WatchGlance.changedTopics(old: g, new: glance(water: 4)) == [.water])
+        #expect(WatchGlance.changedTopics(old: g, new: glance(fast: now)) == [.fast])
+        #expect(WatchGlance.changedTopics(old: g, new: glance(workout: now + 3600)) == [.nextWorkout])
+    }
+
+    @Test("first glance or a new language reloads all; a late rewrite refreshes the day totals")
+    func whole() {
+        let all = Set(WatchGlanceTopic.allCases)
+        #expect(WatchGlance.changedTopics(old: nil, new: glance()) == all)
+        #expect(WatchGlance.changedTopics(old: nil, new: nil).isEmpty)
+        #expect(WatchGlance.changedTopics(old: glance(), new: glance(language: "en")) == all)
+        #expect(WatchGlance.changedTopics(old: glance(), new: glance(updated: now + 600)).isEmpty)
+        #expect(WatchGlance.changedTopics(old: glance(), new: glance(updated: now + 3600)) == [.calories, .water])
+    }
+
+    @Test("a Watch tap reloads the complication it changes; kinds match the extension's")
+    func taps() {
+        #expect(WatchGlanceTopic(after: .addWater) == .water)
+        #expect(WatchGlanceTopic(after: .startFast) == .fast && WatchGlanceTopic(after: .stopFast) == .fast)
+        #expect(WatchGlanceTopic(after: .logMeal(templateId: "t", kcal: 300)) == .calories)
+        #expect(WatchGlanceTopic.allCases.map(\.widgetKind) == ["Watch.calories", "Watch.water", "Watch.fast",
+                                                               "Watch.nextWorkout"])
+    }
+}
