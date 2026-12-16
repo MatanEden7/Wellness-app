@@ -4,6 +4,12 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — A new weigh-in shows on Home right away
+
+- Adding a weight no longer waits for the Apple Health write before Home refreshes, so the
+  number appears at once and the Add button is free for the next entry (BR-5). Health is
+  written right after, in the background. `BodyWeightSaveFlowTests`.
+
 ## 2026-12-16 — Widgets and Watch stay fresh after every kind of write
 
 - `DataFreshnessTests` follows each write path through to one snapshot save, one reload of

@@ -153,10 +153,27 @@ struct BodyWeightSheet: View {
             ok = await store?.add(kg: kg, at: date) ?? false
         }
         if ok {
-            if editingId == nil { await health.record(weightKg: kg, at: date) }
+            let isNew = editingId == nil
+            let at = date
             editingId = nil
             showInvalid = false
-            onChange()
+            BodyWeightSaveFlow.finish(isNew: isNew, notify: onChange) { [health] in
+                await health.record(weightKg: kg, at: at)
+            }
         }
+    }
+}
+
+/// After a weigh-in is saved, the presenting screen hears about it at once; the
+/// Apple Health copy is written afterwards. Waiting for Health first left Home on
+/// the old weight (and the Add button disabled) until the next refresh, which a
+/// delete happened to trigger.
+enum BodyWeightSaveFlow {
+    @MainActor @discardableResult
+    static func finish(isNew: Bool, notify: () -> Void,
+                       mirror: @escaping @MainActor () async -> Void) -> Task<Void, Never>? {
+        notify()
+        guard isNew else { return nil }
+        return Task { @MainActor in await mirror() }
     }
 }
