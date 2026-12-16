@@ -886,3 +886,90 @@ struct MealMultiAddTests {
         #expect(FoodMultiPick.startingAmount(for: rice, lastStored: last, fallback: 100) == 180)
     }
 }
+
+@Suite("Meals — repeat a past meal")
+@MainActor
+struct MealRepeatTests {
+    private func meal(_ id: String, _ y: Int, _ m: Int, _ d: Int, _ hour: Int, items: [String]) -> Meal {
+        Fixture.meal(id: id, date: dateInt(y, m, d), name: id, loggedAt: at(y, m, d, hour),
+                     items: items.map { Fixture.mealItem(id: "\(id)-\($0)", mealId: id, foodId: $0) })
+    }
+
+    @Test("the last 7 days, today included; 8 days ago is out; the meal being filled is left out and its slot is first")
+    func window() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 20))
+        let store = h.meals
+        try await store.addMeal(meal("old", 2026, 3, 3, 19, items: ["rice"]))       // 8th day back
+        try await store.addMeal(meal("first", 2026, 3, 4, 8, items: ["oats"]))      // 7th day back
+        try await store.addMeal(meal("lunch", 2026, 3, 9, 12, items: ["rice", "egg"]))
+        try await store.addMeal(meal("dinnerY", 2026, 3, 9, 19, items: ["salad"]))
+        try await store.addMeal(meal("target", 2026, 3, 10, 19, items: ["bread"]))
+        let groups = await store.pastMeals(for: "target")
+        #expect(groups.map(\.slot) == [.dinner, .breakfast, .lunch])
+        #expect(groups.flatMap(\.meals).map(\.id).sorted() == ["dinnerY", "first", "lunch"])
+    }
+
+    @Test("a new meal (not saved yet) puts the slot of the hour now first")
+    func newMealSlot() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 12))
+        let store = h.meals
+        try await store.addMeal(meal("b", 2026, 3, 9, 8, items: ["oats"]))
+        try await store.addMeal(meal("l", 2026, 3, 9, 12, items: ["rice"]))
+        #expect(await store.pastMeals(for: nil).map(\.slot) == [.lunch, .breakfast])
+        h.clock.advance(by: 86_400 * 7)                                       // a week later: gone
+        #expect(await store.pastMeals(for: nil).isEmpty)
+    }
+
+    @Test("repeat copies every item with new ids into the meal; the source is untouched; one undo takes it back")
+    func repeatAndUndo() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        let source = meal("y", 2026, 3, 9, 13, items: ["rice", "egg"])
+        try await store.addMeal(source)
+        try await store.addMeal(meal("t", 2026, 3, 10, 13, items: ["bread"]))
+        let added = try await store.repeatMeal(source, into: "t")
+        #expect(added.count == 2)
+        let target = try #require(await store.meal(byId: "t"))
+        #expect(target.items.count == 3)
+        let copies = target.items.filter { added.itemIds.contains($0.id) }
+        #expect(Set(copies.map(\.foodId)) == ["rice", "egg"])
+        #expect(copies.allSatisfy { $0.mealId == "t" && !$0.id.hasPrefix("y-") })
+        #expect(copies.map(\.kcal).reduce(0, +) == source.items.map(\.kcal).reduce(0, +))
+        #expect(try #require(await store.meal(byId: "y")).items.map(\.id).sorted() == ["y-egg", "y-rice"])
+        try await store.undoAdd(added)
+        #expect(try #require(await store.meal(byId: "t")).items.map(\.foodId) == ["bread"])
+    }
+
+    @Test("quick-add items keep their name when repeated")
+    func keepsQuickName() {
+        var item = Fixture.mealItem(id: "q", mealId: "y")
+        item.quickName = "קפה"
+        let copy = MealFeatureStore.copiedItem(item, into: "t")
+        #expect(copy.quickName == "קפה" && copy.mealId == "t" && copy.id != "q")
+    }
+
+    @Test("repeating into a meal that is gone throws and saves nothing")
+    func missingTarget() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        let source = meal("y", 2026, 3, 9, 13, items: ["rice"])
+        try await store.addMeal(source)
+        await #expect(throws: MealItemsError.mealNotFound) {
+            try await store.repeatMeal(source, into: "gone")
+        }
+        #expect(try await h.data.mealItems(byMealId: "gone").isEmpty)
+    }
+
+    @Test("a failure part-way saves nothing")
+    func rollsBack() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.flakyMeals()
+        let source = meal("y", 2026, 3, 9, 13, items: ["rice", "egg", "milk"])
+        try await store.addMeal(source)
+        try await store.addMeal(meal("t", 2026, 3, 10, 13, items: ["bread"]))
+        h.flaky.failMealItemInsertsAfter = 1
+        await #expect(throws: InjectedFailure.self) { try await store.repeatMeal(source, into: "t") }
+        h.flaky.failMealItemInsertsAfter = nil
+        #expect(try await h.data.mealItems(byMealId: "t").map(\.id) == ["t-bread"])
+    }
+}
