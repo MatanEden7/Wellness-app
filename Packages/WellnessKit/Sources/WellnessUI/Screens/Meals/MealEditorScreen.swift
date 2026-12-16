@@ -84,7 +84,9 @@ public struct MealEditorScreen: View {
             NavigationStack {
                 FoodSelectorSheet(onSelect: { item in
                     items.append(item)
-                }, allowsQuickAdd: true)
+                }, allowsQuickAdd: true,
+                // The meal isn't saved yet: picked foods join the list (removable there).
+                onSelectMany: { items.append(contentsOf: $0) })
             }
         }
         .sheet(isPresented: $showQuickAdd) {
