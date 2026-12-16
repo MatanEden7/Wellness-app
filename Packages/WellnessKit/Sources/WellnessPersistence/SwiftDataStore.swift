@@ -860,6 +860,18 @@ extension SwiftDataStore: EventOccurrenceStore {
         try fetchLive(SDEventOccurrence.self).map(\.asModel)
     }
 
+    /// On or after `start` (and before `end`), compared field by field: the row keeps
+    /// the civil day as year, month and day.
+    public func eventOccurrences(from start: LocalDate, before end: LocalDate?) throws -> [EventOccurrence] {
+        let sy = start.year, sm = start.month, sd = start.day
+        let onOrAfter = #Predicate<SDEventOccurrence> {
+            $0.year > sy || ($0.year == sy && ($0.month > sm || ($0.month == sm && $0.day >= sd)))
+        }
+        let rows = try fetchLive(FetchDescriptor(predicate: onOrAfter)).map(\.asModel)
+        guard let end else { return rows }
+        return rows.filter { $0.date < end }
+    }
+
     public func upsertEventOccurrence(_ occurrence: EventOccurrence) throws {
         try upsert(occurrence.id, { SDEventOccurrence(occurrence) }, { $0.apply(occurrence) })
         try modelContext.save()

@@ -174,9 +174,19 @@ public protocol ScheduledEventStore: Sendable {
 /// (eventId, LocalDate).
 public protocol EventOccurrenceStore: Sendable {
     func allEventOccurrences() async throws -> [EventOccurrence]
+    /// The records dated on or after `start` and, with `end`, before it (BR-4: the
+    /// calendar loads a window around today instead of every record ever).
+    func eventOccurrences(from start: LocalDate, before end: LocalDate?) async throws -> [EventOccurrence]
     func upsertEventOccurrence(_ occurrence: EventOccurrence) async throws
     func deleteEventOccurrence(eventId: String, date: LocalDate) async throws
     func deleteEventOccurrences(forEvent eventId: String) async throws
+}
+
+extension EventOccurrenceStore {
+    /// Correct for any store; SwiftData answers it with a query instead.
+    public func eventOccurrences(from start: LocalDate, before end: LocalDate?) async throws -> [EventOccurrence] {
+        try await allEventOccurrences().filter { record in record.date >= start && (end.map { record.date < $0 } ?? true) }
+    }
 }
 
 public protocol UserProfileStore: Sendable {
