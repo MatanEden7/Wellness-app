@@ -147,6 +147,16 @@ public enum HomeWidgetCopy {
         }
     }
 
+    /// A workout's short name for a small widget: the part before " — " or the first
+    /// comma ("רגליים, ישבן וגב תחתון — אימון כוח מלא" → "רגליים"); the whole name when
+    /// it has neither, or the part would be empty.
+    public static func shortTitle(_ title: String) -> String {
+        let cuts = [" — ", " – ", ","].compactMap { title.range(of: $0)?.lowerBound }
+        guard let cut = cuts.min() else { return title }
+        let head = title[..<cut].trimmingCharacters(in: .whitespaces)
+        return head.isEmpty ? title : head
+    }
+
     public static func emptyMessage(_ empty: HomeWidgetEmpty) -> String {
         String(localized: String.LocalizationValue(emptyKey(empty)), bundle: .module)
     }
@@ -284,7 +294,19 @@ public extension View {
 extension EnvironmentValues {
     @Entry public var homeWidgetPalette: HomeWidgetPalette = .standard
     /// Drawn inside a WidgetKit widget: fill the size the system gives (no slot
-    /// height), count a running fast live (`Text(_, style: .timer)`), and keep accents
+    /// height), count a running fast live (`homeWidgetElapsed(since:pause:)`), and keep accents
     /// readable in tinted / accented rendering. The app leaves it off.
     @Entry public var homeWidgetIsWidgetKitHost: Bool = false
+    /// Freezes a running fast's live timer at this moment (tests: the drawn width must
+    /// not depend on the wall clock). nil, live, everywhere else.
+    @Entry public var homeWidgetTimerPause: Date? = nil
+}
+
+/// A running fast's elapsed time, counting live, or frozen at `pause`.
+public func homeWidgetElapsed(since start: Date, pause: Date?) -> Text {
+    if let pause {
+        // Counting up from `start`; the far end only bounds the interval.
+        return Text(timerInterval: start...start.addingTimeInterval(1_000 * 3600), pauseTime: pause, countsDown: false)
+    }
+    return Text(start, style: .timer)
 }

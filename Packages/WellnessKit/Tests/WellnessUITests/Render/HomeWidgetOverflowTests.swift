@@ -180,6 +180,7 @@ struct HomeWidgetOverflowTests {
             .environment(\.locale, Locale(identifier: "he"))
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.dynamicTypeSize, typeSize)
+            .environment(\.homeWidgetTimerPause, HomeWidgetFitTests.now)
             .padding(m)
         let renderer = ImageRenderer(content: framed)
         renderer.scale = 1

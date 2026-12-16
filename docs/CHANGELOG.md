@@ -4,6 +4,23 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+
+## 2026-12-16 — Shared widget views: 29 of 37 "…" cuts fixed, insights cut by decision
+
+- Empty messages, workout names and Lock Screen value rows never end in "…" now
+  (`HomeWidgetTruncationTests`, Hebrew, iPhone SE and 16, default and xxxLarge). Each
+  text tries itself whole at its natural height (a line limit made a cut text look like
+  it fit), then smaller type, then a shorter form, and only then shrinks:
+  - empty messages: dash + message, message alone, smaller type;
+  - next workout: whole name, smaller type, its short name (`HomeWidgetCopy.shortTitle`:
+    "רגליים, ישבן וגב תחתון — אימון כוח מלא" → "רגליים"); the time always shows;
+  - Lock Screen value row: "of goal" goes first, then the unit (the bar keeps the goal);
+    the title line shrinks instead of cutting.
+- Insights: a sentence with no short form. Smallest type first, then "…" (the whole
+  sentence is a tap away); the 8 cases left are the test's accepted list, and a check
+  keeps that list to filled insights only.
+
+
 ## 2026-12-16 — Calendar month grid: status marks, legend, VoiceOver per day (Hebrew)
 
 - Each day shows how it went, one mark per status, by shape as well as colour: done ●,

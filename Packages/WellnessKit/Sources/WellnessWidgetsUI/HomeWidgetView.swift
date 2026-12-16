@@ -44,6 +44,7 @@ public enum HomeWidgetMetrics {
 }
 
 public struct HomeWidgetView<Accessory: View>: View {
+    @Environment(\.homeWidgetTimerPause) private var timerPause
     @Environment(\.homeWidgetPalette) private var palette
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
@@ -229,28 +230,35 @@ public struct HomeWidgetView<Accessory: View>: View {
     }
 
     /// Nothing to show yet: a muted dash where the number goes (so a first-day Home
-    /// still reads as a row of widgets), then why, in at most two lines.
+    /// still reads as a row of widgets), then why. Smaller type and a third line before
+    /// the dash goes, and shrinking before any "…".
     @ViewBuilder
     private func emptyBody(_ empty: HomeWidgetEmpty) -> some View {
-        let message = Text(HomeWidgetCopy.emptyMessage(empty, kind: kind))
-            .font(width == .third ? .caption2 : (big ? .subheadline : .caption))
-            .homeWidgetSecondaryText()
-            .lineLimit(big ? 4 : 2)
-            .minimumScaleFactor(0.75)
-        if Self.showsDash(kind) {
-            ViewThatFits(in: .vertical) {
+        let text = HomeWidgetCopy.emptyMessage(empty, kind: kind)
+        let base: Font = width == .third ? .caption2 : (big ? .subheadline : .caption)
+        let lines = big ? 4 : 3
+        let dash = Text(verbatim: "—")
+            .font(.system(width == .third ? .title3 : .title2, design: .rounded).bold())
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+        ViewThatFits(in: .vertical) {
+            if Self.showsDash(kind) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "—")
-                        .font(.system(width == .third ? .title3 : .title2, design: .rounded).bold())
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                    message
+                    dash
+                    emptyText(text, base)
                 }
-                message
             }
-        } else {
-            message
+            emptyText(text, base)
+            emptyText(text, .caption2)
+            Text(text).font(.caption2).homeWidgetSecondaryText().lineLimit(lines).minimumScaleFactor(0.6)
         }
+    }
+
+    /// Whole, at its natural height: `ViewThatFits` takes it only if every line fits
+    /// (a line limit would report a cut text as fitting).
+    private func emptyText(_ text: String, _ font: Font) -> some View {
+        Text(text).font(font).homeWidgetSecondaryText()
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Widgets whose body is a number get the dash; text widgets only the message.
@@ -287,7 +295,7 @@ public struct HomeWidgetView<Accessory: View>: View {
     /// A running fast counts live inside a widget (the app redraws every minute).
     private var valueText: Text {
         if inWidgetKit, kind == .fasting, reading.empty == nil, let start = reading.date {
-            return Text(start, style: .timer).monospacedDigit()
+            return homeWidgetElapsed(since: start, pause: timerPause).monospacedDigit()
         }
         return Text(formatted(reading.value ?? 0)).monospacedDigit()
     }
@@ -420,33 +428,48 @@ public struct HomeWidgetView<Accessory: View>: View {
         .monospacedDigit()
     }
 
+    /// The next workout and when. Its whole name in smaller type and more lines before
+    /// its short name ("רגליים, ישבן וגב תחתון — אימון כוח מלא" → "רגליים"), shrinking
+    /// before any "…". The time always shows.
     private var eventBody: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(reading.text ?? "")
-                .font(width == .third ? .subheadline.bold() : .headline)
-                .lineLimit(big ? 3 : 2)
-                .minimumScaleFactor(0.8)
+        let title = reading.text ?? ""
+        let short = HomeWidgetCopy.shortTitle(title)
+        let titleFont: Font = width == .third ? .subheadline.bold() : .headline
+        let lines = big ? 3 : 2
+        return VStack(alignment: .leading, spacing: 2) {
+            ViewThatFits(in: .vertical) {
+                eventTitle(title, titleFont)
+                eventTitle(title, .subheadline.bold())
+                eventTitle(short, titleFont)
+                Text(short).font(.subheadline.bold()).lineLimit(lines).minimumScaleFactor(0.6)
+            }
             if let date = reading.date {
                 Text(date, format: .dateTime.weekday(.abbreviated).hour().minute())
                     .font(.caption)
                     .homeWidgetSecondaryText()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
             }
         }
     }
 
-    /// The insight, as large as fits: smaller type before fewer words, never scaled
-    /// (scaled multi-line text can spill past the widget's edge).
+    /// Whole, at its natural height (see `emptyText`).
+    private func eventTitle(_ text: String, _ font: Font) -> some View {
+        Text(text).font(font).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The insight, whole and as large as fits: smaller type before fewer words. Only
+    /// when even the smallest can't hold it does it end in "…" (the whole sentence is
+    /// a tap away). Never scaled: scaled multi-line text can spill past the edge.
     private var insightBody: some View {
         let text = reading.text ?? ""
         let lines = big ? 8 : (width == .third ? 4 : 3)
         return ViewThatFits(in: .vertical) {
             if width != .third {
-                Text(text).font(.subheadline).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             }
-            Text(text).font(.caption).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
-            Text(text).font(.caption2).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.caption).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.caption2).fixedSize(horizontal: false, vertical: true)
             Text(text).font(.caption2).lineLimit(lines)
         }
         .multilineTextAlignment(.leading)
