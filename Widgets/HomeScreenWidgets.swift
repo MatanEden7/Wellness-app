@@ -219,7 +219,7 @@ struct HomeKindSettingsWidget<Tag: HomeKindTag, Intent: HomeWidgetSettingsIntent
         return AppIntentConfiguration(kind: kind.widgetKind, intent: Intent.self,
                                       provider: HomeKindSettingsProvider<Intent>(kind: kind)) { entry in
             HomeKindWidgetView(entry: entry)
-                .widgetURL(kind.deepLink.url)
+                .widgetURL(kind.tapLink(entry.content).url)
                 .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
@@ -255,7 +255,7 @@ struct HomeKindWidget<Tag: HomeKindTag>: Widget {
         let kind = Tag.kind
         return StaticConfiguration(kind: kind.widgetKind, provider: HomeKindProvider(kind: kind)) { entry in
             HomeKindWidgetView(entry: entry)
-                .widgetURL(kind.deepLink.url)
+                .widgetURL(kind.tapLink(entry.content).url)
                 .widgetTypeCap()
                 .containerBackground(for: .widget) { HomeWidgetBackground() }
         }
