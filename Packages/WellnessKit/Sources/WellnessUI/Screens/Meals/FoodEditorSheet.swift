@@ -37,6 +37,8 @@ struct FoodEditorSheet: View {
     @State private var capturedLabel: CGImage?
     @State private var readingLabel = false
     @State private var labelPer100ml = false
+    /// A read label waiting for the user's check before it fills the food.
+    @State private var labelReview: LabelReviewItem?
     /// Per 100 g foods: the values are typed as on the label, per 100 g or per one
     /// serving of `servingGrams` (saved per 100 g either way).
     @State private var entryPerServing = false
@@ -267,6 +269,11 @@ struct FoodEditorSheet: View {
         .task {
             if let autoReadLabel { await readLabel(autoReadLabel) }
         }
+        .sheet(item: $labelReview) { item in
+            NavigationStack {
+                LabelReviewView(reading: item.reading, onUse: applyLabel) { labelReview = nil }
+            }
+        }
         .confirmationDialog(Text("deleteFoodConfirmTitle", bundle: .module), isPresented: $confirmingDelete,
                             titleVisibility: .visible) {
             Button(role: .destructive) {
@@ -434,7 +441,14 @@ struct FoodEditorSheet: View {
             notice = .labelNotRead
             return
         }
+        labelReview = LabelReviewItem(reading: reading)
+    }
+
+    /// The checked values into the food (per 100 g).
+    private func applyLabel(_ reading: NutritionLabelReading) {
+        labelReview = nil
         unit = .per100g
+        entryPerServing = false
         if let v = reading.kcal { kcalPerUnit = v }
         if let v = reading.protein { proteinPerUnit = v }
         if let v = reading.carbs { carbsPerUnit = v }
@@ -503,4 +517,10 @@ struct FoodEditorSheet: View {
             saveFailed = true
         }
     }
+}
+
+/// A read label shown for review (a sheet item).
+struct LabelReviewItem: Identifiable {
+    let id = UUID()
+    let reading: NutritionLabelReading
 }

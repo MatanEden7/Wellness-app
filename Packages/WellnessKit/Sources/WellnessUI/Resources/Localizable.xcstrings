@@ -32441,6 +32441,159 @@
           }
         }
       }
+    },
+    "labelReviewTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the label"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בדיקת התווית"
+          }
+        }
+      }
+    },
+    "labelReviewUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use these values"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שימוש בערכים האלה"
+          }
+        }
+      }
+    },
+    "labelReviewCheck": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check this value"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדאי לבדוק את הערך"
+          }
+        }
+      }
+    },
+    "labelReviewNotRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not read — type it in"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נקרא — הקלידו אותו"
+          }
+        }
+      }
+    },
+    "labelReviewCheckFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked values were read with a guess or not read. Compare them with the label."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערכים המסומנים נקראו בניחוש או לא נקראו. השוו אותם לתווית."
+          }
+        }
+      }
+    },
+    "labelReviewPer100g": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 g"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ל־100 גרם"
+          }
+        }
+      }
+    },
+    "labelReviewPer100ml": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 ml (saved as per 100 g)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ל־100 מ\"ל (נשמר כ־100 גרם)"
+          }
+        }
+      }
+    },
+    "labelReviewFromServing %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converted to per 100 g from a %lld g serving"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הומר ל־100 גרם ממנה של %lld גרם"
+          }
+        }
+      }
+    },
+    "labelReviewServingUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per serving — serving size not found"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למנה — גודל המנה לא נמצא"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
