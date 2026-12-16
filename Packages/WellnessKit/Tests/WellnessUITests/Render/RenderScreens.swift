@@ -25,6 +25,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case foodSearchOnlineUnavailable
     // Search screen: highlighted matches, no local matches (text / a typed barcode)
     case foodSearchHighlight, foodSearchNoMatches, foodSearchNoMatchesBarcode
+    // Quick multi-add: selection mode, the portions step, the undo toast
+    case multiAddSelecting, multiAddPortions, multiAddPortionsInvalid, mealsUndoToast
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -83,6 +85,13 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         }
     }
 
+    /// Three foods of different units for the multi-add screens (Hebrew and English names).
+    static var multiAddFoods: [FoodItem] {
+        [Fixture.food(id: "ma1", name: "אורז לבן מבושל", unit: "100g", kcal: 130, protein: 3, carbs: 28, fat: 0.5),
+         Fixture.food(id: "ma2", name: "Egg", unit: "piece", kcal: 70, protein: 6, carbs: 0.5, fat: 5),
+         Fixture.food(id: "ma3", name: "חלב 3%", unit: "ml", kcal: 0.6, protein: 0.033, carbs: 0.048, fat: 0.03)]
+    }
+
     /// One change of every kind (exercise names come from the dataset, blank when empty).
     static var progressionChanges: [SmartProgression.Change] {
         func change(_ reason: SmartProgression.Reason, _ from: SmartProgression.Prescription,
@@ -139,6 +148,20 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         case .foodSearchOnlineOffline:
             h.onlineFoodSearch.offline = true
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
+        case .multiAddSelecting:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, onSelectMany: { _ in },
+                                             preselected: Self.multiAddFoods))
+        case .multiAddPortions:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, onSelectMany: { _ in },
+                                             preselected: Self.multiAddFoods, startsReviewing: true))
+        case .multiAddPortionsInvalid:
+            var picks = FoodMultiPick()
+            for food in Self.multiAddFoods { picks.toggle(food, amount: 0) }
+            return AnyView(NavigationStack {
+                MultiAddReviewView(picks: .constant(picks), onBack: {}, onAdd: {})
+            })
+        case .mealsUndoToast:
+            return AnyView(VStack { Spacer(); MealsUndoToast(count: 3, onUndo: {}) })
         case .foodSearchHighlight:
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "עוף"))
         case .foodSearchNoMatches:
