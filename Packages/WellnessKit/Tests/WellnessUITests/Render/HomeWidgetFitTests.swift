@@ -175,7 +175,9 @@ struct HomeWidgetFitTests {
 
     // MARK: - Inputs
 
-    private static let now = Date(timeIntervalSince1970: 1_781_870_400)
+    /// The inputs' moment; a running fast's timer is frozen here when drawn, so what
+    /// the tests measure never depends on the wall clock.
+    static let now = Date(timeIntervalSince1970: 1_781_870_400)
 
     /// `filled`: large numbers (the widest Hebrew a widget meets); `firstDay`: a
     /// profile and goals, nothing logged; `empty`: no profile at all.
@@ -211,7 +213,7 @@ struct HomeWidgetFitTests {
     // MARK: - Hosting
 
     private static func host(_ view: some View) -> (CGSize, Int) {
-        let host = NSHostingView(rootView: view)
+        let host = NSHostingView(rootView: view.environment(\.homeWidgetTimerPause, now))
         host.frame = NSRect(origin: .zero, size: host.fittingSize)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

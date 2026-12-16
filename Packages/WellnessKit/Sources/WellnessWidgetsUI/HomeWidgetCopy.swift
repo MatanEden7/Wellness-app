@@ -294,7 +294,19 @@ public extension View {
 extension EnvironmentValues {
     @Entry public var homeWidgetPalette: HomeWidgetPalette = .standard
     /// Drawn inside a WidgetKit widget: fill the size the system gives (no slot
-    /// height), count a running fast live (`Text(_, style: .timer)`), and keep accents
+    /// height), count a running fast live (`homeWidgetElapsed(since:pause:)`), and keep accents
     /// readable in tinted / accented rendering. The app leaves it off.
     @Entry public var homeWidgetIsWidgetKitHost: Bool = false
+    /// Freezes a running fast's live timer at this moment (tests: the drawn width must
+    /// not depend on the wall clock). nil, live, everywhere else.
+    @Entry public var homeWidgetTimerPause: Date? = nil
+}
+
+/// A running fast's elapsed time, counting live, or frozen at `pause`.
+public func homeWidgetElapsed(since start: Date, pause: Date?) -> Text {
+    if let pause {
+        // Counting up from `start`; the far end only bounds the interval.
+        return Text(timerInterval: start...start.addingTimeInterval(1_000 * 3600), pauseTime: pause, countsDown: false)
+    }
+    return Text(start, style: .timer)
 }

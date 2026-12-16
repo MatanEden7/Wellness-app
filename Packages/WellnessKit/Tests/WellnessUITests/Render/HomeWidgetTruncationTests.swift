@@ -127,6 +127,7 @@ struct HomeWidgetTruncationTests {
                 .environment(\.locale, Locale(identifier: "he"))
                 .environment(\.layoutDirection, .rightToLeft)
                 .environment(\.dynamicTypeSize, typeSize)
+            .environment(\.homeWidgetTimerPause, HomeWidgetFitTests.now)
             let renderer = ImageRenderer(content: framed)
             renderer.scale = 2
             guard let image = renderer.cgImage else { return nil }

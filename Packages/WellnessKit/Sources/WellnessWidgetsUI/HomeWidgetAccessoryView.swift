@@ -17,6 +17,7 @@ public enum HomeWidgetAccessoryStyle: Sendable, CaseIterable {
 }
 
 public struct HomeWidgetAccessoryView: View {
+    @Environment(\.homeWidgetTimerPause) private var timerPause
     @Environment(\.locale) private var locale
 
     let kind: HomeCardKind
@@ -36,7 +37,7 @@ public struct HomeWidgetAccessoryView: View {
             case .rectangular: rectangular
             case .inline:
                 if let fast = liveFast {
-                    Text(verbatim: HomeWidgetCopy.title(kind) + " ") + Text(fast.start, style: .timer)
+                    Text(verbatim: HomeWidgetCopy.title(kind) + " ") + homeWidgetElapsed(since: fast.start, pause: timerPause)
                 } else {
                     Text(inlineText)
                 }
@@ -58,7 +59,7 @@ public struct HomeWidgetAccessoryView: View {
             ProgressView(timerInterval: fast.start...end, countsDown: false) {
                 Image(systemName: HomeWidgetCopy.icon(kind))
             } currentValueLabel: {
-                Text(fast.start, style: .timer).monospacedDigit().minimumScaleFactor(0.4)
+                homeWidgetElapsed(since: fast.start, pause: timerPause).monospacedDigit().minimumScaleFactor(0.4)
             }
             .progressViewStyle(.circular)
             .widgetAccentable()
@@ -81,7 +82,7 @@ public struct HomeWidgetAccessoryView: View {
                     Image(systemName: HomeWidgetCopy.icon(kind)).font(.caption2)
                     Group {
                         if let fast = liveFast {
-                            Text(fast.start, style: .timer)
+                            homeWidgetElapsed(since: fast.start, pause: timerPause)
                         } else {
                             Text(reading.empty == nil ? shortValue : "—")
                         }
@@ -99,7 +100,7 @@ public struct HomeWidgetAccessoryView: View {
     private func valueRow(unit showsUnit: Bool, goal showsGoal: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Group {
-                if let fast = liveFast { Text(fast.start, style: .timer) } else { Text(shortValue) }
+                if let fast = liveFast { homeWidgetElapsed(since: fast.start, pause: timerPause) } else { Text(shortValue) }
             }
             .font(.system(.title3, design: .rounded).bold())
             .monospacedDigit()

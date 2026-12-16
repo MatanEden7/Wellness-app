@@ -116,4 +116,21 @@ struct HomeCardCopyTests {
         #expect(HomeWidgetCopy.shortTitle("אימון רגליים") == "אימון רגליים")
         #expect(HomeWidgetCopy.shortTitle(", leading comma") == ", leading comma")
     }
+
+    @Test("every live timer in the shared widget views can be frozen (no wall clock in tests)")
+    func freezableTimers() throws {
+        // A live `style: .timer` ticks between a test's two draws: the truncation probe
+        // saw that as a cut in 3 of 300 runs (2026-12-16). Timers go through
+        // `homeWidgetElapsed(since:pause:)`, which the tests freeze.
+        let folder = Self.widgetCatalog.deletingLastPathComponent().deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        #expect(!files.isEmpty)
+        for file in files {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            let live = source.components(separatedBy: "style: .timer").count - 1
+            let allowed = file.lastPathComponent == "HomeWidgetCopy.swift" ? 1 : 0
+            #expect(live == allowed, "\(file.lastPathComponent) draws a live timer directly")
+        }
+    }
 }

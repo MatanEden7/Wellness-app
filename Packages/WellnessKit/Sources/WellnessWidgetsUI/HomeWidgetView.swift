@@ -44,6 +44,7 @@ public enum HomeWidgetMetrics {
 }
 
 public struct HomeWidgetView<Accessory: View>: View {
+    @Environment(\.homeWidgetTimerPause) private var timerPause
     @Environment(\.homeWidgetPalette) private var palette
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
@@ -294,7 +295,7 @@ public struct HomeWidgetView<Accessory: View>: View {
     /// A running fast counts live inside a widget (the app redraws every minute).
     private var valueText: Text {
         if inWidgetKit, kind == .fasting, reading.empty == nil, let start = reading.date {
-            return Text(start, style: .timer).monospacedDigit()
+            return homeWidgetElapsed(since: start, pause: timerPause).monospacedDigit()
         }
         return Text(formatted(reading.value ?? 0)).monospacedDigit()
     }
