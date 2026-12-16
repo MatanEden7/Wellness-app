@@ -86,7 +86,11 @@ public struct MealEditorScreen: View {
                     items.append(item)
                 }, allowsQuickAdd: true,
                 // The meal isn't saved yet: picked foods join the list (removable there).
-                onSelectMany: { items.append(contentsOf: $0) })
+                onSelectMany: { items.append(contentsOf: $0) },
+                onRepeatMeal: { source in
+                    items.append(contentsOf: source.items.map { MealFeatureStore.copiedItem($0, into: editingMealId ?? "") })
+                },
+                targetMealId: editingMealId)
             }
         }
         .sheet(isPresented: $showQuickAdd) {

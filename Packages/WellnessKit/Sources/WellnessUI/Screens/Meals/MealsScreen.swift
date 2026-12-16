@@ -255,7 +255,9 @@ public struct MealsScreen: View {
         .sheet(item: $addingFoodTo) { meal in
             NavigationStack {
                 FoodSelectorSheet(onSelect: { item in addFood(item, to: meal) }, allowsQuickAdd: true,
-                                  onSelectMany: { items in addFoods(items, to: meal) })
+                                  onSelectMany: { items in addFoods(items, to: meal) },
+                                  onRepeatMeal: { source in repeatMeal(source, into: meal) },
+                                  targetMealId: meal.id)
             }
         }
         .sheet(item: $copying) { subject in
@@ -439,6 +441,18 @@ public struct MealsScreen: View {
         Task {
             await mealStore.attempt("multi-add") {
                 let added = try await mealStore.addItems(items, toMealId: meal.id)
+                withAnimation { lastMultiAdd = added }
+                AccessibilityNotification.Announcement(
+                    String(localized: "multiAddedToast \(added.count)", bundle: .module)).post()
+            }
+        }
+    }
+
+    /// "Repeat a past meal": its items into this meal in one step, with the same Undo.
+    private func repeatMeal(_ source: Meal, into meal: Meal) {
+        Task {
+            await mealStore.attempt("repeat meal") {
+                let added = try await mealStore.repeatMeal(source, into: meal.id)
                 withAnimation { lastMultiAdd = added }
                 AccessibilityNotification.Announcement(
                     String(localized: "multiAddedToast \(added.count)", bundle: .module)).post()

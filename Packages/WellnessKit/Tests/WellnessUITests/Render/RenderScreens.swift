@@ -27,6 +27,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case foodSearchHighlight, foodSearchNoMatches, foodSearchNoMatchesBarcode
     // Quick multi-add: selection mode, the portions step, the undo toast
     case multiAddSelecting, multiAddPortions, multiAddPortionsInvalid, mealsUndoToast
+    // Repeat a past meal: the picker's entry row, the list by slot, nothing logged
+    case pastMealEntry, pastMealsList, pastMealsEmpty
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -90,6 +92,32 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
         [Fixture.food(id: "ma1", name: "אורז לבן מבושל", unit: "100g", kcal: 130, protein: 3, carbs: 28, fat: 0.5),
          Fixture.food(id: "ma2", name: "Egg", unit: "piece", kcal: 70, protein: 6, carbs: 0.5, fat: 5),
          Fixture.food(id: "ma3", name: "חלב 3%", unit: "ml", kcal: 0.6, protein: 0.033, carbs: 0.048, fat: 0.03)]
+    }
+
+    /// A week of past meals for "repeat a past meal": quick-add items so the names
+    /// show without a catalog; this meal's slot (dinner) first.
+    @MainActor static func pastMealGroups(today: Int) -> [PastMeals.Group] {
+        func meal(_ id: String, _ name: String, day: Int, hour: Int, _ items: [(String, Double)]) -> Meal {
+            let date = MealFeatureStore.date(from: day)
+            let logged = Calendar.wellnessGregorian.date(bySettingHour: hour, minute: 0, second: 0, of: date) ?? date
+            return Fixture.meal(id: id, date: day, name: name, loggedAt: logged, items: items.enumerated().map {
+                var item = Fixture.mealItem(id: "\(id)\($0.offset)", mealId: id, foodId: MealItem.quickAddFoodId,
+                                            kcal: $0.element.1)
+                item.quickName = $0.element.0
+                return item
+            })
+        }
+        let yesterday = MealFeatureStore.dayBefore(today)
+        let earlier = MealFeatureStore.dayBefore(MealFeatureStore.dayBefore(yesterday))
+        return [
+            PastMeals.Group(slot: .dinner, meals: [
+                meal("d1", "ארוחת ערב", day: yesterday, hour: 19, [("סלט ירקות", 120), ("חזה עוף", 280), ("אורז", 200)]),
+                meal("d2", "Dinner", day: earlier, hour: 20, [("Pasta", 450)]),
+            ]),
+            PastMeals.Group(slot: .breakfast, meals: [
+                meal("b1", "ארוחת בוקר", day: today, hour: 8, [("שקשוקה", 320), ("לחם מלא", 140)]),
+            ]),
+        ]
     }
 
     /// One change of every kind (exercise names come from the dataset, blank when empty).
@@ -159,6 +187,17 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             for food in Self.multiAddFoods { picks.toggle(food, amount: 0) }
             return AnyView(NavigationStack {
                 MultiAddReviewView(picks: .constant(picks), onBack: {}, onAdd: {})
+            })
+        case .pastMealEntry:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, onRepeatMeal: { _ in }, targetMealId: "m1"))
+        case .pastMealsList:
+            return AnyView(NavigationStack {
+                PastMealsView(targetMealId: "m1", groups: Self.pastMealGroups(today: h.meals.today),
+                              onBack: {}, onRepeat: { _ in })
+            })
+        case .pastMealsEmpty:
+            return AnyView(NavigationStack {
+                PastMealsView(targetMealId: nil, groups: [], onBack: {}, onRepeat: { _ in })
             })
         case .mealsUndoToast:
             return AnyView(VStack { Spacer(); MealsUndoToast(count: 3, onUndo: {}) })
