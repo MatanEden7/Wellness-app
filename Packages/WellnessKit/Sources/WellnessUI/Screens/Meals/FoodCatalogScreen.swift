@@ -29,7 +29,7 @@ public struct FoodCatalogScreen: View {
                 Button {
                     edit(food)
                 } label: {
-                    FoodRow(food: food)
+                    FoodRow(food: food, highlight: searchText)
                 }
                 .tint(.primary)
                 .swipeActions(edge: .trailing) {

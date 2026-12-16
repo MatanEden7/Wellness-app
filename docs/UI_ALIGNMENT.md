@@ -78,6 +78,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Workout session | "Find your weight — start light" hint | centered, part of the current-set hero |
 | Workout session | "Swap exercise" button (W-3) | centered under the exercise name in the header card |
 | Swap exercise sheet | "Instead of …" header | centered summary; the candidates below are list rows |
+| Food picker search | Result rows (highlighted name, "serving · kcal"), the "no matches" section (create / scan or look up the typed barcode / clear search) and the online-search rows | list rows; the "no matches" line is the section header |
 | Workout session | "Up next", total volume and personal-best lines | centered, part of the complete / finish cards |
 | Workout session | Exercise overview sheet rows | list rows |
 | Workout session | Form cue under the exercise name, warm-up hint | centered, part of the header card / current-set hero |
