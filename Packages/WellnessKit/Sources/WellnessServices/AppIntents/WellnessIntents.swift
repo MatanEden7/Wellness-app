@@ -89,6 +89,9 @@ public struct LogBodyWeightIntent: AppIntent {
         do {
             try await BodyWeightLogging.record(
                 weightKg: weightKg, store: WellnessIntentEnvironment.makeBodyWeightStore())
+            // Saved through the intent's own store: the running app reloads it, so the
+            // widgets and the Watch show the weigh-in now.
+            await OutsideWriteSignal.post(.bodyWeight)
         } catch BodyWeightLogging.LoggingError.outOfRange {
             throw BodyWeightIntentError.outOfRange
         }

@@ -4,6 +4,26 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Widgets and Watch stay fresh after every kind of write
+
+- `DataFreshnessTests` follows each write path through to one snapshot save, one reload of
+  exactly the widget kinds that show it, and the Watch glance from that save.
+  - Covered: meals, water, workouts, fasts, weigh-ins, calendar events and marking them
+    done, sleep, widget / control / Live Activity taps, Watch taps, a Siri weigh-in, Apple
+    Health on refresh.
+- Gaps fixed:
+  - **A weigh-in from Siri / Shortcuts** went through its own store; the widgets and the
+    Watch didn't show it until the app restarted. The intent now tells the running app,
+    which reloads the weigh-ins (`OutsideWriteSignal` → `OutsideWriteRefresh`).
+  - **Widget, control and Live Activity taps** were written only when the app next came to
+    the front. A tap now tells the running app (a Darwin notification from the extension,
+    a direct call from the fast's Live Activity intents), which writes it at once. The
+    other widgets and the Watch follow.
+  - **The background refresh** never read Apple Health. It now reads steps, energy and
+    heart rate, reloads weigh-ins and writes waiting taps before rebuilding the widgets.
+    Coming back to the app does the same.
+
+
 
 ## 2026-12-16 — New-event sheet: plain-Hebrew repeat, half-hour default, repeat end, soft "around then" note
 

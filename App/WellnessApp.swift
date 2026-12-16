@@ -105,6 +105,8 @@ final class AppEnvironment {
     /// Widget-button taps (§25 H6) waiting in the app group, written into the stores.
     let widgetInbox: WidgetActionInbox
     let liveActivities: LiveActivityCoordinator
+    /// Brings widgets and Watch up to date after writes the stores didn't see.
+    let outsideWrites: OutsideWriteRefresh
     /// Pro subscription state. Inert while `ReleaseScope.proSubscription` is off.
     let pro = ProStore(client: StoreKitProClient())
     #if DEBUG
@@ -159,14 +161,16 @@ final class AppEnvironment {
         #if DEBUG
         self.demoSeeder = DemoSeeder(store: dataStore, prefs: Preferences(), appStores: stores)
         #endif
-        BackgroundRefresh.shared.attach(stores: stores, widgetWriter: widgetWriter)
-        // Watch taps (§25 Watch): written at once, even with the app in the background,
-        // and the new glance goes back to the Watch.
-        let inbox = widgetInbox, writer = widgetWriter
-        WatchGlanceSender.shared.onActions = {
-            await inbox.drain()
-            await writer.refresh()
-        }
+        // Writes the stores didn't see (§25): widget, control, Live Activity and Watch
+        // taps, a Siri weigh-in. Written at once, even with the app in the background;
+        // the snapshot save reloads the widgets and pushes the new glance to the Watch.
+        let outside = OutsideWriteRefresh(
+            inbox: widgetInbox, writer: widgetWriter, bodyWeight: stores.bodyWeight, health: stores.health)
+        self.outsideWrites = outside
+        WatchGlanceSender.shared.onActions = { await outside.refresh(after: .taps) }
+        OutsideWriteSignal.handler = { await outside.refresh(after: $0) }
+        OutsideWriteSignal.observeDarwin()
+        BackgroundRefresh.shared.attach(stores: stores, outside: outside)
         // Notification buttons that run without a window (Watch, lock screen).
         NotificationActionHandler.shared.attachBackground(stores: stores)
     }
@@ -404,14 +408,13 @@ struct AppContentView: View {
                 environment.router.openPendingLink()
                 environment.liveActivities.scheduleReconcile()
                 Task {
-                    await stores.health.refresh()
                     await stores.calendar.load()
                     await stores.calendar.rescheduleNotificationsIfChanged()
                     await stores.refreshWeeklySummary()
                     await stores.refreshProFeatures(proFeatures)
-                    // Taps on widget buttons since the last visit (§25 H6).
-                    await environment.widgetInbox.drain()
-                    await environment.widgetWriter.refresh()
+                    // Apple Health, weigh-ins saved by Siri, widget taps since the last
+                    // visit (§25 H6) — then the snapshot, the widgets and the Watch.
+                    await environment.outsideWrites.refreshAll()
                 }
             case .background:
                 BackgroundRefresh.shared.schedule()
