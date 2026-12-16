@@ -326,6 +326,17 @@ original card list, pixel for pixel (`HomeOriginalMatchTests`).
   `WidgetTimelinePolicy.refreshDate` (after its last clock moment, ≤ 6 h). A new snapshot
   field must be added to `WidgetReloadPlan.fields`, a new widget kind to `.parts` (tests fail
   otherwise).
+- **Freshness** (widgets and Watch): the writer watches the stores, so a write in the app
+  saves the snapshot once, reloads its kinds and (through the app's `save`) pushes the
+  Watch glance. Writes the stores can't see go through `OutsideWriteSignal`
+  (WellnessServices) → `OutsideWriteRefresh` (WellnessStores):
+  - widget / control / Live Activity taps (`WidgetReloader.reload(after:)` posts a Darwin
+    notification) and Watch taps → the inbox writes them;
+  - a Siri weigh-in → the body-weight store reloads;
+  - foreground and the background refresh → `refreshAll()` (Apple Health, weigh-ins,
+    taps).
+
+  `DataFreshnessTests` covers every path.
 - **Custom Home on the widgets** (§25, both flags `false`): pure logic in
   `WellnessServices/WidgetCustomHome.swift`, WidgetKit glue in `Widgets/WidgetButtons.swift`
   and `Widgets/CustomHomeWidgets.swift`.

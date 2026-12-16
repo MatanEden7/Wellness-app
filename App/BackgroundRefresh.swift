@@ -15,7 +15,7 @@ final class BackgroundRefresh {
     static let identifier = "com.matan.wellnessx123.refresh"
 
     private var stores: AppStores?
-    private var widgetWriter: WidgetSnapshotWriter?
+    private var outside: OutsideWriteRefresh?
 
     /// Must run before the app finishes launching (called from the app delegate).
     func register() {
@@ -26,9 +26,9 @@ final class BackgroundRefresh {
     }
 
     /// Gives the task something to refresh once the stores exist.
-    func attach(stores: AppStores, widgetWriter: WidgetSnapshotWriter) {
+    func attach(stores: AppStores, outside: OutsideWriteRefresh) {
         self.stores = stores
-        self.widgetWriter = widgetWriter
+        self.outside = outside
     }
 
     /// Asks the system for the next run. Safe to call repeatedly: a new request
@@ -52,14 +52,16 @@ final class BackgroundRefresh {
         task.expirationHandler = { work.cancel() }
     }
 
-    /// Reloads events and rebuilds the reminder window (and the widgets).
+    /// Reloads events, rebuilds the reminder window, the widgets and the Watch glance.
     private func refresh() async {
         guard let stores else { return }
         await stores.calendar.load()
         guard !Task.isCancelled else { return }
         await stores.calendar.rescheduleNotifications()
         await stores.refreshWeeklySummary()
-        await widgetWriter?.refresh()
+        // Apple Health (steps, energy), weigh-ins saved elsewhere, queued taps, then
+        // the widgets.
+        await outside?.refreshAll()
         // The Watch too, even when the snapshot didn't change (it may have missed one).
         WatchGlanceSender.shared.sendStored()
     }
