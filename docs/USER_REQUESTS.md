@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 35 | (auto) After usage reset: merged custom-home e70b3cc (BR-4 calendar loads a window, pages older months) + widgets cb0dbbc (empty widgets open their next action). CHANGELOG conflicts resolved. Fast passed. Installed all-features build (incl. previous pending batch) on iPhone + simulator. Food-search multi-add (df55b5f) held back until tested | DONE |
 | 34 | (auto) Merged custom-home 89f6de9 (cold start flat with history, first-day prompts instead of zeros) + food-search d686678 (search screen UX). CHANGELOG conflict resolved keeping both. Fast passed. Usage limit reached right after; install of this batch pending | DONE |
 | 33 | (auto) Merged widgets 303109e (Live Activity lifecycle, stale/end states, restart after system cap) + food-search 610ba00 (online search: rate limit, no-answer state, dedupe). Fast passed. Installed all-features build on iPhone + simulator. Next for food-search: search screen UX | DONE |
 | 32 | (auto) Merged widgets 225f938 (reload only changed widget kinds, clock-driven refresh) + food-search 3f06260 (personal ranking from logging habits). Fast passed. Installed all-features build on iPhone + simulator. Next: Live Activities RTL polish, online OFF search robustness | DONE |
