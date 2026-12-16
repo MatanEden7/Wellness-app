@@ -119,87 +119,83 @@ public extension LiveActivityPresenting {
 #if os(iOS) && canImport(ActivityKit)
 import ActivityKit
 
-/// Starts, updates and ends the workout and sleep Live Activities (WID-2).
+/// Starts, updates and ends the workout, sleep and fasting Live Activities (WID-2).
 ///
 /// `Activity.activities` is the source of truth, not a stored reference: activities
 /// outlive the process, so after a relaunch the controller still finds (and can
-/// end) the ones it started, and a nil sync ends every stale one.
+/// end) the ones it started, and a nil sync ends every stale one. What to update, end
+/// or start is `LiveActivityLifecycle.plan` (tested); this only applies it.
 @MainActor
 public final class LiveActivityController: LiveActivityPresenting {
     public static let shared = LiveActivityController()
 
     public init() {}
 
-    public func syncWorkout(_ summary: WorkoutActivitySummary?) async {
-        let existing = Activity<WorkoutActivityAttributes>.activities
-        guard let summary else {
-            for activity in existing { await activity.end(nil, dismissalPolicy: .immediate) }
-            return
+    nonisolated private static func phase(_ state: ActivityState) -> LiveActivityLifecycle.Phase {
+        switch state {
+        case .active, .pending: .live
+        case .stale: .stale
+        default: .ended
         }
-        let attributes = WorkoutActivityAttributes(templateName: summary.templateName, startedAt: summary.startedAt)
-        let state = WorkoutActivityAttributes.ContentState(
-            exerciseName: summary.exerciseName, currentSet: summary.currentSet, totalSets: summary.totalSets,
-            restEndDate: summary.restEndDate,
-            totalDurationSeconds: max(Int(Date.now.timeIntervalSince(summary.startedAt)), 0))
-        let content = ActivityContent(state: state, staleDate: summary.restEndDate)
+    }
 
-        // Reuse the activity for this session; end any other (a leftover from an earlier one).
-        var reused = false
-        for activity in existing {
-            if !reused, activity.attributes.startedAt == summary.startedAt {
+    /// Applies the plan for one activity type: ends, updates in place (only when the
+    /// state changed), or starts.
+    nonisolated private func apply<A: ActivityAttributes>(
+        _ type: A.Type, key: @Sendable (A) -> Date, want: Date?,
+        content: ActivityContent<A.ContentState>?, attributes: @Sendable () -> A?
+    ) async where A: Sendable, A.ContentState: Sendable {
+        let activities = Activity<A>.activities
+        let plan = LiveActivityLifecycle.plan(
+            existing: activities.map { .init(id: $0.id, key: key($0.attributes), phase: Self.phase($0.activityState)) },
+            want: want)
+        for activity in activities where plan.end.contains(activity.id) {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        guard let content else { return }
+        if let id = plan.update, let activity = activities.first(where: { $0.id == id }) {
+            if activity.content.state != content.state || activity.content.staleDate != content.staleDate {
                 await activity.update(content)
-                reused = true
-            } else {
-                await activity.end(nil, dismissalPolicy: .immediate)
             }
         }
-        guard !reused, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        guard plan.request, ActivityAuthorizationInfo().areActivitiesEnabled, let attributes = attributes() else { return }
         _ = try? Activity.request(attributes: attributes, content: content, pushType: nil)
     }
 
+    public func syncWorkout(_ summary: WorkoutActivitySummary?) async {
+        let now = Date.now
+        let content = summary.map { s in
+            ActivityContent(
+                state: WorkoutActivityAttributes.ContentState(
+                    exerciseName: s.exerciseName, currentSet: s.currentSet, totalSets: s.totalSets,
+                    restEndDate: s.restEndDate,
+                    totalDurationSeconds: max(Int(now.timeIntervalSince(s.startedAt)), 0)),
+                staleDate: LiveActivityLifecycle.workoutStaleDate(restEnd: s.restEndDate, now: now))
+        }
+        await apply(WorkoutActivityAttributes.self, key: \.startedAt, want: summary?.startedAt,
+                    content: content, attributes: {
+                        summary.map { WorkoutActivityAttributes(templateName: $0.templateName, startedAt: $0.startedAt) }
+                    })
+    }
+
     public func syncSleep(startedAt: Date?) async {
-        let existing = Activity<SleepActivityAttributes>.activities
-        guard let startedAt else {
-            for activity in existing { await activity.end(nil, dismissalPolicy: .immediate) }
-            return
+        let content = startedAt.map { start in
+            ActivityContent(state: SleepActivityAttributes.ContentState(
+                elapsedMinutes: max(Int(Date.now.timeIntervalSince(start) / 60), 0)), staleDate: nil)
         }
-        let elapsed = max(Int(Date.now.timeIntervalSince(startedAt) / 60), 0)
-        let content = ActivityContent(state: SleepActivityAttributes.ContentState(elapsedMinutes: elapsed), staleDate: nil)
-        var reused = false
-        for activity in existing {
-            if !reused, activity.attributes.startedAt == startedAt {
-                await activity.update(content)
-                reused = true
-            } else {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-        }
-        guard !reused, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        _ = try? Activity.request(attributes: SleepActivityAttributes(startedAt: startedAt), content: content, pushType: nil)
+        await apply(SleepActivityAttributes.self, key: \.startedAt, want: startedAt,
+                    content: content, attributes: { startedAt.map(SleepActivityAttributes.init(startedAt:)) })
     }
 
     public func syncFast(_ summary: FastingActivitySummary?) async {
-        let existing = Activity<FastingActivityAttributes>.activities
-        guard let summary else {
-            for activity in existing { await activity.end(nil, dismissalPolicy: .immediate) }
-            return
+        // Stale at the goal: redrawn as "Goal reached"; the clock keeps counting until stopped.
+        let content = summary.map { s in
+            ActivityContent(
+                state: FastingActivityAttributes.ContentState(targetMinutes: s.targetMinutes, targetEnd: s.targetEnd),
+                staleDate: LiveActivityLifecycle.fastStaleDate(targetEnd: s.targetEnd))
         }
-        let state = FastingActivityAttributes.ContentState(
-            targetMinutes: summary.targetMinutes, targetEnd: summary.targetEnd)
-        // Not stale at the goal: the fast keeps counting past it until it is stopped.
-        let content = ActivityContent(state: state, staleDate: nil)
-        var reused = false
-        for activity in existing {
-            if !reused, activity.attributes.startedAt == summary.startedAt {
-                if activity.content.state != state { await activity.update(content) }
-                reused = true
-            } else {
-                await activity.end(nil, dismissalPolicy: .immediate)
-            }
-        }
-        guard !reused, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        _ = try? Activity.request(
-            attributes: FastingActivityAttributes(startedAt: summary.startedAt), content: content, pushType: nil)
+        await apply(FastingActivityAttributes.self, key: \.startedAt, want: summary?.startedAt,
+                    content: content, attributes: { summary.map { FastingActivityAttributes(startedAt: $0.startedAt) } })
     }
 }
 #endif

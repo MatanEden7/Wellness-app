@@ -25,7 +25,7 @@ struct FastingLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Fasting").font(.caption).foregroundStyle(.secondary)
+                        FastTitle(reached: goalReached(context)).font(.caption).foregroundStyle(.secondary)
                         Text(timerInterval: context.attributes.startedAt...Date.distantFuture, countsDown: false)
                             .font(.title2.bold().monospacedDigit())
                             .lineLimit(1)
@@ -46,6 +46,8 @@ struct FastingLiveActivity: Widget {
             } compactTrailing: {
                 Text(timerInterval: context.attributes.startedAt...Date.distantFuture, countsDown: false)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .frame(maxWidth: 56)
                     .foregroundStyle(FastStyle.accent)
             } minimal: {
@@ -63,8 +65,25 @@ private enum FastStyle {
 }
 
 private func fastRange(_ context: ActivityViewContext<FastingActivityAttributes>) -> ClosedRange<Date> {
-    let start = context.attributes.startedAt
-    return start...max(context.state.targetEnd, start.addingTimeInterval(60))
+    FastActivityPhase.ring(start: context.attributes.startedAt, targetEnd: context.state.targetEnd)
+}
+
+/// Stale at the goal (`LiveActivityLifecycle.fastStaleDate`): the system redraws it then.
+private func goalReached(_ context: ActivityViewContext<FastingActivityAttributes>) -> Bool {
+    FastActivityPhase.phase(targetEnd: context.state.targetEnd, isStale: context.isStale, now: .now) == .goalReached
+}
+
+/// "Fasting", or "Goal reached" with a tick once the goal is passed.
+private struct FastTitle: View {
+    let reached: Bool
+
+    var body: some View {
+        if reached {
+            Label("Goal reached", systemImage: "checkmark.circle.fill")
+        } else {
+            Text("Fasting")
+        }
+    }
 }
 
 /// The ring to the goal, filled by the system as time passes (full past the goal).
@@ -117,7 +136,7 @@ struct FastingActivityFamilyView: View {
             HStack(spacing: 8) {
                 FastRing(range: fastRange(context), size: 36)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Fasting").font(.caption2.bold()).foregroundStyle(FastStyle.accent)
+                    FastTitle(reached: goalReached(context)).font(.caption2.bold()).foregroundStyle(FastStyle.accent)
                     Text(timerInterval: start...Date.distantFuture, countsDown: false)
                         .font(.title3.bold().monospacedDigit())
                         .lineLimit(1)
@@ -136,7 +155,7 @@ struct FastingActivityFamilyView: View {
             HStack(spacing: 14) {
                 FastRing(range: fastRange(context), size: 56)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Fasting").font(.subheadline.bold()).foregroundStyle(FastStyle.accent)
+                    FastTitle(reached: goalReached(context)).font(.subheadline.bold()).foregroundStyle(FastStyle.accent)
                     Text(timerInterval: start...Date.distantFuture, countsDown: false)
                         .font(.title.bold().monospacedDigit())
                         .lineLimit(1)

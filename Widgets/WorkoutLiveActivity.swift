@@ -9,7 +9,7 @@ struct WorkoutLiveActivity: Widget {
 
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
-            WorkoutActivityFamilyView(state: context.state, attributes: context.attributes)
+            WorkoutActivityFamilyView(state: context.state, attributes: context.attributes, isStale: context.isStale)
                 .widgetURL(WellnessDeepLink.workouts.url)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -23,24 +23,23 @@ struct WorkoutLiveActivity: Widget {
                         .font(.caption.bold())
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if let restEnd = context.state.restEndDate {
+                    switch phase(context) {
+                    case .resting(let range):
                         HStack {
                             Image(systemName: "timer")
-                            RestCountdown(end: restEnd)
+                            RestTimer(range: range)
                                 .font(.title2.bold().monospacedDigit())
                             Spacer()
-                            Text(context.state.exerciseName)
+                            Text(verbatim: context.state.exerciseName)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                    } else {
+                    case let other:
                         HStack {
-                            Text(context.state.exerciseName)
+                            Text(verbatim: context.state.exerciseName)
                                 .font(.headline)
                             Spacer()
-                            Text("Working")
-                                .font(.caption)
-                                .foregroundStyle(.green)
+                            WorkoutPhaseBadge(phase: other)
                         }
                     }
                 }
@@ -48,13 +47,14 @@ struct WorkoutLiveActivity: Widget {
                 Image(systemName: "dumbbell")
                     .foregroundStyle(.blue)
             } compactTrailing: {
-                if let restEnd = context.state.restEndDate {
-                    RestCountdown(end: restEnd)
+                if case .resting(let range) = phase(context) {
+                    RestTimer(range: range)
                         .monospacedDigit()
-                        .frame(width: 40)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: 44)
                 } else {
-                    Text("\(context.state.currentSet)/\(context.state.totalSets)")
-                        .font(.caption.bold())
+                    Text(verbatim: "\(context.state.currentSet)/\(context.state.totalSets)")
+                        .font(.caption.bold().monospacedDigit())
                 }
             } minimal: {
                 Image(systemName: "dumbbell")
@@ -74,14 +74,19 @@ struct WorkoutActivityFamilyView: View {
     @Environment(\.locale) private var locale
     let state: WorkoutActivityAttributes.ContentState
     let attributes: WorkoutActivityAttributes
+    var isStale = false
+
+    private var phase: WorkoutActivityPhase {
+        WorkoutActivityPhase.phase(restEnd: state.restEndDate, isStale: isStale, now: .now)
+    }
 
     var body: some View {
         Group {
             switch family {
             case .small:
-                WorkoutWatchView(state: state)
+                WorkoutWatchView(state: state, phase: phase)
             default:
-                WorkoutLiveActivityView(state: state, attributes: attributes)
+                WorkoutLiveActivityView(state: state, attributes: attributes, phase: phase)
                     .padding()
             }
         }
@@ -99,21 +104,18 @@ struct WorkoutActivityFamilyView: View {
 /// Leading alignment, so it reads right to left in Hebrew.
 struct WorkoutWatchView: View {
     let state: WorkoutActivityAttributes.ContentState
+    var phase: WorkoutActivityPhase = .working
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
-                Image(systemName: state.restEndDate == nil ? "dumbbell.fill" : "timer")
-                    .foregroundStyle(state.restEndDate == nil ? .blue : .orange)
-                Text(state.restEndDate == nil ? "Working" : "Rest")
-                    .font(.caption2.bold())
-                    .foregroundStyle(state.restEndDate == nil ? .green : .orange)
+                WorkoutPhaseBadge(phase: phase, compact: true)
                 Spacer(minLength: 4)
                 Text("Set \(state.currentSet)/\(state.totalSets)")
                     .font(.caption2.bold().monospacedDigit())
             }
-            if let restEnd = state.restEndDate {
-                RestCountdown(end: restEnd)
+            if case .resting(let range) = phase {
+                RestTimer(range: range)
                     .font(.title2.bold().monospacedDigit())
                     .foregroundStyle(.orange)
                     .lineLimit(1)
@@ -154,6 +156,7 @@ struct WorkoutTitleLabel: View {
 struct WorkoutLiveActivityView: View {
     let state: WorkoutActivityAttributes.ContentState
     let attributes: WorkoutActivityAttributes
+    var phase: WorkoutActivityPhase = .working
 
     var body: some View {
         VStack(spacing: 8) {
@@ -167,24 +170,23 @@ struct WorkoutLiveActivityView: View {
             }
 
             HStack {
-                Text(state.exerciseName)
+                Text(verbatim: state.exerciseName)
                     .font(.headline)
+                    .lineLimit(1)
                 Spacer()
-                if let restEnd = state.restEndDate {
+                if case .resting(let range) = phase {
                     Label {
-                        RestCountdown(end: restEnd)
+                        RestTimer(range: range)
                             .font(.title3.bold().monospacedDigit())
                     } icon: {
                         Image(systemName: "timer")
                     }
                     .foregroundStyle(.orange)
                 } else {
-                    Text("Working")
-                        .font(.caption.bold())
+                    WorkoutPhaseBadge(phase: phase)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(.green.opacity(0.2))
-                        .foregroundStyle(.green)
+                        .background(phase == .working ? Color.green.opacity(0.2) : Color.secondary.opacity(0.15))
                         .clipShape(Capsule())
                 }
             }
@@ -199,20 +201,59 @@ struct WorkoutLiveActivityView: View {
     }
 }
 
-/// `Text(timerInterval:)` traps when the range's upper bound is before its lower
-/// bound, so a rest that has already ended must never build a `now...end` range.
-func restCountdownRange(end: Date, now: Date = .now) -> ClosedRange<Date>? {
-    end > now ? now...end : nil
-}
-
-struct RestCountdown: View {
-    let end: Date
+/// A running rest's countdown. The range comes from `WorkoutActivityPhase` (never
+/// inverted: `Text(timerInterval:)` traps on that). Digits stay left to right in Hebrew:
+/// a run of digits and ':' is one LTR run under the bidi rules.
+struct RestTimer: View {
+    let range: ClosedRange<Date>
 
     var body: some View {
-        if let range = restCountdownRange(end: end) {
-            Text(timerInterval: range, countsDown: true)
-        } else {
-            Text("0:00")
+        Text(timerInterval: range, countsDown: true)
+            .lineLimit(1)
+    }
+}
+
+/// "Working", "Rest", "Rest over" or "Open the app to update", with its colour.
+struct WorkoutPhaseBadge: View {
+    let phase: WorkoutActivityPhase
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if compact { Image(systemName: icon).foregroundStyle(iconColor) }
+            Text(title)
+                .font(compact ? .caption2.bold() : .caption.bold())
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
+
+    private var title: LocalizedStringKey {
+        switch phase {
+        case .resting: "Rest"
+        case .restOver: "Rest over"
+        case .working: "Working"
+        case .idle: "Open the app to update"
+        }
+    }
+    private var color: Color {
+        switch phase {
+        case .resting, .restOver: .orange
+        case .working: .green
+        case .idle: .secondary
+        }
+    }
+    private var icon: String {
+        switch phase {
+        case .resting, .restOver: "timer"
+        case .working: "dumbbell.fill"
+        case .idle: "arrow.clockwise"
+        }
+    }
+    private var iconColor: Color { phase == .working ? .blue : color }
+}
+
+private func phase(_ context: ActivityViewContext<WorkoutActivityAttributes>) -> WorkoutActivityPhase {
+    WorkoutActivityPhase.phase(restEnd: context.state.restEndDate, isStale: context.isStale, now: .now)
 }

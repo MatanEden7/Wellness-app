@@ -117,6 +117,22 @@
         }
       }
     },
+    "Goal reached": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goal reached"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגעת ליעד"
+          }
+        }
+      }
+    },
     "Meals": {
       "localizations": {
         "en": {
@@ -209,6 +225,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "פתחו את האפליקציה כדי להתחיל לעקוב"
+          }
+        }
+      }
+    },
+    "Rest over": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest over"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המנוחה הסתיימה"
           }
         }
       }
