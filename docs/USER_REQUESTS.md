@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 40 | (auto) Agents paused on 5-hour limit (reset 11:00) and a network drop; all resumed. Merged earlier: custom-home d59c514 (calendar day view), food-search 6f4ffb3 (one tap less per logging path, docs/LOGGING_SPEED.md), widgets 2db7073 (Watch pixel audit). Fast passed. Installed on simulator; iPhone unavailable (not connected) — install pending | DONE |
 | 39 | (auto) Merged custom-home 837b5e8 + b508895 (29/37 widget "…" fixed; fasting flake was a live timer, now frozen in tests) + widgets bb20ce2 + 206572c (extension views pixel-tested; Live Activity/Dynamic Island/favourites fixes). Fast passed. Installed all-features build on iPhone + simulator | DONE |
 | 38 | (auto) Merged food-search ebd7e43 (custom foods: safe edit/delete, duplicate warning, kcal check). Strings conflict merged. Fast passed (fasting "…" check passed this run, likely clock-dependent, custom-home checking). Installed all-features build on iPhone + simulator | DONE |
 | 37 | (auto) Merged food-search b350361 (repeat a past meal) + custom-home a46649f (calendar month marks, legend, VoiceOver per day). Localizable.xcstrings + CHANGELOG conflicts resolved (JSON 3-way merge, nothing lost). Fast: 1 new widget "…" (fasting large xxxLarge) sent to custom-home. Installed all-features build on iPhone + simulator | DONE |
