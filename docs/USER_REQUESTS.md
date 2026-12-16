@@ -30,7 +30,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 | # | Request | Status |
 |---|---|---|
 | 44 | "please upstream all the content i want to acess from github" — pushed finish-credits-20261211-1641 + custom-home-review to origin (not main). Repo is PUBLIC | DONE |
-| 43 | "fix this when fixed and tested deploy like always — ISSUE WHEN ADDING WIGHT THE NUMBERS NOT ADDING THERE JUST AFTER DELETEION IT START WORKING" | IN PROGRESS |
+| 43 | "fix this when fixed and tested deploy like always — ISSUE WHEN ADDING WIGHT THE NUMBERS NOT ADDING THERE JUST AFTER DELETEION IT START WORKING" — fixed (BR-5, 3e44f4e on custom-home-review): Home refreshes before the Apple Health write; fast passed; installed all-features on iPhone + simulator | DONE |
 | 42 | "run it on my ip[hone and simulator with all my premium features and all" — latest review build with all pro/shows flags on (proSubscription off) launched on iPhone + simulator | DONE |
 | 41 | "please stop when you fiinish your current going tasks" — all three agents finished and stopped; final merge into custom-home-review (dd74bed event sheet, 036d5df+dd6a53a label scan, d26330a data freshness), fast passed, installed all-features build on iPhone + simulator; cron stopped | DONE |
 | 40 | (auto) Agents paused on 5-hour limit (reset 11:00) and a network drop; all resumed. Merged earlier: custom-home d59c514 (calendar day view), food-search 6f4ffb3 (one tap less per logging path, docs/LOGGING_SPEED.md), widgets 2db7073 (Watch pixel audit). Fast passed. Installed on simulator; iPhone unavailable (not connected) — install pending | DONE |
