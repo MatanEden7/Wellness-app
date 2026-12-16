@@ -3,6 +3,7 @@ import WatchConnectivity
 import WatchKit
 import WidgetKit
 import WellnessModels
+import WellnessWatchUI
 
 // The Watch app (§25 Watch). It receives the iPhone's glance (WatchConnectivity
 // application context), keeps it in the Watch's App Group for its complications and
@@ -190,9 +191,9 @@ struct GlanceScreen: View {
                 TabView {
                     CaloriesPage(glance: g, now: context.date, link: link)
                         .disabled(!link.canSend)
-                    if g.water != nil { WaterPage(glance: g, link: link).disabled(!link.canSend) }
+                    if g.water != nil { WaterPage(glance: g, send: link.send).disabled(!link.canSend) }
                     if g.fastNextTargetMinutes != nil || g.fastStartedAt != nil {
-                        FastPage(glance: g, link: link).disabled(!link.canSend)
+                        FastPage(glance: g, send: link.send).disabled(!link.canSend)
                     }
                     if g.nextWorkoutTitle != nil { WorkoutPage(glance: g) }
                 }
@@ -204,23 +205,8 @@ struct GlanceScreen: View {
     }
 }
 
-/// "Updated 14:05" — and the stale hint after 6 hours without the iPhone.
-struct UpdatedLine: View {
-    let glance: WatchGlance
-    let now: Date
-
-    var body: some View {
-        Group {
-            if glance.isStale(at: now) {
-                Text("Open the app to update")
-            } else {
-                Text("Updated \(glance.updatedAt.formatted(date: .omitted, time: .shortened))")
-            }
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-    }
-}
+// The pages' layouts (`UpdatedLine`, `CaloriesPageContent`, `WaterPage`, `FastPage`,
+// `WorkoutPage`) live in WellnessWatchUI, where the tests draw them.
 
 struct CaloriesPage: View {
     let glance: WatchGlance
@@ -229,99 +215,8 @@ struct CaloriesPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                Gauge(value: glance.kcalProgress) {
-                    Image(systemName: "flame.fill")
-                } currentValueLabel: {
-                    Text(glance.kcal.formatted()).monospacedDigit()
-                }
-                .gaugeStyle(.accessoryCircularCapacity)
-                .tint(.orange)
-                .scaleEffect(1.4)
-                .padding(.vertical, 12)
-                .accessibilityLabel(Text("\(glance.kcal) of \(glance.kcalGoal) kcal"))
-                Text("\(glance.kcal) of \(glance.kcalGoal) kcal")
-                    .font(.headline)
-                    .monospacedDigit()
-                UpdatedLine(glance: glance, now: now)
-                if let favorites = glance.favorites, !favorites.isEmpty {
-                    Text("Favourite meals").font(.caption.bold()).frame(maxWidth: .infinity, alignment: .leading)
-                    ForEach(favorites) { meal in
-                        Button {
-                            link.send(.logMeal(templateId: meal.id, kcal: meal.kcal))
-                        } label: {
-                            HStack {
-                                Text(meal.name).lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text("+\(meal.kcal)").monospacedDigit().foregroundStyle(.orange)
-                            }
-                        }
-                        .accessibilityLabel(Text("Log \(meal.name)"))
-                    }
-                }
-            }
+            CaloriesPageContent(glance: glance, now: now, send: link.send)
         }
         .navigationTitle(Text("Calories"))
-    }
-}
-
-struct WaterPage: View {
-    let glance: WatchGlance
-    let link: WatchLink
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Label("Water", systemImage: "drop.fill").font(.headline).foregroundStyle(.cyan)
-            Text("\(glance.water ?? 0) of \(glance.waterGoal ?? 0) glasses")
-                .font(.title2.bold())
-                .monospacedDigit()
-            if let progress = glance.waterProgress { ProgressView(value: progress).tint(.cyan) }
-            Button {
-                link.send(.addWater)
-            } label: {
-                Label("+1 glass of water", systemImage: "plus")
-            }
-            .tint(.cyan)
-        }
-    }
-}
-
-struct FastPage: View {
-    let glance: WatchGlance
-    let link: WatchLink
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Label("Fasting", systemImage: "timer").font(.headline).foregroundStyle(.orange)
-            if let start = glance.fastStartedAt {
-                Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                    .font(.title2.bold())
-                    .monospacedDigit()
-                if let end = glance.fastTargetEnd {
-                    Text("Goal at \(end.formatted(date: .omitted, time: .shortened))")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Button(role: .destructive) { link.send(.stopFast) } label: { Text("Stop fast") }
-            } else {
-                Text("Not fasting").font(.title3).foregroundStyle(.secondary)
-                if glance.fastNextTargetMinutes != nil {
-                    Button { link.send(.startFast) } label: { Text("Start fast") }.tint(.orange)
-                }
-            }
-        }
-    }
-}
-
-struct WorkoutPage: View {
-    let glance: WatchGlance
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Label("Next workout", systemImage: "dumbbell.fill").font(.headline).foregroundStyle(.green)
-            Text(glance.nextWorkoutTitle ?? "").font(.title3.bold()).multilineTextAlignment(.center)
-            if let at = glance.nextWorkoutAt {
-                Text(at.formatted(date: .omitted, time: .shortened)).font(.title2).monospacedDigit()
-            }
-        }
     }
 }

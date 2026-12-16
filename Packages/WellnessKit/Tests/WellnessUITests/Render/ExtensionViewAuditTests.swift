@@ -33,13 +33,18 @@ struct ExtensionViewAuditTests {
     // MARK: Strings: the extension's catalog, built into a bundle
 
     /// `Widgets/Localizable.xcstrings` compiled to `he.lproj` / `en.lproj` strings files.
-    static let strings: Bundle = {
+    static let strings: Bundle = stringsBundle(catalog: "Widgets/Localizable.xcstrings")
+
+    /// A String Catalog of the repository (`catalog`, from the root) as a bundle of
+    /// `he.lproj` / `en.lproj` strings files, for views that take their strings' bundle.
+    static func stringsBundle(catalog path: String) -> Bundle {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let catalog = root.appendingPathComponent("Widgets/Localizable.xcstrings")
+        let catalog = root.appendingPathComponent(path)
+        let name = path.replacingOccurrences(of: "/", with: "-")
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ExtensionStrings-\(ProcessInfo.processInfo.processIdentifier).bundle")
+            .appendingPathComponent("\(name)-\(ProcessInfo.processInfo.processIdentifier).bundle")
         // swiftlint:disable:next force_try
         let json = try! JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as! [String: Any]
         let entries = json["strings"] as? [String: Any] ?? [:]
@@ -56,7 +61,7 @@ struct ExtensionViewAuditTests {
                                                      atomically: true, encoding: .utf8)
         }
         return Bundle(path: dir.path)!
-    }()
+    }
 
     private static func escape(_ s: String) -> String {
         s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")

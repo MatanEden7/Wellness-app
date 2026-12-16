@@ -1,6 +1,7 @@
 import SwiftUI
 import WidgetKit
 import WellnessModels
+import WellnessWatchUI
 
 // Watch complications (§25 Watch): calories ring, water, fast timer, next workout —
 // from the glance the iPhone sends (`WatchGlance`). Accessory families only; leading
@@ -23,38 +24,7 @@ enum WaterGlance: WatchGlanceTag { static var kind: WatchGlanceKind { .water } }
 enum FastGlance: WatchGlanceTag { static var kind: WatchGlanceKind { .fast } }
 enum NextWorkoutGlance: WatchGlanceTag { static var kind: WatchGlanceKind { .nextWorkout } }
 
-enum WatchGlanceKind: String, CaseIterable, Sendable {
-    case calories, water, fast, nextWorkout
-
-    var name: LocalizedStringResource {
-        switch self {
-        case .calories: "Calories"
-        case .water: "Water"
-        case .fast: "Fasting"
-        case .nextWorkout: "Next workout"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .calories: "flame.fill"
-        case .water: "drop.fill"
-        case .fast: "timer"
-        case .nextWorkout: "dumbbell.fill"
-        }
-    }
-
-    /// The same glance in the shared model, for its Smart Stack score.
-    var topic: WatchGlanceTopic { WatchGlanceTopic(rawValue: rawValue) ?? .calories }
-
-    var tint: Color {
-        switch self {
-        case .calories, .fast: .orange
-        case .water: .cyan
-        case .nextWorkout: .green
-        }
-    }
-}
+// `WatchGlanceKind` and the complication layout (`WatchGlanceView`): WellnessWatchUI.
 
 struct GlanceEntry: TimelineEntry {
     let date: Date
@@ -97,7 +67,7 @@ struct WatchGlanceWidget<Tag: WatchGlanceTag>: Widget {
         let kind = Tag.kind
         return
         StaticConfiguration(kind: kind.topic.widgetKind, provider: GlanceProvider(kind: kind)) { entry in
-            WatchGlanceView(kind: kind, glance: entry.glance)
+            WatchGlanceFamilyView(kind: kind, glance: entry.glance, now: entry.date)
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName(Text(kind.name))
@@ -105,171 +75,23 @@ struct WatchGlanceWidget<Tag: WatchGlanceTag>: Widget {
     }
 }
 
-struct WatchGlanceView: View {
+/// Passes the family (and the entry's time) to the layout in WellnessWatchUI.
+struct WatchGlanceFamilyView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.locale) private var locale
     let kind: WatchGlanceKind
     let glance: WatchGlance?
+    let now: Date
 
     var body: some View {
-        Group {
-            switch family {
-            case .accessoryInline: Label { Text(inlineText) } icon: { Image(systemName: kind.icon) }
-            case .accessoryRectangular: rectangular
-            case .accessoryCorner: corner
-            default: circular
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(spoken))
+        WatchGlanceView(kind: kind, glance: glance, face: face, now: now)
     }
 
-    /// One phrase for VoiceOver: "1,200 מתוך 2,670 קלוריות", "5 מתוך 8 כוסות מים",
-    /// a fast's start and goal, the next workout and its time.
-    private var spoken: String {
-        guard let g = glance else { return String(localized: "Open the app on your iPhone") }
-        switch kind {
-        case .calories:
-            return WidgetSpeech.value(Double(g.kcal), goal: g.kcalGoal > 0 ? Double(g.kcalGoal) : nil,
-                                      unit: .calories, locale: locale)
-        case .water:
-            guard let water = g.water else { return String(localized: "Off") }
-            return WidgetSpeech.value(Double(water), goal: g.waterGoal.map(Double.init), unit: .waterGlasses,
-                                      locale: locale)
-        case .fast:
-            guard let start = g.fastStartedAt else { return String(localized: "Not fasting") }
-            return WidgetSpeech.fasting(since: start, goalAt: g.fastTargetEnd, locale: locale)
-        case .nextWorkout:
-            return WidgetSpeech.nextWorkout(g.nextWorkoutTitle, at: g.nextWorkoutAt, locale: locale)
-        }
-    }
-
-    // MARK: Forms
-
-    @ViewBuilder
-    private var circular: some View {
-        if kind == .fast, let range = fastRange {
-            ProgressView(timerInterval: range, countsDown: false) { Image(systemName: kind.icon) }
-                .progressViewStyle(.circular)
-                .tint(kind.tint)
-                .widgetAccentable()
-        } else if let progress {
-            Gauge(value: progress) { Image(systemName: kind.icon) } currentValueLabel: {
-                Text(shortValue).minimumScaleFactor(0.5)
-            }
-            .gaugeStyle(.accessoryCircularCapacity)
-            .tint(kind.tint)
-            .widgetAccentable()
-        } else {
-            ZStack {
-                AccessoryWidgetBackground()
-                Image(systemName: kind.icon).font(.title3).widgetAccentable()
-            }
-        }
-    }
-
-    private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label { Text(kind.name) } icon: { Image(systemName: kind.icon) }
-                .font(.headline)
-                .foregroundStyle(kind.tint)
-                .widgetAccentable()
-                .lineLimit(1)
-            if kind == .fast, let range = fastRange {
-                Text(timerInterval: range.lowerBound...Date.distantFuture, countsDown: false)
-                    .font(.title3.monospacedDigit())
-                    .lineLimit(1)
-                ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                    .tint(kind.tint)
-            } else {
-                Text(detailText).font(.body).lineLimit(2).minimumScaleFactor(0.7)
-                if let progress { ProgressView(value: progress).tint(kind.tint) }
-                if stale {
-                    Text("Open the app to update").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private var corner: some View {
-        if kind == .fast, let range = fastRange {
-            Image(systemName: kind.icon)
-                .font(.title3)
-                .widgetLabel { ProgressView(timerInterval: range, countsDown: false).tint(kind.tint) }
-        } else {
-            Text(shortValue)
-                .font(.title3.monospacedDigit())
-                .widgetCurvesContent()
-                .widgetLabel {
-                    if let progress { Gauge(value: progress) { EmptyView() }.tint(kind.tint) } else { Text(kind.name) }
-                }
-        }
-    }
-
-    // MARK: Values
-
-    /// Calories and water the iPhone hasn't refreshed for 6 hours.
-    private var stale: Bool {
-        guard let g = glance, kind == .calories || kind == .water else { return false }
-        return g.isStale(at: .now)
-    }
-
-    private var fastRange: ClosedRange<Date>? {
-        guard let start = glance?.fastStartedAt, let end = glance?.fastTargetEnd else { return nil }
-        return start...max(end, start.addingTimeInterval(60))
-    }
-
-    private var progress: Double? {
-        guard let g = glance else { return nil }
-        switch kind {
-        case .calories: return g.kcalGoal > 0 ? g.kcalProgress : nil
-        case .water: return g.waterProgress
-        default: return nil
-        }
-    }
-
-    private var shortValue: String {
-        guard let g = glance else { return "—" }
-        switch kind {
-        case .calories: return g.kcalGoal > 0 ? "\(g.kcal)" : "—"
-        case .water: return g.water.map { "\($0)" } ?? "—"
-        case .fast: return g.fastStartedAt == nil ? "—" : ""
-        case .nextWorkout: return g.nextWorkoutAt?.formatted(date: .omitted, time: .shortened) ?? "—"
-        }
-    }
-
-    private var detailText: String {
-        guard let g = glance else { return String(localized: "Open the app on your iPhone") }
-        switch kind {
-        case .calories:
-            return g.kcalGoal > 0 ? String(localized: "\(g.kcal) of \(g.kcalGoal) kcal") : String(localized: "Off")
-        case .water:
-            guard let water = g.water, let goal = g.waterGoal else { return String(localized: "Off") }
-            return String(localized: "\(water) of \(goal) glasses")
-        case .fast:
-            return String(localized: "Not fasting")
-        case .nextWorkout:
-            guard let title = g.nextWorkoutTitle, let at = g.nextWorkoutAt else {
-                return String(localized: "Nothing planned")
-            }
-            return "\(at.formatted(date: .omitted, time: .shortened)) · \(title)"
-        }
-    }
-
-    private var inlineText: String {
-        guard let g = glance else { return "—" }
-        switch kind {
-        case .fast:
-            guard let start = g.fastStartedAt else { return String(localized: "Not fasting") }
-            let minutes = max(Int(Date.now.timeIntervalSince(start) / 60), 0)
-            return "\(minutes / 60):" + (minutes % 60 < 10 ? "0" : "") + "\(minutes % 60)"
-        case .nextWorkout:
-            guard let title = g.nextWorkoutTitle, let at = g.nextWorkoutAt else { return String(localized: "Nothing planned") }
-            return "\(at.formatted(date: .omitted, time: .shortened)) \(title.prefix(12))"
-        default:
-            return detailText
+    private var face: WatchFace {
+        switch family {
+        case .accessoryInline: .inline
+        case .accessoryRectangular: .rectangular
+        case .accessoryCorner: .corner
+        default: .circular
         }
     }
 }

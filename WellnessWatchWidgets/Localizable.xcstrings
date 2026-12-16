@@ -65,6 +65,22 @@
         }
       }
     },
+    "Open on your iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on your iPhone"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתחו באייפון"
+          }
+        }
+      }
+    },
     "Open the app on your iPhone": {
       "localizations": {
         "en": {
