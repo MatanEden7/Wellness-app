@@ -4,6 +4,26 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+
+## 2026-12-16 — New-event sheet: plain-Hebrew repeat, half-hour default, repeat end, soft "around then" note
+
+- Date and time are two pickers on the app's Gregorian calendar in the app's language
+  (week from Sunday, right to left in Hebrew).
+- Default start: the next round half hour on the chosen day (14:10 → 14:30), never
+  past 23:30 so it stays on that day. Was the next whole hour.
+- Under the repeat, the plain sentence: "כל יום ראשון ושלישי", "כל חודש ב־10 בחודש",
+  "כל יומיים", "פעם אחת", with ", עד 30 באפריל 2026" when it ends.
+- New "מסתיים" toggle with a "חוזר עד" date (saved as the series' end). An end
+  before the first day shows a red note and blocks the save; an empty name blocks it
+  too, with a VoiceOver hint.
+- Soft conflicts: plans within an hour on that day (not done, not skipped, not the one
+  being edited) show as a grey "באותה שעה בערך: …" note. Never blocks.
+- Reduce Motion: the repeat-end row appears without animation.
+- `EventDraftRules` and `RecurrenceSentence` (pure) and
+  `CalendarFeatureStore.nearbyEvents(at:within:excluding:)`.
+- Tests: `EventDraftRulesTests` (fixed clock, he and en sentences, validation),
+  `CalendarNearbyTests` (real store), `EventSheetRenderTests` (he/en, light/dark, new
+  and editing); the CAL-5 default-start tests moved to the half-hour rule.
 ## 2026-12-16 — Watch app and complications pixel-tested
 
 - New module `WellnessWatchUI`: the Watch app's pages (calories with favourites, water,

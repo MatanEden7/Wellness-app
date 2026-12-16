@@ -10,6 +10,8 @@ struct EventSchedulingSheet: View {
     @Environment(MealFeatureStore.self) private var mealStore
     @Environment(WorkoutFeatureStore.self) private var workoutStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.homeNow) private var now
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let existingEvent: ScheduledEvent?
     let preselectedDate: Date
@@ -25,6 +27,8 @@ struct EventSchedulingSheet: View {
     @State private var notes = ""
     @State private var isSaving = false
     @State private var customInterval = 2
+    @State private var endsOn = false
+    @State private var repeatUntil: Date = .distantFuture
     @State private var showDeleteChoice = false
     @State private var showSaveScope = false
     @State private var saveError: String?
@@ -78,8 +82,14 @@ struct EventSchedulingSheet: View {
             }
 
             Section {
-                DatePicker(String(localized: "dateAndTime", bundle: .module), selection: $scheduledAt)
+                DatePicker(String(localized: "eventDate", bundle: .module), selection: $scheduledAt,
+                           displayedComponents: .date)
+                DatePicker(String(localized: "eventTime", bundle: .module), selection: $scheduledAt,
+                           displayedComponents: .hourAndMinute)
+            } footer: {
+                nearbyNote
             }
+            .environment(\.calendar, pickerCalendar)
 
             Section {
                 Picker(String(localized: "repeat", bundle: .module), selection: $recurrenceType) {
@@ -99,8 +109,28 @@ struct EventSchedulingSheet: View {
                         Text("everyNDays \(customInterval)", bundle: .module)
                     }
                 }
+
+                if recurrenceType != .none {
+                    Toggle(String(localized: "eventRepeatEnds", bundle: .module),
+                           isOn: $endsOn.animation(reduceMotion ? nil : .default))
+                    if endsOn {
+                        DatePicker(String(localized: "eventRepeatUntil", bundle: .module), selection: $repeatUntil,
+                                   displayedComponents: .date)
+                            .environment(\.calendar, pickerCalendar)
+                    }
+                }
             } header: {
                 Text("recurrence", bundle: .module)
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: recurrenceSentence)
+                        .accessibilityIdentifier("event.recurrence.sentence")
+                    if problems.contains(.endBeforeStart) {
+                        Label(String(localized: "eventEndBeforeStart", bundle: .module),
+                              systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.red)
+                    }
+                }
             }
 
             Section {
@@ -145,7 +175,9 @@ struct EventSchedulingSheet: View {
                 Button {
                     if asksSaveScope { showSaveScope = true } else { Task { await save(scope: .series) } }
                 } label: { Text("save", bundle: .module) }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
+                    .disabled(!problems.isEmpty || isSaving)
+                    .accessibilityHint(problems.contains(.emptyTitle)
+                        ? Text("eventTitleNeeded", bundle: .module) : Text(verbatim: ""))
             }
         }
         .confirmationDialog(
@@ -197,11 +229,14 @@ struct EventSchedulingSheet: View {
                 recurrenceType = e.recurrenceType
                 recurrenceDays = Set(e.recurrenceDays)
                 customInterval = e.customInterval ?? 2
+                endsOn = e.recurrenceEndDate != nil
+                repeatUntil = e.recurrenceEndDate ?? Self.monthLater(scheduledAt)
                 notes = e.description ?? ""
                 selectedMealTemplateId = e.type == .meal ? e.templateId : nil
                 selectedWorkoutTemplateId = e.type == .workout ? e.templateId : nil
             } else {
-                scheduledAt = Self.defaultStart(on: preselectedDate)
+                scheduledAt = EventDraftRules.defaultStart(on: preselectedDate, now: now())
+                repeatUntil = Self.monthLater(scheduledAt)
                 type = [EventType.workout, .meal, .sleep].first(where: offers) ?? .workout
             }
         }
@@ -704,15 +739,45 @@ struct EventSchedulingSheet: View {
 
     // MARK: - Actions
 
-    /// A tapped day is midnight, which would default a new event — and its
-    /// reminder — to 00:00. Keep the chosen day but take the next whole hour
-    /// (CAL-5).
-    static func defaultStart(on day: Date, now: Date = .now, calendar cal: Calendar = .wellnessGregorian) -> Date {
-        var time = cal.dateComponents([.hour], from: now)
-        time.hour = min((time.hour ?? 8) + 1, 23)
-        var c = cal.dateComponents([.year, .month, .day], from: day)
-        c.hour = time.hour; c.minute = 0
-        return cal.date(from: c) ?? day
+    /// "Repeat until" starts a month after the first day.
+    static func monthLater(_ date: Date) -> Date {
+        Calendar.wellnessGregorian.date(byAdding: .month, value: 1, to: date) ?? date
+    }
+
+    private var problems: [EventDraftRules.Problem] {
+        EventDraftRules.problems(title: title, start: scheduledAt,
+                                 repeats: recurrenceType != .none, until: endsOn ? repeatUntil : nil)
+    }
+
+    private var recurrenceSentence: String {
+        RecurrenceSentence(locale: locale).text(type: recurrenceType, days: recurrenceDays, interval: customInterval,
+                                                start: scheduledAt,
+                                                until: recurrenceType != .none && endsOn ? repeatUntil : nil)
+    }
+
+    /// The app's Gregorian calendar in the app's language: weeks start on Sunday and
+    /// the pickers read right to left in Hebrew.
+    private var pickerCalendar: Calendar {
+        var cal = Calendar.wellnessGregorian
+        cal.locale = locale
+        return cal
+    }
+
+    /// Other plans within an hour of this one: said softly, never blocking.
+    @ViewBuilder private var nearbyNote: some View {
+        let nearby = calendarStore.nearbyEvents(at: scheduledAt, excluding: existingEvent?.id)
+        if !nearby.isEmpty {
+            let list = nearby.map { "\($0.title) \($0.scheduledAt.formatted(date: .omitted, time: .shortened))" }
+                .formatted(.list(type: .and).locale(locale))
+            Label {
+                Text("eventNearby \(list)", bundle: .module)
+            } icon: {
+                Image(systemName: "info.circle")
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("event.nearby")
+        }
     }
 
     private func deleteEvent(_ event: ScheduledEvent, scope: EventDeleteScope) {
@@ -805,6 +870,7 @@ struct EventSchedulingSheet: View {
             event.recurrenceType = recurrenceType
             event.recurrenceDays = recurrenceType == .weekly ? Array(recurrenceDays).sorted() : []
             event.customInterval = recurrenceType == .custom ? customInterval : nil
+            event.recurrenceEndDate = recurrenceType != .none && endsOn ? repeatUntil : nil
             event.templateId = templateId
             if isNew {
                 try await calendarStore.addEvent(event)

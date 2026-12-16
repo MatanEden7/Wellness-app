@@ -345,6 +345,23 @@ public final class CalendarFeatureStore {
         }
     }
 
+    /// Events on `date`'s day within `window` of its time, for the new-event sheet's
+    /// soft "also around then" note. Done and skipped ones don't count; nor does the
+    /// event being edited.
+    public func nearbyEvents(at date: Date, within window: TimeInterval = 3600,
+                             excluding id: String? = nil) -> [ScheduledEvent] {
+        let cal = Calendar.wellnessGregorian
+        let minutes = { (d: Date) -> Int in
+            let c = cal.dateComponents([.hour, .minute], from: d)
+            return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        }
+        let target = minutes(date)
+        return eventsForDate(date).filter {
+            $0.id != id && $0.status != .completed
+                && Double(abs(minutes($0.scheduledAt) - target)) * 60 < window
+        }
+    }
+
     /// The day's occurrences that were skipped (CAL-3), which `eventsForDate` leaves
     /// out: the day view lists them so a skip can be undone.
     public func skippedEvents(on date: Date) -> [ScheduledEvent] {

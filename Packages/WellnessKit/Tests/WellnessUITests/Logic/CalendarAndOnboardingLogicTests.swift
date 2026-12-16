@@ -59,21 +59,21 @@ struct GoalOverrideTests {
 
 @Suite("Event sheet defaults (CAL-5)")
 struct EventDefaultsTests {
-    @Test("a tapped day (midnight) defaults to the next whole hour, not 00:00") @MainActor
+    @Test("a tapped day (midnight) defaults to the next round half hour, not 00:00") @MainActor
     func defaultStartIsNotMidnight() {
         let tapped = cal.date(from: DateComponents(year: 2026, month: 3, day: 9))!
         let now = cal.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 14, minute: 20))!
-        let start = EventSchedulingSheet.defaultStart(on: tapped, now: now)
+        let start = EventDraftRules.defaultStart(on: tapped, now: now)
         let c = cal.dateComponents([.year, .month, .day, .hour, .minute], from: start)
         #expect(c.day == 9 && c.month == 3)
-        #expect(c.hour == 15 && c.minute == 0)
+        #expect(c.hour == 14 && c.minute == 30)
     }
 
     @Test @MainActor func lateEveningDoesNotRollIntoTomorrow() {
         let day = cal.date(from: DateComponents(year: 2026, month: 3, day: 9))!
         let now = cal.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 23, minute: 40))!
-        let c = cal.dateComponents([.day, .hour], from: EventSchedulingSheet.defaultStart(on: day, now: now))
-        #expect(c.day == 9 && c.hour == 23)
+        let c = cal.dateComponents([.day, .hour, .minute], from: EventDraftRules.defaultStart(on: day, now: now))
+        #expect(c.day == 9 && c.hour == 23 && c.minute == 30)
     }
 }
 
