@@ -16,7 +16,7 @@ struct WorkoutLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     WorkoutTitleLabel(templateName: context.attributes.templateName)
                         .font(.caption)
-                        .lineLimit(1)
+                        .lineLimit(1).minimumScaleFactor(0.85)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text("Set \(context.state.currentSet)/\(context.state.totalSets)")
@@ -123,7 +123,7 @@ struct WorkoutWatchView: View {
                 Text(verbatim: state.exerciseName)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.85)
             } else {
                 Text(verbatim: state.exerciseName)
                     .font(.headline)
@@ -172,7 +172,7 @@ struct WorkoutLiveActivityView: View {
             HStack {
                 Text(verbatim: state.exerciseName)
                     .font(.headline)
-                    .lineLimit(1)
+                    .lineLimit(1).minimumScaleFactor(0.85)
                 Spacer()
                 if case .resting(let range) = phase {
                     Label {
@@ -209,7 +209,7 @@ struct RestTimer: View {
 
     var body: some View {
         Text(timerInterval: range, countsDown: true)
-            .lineLimit(1)
+            .lineLimit(1).minimumScaleFactor(0.7)
     }
 }
 

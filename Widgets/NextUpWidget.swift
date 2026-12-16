@@ -71,7 +71,7 @@ struct NextUpWidgetView: View {
                             .frame(width: 16)
                         Text(event.title)
                             .font(.caption)
-                            .lineLimit(1)
+                            .lineLimit(1).minimumScaleFactor(0.85)
                         Spacer()
                         Text(event.scheduledAt.formatted(date: .omitted, time: .shortened))
                             .font(.caption2)
