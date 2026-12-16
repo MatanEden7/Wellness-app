@@ -27,6 +27,7 @@ summary), `docs/RELEASE.md` (release checklist, walked by
 **FF** = feature flag in `ReleaseScope`, paid features `pro…` = `false` until Pro),
 `docs/APP_STORE_GUIDE.md` (Apple rules, Israeli/EU legal points and store tips for the
 first release, with sources),
+`docs/LOGGING_SPEED.md` (taps from Home to a logged food per path, before/after),
 `docs/TRAINER_PLATFORM_PLAN.md` (trainer/trainee coaching platform — a **different
 product** for the `trainer-platform` branch; deliberately outside `docs/ROADMAP.md`'s
 local-first scope discipline).
