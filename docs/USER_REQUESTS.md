@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 37 | (auto) Merged food-search b350361 (repeat a past meal) + custom-home a46649f (calendar month marks, legend, VoiceOver per day). Localizable.xcstrings + CHANGELOG conflicts resolved (JSON 3-way merge, nothing lost). Fast: 1 new widget "…" (fasting large xxxLarge) sent to custom-home. Installed all-features build on iPhone + simulator | DONE |
 | 36 | (auto) Merged food-search df55b5f + 28c17ea (pick several foods, add to a meal in one step, one undo) + widgets a61220e (truncation audit; extension text shrinks before "…"). Fast passed. Installed all-features build on iPhone + simulator. Custom-home: fixing 37 "…" cases in shared widget views | DONE |
 | 35 | (auto) After usage reset: merged custom-home e70b3cc (BR-4 calendar loads a window, pages older months) + widgets cb0dbbc (empty widgets open their next action). CHANGELOG conflicts resolved. Fast passed. Installed all-features build (incl. previous pending batch) on iPhone + simulator. Food-search multi-add (df55b5f) held back until tested | DONE |
 | 34 | (auto) Merged custom-home 89f6de9 (cold start flat with history, first-day prompts instead of zeros) + food-search d686678 (search screen UX). CHANGELOG conflict resolved keeping both. Fast passed. Usage limit reached right after; install of this batch pending | DONE |
