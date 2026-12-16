@@ -189,7 +189,8 @@ struct MealItemRow: View {
         if item.isQuickAdd {
             return item.quickName ?? String(localized: "quickAdd", bundle: .module)
         }
-        return food?.name ?? String(localized: "unknownFood", bundle: .module)
+        // A deleted food: the name written on the item when it was deleted.
+        return food?.name ?? item.quickName ?? String(localized: "unknownFood", bundle: .module)
     }
 
     var body: some View {

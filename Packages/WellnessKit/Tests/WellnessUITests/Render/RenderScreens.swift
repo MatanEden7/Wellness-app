@@ -29,6 +29,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case multiAddSelecting, multiAddPortions, multiAddPortionsInvalid, mealsUndoToast
     // Repeat a past meal: the picker's entry row, the list by slot, nothing logged
     case pastMealEntry, pastMealsList, pastMealsEmpty
+    // Custom foods: typed per serving, calories that don't match the macros, a near-duplicate name
+    case foodEditorPerServing, foodEditorKcalMismatch, foodEditorSimilar
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -188,6 +190,18 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             return AnyView(NavigationStack {
                 MultiAddReviewView(picks: .constant(picks), onBack: {}, onAdd: {})
             })
+        case .foodEditorPerServing:
+            // A 30 g serving: 150 kcal, 3 g protein, 20 g carbs, 6.5 g fat (agrees with the macros).
+            let food = Fixture.food(id: "new", name: "חטיף גרנולה", unit: "100g", kcal: 150, protein: 3, carbs: 20, fat: 6.5)
+            return AnyView(NavigationStack { FoodEditorSheet(draft: food, notice: nil, servingGrams: 30) })
+        case .foodEditorKcalMismatch:
+            let food = Fixture.food(id: "new", name: "עוגיות שיבולת שועל", unit: "100g", kcal: 950, protein: 7, carbs: 65, fat: 20)
+            return AnyView(NavigationStack { FoodEditorSheet(draft: food, notice: nil) })
+        case .foodEditorSimilar:
+            // The dataset's chicken breast, in the render language: shown as already saved.
+            let saved = h.meals.food(byId: "render-food-2")?.name ?? "חזה עוף"
+            let food = Fixture.food(id: "new", name: saved, unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
+            return AnyView(NavigationStack { FoodEditorSheet(draft: food, notice: nil, onSaved: { _ in }) })
         case .pastMealEntry:
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, onRepeatMeal: { _ in }, targetMealId: "m1"))
         case .pastMealsList:

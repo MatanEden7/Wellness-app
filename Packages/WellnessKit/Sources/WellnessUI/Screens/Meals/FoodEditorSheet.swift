@@ -37,12 +37,37 @@ struct FoodEditorSheet: View {
     @State private var capturedLabel: CGImage?
     @State private var readingLabel = false
     @State private var labelPer100ml = false
+    /// Per 100 g foods: the values are typed as on the label, per 100 g or per one
+    /// serving of `servingGrams` (saved per 100 g either way).
+    @State private var entryPerServing = false
+    @State private var servingGrams: Double = 0
+    /// Saved foods that look like this new one (same name or one typo away).
+    @State private var similarFoods: [FoodItem] = []
+    @State private var deleteCheck: FoodUse?
+    @State private var confirmingDelete = false
+    @State private var deleteBlocked = false
     /// Tests and the tour: read this label picture as soon as the editor opens.
     private var autoReadLabel: CGImage?
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var valuesAreValid: Bool {
         [kcalPerUnit, proteinPerUnit, carbsPerUnit, fatPerUnit].allSatisfy { $0.isFinite && $0 >= 0 }
+            && (!usesServingEntry || (servingGrams.isFinite && servingGrams > 0))
+    }
+
+    /// Typing per serving applies to per-100 g foods only.
+    private var usesServingEntry: Bool { entryPerServing && unit == .per100g }
+
+    /// A typed value as saved: per 100 g when typed per serving.
+    private func saved(_ value: Double) -> Double {
+        guard usesServingEntry else { return value }
+        return FoodNutritionMath.per100g(fromServing: value, servingGrams: servingGrams) ?? value
+    }
+
+    /// The macros' calories when the typed calories are more than 15 % off.
+    private var kcalMismatch: Double? {
+        FoodNutritionMath.kcalMismatch(kcal: kcalPerUnit, protein: proteinPerUnit,
+                                       carbs: carbsPerUnit, fat: fatPerUnit)
     }
 
     private var isNew: Bool { existingFood == nil }
@@ -55,13 +80,18 @@ struct FoodEditorSheet: View {
 
     /// A new food from a scan: fields from `draft`, `notice` explains where they came from.
     init(draft: FoodItem, notice: BarcodeNotice?, onSaved: ((FoodItem) -> Void)? = nil,
-         autoReadLabel: CGImage? = nil) {
+         autoReadLabel: CGImage? = nil, servingGrams: Double? = nil) {
         self.existingFood = nil
         self.draft = draft
         self.onSaved = onSaved
         self.autoReadLabel = autoReadLabel
         _notice = State(initialValue: notice)
+        self.initialServingGrams = servingGrams
     }
+
+    /// Tests and the tour: open typing per serving of this many grams (the draft's
+    /// values are then read as per serving).
+    private var initialServingGrams: Double?
 
     /// "Photograph the nutrition label" (Q5): built in, a new food, after a barcode
     /// lookup that found nothing (or no answer), and something can read text.
@@ -121,6 +151,10 @@ struct FoodEditorSheet: View {
                 }
             }
 
+            if isNew && !similarFoods.isEmpty {
+                similarFoodsSection
+            }
+
             Section {
                 Picker(String(localized: "unit", bundle: .module), selection: $unit) {
                     ForEach(FoodServingUnit.allCases, id: \.self) { u in
@@ -130,6 +164,17 @@ struct FoodEditorSheet: View {
                 Picker(String(localized: "category", bundle: .module), selection: $category) {
                     ForEach(FoodCategory.displayOrder, id: \.self) { cat in
                         Text(foodCategoryLabel(cat)).tag(cat)
+                    }
+                }
+                if unit == .per100g {
+                    Picker(String(localized: "labelValuesAre", bundle: .module), selection: entryModeBinding) {
+                        Text("entryPer100g", bundle: .module).tag(false)
+                        Text("entryPerServing", bundle: .module).tag(true)
+                    }
+                    .accessibilityIdentifier("entryModePicker")
+                    if entryPerServing {
+                        numberField(String(localized: "servingSizeGrams", bundle: .module), value: $servingGrams)
+                            .accessibilityIdentifier("servingGramsField")
                     }
                 }
             } header: {
@@ -142,9 +187,24 @@ struct FoodEditorSheet: View {
                 numberField(String(localized: "carbs", bundle: .module), value: $carbsPerUnit)
                 numberField(String(localized: "fat", bundle: .module), value: $fatPerUnit)
             } header: {
-                Text("nutritionPerUnit", bundle: .module)
+                usesServingEntry ? Text("nutritionPerServing", bundle: .module) : Text("nutritionPerUnit", bundle: .module)
             } footer: {
-                FoodSourceCredit(foodId: existingFood?.id)
+                VStack(alignment: .leading, spacing: 6) {
+                    if let expected = kcalMismatch {
+                        Label {
+                            Text("kcalMismatchWarning \(FoodNutritionMath.roundedInt(expected))", bundle: .module)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("kcalMismatchWarning")
+                    }
+                    if usesServingEntry, servingGrams > 0 {
+                        Text("per100gEquals \(FoodNutritionMath.roundedInt(saved(kcalPerUnit)))", bundle: .module)
+                            .accessibilityIdentifier("per100gEquals")
+                    }
+                    FoodSourceCredit(foodId: existingFood?.id)
+                }
             }
 
             Section {
@@ -166,17 +226,11 @@ struct FoodEditorSheet: View {
             if let existing = existingFood, !existing.isStarter {
                 Section {
                     Button(role: .destructive) {
-                        Task {
-                            do {
-                                try await mealStore.deleteFood(id: existing.id)
-                                dismiss()
-                            } catch {
-                                saveFailed = true
-                            }
-                        }
+                        Task { await checkDelete(existing) }
                     } label: {
                         Text("deleteFood", bundle: .module)
                     }
+                    .accessibilityIdentifier("deleteFoodButton")
                 }
             }
         }
@@ -213,6 +267,24 @@ struct FoodEditorSheet: View {
         .task {
             if let autoReadLabel { await readLabel(autoReadLabel) }
         }
+        .confirmationDialog(Text("deleteFoodConfirmTitle", bundle: .module), isPresented: $confirmingDelete,
+                            titleVisibility: .visible) {
+            Button(role: .destructive) {
+                Task { await delete() }
+            } label: { Text("deleteFood", bundle: .module) }
+            Button(role: .cancel) { } label: { Text("cancel", bundle: .module) }
+        } message: {
+            if (deleteCheck?.loggedItems ?? 0) > 0 {
+                Text("deleteFoodKeepsLogged", bundle: .module)
+            }
+        }
+        .alert(Text("cantDeleteFoodTitle", bundle: .module), isPresented: $deleteBlocked) {
+            Button { } label: { Text("ok", bundle: .module) }
+        } message: {
+            Text("deleteFoodUsedInTemplates \(deleteCheck?.templates ?? 0)", bundle: .module)
+        }
+        .onChange(of: trimmedName) { refreshSimilar() }
+        .onChange(of: brand) { refreshSimilar() }
         .alert(Text("somethingWentWrong", bundle: .module), isPresented: $saveFailed) {
             Button { } label: { Text("ok", bundle: .module) }
         } message: {
@@ -231,6 +303,84 @@ struct FoodEditorSheet: View {
                 tags = f.tags
                 barcode = f.barcode ?? ""
             }
+            if let grams = initialServingGrams, grams > 0 {
+                servingGrams = grams
+                entryPerServing = true
+            }
+            refreshSimilar()
+        }
+    }
+
+    /// Switching how label values are typed converts what is already typed, so the
+    /// food stays the same (when a serving size is known).
+    private var entryModeBinding: Binding<Bool> {
+        Binding(get: { entryPerServing }, set: { perServing in
+            guard perServing != entryPerServing else { return }
+            if servingGrams > 0 {
+                let convert: (Double) -> Double = perServing
+                    ? { FoodNutritionMath.perServing(fromPer100g: $0, servingGrams: servingGrams) ?? $0 }
+                    : { FoodNutritionMath.per100g(fromServing: $0, servingGrams: servingGrams) ?? $0 }
+                kcalPerUnit = convert(kcalPerUnit)
+                proteinPerUnit = convert(proteinPerUnit)
+                carbsPerUnit = convert(carbsPerUnit)
+                fatPerUnit = convert(fatPerUnit)
+            }
+            entryPerServing = perServing
+        })
+    }
+
+    private var similarFoodsSection: some View {
+        Section {
+            ForEach(similarFoods) { food in
+                if let onSaved {
+                    Button {
+                        onSaved(food)
+                        dismiss()
+                    } label: { similarRow(food) }
+                    .tint(.primary)
+                    .accessibilityHint(Text("useSimilarFoodHint", bundle: .module))
+                } else {
+                    similarRow(food)
+                }
+            }
+        } header: {
+            Text("similarFoodsTitle", bundle: .module)
+        } footer: {
+            Text("similarFoodsFooter", bundle: .module)
+        }
+        .accessibilityIdentifier("similarFoods")
+    }
+
+    /// The same row as in search (name, brand, serving and kcal).
+    private func similarRow(_ food: FoodItem) -> some View {
+        FoodRow(food: food)
+    }
+
+    private func refreshSimilar() {
+        guard isNew else { return }
+        let found = mealStore.similarFoods(toName: trimmedName, brand: brand)
+        if found.map(\.id) != similarFoods.map(\.id) { similarFoods = found }
+    }
+
+    /// Delete asks first: it is blocked while a template or recipe uses the food;
+    /// otherwise a confirmation that logged meals keep their values.
+    private func checkDelete(_ food: FoodItem) async {
+        do {
+            let use = try await mealStore.use(ofFood: food.id)
+            deleteCheck = use
+            if use.canDelete { confirmingDelete = true } else { deleteBlocked = true }
+        } catch {
+            saveFailed = true
+        }
+    }
+
+    private func delete() async {
+        guard let existing = existingFood else { return }
+        do {
+            try await mealStore.deleteCustomFood(id: existing.id)
+            dismiss()
+        } catch {
+            saveFailed = true
         }
     }
 
@@ -330,10 +480,10 @@ struct FoodEditorSheet: View {
             name: trimmedName,
             brand: trimmedBrand.isEmpty ? nil : trimmedBrand,
             unit: unit.rawValue,
-            kcalPerUnit: kcalPerUnit,
-            proteinPerUnit: proteinPerUnit,
-            carbsPerUnit: carbsPerUnit,
-            fatPerUnit: fatPerUnit,
+            kcalPerUnit: saved(kcalPerUnit),
+            proteinPerUnit: saved(proteinPerUnit),
+            carbsPerUnit: saved(carbsPerUnit),
+            fatPerUnit: saved(fatPerUnit),
             isStarter: existingFood?.isStarter ?? false,
             tags: tags,
             category: category,

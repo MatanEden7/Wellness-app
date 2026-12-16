@@ -83,6 +83,7 @@ The Dashboard keeps its toolbar (Settings, Calendar, Analytics) — those are na
 | Swap exercise sheet | "Instead of …" header | centered summary; the candidates below are list rows |
 | Food picker, quick multi-add | Selection rows (checkmark before the row, so on the right in Hebrew) and the portions step's per-food rows (name, amount field, unit, kcal) | list / form rows |
 | Food picker, repeat a past meal | The "Repeat a past meal" entry row and the past-meal rows (name, day, kcal, the foods), grouped by time of day | list rows |
+| Food editor, custom foods | "Similar foods already saved" rows, the "label values: per 100 g / per serving" picker, serving size field, and the calories warning / "saved per 100 g" lines in the nutrition footer | form rows / footer text (leading) |
 | Food picker search | Result rows (highlighted name, "serving · kcal"), the "no matches" section (create / scan or look up the typed barcode / clear search) and the online-search rows | list rows; the "no matches" line is the section header |
 | Workout session | "Up next", total volume and personal-best lines | centered, part of the complete / finish cards |
 | Workout session | Exercise overview sheet rows | list rows |

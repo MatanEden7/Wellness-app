@@ -46,6 +46,38 @@ public enum MealItemsError: Error, Equatable {
     case mealNotFound
 }
 
+/// Where a food is used, shown before the user deletes their own food.
+public struct FoodUse: Equatable, Sendable {
+    /// Logged meal items with this food (they keep their values and name).
+    public let loggedItems: Int
+    /// Meal templates and recipes with this food as an ingredient.
+    public let templates: Int
+
+    public init(loggedItems: Int, templates: Int) {
+        self.loggedItems = loggedItems
+        self.templates = templates
+    }
+
+    /// A template or recipe would lose an ingredient (and a recipe its numbers),
+    /// so the food is taken out of them first.
+    public var canDelete: Bool { templates == 0 }
+}
+
+public enum FoodDeleteError: Error, Equatable {
+    /// A catalog food: never deleted.
+    case catalogFood
+    /// Still an ingredient of this many templates or recipes.
+    case usedInTemplates(Int)
+    case notFound
+}
+
+/// One deleted food, for its undo.
+public struct FoodDeletion: Equatable, Sendable {
+    public let food: FoodItem
+    /// Logged items that were given the food's name.
+    public let namedItemIds: [String]
+}
+
 @MainActor @Observable
 public final class MealFeatureStore {
     public private(set) var todayMeals: [Meal] = []
@@ -296,6 +328,49 @@ public final class MealFeatureStore {
     public func deleteFood(id: String) async throws {
         try await foodStore.deleteFood(id: id)
         await loadFoods()
+    }
+
+    /// Where the food `id` is used: logged meal items, and templates or recipes.
+    public func use(ofFood id: String) async throws -> FoodUse {
+        let logged = try await store.allMeals().reduce(0) { $0 + $1.items.filter { $0.foodId == id }.count }
+        let templates = try await templateStore.allMealTemplates().filter { $0.items.contains { $0.foodId == id } }
+        return FoodUse(loggedItems: logged, templates: templates.count)
+    }
+
+    /// Deletes the user's own food without changing anything already logged: meal
+    /// items keep their calories and macros (they are stored on the item) and are
+    /// given the food's name, so a past meal still says what was eaten. A catalog
+    /// food, or one a template or recipe still uses, is not deleted.
+    @discardableResult
+    public func deleteCustomFood(id: String) async throws -> FoodDeletion {
+        guard let food = try await foodStore.food(byId: id) else { throw FoodDeleteError.notFound }
+        guard !food.isStarter else { throw FoodDeleteError.catalogFood }
+        let templates = try await templateStore.allMealTemplates().filter { $0.items.contains { $0.foodId == id } }
+        guard templates.isEmpty else { throw FoodDeleteError.usedInTemplates(templates.count) }
+        var named: [String] = []
+        for meal in try await store.allMeals() {
+            for var item in meal.items where item.foodId == id && item.quickName == nil {
+                item.quickName = food.name
+                try await store.updateMealItem(item)
+                named.append(item.id)
+            }
+        }
+        try await foodStore.deleteFood(id: id)
+        await loadFoods()
+        await load()
+        return FoodDeletion(food: food, namedItemIds: named)
+    }
+
+    /// Brings a deleted food back (its logged items never changed).
+    public func undoDeleteFood(_ deletion: FoodDeletion) async throws {
+        try await foodStore.insertFood(deletion.food)
+        await loadFoods()
+        await load()
+    }
+
+    /// Saved foods that look like the one being created (same name, or one typo away).
+    public func similarFoods(toName name: String, brand: String?, excluding id: String? = nil) -> [FoodItem] {
+        FoodDuplicates.similar(toName: name, brand: brand, in: foods, excluding: id)
     }
 
     public func food(byId id: String) -> FoodItem? {

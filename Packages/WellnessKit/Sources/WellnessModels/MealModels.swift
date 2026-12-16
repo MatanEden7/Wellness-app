@@ -59,8 +59,9 @@ public struct MealItem: Identifiable, Codable, Hashable, Sendable {
     public var protein: Double
     public var carbs: Double
     public var fat: Double
-    /// Set only on a quick-add item: the short name the user typed (may be nil
-    /// when they typed none). See `isQuickAdd`.
+    /// On a quick-add item: the short name the user typed (may be nil when they
+    /// typed none). See `isQuickAdd`. On a food item: the food's name, written when
+    /// the user deletes their own food, so the logged meal still says what it was.
     public var quickName: String?
 
     /// The `foodId` of a quick-add item: calories (and optional macros) logged

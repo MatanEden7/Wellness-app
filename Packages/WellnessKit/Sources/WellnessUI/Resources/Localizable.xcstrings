@@ -31316,6 +31316,268 @@
           }
         }
       }
+    },
+    "labelValuesAre": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label values"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערכים בתווית"
+          }
+        }
+      }
+    },
+    "entryPer100g": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 g"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ל־100 גרם"
+          }
+        }
+      }
+    },
+    "entryPerServing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per serving"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למנה"
+          }
+        }
+      }
+    },
+    "servingSizeGrams": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serving size (g)"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גודל מנה (גרם)"
+          }
+        }
+      }
+    },
+    "nutritionPerServing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutrition per serving"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ערכים תזונתיים למנה"
+          }
+        }
+      }
+    },
+    "per100gEquals %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved per 100 g: %lld kcal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשמר ל־100 גרם: %lld קק\"ל"
+          }
+        }
+      }
+    },
+    "kcalMismatchWarning %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories don't match the protein, carbs and fat (about %lld kcal expected). Check the label."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקלוריות לא תואמות לחלבון, לפחמימות ולשומן (צפויות כ־%lld קק\"ל). בדקו את התווית."
+          }
+        }
+      }
+    },
+    "similarFoodsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Similar foods already saved"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מזונות דומים שכבר שמורים"
+          }
+        }
+      }
+    },
+    "similarFoodsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can still save this as a new food."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אפשר עדיין לשמור אותו כמזון חדש."
+          }
+        }
+      }
+    },
+    "useSimilarFoodHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses this food instead of creating a new one"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "משתמשים במזון הזה במקום ליצור חדש"
+          }
+        }
+      }
+    },
+    "deleteFoodConfirmTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this food?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למחוק את המזון?"
+          }
+        }
+      }
+    },
+    "deleteFoodKeepsLogged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals you already logged with it keep their calories and name."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ארוחות שכבר רשמתם איתו ישמרו את הקלוריות ואת השם."
+          }
+        }
+      }
+    },
+    "cantDeleteFoodTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't delete this food yet"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אי אפשר למחוק את המזון עדיין"
+          }
+        }
+      }
+    },
+    "deleteFoodUsedInTemplates %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It's an ingredient in a template or recipe. Remove it from there first."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It's an ingredient in %lld templates or recipes. Remove it from them first."
+                }
+              }
+            }
+          }
+        },
+        "he": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "המזון הוא מרכיב בתבנית או במתכון. הסירו אותו משם קודם."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "המזון הוא מרכיב ב־%lld תבניות או מתכונים. הסירו אותו מהם קודם."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"
