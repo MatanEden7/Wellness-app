@@ -26,47 +26,29 @@ struct HomeWidgetTruncationTests {
     nonisolated static let kinds = HomeCardKind.allCases.filter { !$0.isCombined }
     static let typeSizes: [DynamicTypeSize] = [.large, .xxxLarge]
 
-    /// "<kind> <phone> <form> <state> <typeSize>" — truncations found in the shared
-    /// views on 2026-12-16, written to the shared notes for custom-home.
+    /// "<kind> <phone> <form> <state> <typeSize>": the only cuts allowed, by decision
+    /// (custom-home, 2026-12-16). An insight is one sentence with no short form; in a
+    /// small widget or on the Lock Screen it shrinks to the smallest type first and only
+    /// then ends in "…", and its whole sentence is one tap away. Everything else — empty
+    /// messages, workout names, value rows — has a shorter fallback and is never cut.
+    /// Was 37 on 2026-12-16 (shared notes); 29 fixed.
     static let known: Set<String> = [
-        "activeEnergy SE small empty xxxLarge",
-        "calories SE rectangular filled xxxLarge",
-        "calories SE small empty xxxLarge",
-        "carbs SE small empty xxxLarge",
-        "fasting 16 rectangular filled xxxLarge",
-        "fasting SE rectangular filled xxxLarge",
-        "fat SE small empty xxxLarge",
-        "heartRate SE small empty xxxLarge",
         "insights 16 rectangular filled large",
         "insights 16 rectangular filled xxxLarge",
-        "insights 16 small empty xxxLarge",
-        "insights 16 small filled large",
         "insights 16 small filled xxxLarge",
-        "insights 16 small firstDay xxxLarge",
         "insights SE medium filled xxxLarge",
         "insights SE rectangular filled large",
         "insights SE rectangular filled xxxLarge",
-        "insights SE small empty xxxLarge",
         "insights SE small filled large",
         "insights SE small filled xxxLarge",
-        "insights SE small firstDay xxxLarge",
-        "nextWorkout 16 small filled large",
-        "nextWorkout 16 small filled xxxLarge",
-        "nextWorkout SE medium filled xxxLarge",
-        "nextWorkout SE rectangular empty xxxLarge",
-        "nextWorkout SE rectangular filled xxxLarge",
-        "nextWorkout SE rectangular firstDay xxxLarge",
-        "nextWorkout SE small filled large",
-        "nextWorkout SE small filled xxxLarge",
-        "protein SE small empty xxxLarge",
-        "steps SE small empty xxxLarge",
-        "todaySchedule SE small empty xxxLarge",
-        "todaySchedule SE small firstDay xxxLarge",
-        "weightTrend 16 small empty xxxLarge",
-        "weightTrend 16 small firstDay xxxLarge",
-        "weightTrend SE small empty xxxLarge",
-        "weightTrend SE small firstDay xxxLarge",
     ]
+
+    @Test("Only a filled insight may ever be cut")
+    func onlyInsights() {
+        for entry in Self.known {
+            #expect(entry.hasPrefix("insights ") && entry.contains(" filled "), "\(entry) may not be cut")
+        }
+    }
 
     @Test("Discover every truncation (Home Screen and Lock Screen)")
     func discover() {

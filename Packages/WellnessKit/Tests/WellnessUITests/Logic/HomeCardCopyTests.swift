@@ -107,4 +107,13 @@ struct HomeCardCopyTests {
         #expect(HomeWidgetSparkline.points([5, 5], in: CGSize(width: 10, height: 20)).allSatisfy { $0.y == 10 })
         #expect(HomeWidgetSparkline.points([5], in: CGSize(width: 10, height: 20)).isEmpty)
     }
+
+    @Test("a workout's short name: before the dash or the first comma, else the whole name")
+    func shortTitle() {
+        #expect(HomeWidgetCopy.shortTitle("רגליים, ישבן וגב תחתון — אימון כוח מלא") == "רגליים")
+        #expect(HomeWidgetCopy.shortTitle("גב ויד קדמית — כוח") == "גב ויד קדמית")
+        #expect(HomeWidgetCopy.shortTitle("Push day – heavy") == "Push day")
+        #expect(HomeWidgetCopy.shortTitle("אימון רגליים") == "אימון רגליים")
+        #expect(HomeWidgetCopy.shortTitle(", leading comma") == ", leading comma")
+    }
 }

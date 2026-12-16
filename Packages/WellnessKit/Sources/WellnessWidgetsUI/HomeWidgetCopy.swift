@@ -147,6 +147,16 @@ public enum HomeWidgetCopy {
         }
     }
 
+    /// A workout's short name for a small widget: the part before " — " or the first
+    /// comma ("רגליים, ישבן וגב תחתון — אימון כוח מלא" → "רגליים"); the whole name when
+    /// it has neither, or the part would be empty.
+    public static func shortTitle(_ title: String) -> String {
+        let cuts = [" — ", " – ", ","].compactMap { title.range(of: $0)?.lowerBound }
+        guard let cut = cuts.min() else { return title }
+        let head = title[..<cut].trimmingCharacters(in: .whitespaces)
+        return head.isEmpty ? title : head
+    }
+
     public static func emptyMessage(_ empty: HomeWidgetEmpty) -> String {
         String(localized: String.LocalizationValue(emptyKey(empty)), bundle: .module)
     }

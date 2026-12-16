@@ -96,34 +96,54 @@ public struct HomeWidgetAccessoryView: View {
         }
     }
 
+    private func valueRow(unit showsUnit: Bool, goal showsGoal: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Group {
+                if let fast = liveFast { Text(fast.start, style: .timer) } else { Text(shortValue) }
+            }
+            .font(.system(.title3, design: .rounded).bold())
+            .monospacedDigit()
+            .widgetAccentable()
+            if showsUnit, let unit = unitText { Text(unit).font(.caption) }
+            if showsGoal, let goal = reading.goal, reading.progress != nil {
+                Text(String(localized: "widgetOfGoal \(format(goal))", bundle: .module))
+                    .font(.caption2)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(showsUnit ? 0.8 : 0.6)
+    }
+
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(HomeWidgetCopy.title(kind), systemImage: HomeWidgetCopy.icon(kind))
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
             if let empty = reading.empty {
                 Text(HomeWidgetCopy.emptyMessage(empty, kind: kind))
                     .font(.caption)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             } else if let text = reading.text, reading.value == nil {
-                Text(text).font(.headline).lineLimit(2).minimumScaleFactor(0.7)
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Group {
-                        if let fast = liveFast { Text(fast.start, style: .timer) } else { Text(shortValue) }
+                // A workout's whole name, then its short name; an insight shrinks, then
+                // ends in "…" (its whole sentence is a tap away).
+                ViewThatFits(in: .vertical) {
+                    Text(text).font(.headline).fixedSize(horizontal: false, vertical: true)
+                    if kind == .nextWorkout {
+                        Text(HomeWidgetCopy.shortTitle(text)).font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(.system(.title3, design: .rounded).bold())
-                    .monospacedDigit()
-                    .widgetAccentable()
-                    if let unit = unitText { Text(unit).font(.caption) }
-                    if let goal = reading.goal, reading.progress != nil {
-                        Text(String(localized: "widgetOfGoal \(format(goal))", bundle: .module))
-                            .font(.caption2)
-                    }
+                    Text(kind == .nextWorkout ? HomeWidgetCopy.shortTitle(text) : text)
+                        .font(.headline).lineLimit(2).minimumScaleFactor(0.6)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            } else {
+                // "of goal" goes first, then the unit; the bar still shows the goal.
+                ViewThatFits(in: .horizontal) {
+                    valueRow(unit: true, goal: true)
+                    valueRow(unit: true, goal: false)
+                    valueRow(unit: false, goal: false)
+                }
                 if let fast = liveFast, let end = fast.end {
                     ProgressView(timerInterval: fast.start...end, countsDown: false) { EmptyView() }
                         currentValueLabel: { EmptyView() }
