@@ -8,6 +8,24 @@ public final class RecordedHTTP: HTTPGetting, @unchecked Sendable {
     public enum Reply: Sendable {
         case response(status: Int, body: String)
         case failure(URLError.Code)
+        /// HTTP 429 Too Many Requests, with a Retry-After header when given.
+        case rateLimited(retryAfter: String?)
+
+        /// The response the double hands back for `request` (nil for a failure).
+        func response(for request: URLRequest) -> (Data, URLResponse)? {
+            switch self {
+            case .failure: return nil
+            case .response(let status, let body):
+                return (Data(body.utf8), HTTPURLResponse(
+                    url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
+                    headerFields: ["Content-Type": "application/json"])!)
+            case .rateLimited(let retryAfter):
+                var headers = ["Content-Type": "text/html"]
+                headers["Retry-After"] = retryAfter
+                return (Data("Too Many Requests".utf8), HTTPURLResponse(
+                    url: request.url!, statusCode: 429, httpVersion: "HTTP/1.1", headerFields: headers)!)
+            }
+        }
     }
 
     private let lock = NSLock()
@@ -20,15 +38,8 @@ public final class RecordedHTTP: HTTPGetting, @unchecked Sendable {
 
     public func get(_ request: URLRequest) async throws -> (Data, URLResponse) {
         lock.withLock { _requests.append(request) }
-        switch reply {
-        case .failure(let code):
-            throw URLError(code)
-        case .response(let status, let body):
-            let response = HTTPURLResponse(
-                url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": "application/json"])!
-            return (Data(body.utf8), response)
-        }
+        if case .failure(let code) = reply { throw URLError(code) }
+        return reply.response(for: request)!
     }
 }
 
@@ -89,15 +100,9 @@ public final class RoutedHTTP: HTTPGetting, @unchecked Sendable {
 
     public func get(_ request: URLRequest) async throws -> (Data, URLResponse) {
         lock.withLock { _requests.append(request) }
-        switch route(request) {
-        case .failure(let code):
-            throw URLError(code)
-        case .response(let status, let body):
-            let response = HTTPURLResponse(
-                url: request.url!, statusCode: status, httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": "application/json"])!
-            return (Data(body.utf8), response)
-        }
+        let reply = route(request)
+        if case .failure(let code) = reply { throw URLError(code) }
+        return reply.response(for: request)!
     }
 }
 
@@ -109,6 +114,8 @@ public final class FakeOnlineFoodSearch: OnlineFoodSearching, @unchecked Sendabl
     private var _searches: [String] = []
     public var results: [String: [OnlineFoodProduct]]
     public var offline: Bool
+    /// Every search gets no answer (timeout / busy / rate limit).
+    public var unavailable = false
     public var gate: AsyncGate?
 
     public init(results: [String: [OnlineFoodProduct]] = [:], offline: Bool = false) {
@@ -123,6 +130,7 @@ public final class FakeOnlineFoodSearch: OnlineFoodSearching, @unchecked Sendabl
         lock.withLock { _searches.append(text) }
         if let gate { await gate.wait() }
         if offline { return .offline }
+        if unavailable { return .unavailable }
         let found = results[text] ?? []
         return found.isEmpty ? .noResults : .found(found)
     }

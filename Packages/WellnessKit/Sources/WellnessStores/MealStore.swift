@@ -88,6 +88,10 @@ public final class MealFeatureStore {
         self.onlineLookup = onlineLookup
         self.onlineSearch = onlineSearch
         self.now = now
+        // Online results the user already has (own or catalog food) are not offered again.
+        onlineSearch?.isKnown = { [weak self] product in
+            self?.foodsIndex.knows(name: product.name, brand: product.brand, barcode: product.barcode) ?? false
+        }
     }
 
     /// Runs a throwing action; a failure is logged and raises `didFail` instead of

@@ -22,6 +22,7 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case barcodeScanner, foodEditorScanned, foodEditorBarcodeOffline, copyDay, copyMeal
     // Online name search (L10): the offer, results, no results, offline, an incomplete pick
     case foodSearchOnlineOffer, foodSearchOnlineResults, foodSearchOnlineNoResults, foodSearchOnlineOffline
+    case foodSearchOnlineUnavailable
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -135,6 +136,9 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
         case .foodSearchOnlineOffline:
             h.onlineFoodSearch.offline = true
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
+        case .foodSearchOnlineUnavailable:
+            h.onlineFoodSearch.unavailable = true
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, initialSearch: "שקשוקה ביתית", startsOnlineSearch: true))
         case .foodEditorOnlineIncomplete:
             let food = Fixture.food(id: "online", name: "סלט חומוס", unit: "100g", kcal: 250, protein: 0, carbs: 0, fat: 0)

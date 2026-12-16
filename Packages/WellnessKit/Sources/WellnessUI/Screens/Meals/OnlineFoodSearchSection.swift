@@ -49,6 +49,8 @@ struct OnlineFoodSearchSection: View {
             message("onlineSearchNoResults", systemImage: "magnifyingglass", retry: false)
         case .offline:
             message("onlineSearchOffline", systemImage: "wifi.slash", retry: true)
+        case .unavailable:
+            message("onlineSearchUnavailable", systemImage: "clock.arrow.circlepath", retry: true)
         }
     }
 

@@ -18,6 +18,8 @@ public final class OnlineFoodSearch {
         case results(query: String, [OnlineFoodProduct])
         case noResults(query: String)
         case offline(query: String)
+        /// Connected but no answer (timeout, busy server, rate limit): try again soon.
+        case unavailable(query: String)
     }
 
     public private(set) var state: State = .idle
@@ -25,7 +27,14 @@ public final class OnlineFoodSearch {
 
     /// Recent queries kept in memory.
     public static let cacheLimit = 20
-    public static let defaultDebounce: Duration = .milliseconds(450)
+    /// Long enough that typing a word sends one request, not one a letter (Open Food
+    /// Facts allows 10 searches a minute).
+    public static let defaultDebounce: Duration = .milliseconds(600)
+
+    /// Products the user already has (by barcode, or name + brand) are dropped from
+    /// the online results; `MealFeatureStore` sets it to its food list. Applied when
+    /// results are shown, so a cached answer reflects foods saved since.
+    @ObservationIgnored public var isKnown: (@MainActor (OnlineFoodProduct) -> Bool)?
 
     @ObservationIgnored private let searcher: any OnlineFoodSearching
     @ObservationIgnored private let debounce: Duration
@@ -110,14 +119,18 @@ public final class OnlineFoodSearch {
 
     private func apply(_ result: OnlineFoodSearchResult, query: String) {
         switch result {
-        case .found(let products): state = products.isEmpty ? .noResults(query: query) : .results(query: query, products)
+        case .found(let products):
+            let fresh = isKnown.map { known in products.filter { !known($0) } } ?? products
+            state = fresh.isEmpty ? .noResults(query: query) : .results(query: query, fresh)
         case .noResults: state = .noResults(query: query)
         case .offline: state = .offline(query: query)
+        case .unavailable: state = .unavailable(query: query)
         }
     }
 
     private func remember(_ result: OnlineFoodSearchResult, key: String) {
-        guard result != .offline else { return }   // try again next time
+        // Only real answers are kept: offline / unavailable try again next time.
+        guard result != .offline, result != .unavailable else { return }
         if cache[key] == nil { cacheOrder.append(key) }
         cache[key] = result
         while cacheOrder.count > Self.cacheLimit {

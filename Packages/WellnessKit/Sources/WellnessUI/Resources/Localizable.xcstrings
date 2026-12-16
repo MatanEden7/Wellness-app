@@ -30699,6 +30699,23 @@
           }
         }
       }
+    },
+    "onlineSearchUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The product database didn't answer just now. Try again in a minute or create the food yourself."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאגר המוצרים לא ענה כרגע. נסו שוב בעוד דקה או צרו את המזון בעצמכם."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
