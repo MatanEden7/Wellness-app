@@ -33,6 +33,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case foodEditorPerServing, foodEditorKcalMismatch, foodEditorSimilar
     // Logging speed: the amount step with "Add and keep adding", the list after two adds
     case foodAmountKeepAdding, foodPickerAfterKeepAdding
+    // Label photo review: guessed and missing values marked; converted from a serving
+    case labelReviewUncertain, labelReviewFromServing
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -204,6 +206,13 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             let saved = h.meals.food(byId: "render-food-2")?.name ?? "חזה עוף"
             let food = Fixture.food(id: "new", name: saved, unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
             return AnyView(NavigationStack { FoodEditorSheet(draft: food, notice: nil, onSaved: { _ in }) })
+        case .labelReviewUncertain:
+            let reading = NutritionLabelReading(kcal: 405, protein: 12.5, carbs: nil, fat: 17, uncertain: [.kcal, .protein])
+            return AnyView(NavigationStack { LabelReviewView(reading: reading, onUse: { _ in }, onCancel: {}) })
+        case .labelReviewFromServing:
+            let reading = NutritionLabelReading(kcal: 400, protein: 10, carbs: 60, fat: 13,
+                                                servingGrams: 50, fromServing: true)
+            return AnyView(NavigationStack { LabelReviewView(reading: reading, onUse: { _ in }, onCancel: {}) })
         case .foodAmountKeepAdding:
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, openFood: Self.multiAddFoods[0], openAmount: 150))
         case .foodPickerAfterKeepAdding:
