@@ -74,3 +74,30 @@ struct HomeAccessibilityTests {
         }
     }
 }
+
+/// The classic cards on a first day (§25): a dash and the widgets' own prompt, never a
+/// zero count that reads like an error.
+@Suite("Home — classic cards on a first day")
+struct HomeClassicFirstDayTests {
+    @Test("nothing yet: each classic figure becomes a prompt that opens its action")
+    func prompts() {
+        #expect(HomeClassicEmpty.nutrition(meals: 0) == .nothingEaten)
+        #expect(HomeClassicEmpty.workouts(finished: 0) == .noWorkouts)
+        #expect(HomeClassicEmpty.sleep(value: nil) == .noData)
+        #expect(HomeClassicEmpty.schedule(done: 0, planned: 0) == .nothingPlanned)
+        for (kind, empty) in [(HomeCardKind.calories, HomeWidgetEmpty.nothingEaten), (.workoutsStat, .noWorkouts),
+                              (.sleepStat, .noData), (.todaySchedule, .nothingPlanned)] {
+            #expect(HomeWidgetReading.emptyLink(kind, empty) != nil, "\(kind)")
+            #expect(HomeWidgetCopy.emptyKey(empty, kind: kind) != HomeWidgetCopy.emptyKey(.noData), "\(kind) says only 'nothing yet'")
+        }
+        #expect(HomeClassicEmpty.dash != "0")
+    }
+
+    @Test("something logged: the figures come back")
+    func figures() {
+        #expect(HomeClassicEmpty.nutrition(meals: 1) == nil)
+        #expect(HomeClassicEmpty.workouts(finished: 2) == nil)
+        #expect(HomeClassicEmpty.sleep(value: "7.5") == nil)
+        #expect(HomeClassicEmpty.schedule(done: 0, planned: 1) == nil)
+    }
+}

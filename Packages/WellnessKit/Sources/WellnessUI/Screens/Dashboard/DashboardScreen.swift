@@ -11,6 +11,7 @@ private enum DashboardTimeframe: String {
 
 public struct DashboardScreen: View {
     @Environment(\.wellnessTheme) private var theme
+    @Environment(\.homeNow) private var homeNow
     @Environment(ProfileFeatureStore.self) private var profileStore
     @Environment(\.proFeatures) private var proFeatures
     @Environment(MealFeatureStore.self) private var mealStore
@@ -563,7 +564,8 @@ public struct DashboardScreen: View {
     // MARK: Widget content
 
     /// Everything the widgets read, from the stores and the loaded history.
-    private func widgetInputs(now: Date = Date()) -> HomeWidgetInputs {
+    private func widgetInputs(now: Date? = nil) -> HomeWidgetInputs {
+        let now = now ?? homeNow()
         let shown = DisplayedMacros(meals: rangeMeals)
         let targets = profileStore.profile.map(rangeTargets(profile:))
         let events = calendarStore.eventsForDate(now)
@@ -592,7 +594,7 @@ public struct DashboardScreen: View {
             insight: topInsight)
     }
 
-    private func reading(_ card: ResolvedHomeCard, now: Date = Date()) -> HomeWidgetReading {
+    private func reading(_ card: ResolvedHomeCard, now: Date? = nil) -> HomeWidgetReading {
         HomeWidgetReading.make(card.kind, widgetInputs(now: now), options: card.options)
     }
 
@@ -622,8 +624,9 @@ public struct DashboardScreen: View {
                     .allowsHitTesting(interactive)
             }
         default:
-            let view = HomeWidgetView(kind: card.kind, reading: reading(card), width: shownWidth, big: card.big)
-            if interactive, let action = tapAction(card.kind) {
+            let shown = reading(card)
+            let view = HomeWidgetView(kind: card.kind, reading: shown, width: shownWidth, big: card.big)
+            if interactive, let action = tapAction(card.kind) ?? emptyAction(card.kind, shown) {
                 Button(action: action) { view }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("home.widget.\(card.kind.rawValue)")
@@ -647,6 +650,13 @@ public struct DashboardScreen: View {
         default:
             return nil
         }
+    }
+
+    /// An empty widget's tap: the one action its message names ("רשמו ארוחה" opens a
+    /// new meal), so a first-day Home is a row of next steps, not of zeros.
+    private func emptyAction(_ kind: HomeCardKind, _ reading: HomeWidgetReading) -> (() -> Void)? {
+        guard let empty = reading.empty, let link = HomeWidgetReading.emptyLink(kind, empty), let router else { return nil }
+        return { router.open(link) }
     }
 
     private func waterButton(compact: Bool) -> some View {
@@ -728,7 +738,7 @@ public struct DashboardScreen: View {
     /// The trend lines' data and the few values the stores don't keep at hand.
     private func loadHistory() async {
         let cal = Calendar.wellnessGregorian
-        let now = Date()
+        let now = homeNow()
         let today = LocalDate(now, calendar: cal)
         let todayStart = cal.startOfDay(for: now)
         guard let end = cal.date(byAdding: .day, value: 1, to: todayStart),
@@ -969,7 +979,7 @@ public struct DashboardScreen: View {
 
     private func loadRangeData() async {
         let cal = Calendar.wellnessGregorian
-        let todayStart = cal.startOfDay(for: Date())
+        let todayStart = cal.startOfDay(for: homeNow())
         // Not `+ 86400`: a DST day is 23 or 25 hours (UI-8).
         let end = cal.date(byAdding: .day, value: 1, to: todayStart)!
         let start: Date
@@ -1063,6 +1073,9 @@ public struct DashboardScreen: View {
                 targets: EffectiveTargets(kcal: kcalTarget, protein: proteinTarget, carbs: carbsTarget, fat: fatTarget),
                 includesCalories: !ReleaseScope.showsCalorieHero
             )
+            if let empty = HomeClassicEmpty.nutrition(meals: rangeMeals.count) {
+                firstDayButton(.calories, empty, systemImage: "plus", tint: .green)
+            }
         }
         .padding()
         .themeSurfaceText(theme.surfaceHex)
@@ -1074,20 +1087,24 @@ public struct DashboardScreen: View {
     // MARK: - Events Card
 
     private var todayEventsCard: some View {
-        let events = calendarStore.eventsForDate(Date())
+        let events = calendarStore.eventsForDate(homeNow())
         let planned = events.filter { $0.status == .planned }.count
         let done = events.filter { $0.status == .completed }.count
 
         return VStack(spacing: 6) {
             Text("todaysSchedule", bundle: .module)
                 .font(.headline)
-            HStack(spacing: 16) {
-                Label(String(localized: "doneCount \(done)", bundle: .module), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                Label(String(localized: "plannedCount \(planned)", bundle: .module), systemImage: "circle")
-                    .foregroundStyle(.secondary)
+            if let empty = HomeClassicEmpty.schedule(done: done, planned: planned) {
+                firstDayButton(.todaySchedule, empty, systemImage: "calendar.badge.plus", tint: theme.workout)
+            } else {
+                HStack(spacing: 16) {
+                    Label(String(localized: "doneCount \(done)", bundle: .module), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                    Label(String(localized: "plannedCount \(planned)", bundle: .module), systemImage: "circle")
+                        .foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
             }
-            .font(.subheadline)
         }
         .frame(maxWidth: .infinity)
         .padding()
@@ -1099,19 +1116,16 @@ public struct DashboardScreen: View {
 
     // MARK: - Quick Stats
 
-    private var workoutCountText: String {
-        "\(rangeSessions.filter { $0.endedAt != nil }.count)"
-    }
-
-    private var sleepAvgText: String {
+    /// The sleep figure, or nil when there's no finished night to show.
+    private var sleepAvgText: String? {
         if timeframe == .week {
             let completed = rangeSleep.filter { $0.endedAt != nil }
-            guard !completed.isEmpty else { return "--" }
+            guard !completed.isEmpty else { return nil }
             let total = completed.compactMap(\.durationInHours).reduce(0, +)
             return String(format: "%.1f", total / Double(completed.count))
         }
         let completed = yesterdaySleep.filter { $0.endedAt != nil }
-        guard !completed.isEmpty else { return "--" }
+        guard !completed.isEmpty else { return nil }
         let total = completed.compactMap(\.durationInHours).reduce(0, +)
         return String(format: "%.1f", total)
     }
@@ -1129,23 +1143,62 @@ public struct DashboardScreen: View {
     }
 
     private var workoutsStat: some View {
-        quickStatCard(
-            value: workoutCountText,
-            subtitle: String(localized: "sessions", bundle: .module),
-            icon: "dumbbell",
-            color: theme.workout
-        )
+        let finished = rangeSessions.filter { $0.endedAt != nil }.count
+        let empty = HomeClassicEmpty.workouts(finished: finished)
+        return firstDayLink(.workoutsStat, empty) {
+            quickStatCard(
+                value: empty == nil ? "\(finished)" : HomeClassicEmpty.dash,
+                subtitle: empty.map { HomeWidgetCopy.emptyMessage($0, kind: .workoutsStat) }
+                    ?? String(localized: "sessions", bundle: .module),
+                icon: "dumbbell",
+                color: theme.workout
+            )
+        }
     }
 
     private var sleepStat: some View {
-        quickStatCard(
-            value: sleepAvgText,
-            subtitle: timeframe == .week
-                ? String(localized: "avgHours", bundle: .module)
-                : String(localized: "yesterdaySleep", bundle: .module),
-            icon: "moon.zzz",
-            color: theme.sleep
-        )
+        let value = sleepAvgText
+        let empty = HomeClassicEmpty.sleep(value: value)
+        return firstDayLink(.sleepStat, empty) {
+            quickStatCard(
+                value: value ?? HomeClassicEmpty.dash,
+                subtitle: empty.map { HomeWidgetCopy.emptyMessage($0, kind: .sleepStat) }
+                    ?? (timeframe == .week
+                        ? String(localized: "avgHours", bundle: .module)
+                        : String(localized: "yesterdaySleep", bundle: .module)),
+                icon: "moon.zzz",
+                color: theme.sleep
+            )
+        }
+    }
+
+    /// A classic card's first-day action: the widgets' own prompt, opening what it says.
+    private func firstDayButton(_ kind: HomeCardKind, _ empty: HomeWidgetEmpty,
+                                systemImage: String, tint: Color) -> some View {
+        Button {
+            if let link = HomeWidgetReading.emptyLink(kind, empty) { router?.open(link) }
+        } label: {
+            Label(HomeWidgetCopy.emptyMessage(empty, kind: kind), systemImage: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .tint(tint)
+        .accessibilityIdentifier("home.firstDay.\(kind.rawValue)")
+    }
+
+    /// `content`, tappable to its first-day action while `empty` is set.
+    @ViewBuilder
+    private func firstDayLink(_ kind: HomeCardKind, _ empty: HomeWidgetEmpty?,
+                              @ViewBuilder _ content: () -> some View) -> some View {
+        if let empty, let link = HomeWidgetReading.emptyLink(kind, empty), let router {
+            Button { router.open(link) } label: { content() }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.firstDay.\(kind.rawValue)")
+        } else {
+            content()
+        }
     }
 
     /// Body weight's home (FR-C): it used to be a toolbar icon on Sleep.
@@ -1280,4 +1333,20 @@ final class HomeBodyProbe {
 
 extension EnvironmentValues {
     @Entry var homeBodyProbe: HomeBodyProbe? = nil
+}
+
+extension EnvironmentValues {
+    /// Home's clock: what "today" is for its cards and widgets. The wall clock in the
+    /// app; a fixed moment in tests, so Home shows the day a dataset was written for.
+    @Entry var homeNow: @Sendable () -> Date = { Date() }
+}
+
+/// The classic cards' first day (§25): a dash and one next action, in the widgets' own
+/// words, instead of a zero that reads like an error. nil = show the figure.
+enum HomeClassicEmpty {
+    static let dash = "—"
+    static func nutrition(meals: Int) -> HomeWidgetEmpty? { meals == 0 ? .nothingEaten : nil }
+    static func workouts(finished: Int) -> HomeWidgetEmpty? { finished == 0 ? .noWorkouts : nil }
+    static func sleep(value: String?) -> HomeWidgetEmpty? { value == nil ? .noData : nil }
+    static func schedule(done: Int, planned: Int) -> HomeWidgetEmpty? { done + planned == 0 ? .nothingPlanned : nil }
 }

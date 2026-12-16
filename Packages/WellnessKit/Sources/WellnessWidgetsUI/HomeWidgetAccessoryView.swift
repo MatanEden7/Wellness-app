@@ -102,7 +102,7 @@ public struct HomeWidgetAccessoryView: View {
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
             if let empty = reading.empty {
-                Text(HomeWidgetCopy.emptyMessage(empty))
+                Text(HomeWidgetCopy.emptyMessage(empty, kind: kind))
                     .font(.caption)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -141,7 +141,7 @@ public struct HomeWidgetAccessoryView: View {
     /// there is nothing.
     var inlineText: String {
         let title = HomeWidgetCopy.title(kind)
-        if let empty = reading.empty { return "\(title): \(HomeWidgetCopy.emptyMessage(empty))" }
+        if let empty = reading.empty { return "\(title): \(HomeWidgetCopy.emptyMessage(empty, kind: kind))" }
         if let text = reading.text, reading.value == nil { return "\(title): \(text)" }
         var value = shortValue
         if let goal = reading.goal, reading.progress != nil { value += " / " + format(goal) }

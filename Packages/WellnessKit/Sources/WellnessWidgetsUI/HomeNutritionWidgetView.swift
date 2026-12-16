@@ -27,7 +27,7 @@ public struct HomeNutritionWidgetView: View {
             HomeWidgetHeader(kind: .nutrition, accent: palette.accent(.calories))
             if let empty = reading.empty {
                 Spacer(minLength: 0)
-                Text(HomeWidgetCopy.emptyMessage(empty))
+                Text(HomeWidgetCopy.emptyMessage(empty, kind: .calories))
                     .font(.subheadline)
                     .homeWidgetSecondaryText()
                     .lineLimit(3)

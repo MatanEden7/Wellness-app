@@ -37,7 +37,7 @@ public enum HomeWidgetCaption: String, Sendable, Hashable {
 }
 
 /// Why a widget has no value to show. Each has a clean message, never an empty box.
-public enum HomeWidgetEmpty: String, Sendable, Hashable {
+public enum HomeWidgetEmpty: String, Sendable, Hashable, CaseIterable {
     /// Nutrition before the profile is set up.
     case noProfile
     /// Nothing recorded yet.
@@ -50,6 +50,12 @@ public enum HomeWidgetEmpty: String, Sendable, Hashable {
     case notFasting
     /// Fewer than two weigh-ins.
     case noWeighIns
+    /// Nothing eaten all week (a first day): a prompt, not "0 of 2,670".
+    case nothingEaten
+    /// No workout all week: a prompt, not "0".
+    case noWorkouts
+    /// No streak yet: a prompt, not "0 days in a row".
+    case noStreak
 }
 
 /// The per-widget settings (Pro, `ProFeatures.customHome`). Stored with the widget;
@@ -261,6 +267,9 @@ public struct HomeWidgetReading: Equatable, Sendable {
         let range: HomeWidgetCaption = i.isWeek ? .thisWeek : .today
         func intake(_ value: Double, _ goal: Double, _ trend: [Double], _ unit: HomeWidgetUnit) -> HomeWidgetReading {
             guard i.hasProfile else { return .empty(.noProfile, unit: unit) }
+            // Nothing eaten all week: say what to do. A day that hasn't started yet in a
+            // week with meals still shows "0 of the goal", which is true and expected.
+            guard i.kcal > 0 || i.dailyKcal.contains(where: { $0 > 0 }) else { return .empty(.nothingEaten, unit: unit) }
             return HomeWidgetReading(value: value.rounded(), goal: goal > 0 ? goal.rounded() : nil, unit: unit,
                                      caption: range, trend: trend)
         }
@@ -286,9 +295,13 @@ public struct HomeWidgetReading: Equatable, Sendable {
             return HomeWidgetReading(value: minutes, goal: i.fastTargetMinutes.map(Double.init), unit: .duration,
                                      caption: .elapsed, date: start)
         case .workoutsStat:
+            guard i.sessions > 0 || i.dailySessions.contains(where: { $0 > 0 }) else {
+                return .empty(.noWorkouts, unit: .sessions)
+            }
             return HomeWidgetReading(value: Double(i.sessions), unit: .sessions, caption: range,
                                      trend: i.dailySessions)
         case .streak:
+            guard i.streak > 0 else { return .empty(.noStreak, unit: .days) }
             return HomeWidgetReading(value: Double(i.streak), unit: .days, caption: .inARow)
         case .sleepStat:
             guard let hours = i.sleepHours else { return .empty(.noData, unit: .hours) }
@@ -332,6 +345,21 @@ public struct HomeWidgetReading: Equatable, Sendable {
     }
 
     private static func rounded1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
+
+    /// Where tapping an empty `kind` widget goes: the one action its message names.
+    /// nil when the widget's own button is the action (water, fasting) or there's none
+    /// to take (insights come by themselves, Apple Health data arrives on its own).
+    public static func emptyLink(_ kind: HomeCardKind, _ empty: HomeWidgetEmpty) -> WellnessDeepLink? {
+        switch (kind, empty) {
+        case (.calories, .nothingEaten), (.protein, .nothingEaten), (.carbs, .nothingEaten), (.fat, .nothingEaten):
+            .newMeal
+        case (.workoutsStat, .noWorkouts), (.streak, .noStreak): .workouts
+        case (.nextWorkout, .nothingPlanned), (.todaySchedule, .nothingPlanned): .calendar
+        case (.sleepStat, .noData), (.lastNightSleep, .noData): .sleep
+        case (.weightStat, .noData), (.weightTrend, .noWeighIns): .weighIn
+        default: nil
+        }
+    }
 }
 
 /// The small trend lines: one value per day for the last `days` days, oldest first,

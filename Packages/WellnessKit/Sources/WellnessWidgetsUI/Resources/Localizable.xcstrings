@@ -953,6 +953,176 @@
         }
       }
     },
+    "widgetEmptyNothingEaten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log a meal"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשמו ארוחה"
+          }
+        }
+      }
+    },
+    "widgetEmptyNoWorkouts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a workout"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחילו אימון"
+          }
+        }
+      }
+    },
+    "widgetEmptyNoStreak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work out today to start a streak"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התאמנו היום כדי להתחיל רצף"
+          }
+        }
+      }
+    },
+    "widgetEmptyPlanWorkout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan a workout in your schedule"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תכננו אימון בלוח"
+          }
+        }
+      }
+    },
+    "widgetEmptyNothingToday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing today. Add to your schedule"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין משהו להיום. הוסיפו ללוח"
+          }
+        }
+      }
+    },
+    "widgetEmptySleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log last night's sleep"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשמו את השינה של הלילה"
+          }
+        }
+      }
+    },
+    "widgetEmptyWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log your weight"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רשמו משקל"
+          }
+        }
+      }
+    },
+    "widgetEmptyWater": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a glass of water"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוסיפו כוס מים"
+          }
+        }
+      }
+    },
+    "widgetEmptyInsights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insights show up after a few days of logging"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תובנות יופיעו אחרי כמה ימים של רישום"
+          }
+        }
+      }
+    },
+    "widgetEmptyHealthNoData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Apple Health data yet today"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוד אין נתונים מ-Apple Health היום"
+          }
+        }
+      }
+    },
     "widgetOfGoal %@": {
       "extractionState": "manual",
       "localizations": {

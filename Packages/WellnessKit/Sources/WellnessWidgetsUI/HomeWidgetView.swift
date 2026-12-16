@@ -232,7 +232,7 @@ public struct HomeWidgetView<Accessory: View>: View {
     /// still reads as a row of widgets), then why, in at most two lines.
     @ViewBuilder
     private func emptyBody(_ empty: HomeWidgetEmpty) -> some View {
-        let message = Text(HomeWidgetCopy.emptyMessage(empty))
+        let message = Text(HomeWidgetCopy.emptyMessage(empty, kind: kind))
             .font(width == .third ? .caption2 : (big ? .subheadline : .caption))
             .homeWidgetSecondaryText()
             .lineLimit(big ? 4 : 2)
@@ -599,7 +599,7 @@ public struct HomeWidgetSpeech: Sendable {
     public func summary(_ kind: HomeCardKind, _ reading: HomeWidgetReading) -> String {
         var parts = [HomeWidgetCopy.title(kind)]
         if let empty = reading.empty {
-            parts.append(HomeWidgetCopy.emptyMessage(empty))
+            parts.append(HomeWidgetCopy.emptyMessage(empty, kind: kind))
             return parts.joined(separator: ", ")
         }
         if let phrase = kind.spokenValue(reading, locale: locale, timeZone: timeZone) {
@@ -625,7 +625,7 @@ public struct HomeWidgetSpeech: Sendable {
     /// Calories and each macro, each as the shared phrase.
     public func nutritionSummary(_ reading: HomeNutritionReading) -> String {
         var parts = [HomeWidgetCopy.title(.nutrition)]
-        if let empty = reading.empty { return (parts + [HomeWidgetCopy.emptyMessage(empty)]).joined(separator: ", ") }
+        if let empty = reading.empty { return (parts + [HomeWidgetCopy.emptyMessage(empty, kind: .calories)]).joined(separator: ", ") }
         for (kind, r) in [(HomeCardKind.calories, reading.calories)] + reading.macros {
             if let phrase = kind.spokenValue(r, locale: locale, timeZone: timeZone) {
                 parts.append(phrase)
