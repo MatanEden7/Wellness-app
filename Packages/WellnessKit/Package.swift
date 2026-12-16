@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "WellnessUI", targets: ["WellnessUI"]),
         .library(name: "WellnessWidgetsUI", targets: ["WellnessWidgetsUI"]),
         .library(name: "WellnessExtensionUI", targets: ["WellnessExtensionUI"]),
+        .library(name: "WellnessWatchUI", targets: ["WellnessWatchUI"]),
         .library(name: "WellnessSync", targets: ["WellnessSync"]),
     ],
     targets: [
@@ -85,6 +86,14 @@ let package = Package(
             dependencies: ["WellnessModels", "WellnessServices", "WellnessWidgetsUI"]
         ),
 
+        // The Watch app's pages and complications from `WatchGlance`, so the tests can draw
+        // them. WellnessModels only (that is all the Watch links); strings stay in the Watch
+        // targets' catalogs (`watchStrings`).
+        .target(
+            name: "WellnessWatchUI",
+            dependencies: ["WellnessModels"]
+        ),
+
         // Design system + shared components. SwiftUI, no domain logic, no persistence.
         .target(
             name: "WellnessUI",
@@ -130,7 +139,7 @@ let package = Package(
         .testTarget(
             name: "WellnessUITests",
             dependencies: [
-                "WellnessUI", "WellnessWidgetsUI", "WellnessExtensionUI", "WellnessModels", "WellnessStores", "WellnessServices",
+                "WellnessUI", "WellnessWidgetsUI", "WellnessExtensionUI", "WellnessWatchUI", "WellnessModels", "WellnessStores", "WellnessServices",
                 "WellnessPersistence", "WellnessTestSupport",
             ]
         ),

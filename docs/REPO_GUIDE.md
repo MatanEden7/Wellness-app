@@ -25,6 +25,7 @@ point downward only:
 | Sync | `WellnessSync` | Sync envelope, merge resolver, dependency order, outbox, cursor, server-stamped clock (transport not built yet) |
 | UI | `WellnessUI` | SwiftUI screens, app shell and router, String Catalog (en + he) |
 | Home widgets | `WellnessWidgetsUI` | SwiftUI views of the Custom Home widgets from plain readings, own String Catalog; shared by Home and the WidgetKit extension |
+| Watch views | `WellnessWatchUI` | The Watch app's pages and complications from `WatchGlance` (WellnessModels only), so the package tests can draw them; strings stay in the Watch targets' catalogs (`\.watchStrings`); linked by the Watch app and its widget extension |
 | Extension views | `WellnessExtensionUI` | The WidgetKit extension's own layouts (favourite meals, StandBy "Today" and readings, fasting and workout Live Activities, `StaleHint`) from plain values, so the package tests can draw them; strings stay in `Widgets/Localizable.xcstrings` (`\.extensionStrings`); linked only by the extension |
 
 ### Targets

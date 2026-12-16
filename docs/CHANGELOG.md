@@ -4,6 +4,31 @@ Notable completed work, most recent first. Update when a feature or fix ships �
 see `CLAUDE.md` for the full doc-tracking rules.
 
 
+## 2026-12-16 — Watch app and complications pixel-tested
+
+- New module `WellnessWatchUI`: the Watch app's pages (calories with favourites, water,
+  fast, next workout) and its complications, moved out of the Watch targets. They take
+  plain values; taps go out through a `send` closure.
+  - The Watch stays hidden (`ReleaseScope.showsWatchApp` false).
+- `WatchViewAuditTests` draws them with the Watch targets' real Hebrew strings:
+  - Hebrew right to left, 41, 45 and 49 mm;
+  - pages at the default size, xxxLarge and the largest size; complications up to
+    xxxLarge;
+  - ordinary and very long names, timers frozen;
+  - no overflow, no fixed text cut with "…", long names cut only where a name is shown;
+  - sizes are estimates;
+  - circular and corner complications are not drawn (Mac or watchOS-only drawing).
+- Fixed:
+  - pages too tall at the largest text now scroll;
+  - favourite meals put the calories under the name when both don't fit;
+  - the stale line falls back to "Not up to date" (לא מעודכן) instead of breaking a word;
+  - rectangular complications drop the bar, then the name, then a second line, as large
+    text needs;
+  - "Open on your iPhone" (פתחו באייפון) where the full sentence is cut;
+  - inline complications show a short value ("1,240", "5/8", the workout's time)
+    instead of a sentence the face would cut;
+  - the fast timer picks a font that fits.
+
 ## 2026-12-16 — Dynamic Island and sleep Live Activity audited
 
 - The Dynamic Island regions of the fast, workout and sleep Live Activities, and the sleep
