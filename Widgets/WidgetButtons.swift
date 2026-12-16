@@ -17,10 +17,7 @@ struct AddWaterGlassIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        if WidgetIntentHandler.addWater(at: .now) {
-            WidgetCenter.shared.reloadAllTimelines()
-            ControlCenter.shared.reloadAllControls()
-        }
+        if WidgetIntentHandler.addWater(at: .now) { WidgetReloader.reload(after: .addWater) }
         return .result()
     }
 }
@@ -41,7 +38,7 @@ struct MarkEventDoneIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         if WidgetIntentHandler.markDone(widgetEventId: eventKey, at: .now) {
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetReloader.reload(after: .markDone(eventId: eventKey))
         }
         return .result()
     }

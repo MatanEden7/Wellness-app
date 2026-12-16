@@ -29,7 +29,7 @@ struct WidgetSnapshotWriterObservationTests {
             water: h.water, laterFeatures: LaterFeatures(waterTracking: true, labelScan: false),
             fasting: h.fasting, fastingUnlocked: { true },
             now: h.clock.read, debounce: .milliseconds(10),
-            save: { saved.snapshots.append($0) }, reload: { saved.reloads += 1 })
+            save: { saved.snapshots.append($0) }, reload: { _ in saved.reloads += 1 })
     }
 
     private func meal(_ h: StoreHarness, id: String, kcal: Double) -> Meal {
@@ -114,7 +114,7 @@ struct WidgetSnapshotWriterAppGroupTests {
         let w = WidgetSnapshotWriter(
             profile: h.profile, meals: h.meals, workouts: h.workouts, sleep: h.sleep, calendar: h.calendar,
             preferences: Preferences(defaults: TestDefaults.make()), fasting: h.fasting,
-            now: h.clock.read, reload: { reloads += 1 }, defaults: d)
+            now: h.clock.read, reload: { _ in reloads += 1 }, defaults: d)
         await w.refresh()
         let stored = try #require(WidgetSnapshotStore.load(defaults: d))
         #expect(stored.kcalGoal == 2000 && stored.updatedAt == now && reloads == 1)

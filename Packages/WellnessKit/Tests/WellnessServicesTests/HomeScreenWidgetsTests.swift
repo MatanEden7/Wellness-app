@@ -1073,6 +1073,33 @@ struct WidgetGalleryTests {
         #expect(families > 0 && families == fromGallery, "read supportedFamilies from WidgetGallery")
     }
 
+    @Test("reload budget: no reload-all or fixed 15-minute polling in the widgets, Watch or intents")
+    func reloadBudgetScan() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let dirs = ["Widgets", "WellnessWatch", "WellnessWatchWidgets",
+                    "Packages/WellnessKit/Sources/WellnessServices/AppIntents"]
+        var offenders: [String] = [], providers = 0
+        for dir in dirs {
+            let url = root.appendingPathComponent(dir)
+            for name in try FileManager.default.contentsOfDirectory(atPath: url.path) where name.hasSuffix(".swift") {
+                let source = try String(contentsOf: url.appendingPathComponent(name), encoding: .utf8)
+                for line in source.split(separator: "\n") where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                    if line.contains("reloadAllTimelines") || line.contains("reloadAllControls") {
+                        offenders.append("\(name): \(line.trimmingCharacters(in: .whitespaces))")
+                    }
+                    if line.contains("policy: .after(") {
+                        providers += 1
+                        if !line.contains("WidgetTimelinePolicy.refreshDate") { offenders.append("\(name): fixed refresh") }
+                    }
+                }
+            }
+        }
+        #expect(offenders.isEmpty, "reload only the changed kinds (WidgetReloader / WidgetReloadPlan):\n\(offenders.joined(separator: "\n"))")
+        #expect(providers >= 8)
+    }
+
     @Test("every widget caps Dynamic Type at the size the overflow test checks (xxxLarge)")
     func widgetsCapTextSize() throws {
         let root = URL(fileURLWithPath: #filePath)

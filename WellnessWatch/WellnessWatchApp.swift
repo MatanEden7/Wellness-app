@@ -87,7 +87,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         let action = WatchAction(kind: kind, at: .now)
         queue.append(action)
         tapCount += 1
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetCenter.shared.reloadTimelines(ofKind: WatchGlanceTopic(after: kind).widgetKind)
         WKInterfaceDevice.current().play(.click)
         guard let data = action.encoded() else { return }
         let payload = [WatchAction.messageKey: data]
@@ -162,6 +162,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private func receive(_ data: Data?) {
         defer { finishIfDelivered() }
         guard let data, let glance = WatchGlance.decode(data), glance.replaces(received) else { return }
+        let shownBefore = WatchGlance.loadShown(at: .now, calendar: .current)
         glance.save()
         received = glance
         queue.settle(with: glance, now: .now)
@@ -169,7 +170,11 @@ final class WatchLink: NSObject, WCSessionDelegate {
            (UserDefaults.standard.array(forKey: "AppleLanguages") as? [String])?.first != language {
             UserDefaults.standard.set([language], forKey: "AppleLanguages")   // strings follow on next launch
         }
-        WidgetCenter.shared.reloadAllTimelines()
+        // Only the complications whose face changed (the daily budget is small on the Watch).
+        let shown = WatchGlance.loadShown(at: .now, calendar: .current)
+        for topic in WatchGlance.changedTopics(old: shownBefore, new: shown) {
+            WidgetCenter.shared.reloadTimelines(ofKind: topic.widgetKind)
+        }
     }
 }
 
