@@ -542,6 +542,16 @@ public final class MealFeatureStore {
     }
 
     /// `sourceEventId` links the log to the planned event it fulfils (DATA-7).
+    /// Logs a template (a favourite) as a meal now, with today's foods loaded
+    /// so its numbers are current; returns the saved meal (its undo is deleting it).
+    @discardableResult
+    public func logTemplate(_ template: MealTemplate) async throws -> Meal {
+        await loadFoods()
+        let meal = mealFromTemplate(template)
+        try await addMeal(meal)
+        return meal
+    }
+
     public func mealFromTemplate(_ template: MealTemplate, sourceEventId: String? = nil) -> Meal {
         let mealId = UUID().uuidString
         let items = template.items.compactMap { tItem -> MealItem? in
@@ -613,6 +623,12 @@ public final class MealFeatureStore {
     }
 
     // MARK: - Repeat a past meal
+
+    /// Now, by the store's (injected) clock.
+    public var currentDate: Date { now() }
+
+    /// The slot a new meal gets now (its default name).
+    public var newMealSlot: MealTimeSlot { MealLoggingDefaults.slot(at: now()) }
 
     /// Today as a date int, by the store's (injected) clock.
     public var today: Int { Self.dateInt(from: now()) }

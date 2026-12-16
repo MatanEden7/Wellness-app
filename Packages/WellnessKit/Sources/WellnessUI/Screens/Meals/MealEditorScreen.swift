@@ -21,6 +21,8 @@ public struct MealEditorScreen: View {
     /// `sourceEventId` and friends survive (DATA-3).
     @State private var loadedMeal: Meal?
     @State private var didLoad = false
+    /// The picker opened by itself once on a new empty meal (logging speed).
+    @State private var didAutoOpenPicker = false
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -125,6 +127,13 @@ public struct MealEditorScreen: View {
                 name = defaultMealName()
                 date = newMealDate()
             }
+            // A new empty meal goes straight to the food picker: one tap less on
+            // every way of logging a food (docs/LOGGING_SPEED.md).
+            if MealLoggingDefaults.opensFoodPicker(isNew: isNew, itemCount: items.count,
+                                                   alreadyOpened: didAutoOpenPicker) {
+                didAutoOpenPicker = true
+                showFoodSelector = true
+            }
         }
     }
 
@@ -169,14 +178,14 @@ public struct MealEditorScreen: View {
         }
     }
 
+    /// The slot of the time of day (by the store's clock) as the meal's name.
     private func defaultMealName() -> String {
-        let hour = Calendar.current.component(.hour, from: .now)
-        switch hour {
-        case 5..<11:  return String(localized: "breakfast", bundle: .module)
-        case 11..<14: return String(localized: "lunch", bundle: .module)
-        case 14..<17: return String(localized: "snack", bundle: .module)
-        case 17..<22: return String(localized: "dinner", bundle: .module)
-        default:      return String(localized: "lateSnack", bundle: .module)
+        switch mealStore.newMealSlot {
+        case .breakfast: String(localized: "breakfast", bundle: .module)
+        case .lunch:     String(localized: "lunch", bundle: .module)
+        case .snack:     String(localized: "snack", bundle: .module)
+        case .dinner:    String(localized: "dinner", bundle: .module)
+        case .late:      String(localized: "lateSnack", bundle: .module)
         }
     }
 }

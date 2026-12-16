@@ -1067,3 +1067,48 @@ struct CustomFoodSafetyTests {
         #expect(!store.similarFoods(toName: "חטיף ביתי", brand: nil, excluding: "mine").map(\.id).contains("mine"))
     }
 }
+
+@Suite("Meals — logging speed defaults")
+@MainActor
+struct MealLoggingSpeedTests {
+    @Test("the new meal's slot comes from the store's injected clock")
+    func slotFromClock() throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 8))
+        #expect(h.meals.newMealSlot == .breakfast)
+        #expect(h.meals.currentDate == at(2026, 3, 10, 8))
+        h.clock.advance(by: 11 * 3600)                       // 19:00
+        #expect(h.meals.newMealSlot == .dinner)
+    }
+
+    @Test("a food logged before starts at that portion whichever way it is picked")
+    func lastPortionEverywhere() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        let rice = Fixture.food(id: "rice", name: "אורז", unit: "100g")
+        try await store.insertFood(rice)
+        try await store.addMeal(Fixture.meal(id: "y", date: dateInt(2026, 3, 9), loggedAt: at(2026, 3, 9, 13),
+                                             items: [Fixture.mealItem(id: "y1", mealId: "y", foodId: "rice", amount: 1.2)]))
+        _ = await store.recentFoods()
+        #expect(MealLoggingDefaults.startingAmount(for: rice, usage: store.foodUsage, fallback: 100) == 120)
+        let egg = Fixture.food(id: "egg", name: "ביצה", unit: "piece")
+        #expect(MealLoggingDefaults.startingAmount(for: egg, usage: store.foodUsage) == 1)   // never logged
+    }
+
+    @Test("one tap logs a favourite now with today's numbers; deleting it is the undo")
+    func logFavorite() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        try await store.insertFood(Fixture.food(id: "oats", name: "שיבולת שועל", unit: "100g", kcal: 389))
+        let template = Fixture.mealTemplate(
+            id: "fav", name: "בוקר קבוע", isFavorite: true,
+            items: [Fixture.mealTemplateItem(id: "ti", templateId: "fav", foodId: "oats", amount: 0.8)])
+        try await store.insertMealTemplate(template)
+        let meal = try await store.logTemplate(template)
+        #expect(meal.date == dateInt(2026, 3, 10) && meal.loggedAt == at(2026, 3, 10, 13))
+        #expect(meal.name == "בוקר קבוע" && meal.items.count == 1)
+        #expect(abs((meal.items.first?.kcal ?? 0) - 311.2) < 0.001)
+        #expect(store.todayMeals.map(\.id) == [meal.id])
+        try await store.deleteMeal(id: meal.id)
+        #expect(store.todayMeals.isEmpty)
+    }
+}

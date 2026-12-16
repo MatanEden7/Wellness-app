@@ -31,6 +31,8 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
     case pastMealEntry, pastMealsList, pastMealsEmpty
     // Custom foods: typed per serving, calories that don't match the macros, a near-duplicate name
     case foodEditorPerServing, foodEditorKcalMismatch, foodEditorSimilar
+    // Logging speed: the amount step with "Add and keep adding", the list after two adds
+    case foodAmountKeepAdding, foodPickerAfterKeepAdding
     case foodEditorOnlineIncomplete
     // Workouts
     case setEdit, setEditBodyweight, exercisePicker, exerciseEditorNew, exerciseEditorEdit
@@ -202,6 +204,10 @@ enum DirectScreen: String, CaseIterable, Sendable, CustomTestStringConvertible {
             let saved = h.meals.food(byId: "render-food-2")?.name ?? "חזה עוף"
             let food = Fixture.food(id: "new", name: saved, unit: "100g", kcal: 0, protein: 0, carbs: 0, fat: 0)
             return AnyView(NavigationStack { FoodEditorSheet(draft: food, notice: nil, onSaved: { _ in }) })
+        case .foodAmountKeepAdding:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, openFood: Self.multiAddFoods[0], openAmount: 150))
+        case .foodPickerAfterKeepAdding:
+            return AnyView(FoodSelectorSheet(onSelect: { _ in }, allowsQuickAdd: true, addedCount: 2))
         case .pastMealEntry:
             return AnyView(FoodSelectorSheet(onSelect: { _ in }, onRepeatMeal: { _ in }, targetMealId: "m1"))
         case .pastMealsList:
