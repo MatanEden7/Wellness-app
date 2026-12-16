@@ -973,3 +973,97 @@ struct MealRepeatTests {
         #expect(try await h.data.mealItems(byMealId: "t").map(\.id) == ["t-bread"])
     }
 }
+
+@Suite("Meals — editing and deleting a custom food")
+@MainActor
+struct CustomFoodSafetyTests {
+    private let snack = Fixture.food(id: "mine", name: "חטיף ביתי", unit: "100g", kcal: 400, protein: 10, carbs: 50, fat: 18)
+
+    private func logged(_ h: StoreHarness, _ store: MealFeatureStore) async throws {
+        try await store.insertFood(snack)
+        let item = Fixture.mealItem(id: "i1", mealId: "m1", foodId: "mine", amount: 0.5, kcal: 200, protein: 5, carbs: 25, fat: 9)
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, loggedAt: h.clock.now, items: [item]))
+    }
+
+    @Test("editing the food never changes meals already logged")
+    func editKeepsLogged() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        try await logged(h, store)
+        var edited = snack
+        edited.kcalPerUnit = 900
+        edited.name = "חטיף אחר"
+        h.clock.advance(by: 60)
+        try await store.updateFood(edited)
+        let item = try #require(await store.meal(byId: "m1")?.items.first)
+        #expect(item.kcal == 200 && item.protein == 5 && item.carbs == 25 && item.fat == 9 && item.amount == 0.5)
+        #expect(store.food(byId: "mine")?.kcalPerUnit == 900)
+    }
+
+    @Test("delete: logged items keep their values and get the food's name; the food leaves search")
+    func deleteKeepsLogged() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        try await logged(h, store)
+        #expect(try await store.use(ofFood: "mine") == FoodUse(loggedItems: 1, templates: 0))
+        let deletion = try await store.deleteCustomFood(id: "mine")
+        #expect(deletion.namedItemIds == ["i1"])
+        let item = try #require(await store.meal(byId: "m1")?.items.first)
+        #expect(item.kcal == 200 && item.protein == 5 && item.amount == 0.5 && item.foodId == "mine")
+        #expect(item.quickName == "חטיף ביתי" && !item.isQuickAdd)
+        #expect(store.food(byId: "mine") == nil)
+        #expect(store.searchFoods("חטיף ביתי").allSatisfy { $0.id != "mine" })
+        #expect(store.todayMeals.first?.totalKcal == 200)
+    }
+
+    @Test("undo brings the food back; the logged meal is unchanged")
+    func undoDelete() async throws {
+        let h = try StoreHarness(now: at(2026, 3, 10, 13))
+        let store = h.meals
+        try await logged(h, store)
+        let deletion = try await store.deleteCustomFood(id: "mine")
+        try await store.undoDeleteFood(deletion)
+        #expect(store.food(byId: "mine")?.name == "חטיף ביתי")
+        #expect(try #require(await store.meal(byId: "m1")?.items.first).kcal == 200)
+    }
+
+    @Test("a quick add's own name is never overwritten")
+    func quickAddUntouched() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await store.insertFood(snack)
+        var mine = Fixture.mealItem(id: "i1", mealId: "m1", foodId: "mine")
+        mine.quickName = "שם שכבר נכתב"
+        try await store.addMeal(Fixture.meal(id: "m1", date: store.selectedDate, items: [mine]))
+        let deletion = try await store.deleteCustomFood(id: "mine")
+        #expect(deletion.namedItemIds.isEmpty)
+        #expect(try #require(await store.meal(byId: "m1")?.items.first).quickName == "שם שכבר נכתב")
+    }
+
+    @Test("a catalog food, a missing food and a food a template uses are not deleted")
+    func refused() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        var catalog = Fixture.food(id: "cat", name: "אורז")
+        catalog.isStarter = true
+        try await store.insertFood(catalog)
+        try await store.insertFood(snack)
+        try await store.insertMealTemplate(Fixture.mealTemplate(
+            id: "t1", items: [Fixture.mealTemplateItem(id: "ti", templateId: "t1", foodId: "mine")]))
+        await #expect(throws: FoodDeleteError.catalogFood) { try await store.deleteCustomFood(id: "cat") }
+        await #expect(throws: FoodDeleteError.notFound) { try await store.deleteCustomFood(id: "nope") }
+        await #expect(throws: FoodDeleteError.usedInTemplates(1)) { try await store.deleteCustomFood(id: "mine") }
+        #expect(try await store.use(ofFood: "mine") == FoodUse(loggedItems: 0, templates: 1))
+        #expect(store.food(byId: "mine") != nil && store.food(byId: "cat") != nil)
+    }
+
+    @Test("similar foods come from the loaded foods, the food being edited left out")
+    func similar() async throws {
+        let h = try StoreHarness()
+        let store = h.meals
+        try await store.insertFood(snack)
+        #expect(store.similarFoods(toName: "חטיף ביתי", brand: nil).map(\.id).contains("mine"))
+        #expect(store.similarFoods(toName: "חטיףביתי", brand: nil).map(\.id).contains("mine"))
+        #expect(!store.similarFoods(toName: "חטיף ביתי", brand: nil, excluding: "mine").map(\.id).contains("mine"))
+    }
+}

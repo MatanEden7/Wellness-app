@@ -96,7 +96,8 @@ struct PastMealsView: View {
     private func itemNames(_ meal: Meal) -> [String] {
         meal.items.map { item in
             if item.isQuickAdd { return item.quickName ?? String(localized: "quickAdd", bundle: .module) }
-            return mealStore.food(byId: item.foodId)?.name ?? String(localized: "unknownFood", bundle: .module)
+            return mealStore.food(byId: item.foodId)?.name ?? item.quickName
+                ?? String(localized: "unknownFood", bundle: .module)
         }
     }
 
