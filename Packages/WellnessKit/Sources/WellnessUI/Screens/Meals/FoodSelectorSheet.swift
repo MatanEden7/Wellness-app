@@ -10,6 +10,9 @@ struct FoodSelectorSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let onSelect: (MealItem) -> Void
+    /// Quick multi-add: when set, "Select several" picks many foods, then one step
+    /// with each portion adds them all (the caller saves them as one undoable step).
+    var onSelectMany: (([MealItem]) -> Void)?
     /// Offer "Quick add" (calories without a food). Off for templates and plans,
     /// whose items must point at a real food.
     var allowsQuickAdd = false
@@ -32,13 +35,24 @@ struct FoodSelectorSheet: View {
     @State private var lookingUp = false
     @State private var draft: ScannedFoodDraft?
     @State private var creatingRecipe = false
+    @State private var selecting = false
+    @State private var picks = FoodMultiPick()
+    @State private var reviewing = false
     /// Tests and the tour: open with this search typed and the online search started.
     private let startsOnlineSearch: Bool
 
     init(onSelect: @escaping (MealItem) -> Void, allowsQuickAdd: Bool = false,
          initialSearch: String? = nil, startsOnlineSearch: Bool = false,
-         excludedFoodId: String? = nil) {
+         excludedFoodId: String? = nil, onSelectMany: (([MealItem]) -> Void)? = nil,
+         preselected: [FoodItem] = [], startsReviewing: Bool = false) {
         self.onSelect = onSelect
+        self.onSelectMany = onSelectMany
+        // Tests and the tour: open with foods already picked (and the portions step shown).
+        var initial = FoodMultiPick()
+        for food in preselected { initial.toggle(food, amount: FoodMultiPick.defaultAmount(for: food)) }
+        _picks = State(initialValue: initial)
+        _selecting = State(initialValue: !preselected.isEmpty)
+        _reviewing = State(initialValue: startsReviewing && !preselected.isEmpty)
         self.allowsQuickAdd = allowsQuickAdd
         self.startsOnlineSearch = startsOnlineSearch
         self.excludedFoodId = excludedFoodId
@@ -49,6 +63,8 @@ struct FoodSelectorSheet: View {
         Group {
             if quickAdding {
                 QuickAddForm(onAdd: onSelect, onBack: { quickAdding = false })
+            } else if reviewing {
+                MultiAddReviewView(picks: $picks, onBack: { reviewing = false }, onAdd: addAll)
             } else if let food = selectedFood {
                 amountView(food: food)
             } else {
@@ -159,12 +175,17 @@ struct FoodSelectorSheet: View {
                 Section {
                     ForEach(recentFoods, id: \.food.id) { entry in
                         Button {
-                            amount = FoodNutritionMath.displayQuantity(entry.food, storedQuantity: entry.lastAmount)
-                            selectedFood = entry.food
+                            if selecting {
+                                togglePick(entry.food, lastStored: entry.lastAmount)
+                            } else {
+                                amount = FoodNutritionMath.displayQuantity(entry.food, storedQuantity: entry.lastAmount)
+                                selectedFood = entry.food
+                            }
                         } label: {
-                            FoodRow(food: entry.food)
+                            pickableRow(entry.food) { FoodRow(food: entry.food) }
                         }
                         .tint(.primary)
+                        .accessibilityAddTraits(selecting && picks.contains(entry.food.id) ? .isSelected : [])
                     }
                 } header: {
                     Text("recent", bundle: .module)
@@ -174,12 +195,17 @@ struct FoodSelectorSheet: View {
             Section {
                 ForEach(filteredFoods) { food in
                     Button {
-                        amount = defaultAmount(for: food)
-                        selectedFood = food
+                        if selecting {
+                            togglePick(food, lastStored: mealStore.foodUsage.lastAmounts[food.id])
+                        } else {
+                            amount = defaultAmount(for: food)
+                            selectedFood = food
+                        }
                     } label: {
-                        FoodRow(food: food, highlight: searchText)
+                        pickableRow(food) { FoodRow(food: food, highlight: searchText) }
                     }
                     .tint(.primary)
+                    .accessibilityAddTraits(selecting && picks.contains(food.id) ? .isSelected : [])
                 }
             }
 
@@ -203,7 +229,36 @@ struct FoodSelectorSheet: View {
             }
         }
         .searchable(text: $searchText, prompt: Text("searchFoods", bundle: .module))
+        .safeAreaInset(edge: .bottom) {
+            if selecting && !picks.isEmpty {
+                // One centered action: on to the portions of everything picked.
+                Button { reviewing = true } label: {
+                    Text("multiAddReview \(picks.count)", bundle: .module)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("multiAddReview")
+            }
+        }
         .toolbar {
+            if onSelectMany != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        selecting.toggle()
+                        if !selecting { picks = FoodMultiPick() }
+                    } label: {
+                        if selecting {
+                            Text("multiSelectCancel", bundle: .module)
+                        } else {
+                            Label(String(localized: "multiSelectStart", bundle: .module), systemImage: "checklist")
+                        }
+                    }
+                    .accessibilityIdentifier("multiSelectToggle")
+                }
+            }
             // Beside the search field: scan instead of typing.
             ToolbarItem(placement: .primaryAction) {
                 Button { scanning = true } label: {
@@ -313,6 +368,36 @@ struct FoodSelectorSheet: View {
             id: UUID().uuidString, name: searchText.trimmingCharacters(in: .whitespacesAndNewlines),
             brand: nil, barcode: nil, kcal: nil, protein: nil, carbs: nil, fat: nil, now: .now)
         draft = ScannedFoodDraft(food: food, notice: nil)
+    }
+
+    /// Selection mode: a checkmark before the row (leading, so on the right in Hebrew).
+    @ViewBuilder
+    private func pickableRow<Row: View>(_ food: FoodItem, @ViewBuilder row: () -> Row) -> some View {
+        if selecting {
+            HStack(spacing: 12) {
+                Image(systemName: picks.contains(food.id) ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(picks.contains(food.id) ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)   // the row says "selected" as a trait
+                row()
+            }
+        } else {
+            row()
+        }
+    }
+
+    /// Picks or un-picks a food, starting at the portion used last time.
+    private func togglePick(_ food: FoodItem, lastStored: Double?) {
+        picks.toggle(food, amount: FoodMultiPick.startingAmount(
+            for: food, lastStored: lastStored, fallback: defaultAmount(for: food)))
+    }
+
+    /// Every pick as a meal item, handed over in one call; the caller saves them as
+    /// one step (and one undo).
+    private func addAll() {
+        guard picks.canAdd, let onSelectMany else { return }
+        onSelectMany(picks.mealItems(mealId: mealId) { UUID().uuidString })
+        dismiss()
     }
 
     /// Opens a food's amount screen at the amount used last time, else the default.

@@ -27,6 +27,25 @@ public enum BarcodeLookupResult: Equatable, Sendable {
     }
 }
 
+/// One `addItems` step, for its single undo.
+public struct MealItemsAdded: Equatable, Sendable, Identifiable {
+    public let id = UUID()
+    public let mealId: String
+    public let itemIds: [String]
+    public var count: Int { itemIds.count }
+
+    public init(mealId: String, itemIds: [String]) {
+        self.mealId = mealId
+        self.itemIds = itemIds
+    }
+
+    public static func == (a: Self, b: Self) -> Bool { a.mealId == b.mealId && a.itemIds == b.itemIds }
+}
+
+public enum MealItemsError: Error, Equatable {
+    case mealNotFound
+}
+
 @MainActor @Observable
 public final class MealFeatureStore {
     public private(set) var todayMeals: [Meal] = []
@@ -201,6 +220,45 @@ public final class MealFeatureStore {
 
     public func addMealItem(_ item: MealItem) async throws {
         try await store.insertMealItem(item)
+        await load()
+    }
+
+    /// Several items added to one meal in one step (quick multi-add from search).
+    /// Every item is saved or none is: a failure part-way removes the ones already
+    /// saved and rethrows. Returns what `undoAdd` needs to take them all back.
+    @discardableResult
+    public func addItems(_ items: [MealItem], toMealId mealId: String) async throws -> MealItemsAdded {
+        guard !items.isEmpty else { return MealItemsAdded(mealId: mealId, itemIds: []) }
+        guard var meal = try await store.meal(byId: mealId) else { throw MealItemsError.mealNotFound }
+        var saved: [String] = []
+        do {
+            for var item in items {
+                item.mealId = mealId
+                try await store.insertMealItem(item)
+                saved.append(item.id)
+            }
+            meal.updatedAt = now()
+            try await store.updateMeal(meal)
+        } catch {
+            for id in saved { try? await store.deleteMealItem(id: id) }
+            await load()
+            throw error
+        }
+        await load()
+        return MealItemsAdded(mealId: mealId, itemIds: saved)
+    }
+
+    /// Takes back one `addItems` step: exactly those items, whatever else the meal
+    /// holds (items added or edited since stay). Running it twice changes nothing.
+    public func undoAdd(_ added: MealItemsAdded) async throws {
+        guard !added.itemIds.isEmpty, var meal = try await store.meal(byId: added.mealId) else { return }
+        let present = Set(meal.items.map(\.id))
+        let toRemove = added.itemIds.filter(present.contains)
+        guard !toRemove.isEmpty else { return }
+        for id in toRemove { try await store.deleteMealItem(id: id) }
+        meal.items.removeAll { toRemove.contains($0.id) }
+        meal.updatedAt = now()
+        try await store.updateMeal(meal)
         await load()
     }
 

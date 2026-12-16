@@ -51,6 +51,24 @@ enum FoodResultText {
                 (String(localized: "fat", bundle: .module), m.fat)]
     }
 
+    /// Calories and the three macros in words, for a total ("650 calories, protein 30 grams, …").
+    static func spokenTotals(_ m: NutritionMacros) -> String {
+        ([String(localized: "a11yKcal \(FoodNutritionMath.roundedInt(m.kcal))", bundle: .module)]
+            + spokenMacros(m, proteinOnly: false).map {
+                "\($0.0) \(String(localized: "a11yGrams \(FoodNutritionMath.roundedInt($0.1))", bundle: .module))"
+            }).joined(separator: ", ")
+    }
+
+    /// A portion in words: grams and millilitres spelled out, other units as shown.
+    static func spokenAmount(_ amount: Double, food: FoodItem, unit: String) -> String {
+        let whole = FoodNutritionMath.roundedInt(amount)
+        switch food.servingKind {
+        case .per100g, .perGram: return String(localized: "a11yGrams \(whole)", bundle: .module)
+        case .perMl: return String(localized: "a11yMilliliters \(whole)", bundle: .module)
+        case .perOz, .perCount: return "\(amount.formatted()) \(unit)"
+        }
+    }
+
     /// VoiceOver label: the name, then the brand when there is one.
     static func accessibilityLabel(name: String, brand: String?) -> String {
         [name, brand].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ")

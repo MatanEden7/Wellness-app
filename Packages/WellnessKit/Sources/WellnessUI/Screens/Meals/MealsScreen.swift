@@ -19,6 +19,8 @@ public struct MealsScreen: View {
     @State private var showNewFood = false
     /// The meal the food picker adds to (long-press → Add food).
     @State private var addingFoodTo: Meal?
+    /// The last quick multi-add, while its Undo is on screen.
+    @State private var lastMultiAdd: MealItemsAdded?
     /// A recurring planned meal waiting for "this day / every day".
     @State private var pendingPlanDelete: ScheduledEvent?
     /// A day or a meal waiting for its target date (F2).
@@ -238,9 +240,22 @@ public struct MealsScreen: View {
         .listRowSpacing(2)
         #endif
         .navigationTitle(Text("meals", bundle: .module))
+        .overlay(alignment: .bottom) {
+            if let added = lastMultiAdd {
+                MealsUndoToast(count: added.count) { undo(added) }
+                    .padding(.bottom, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: added.id) {
+                        // Goes by itself after a few seconds (a new add restarts it).
+                        try? await Task.sleep(for: .seconds(6))
+                        if lastMultiAdd?.id == added.id { withAnimation { lastMultiAdd = nil } }
+                    }
+            }
+        }
         .sheet(item: $addingFoodTo) { meal in
             NavigationStack {
-                FoodSelectorSheet(onSelect: { item in addFood(item, to: meal) }, allowsQuickAdd: true)
+                FoodSelectorSheet(onSelect: { item in addFood(item, to: meal) }, allowsQuickAdd: true,
+                                  onSelectMany: { items in addFoods(items, to: meal) })
             }
         }
         .sheet(item: $copying) { subject in
@@ -417,6 +432,23 @@ public struct MealsScreen: View {
                 }
             }
         }
+    }
+
+    /// Quick multi-add: every picked food into the meal in one step, with one Undo.
+    private func addFoods(_ items: [MealItem], to meal: Meal) {
+        Task {
+            await mealStore.attempt("multi-add") {
+                let added = try await mealStore.addItems(items, toMealId: meal.id)
+                withAnimation { lastMultiAdd = added }
+                AccessibilityNotification.Announcement(
+                    String(localized: "multiAddedToast \(added.count)", bundle: .module)).post()
+            }
+        }
+    }
+
+    private func undo(_ added: MealItemsAdded) {
+        withAnimation { lastMultiAdd = nil }
+        Task { await mealStore.attempt("undo multi-add") { try await mealStore.undoAdd(added) } }
     }
 
     /// Appends a picked food to a logged meal and saves it.
