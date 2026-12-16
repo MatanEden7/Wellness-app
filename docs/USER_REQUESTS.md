@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 39 | (auto) Merged custom-home 837b5e8 + b508895 (29/37 widget "…" fixed; fasting flake was a live timer, now frozen in tests) + widgets bb20ce2 + 206572c (extension views pixel-tested; Live Activity/Dynamic Island/favourites fixes). Fast passed. Installed all-features build on iPhone + simulator | DONE |
 | 38 | (auto) Merged food-search ebd7e43 (custom foods: safe edit/delete, duplicate warning, kcal check). Strings conflict merged. Fast passed (fasting "…" check passed this run, likely clock-dependent, custom-home checking). Installed all-features build on iPhone + simulator | DONE |
 | 37 | (auto) Merged food-search b350361 (repeat a past meal) + custom-home a46649f (calendar month marks, legend, VoiceOver per day). Localizable.xcstrings + CHANGELOG conflicts resolved (JSON 3-way merge, nothing lost). Fast: 1 new widget "…" (fasting large xxxLarge) sent to custom-home. Installed all-features build on iPhone + simulator | DONE |
 | 36 | (auto) Merged food-search df55b5f + 28c17ea (pick several foods, add to a meal in one step, one undo) + widgets a61220e (truncation audit; extension text shrinks before "…"). Fast passed. Installed all-features build on iPhone + simulator. Custom-home: fixing 37 "…" cases in shared widget views | DONE |
