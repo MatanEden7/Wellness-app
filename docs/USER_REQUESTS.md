@@ -29,6 +29,7 @@ Newest first. Status: OPEN / IN PROGRESS / DONE.
 ### 2026-12-14
 | # | Request | Status |
 |---|---|---|
+| 44 | "please upstream all the content i want to acess from github" — push finish-credits and custom-home-review branches to GitHub (not main) | IN PROGRESS |
 | 43 | "fix this when fixed and tested deploy like always — ISSUE WHEN ADDING WIGHT THE NUMBERS NOT ADDING THERE JUST AFTER DELETEION IT START WORKING" | IN PROGRESS |
 | 42 | "run it on my ip[hone and simulator with all my premium features and all" — latest review build with all pro/shows flags on (proSubscription off) launched on iPhone + simulator | DONE |
 | 41 | "please stop when you fiinish your current going tasks" — all three agents finished and stopped; final merge into custom-home-review (dd74bed event sheet, 036d5df+dd6a53a label scan, d26330a data freshness), fast passed, installed all-features build on iPhone + simulator; cron stopped | DONE |
